@@ -1,0 +1,24 @@
+{
+  "description": "Identité du site, source unique du nom, de la description, des coordonnées et des réglages lus par les pages, le JSON-LD, robots.txt et llms.txt. À remplir avec les réponses de l'interview.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["nom", "description", "url", "zone", "contentSignal", "contact"],
+  "properties": {
+    "nom": { "type": "string", "minLength": 2, "maxLength": 60, "description": "nom public de l'activité" },
+    "description": { "type": "string", "minLength": 140, "maxLength": 160, "description": "ce que fait l'activité, pour qui et où, en 140 à 160 caractères (accueil, llms.txt)" },
+    "url": { "type": "string", "format": "uri", "pattern": "^https://[^/]+$", "description": "domaine de production en https, sans barre finale" },
+    "zone": { "type": "string", "minLength": 2, "description": "territoire servi" },
+    "creditComplement": { "type": "string", "maxLength": 120, "description": "complément du crédit propre au projet, ex. « au sein de La Capsule » (crédit commun : .claude/kouzia.json)" },
+    "image": { "type": "string", "pattern": "^/[^\\s]+\\.(jpg|png)$", "description": "chemin de l'image de partage 1200 × 630 (make images produit /og.jpg)" },
+    "contentSignal": { "type": "string", "pattern": "^search=(yes|no), ai-input=(yes|no), ai-train=(yes|no)$", "description": "search=yes, ai-input=yes, ai-train=no (valeur de ai-train tranchée à l'interview)" },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["email"],
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "adresse de contact publique" },
+        "telephoneAffiche": { "type": "string", "pattern": "^[0-9 +().]{10,20}$", "description": "téléphone tel qu'affiché, ex. 02 98 00 00 00" }
+      }
+    }
+  }
+}

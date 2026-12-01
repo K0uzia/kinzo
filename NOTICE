@@ -1,0 +1,29 @@
+Code de ce site et de ses outils
+Copyright (C) 2026 Alexandre Kouziaeff EI (Kouzia) <https://kouzia.com/>
+
+Ce programme est un logiciel libre : vous pouvez le redistribuer et le modifier selon les termes de la GNU General
+Public License, version 3 ou (à votre choix) toute version ultérieure, publiée par la Free Software Foundation.
+Il est distribué SANS AUCUNE GARANTIE, même implicite. Texte complet de la licence : fichier LICENSE
+(https://www.gnu.org/licenses/gpl-3.0.html).
+
+Conditions additionnelles (article 7 b de la GPL-3.0)
+
+Toute œuvre qui contient ce programme ou une partie de ce programme, modifiée ou non, doit conserver la mention
+d'auteur suivante dans les mentions légales appropriées (« Appropriate Legal Notices ») qu'elle affiche :
+
+    Design et développement : Kouzia, Alexandre Kouziaeff EI (https://kouzia.com/)
+
+Pour un site web, cette mention figure, avec son lien, dans le pied de page ou sur la page de mentions légales,
+lisible par les visiteurs. Ces conditions ne restreignent pas les autres droits accordés par la GPL-3.0.
+
+Ce que la licence ne couvre pas
+
+La GPL-3.0 porte sur le code (gabarits, feuilles de style, scripts, migrations, outils). Elle ne couvre pas les
+contenus du site, qui restent la propriété de leurs auteurs et ne sont pas réutilisables sans leur accord : textes,
+photos, vidéos, logo, illustrations et documents fournis par le client, données de sa base.
+
+Éléments de tiers
+
+Un élément de tiers repris avec une brique (bibliothèque, icônes, personnages, police, données) garde sa propre
+licence : il s'ajoute à cette liste au moment de la reprise, avec sa licence et son auteur (liste de référence :
+NOTICE de la boîte à outils Kouzia).
