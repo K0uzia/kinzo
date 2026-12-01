@@ -1,0 +1,37 @@
+{
+  "manifestVersion": 3,
+  "name": "Kinzo",
+  "namespace": "Kinzo",
+  "files": [
+    "assets/Logos/README.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "kinzo-mark.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/kinzo-mark.svg",
+          "id": "ec00b5db4a96285ca50d1d84fd489ffd"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Logos/kinzo-mark.svg": {
+        "store": "blob",
+        "id": "ec00b5db4a96285ca50d1d84fd489ffd",
+        "bytes": 2300,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 2300
+  }
+}

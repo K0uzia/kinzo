@@ -1,0 +1,110 @@
+/* Kinzo — generated from tokens.json */
+:root, [data-theme="salle"] {
+  --surface: #15120f; /* Fond de page. Sombre par défaut : on est dans la salle. */
+  --surface-raised: #221d18; /* Cartes, barre de navigation, menus. */
+  --ink: #f3ece1; /* Texte principal sur surface et surface-raised. */
+  --muted: #a89e91; /* Texte secondaire : année, durée, métadonnées. 4.5:1 minimum sur surface. */
+  --line: #3a332c; /* Bordures de cartes et séparateurs. Kinzo sépare par des lignes, pas par des ombres. */
+  --projo: #f5b03c; /* Ambre du projecteur, couleur de marque : bouton principal, case cochée, barre de progression, logo. Texte posé dessus en on-accent. */
+  --projo-text: #f5b03c; /* Liens et chiffres mis en avant écrits en ambre. Version foncée en thème Jour pour garder 4.5:1. */
+  --fauteuil: #b32e25; /* Rouge des fauteuils : accent secondaire de marque, statut Abandonné, actions destructives. Texte posé dessus en ivory. */
+  --on-accent: #1e1914; /* Texte et icônes sur projo, serie, anime et vu. */
+  --ivory: #f3ece1; /* Texte sur fauteuil. */
+  --type-film: #f5b03c; /* Pastille de type Film (même ambre que la marque). */
+  --type-serie: #5db0d4; /* Pastille de type Série. Toujours avec le mot écrit, jamais la couleur seule. */
+  --type-anime: #e87aab; /* Pastille de type Anime. Toujours avec le mot écrit. */
+  --statut-vu: #5cb97a; /* Statut Vu, liste complétée. */
+  --statut-en-cours: var(--projo); /* Statut En cours. */
+  --statut-a-voir: #a89e91; /* Statut À voir et En pause (avec le mot écrit). */
+  --statut-abandonne: var(--fauteuil); /* Statut Abandonné. */
+  --focus: #f5b03c; /* Anneau de focus clavier, 2px, décalé de 2px. */
+}
+[data-theme="jour"] {
+  --surface: #f6f1e7;
+  --surface-raised: #ffffff;
+  --ink: #1e1914;
+  --muted: #6b6157;
+  --line: #ddd3c4;
+  --projo: #f5b03c;
+  --projo-text: #9a5b00;
+  --fauteuil: #b32e25;
+  --on-accent: #1e1914;
+  --ivory: #f3ece1;
+  --type-film: #f5b03c;
+  --type-serie: #5db0d4;
+  --type-anime: #e87aab;
+  --statut-vu: #5cb97a;
+  --statut-en-cours: var(--projo);
+  --statut-a-voir: #6b6157;
+  --statut-abandonne: var(--fauteuil);
+  --focus: #9a5b00;
+}
+:root {
+  --space-1: 4px; /* Écart icône-texte, intérieur des pastilles. */
+  --space-2: 8px; /* Écart entre affiches dans une grille sur mobile. */
+  --space-4: 16px; /* Marge des cartes, marge de page sur mobile. */
+  --space-6: 24px; /* Écart entre blocs d'une page. */
+  --space-10: 40px; /* Marge de page sur grand écran, espace avant une section. */
+  --radius-sm: 8px; /* Pastilles de type et de statut, cases à cocher. Toujours en squircle (corner-shape: squircle). */
+  --radius-md: 16px; /* Affiches, cartes, boutons, champs. Toujours en squircle. */
+  --radius-lg: 24px; /* Grands blocs mis en avant (carte du temps total, feuilles). Toujours en squircle. */
+  --radius-pill: 999px; /* Barres de progression, filtres, avatars. En squircle, ça donne une capsule adoucie. */
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-display: 800 56px/56px var(--font-display);
+  --text-h1: 700 32px/36px var(--font-display);
+  --text-h2: 700 22px/28px var(--font-display);
+  --text-stat: 800 40px/40px var(--font-display);
+  --text-body: 400 16px/24px var(--font-sans);
+  --text-small: 400 13px/18px var(--font-sans);
+  --text-label: 600 12px/16px var(--font-sans);
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 56px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.stat {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
