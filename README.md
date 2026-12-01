@@ -1,63 +1,88 @@
-# Modèle de site client Kouzia
+<h1 align="center">
+  <img src="docs/readme/banniere.png" alt="Kinzo : tout ce que tu regardes, au même endroit." width="960">
+</h1>
 
-Point de départ de chaque nouveau site client : le kit `.claude` commun (règles, skills, hooks), relié à la boîte à outils `../kouzia-boite-a-outils`.
+<p align="center">
+  Films, séries et anime dans un seul journal, à comparer avec tes potes.<br>
+  Gratuit, sans pub, sans pistage, fait à la main.<br>
+  <a href="https://kinzo.kouzia.com">kinzo.kouzia.com</a> · bientôt
+</p>
 
-## Créer un site client
+---
 
-Rien n'est créé avant l'information dont il dépend : l'interview définit le besoin et le type de projet, le client valide le cahier des charges, et seulement alors l'architecture est posée.
+## Kinzo, c'est quoi ?
 
-1. Copier ou cloner ce dépôt sous le nom du futur site (minuscules, mots séparés par `-`), par exemple `boulangerie-martin`.
-2. `make deps` : installe tout en une commande (paquets système, extensions PHP, navigateur) et clone la boîte à outils à côté du dépôt (`../kouzia-boite-a-outils`) si elle n'y est pas. `make outils` montre l'état sans rien installer. Sous Windows : installer d'abord Git for Windows et GNU make (`winget install ezwinports.make`) ; `make deps` installe le reste par winget et pip, et toutes les commandes `make` se lancent depuis PowerShell comme depuis Git Bash.
-3. Ouvrir Claude Code dans le nouveau dossier : l'interview démarre (skill `interview`). Elle lance `make init` (squelette `docs/`, mode d'emploi en brouillon, adresse Git du modèle retirée), demande le lien du site actuel et les fichiers du client (rangés dans `docs/source/fournis/`), lance l'audit (`make audit URL=…`), puis fixe en premier le type de projet et le métier.
-4. Mode d'emploi validé par l'humain, puis cahier des charges rédigé pour le client (`make livrables`, texte dans `docs/livrables/sources/02-cahier-des-charges.md`, regardé avec `make apercu ID=02-cahier-des-charges`) : **validation 1 du client** (`make valider ID=02-cahier-des-charges PAR="…"`), qui fige le type.
-5. `make socle` : l'architecture déduite du type (statique pour une vitrine, dynamique PHP pour un site associatif, une boutique ou un espace client). Refusé tant que la validation 1 manque ou si le type et le socle ne vont pas ensemble. Le Makefile et ce README sont remplacés par ceux du socle ; toute autre collision arrête la copie.
-6. Maquettes en texte puis wireframes : **validation 2**. Concept visuel et trois maquettes composées de l'accueil et d'une page intérieure, qui diffèrent par la composition et pas seulement par les couleurs (skill `web-direction`) : **validation 3** (`PISTE=n`), posée par `make appliquer`. Pages intégrées ensuite d'après la maquette retenue, chacune relue par une revue visuelle indépendante. Chaque page est mesurée par `make verify` (conventions de base, charte du client) et comparée à la page qu'elle remplace. Finitions, recette : **validation 4**, puis mise en ligne.
+Tu regardes des films sur Letterboxd, tes séries sur BetaSeries, tes anime sur AniList… et TV Time a fermé en juillet 2026 en emportant ton historique. Kinzo réunit tout ça dans un seul compte, et fait de la comparaison entre amis le cœur du site.
 
-On peut aussi demander à Claude : « crée le site <nom> depuis le modèle ».
+Le principe tient en un geste : **cocher**. Tu as vu un film ? Un clic. Un épisode ? Un clic, et le suivant s'affiche aussitôt. Kinzo s'occupe du reste : ta liste, tes stats, et ce que tu as en commun avec les autres.
 
-## Contenu
+## Ce que tu peux y faire
 
-- `.claude/rules/` : règles communes (`00-organisation` prime), dont `boite-a-outils` : lire l'index de la boîte avant de coder ; `comptabilite-tracabilite` : factures, avoirs, paiements, journal et archivage d'un site qui encaisse.
-- `.claude/skills/` : procédures (interview, livraison, audit, design system, boîte à outils, facturation…). Modèle de socle statique PHP : `skills/web-new-site/modeles/php-statique/`.
-- `.claude/hooks/` : vérification du mode d'emploi au démarrage, refus de l'arrêt d'un processus par son nom, refus d'une écriture qui enfreint une règle mécanique (tiret cadratin, `innerHTML`, couleur brute hors tokens, `outline` supprimé), rappel de `make verify` et de la livraison avant de rendre la main.
-- `.claude/settings.json` : permissions de travail courantes accordées ; push, envoi, suppression et `sudo` toujours demandés ; `.env` et accès de déploiement jamais lus.
-- `.claude/skills/livrables/` : chaîne des documents du client (gabarit unique, audit du site actuel, cahier des charges, wireframes ; direction artistique, maquettes, PV de recette et dossier de livraison à venir).
-- `package.json` : outillage de contrôle et de documents (`playwright-core`, `axe-core`, `svgo`), jamais publié.
-- `.claude/journal-kit.md` : historique des changements du kit.
-- `LICENSE` et `NOTICE` : code sous GPL-3.0 ou ultérieure, avec la mention d'auteur obligatoire (article 7 b) ; contenus du client hors licence. Obligatoires dans tout site qui reprend une brique de la boîte (rule `boite-a-outils`, « Licence »), contrôlés par `make verify`.
+### Suivre tout ce que tu regardes
+Une seule barre de recherche pour les films, les séries et les anime. Chaque titre a son statut (À voir, En cours, Vu, En pause, Abandonné), chaque épisode se coche, et Kinzo te dit combien de temps il te reste (« reste 3 h 20 »). Tu as vu Shrek quatre fois ? Les revisionnages sont comptés : « Vu 4× ».
 
-## Faire évoluer le kit
+### Te comparer à tes amis
+Ouvre le profil d'un pote et vois en un coup d'œil votre **% de compatibilité**, ce que vous avez vu tous les deux, ce qu'il a vu et pas toi, et l'inverse. « Toi, c'est la SF ; lui, c'est les comédies. »
 
-Une amélioration utile à tous les sites se fait ici d'abord (proposer, valider, appliquer, noter au journal), puis se reporte dans les sites en cours qui en ont besoin.
+### Savoir quoi regarder ce soir
+Tu choisis les amis présents et le temps dispo, Kinzo pioche dans vos listes À voir communes ce qui tient dans la soirée.
 
-La boîte à outils garde une copie de ce `.claude/` : après chaque changement du kit, la resynchroniser en gardant ses deux fichiers propres (`rules/projet.md`, `settings.json`), d'abord à blanc (`--dry-run --itemize-changes`) :
+### Compléter des collections
+Des listes toutes faites par genre (les classiques de l'horreur, les Ghibli, les films de Noël, les shōnen…) s'affichent en grille d'affiches à cocher, avec une barre de progression : « 34 / 100 ». Et des défis entre amis, comme « Octobre de l'horreur : 31 films ».
 
-```bash
-rsync -a --delete --exclude rules/projet.md --exclude settings.json --exclude settings.local.json --exclude etat/ kouzia-modele-site/.claude/ kouzia-boite-a-outils/.claude/
-```
+### Te marrer avec tes chiffres
+« 41 jours de ta vie devant un écran. » « Ta pile de la honte : 312 h. » Ton plus gros binge, ton binôme de canapé, le cimetière de tes séries abandonnées, et un récap annuel à partager en décembre.
 
-Puis dans la boîte : `node outils/indexer.mjs`, `node .claude/skills/web-audit/scripts/check-repo.mjs`, commit.
+### Arriver avec ton historique
+Tu viens de TV Time, de Letterboxd ou de MyAnimeList ? Tu déposes ton export, Kinzo reconnaît tes titres. Tu pars de zéro ? En deux minutes, tu réponds « Vu » ou « Pas vu » aux titres les plus connus et ta liste est déjà remplie.
 
-### Reprendre sur un autre poste
+## Pour qui ?
 
-1. Cloner `kouzia-modele-site` et `kouzia-boite-a-outils` côte à côte (ou seulement le premier : `make deps` clone la boîte à côté).
-2. `make deps` dans `kouzia-modele-site`, puis `make outils` : tout doit être `ok`.
+| Si tu es… | Kinzo t'aide à… |
+| --- | --- |
+| **Binge-watcheur** | savoir où tu en es dans tes séries et cocher vite |
+| **Fan d'anime** | suivre les épisodes de saisons longues et compléter des listes |
+| **Cinéphile** | remplir des collections par genre et voir tes stats |
+| **Groupe de potes** | vous comparer et trouver quoi regarder ensemble |
+| **Ancien de TV Time** | récupérer ton historique sans tout ressaisir |
 
-### Reste à faire (état au 2026-11-13)
+## Nos engagements
 
-But : un agent crée seul un site client sur mesure (branding repris du site actuel ou des fichiers fournis, métier, vrais besoins), avec tous les documents de conception et de livraison, uniformes. Décidé le 2026-11-12 et revu le 2026-11-13 : 4 validations du client (cahier des charges, qui fige le type et donc l'architecture ; wireframes ; choix d'une piste de direction artistique sur des maquettes composées de ses pages ; recette), documents en HTML et PDF à la charte Kouzia (variante claire des tokens de la boîte, Exo 2). Pas de logo Kouzia : le nom est écrit en texte.
+- **Léger** : moins de 100 Ko par page hors affiches, et on le dit sur le site.
+- **Respectueux** : aucune pub, aucun traceur, aucun cookie en dehors de ta session. Tes données restent en France, tu peux les exporter ou supprimer ton compte quand tu veux.
+- **Pour tout le monde** : pensé d'abord pour le téléphone (on coche depuis le canapé), utilisable au clavier, accessible (WCAG AA), et il marche même sans JavaScript.
+- **Honnête sur les données** : les fiches et les affiches viennent de [TMDB](https://www.themoviedb.org), crédité sur chaque page. Kinzo ne stocke que ce que tu as vu.
 
-Fait (skill `livrables`) : 01 audit de l'existant, 02 cahier des charges, 03 wireframes, 04 direction artistique et maquettes (maquettes composées, `make appliquer`) ; parcours revu le 2026-11-13 (`make socle` et sa garde, interview qui lance `make init` et l'audit, domaine dans `site.json` seulement, chaîne adaptée à `outil-interne`). Testés sur un faux site local seulement.
+Kinzo ne diffuse rien et ne dit pas sur quelle plateforme regarder un titre : d'autres le font très bien.
 
-- [x] **04 Direction artistique et maquettes** (2026-11-13) : 3 pistes (fidèle, modernisée, contrastée) en tokens vérifiés clair et sombre, rôles de zone (en-tête, haut de page) et accent par zone, polices libres de Google Fonts en woff2 local, directions par métier ; maquettes composées par piste avant l'intégration (revu le 2026-11-16, skill `web-direction`) ; `make valider … PISTE=n` puis `make appliquer` (écrit `base/charte.css`, copie les polices).
-- [ ] **05 PV de recette** : depuis `make verify`, `make a11y`, Lighthouse et la checklist du skill `livraison` ; validation 4 avant mise en ligne.
-- [ ] **06 Dossier de livraison** : guide d'utilisation pour le client, dossier technique (hébergement, emplacement des accès, sauvegardes, mise en ligne, retour arrière).
-- [ ] **Socle application** pour le type `outil-interne` (logiciel) : base à décider (Fastify, React ou PHP) ; `make socle` le refuse en attendant.
-- [ ] **Données de l'activité** : schéma `site.json` enrichi (adresse, horaires, coordonnées GPS, profils sociaux, SIREN, logo) et JSON-LD `LocalBusiness` généré (`Base.php` le marque encore « à compléter ») ; vérification du SIREN par l'API recherche-entreprises.api.gouv.fr.
-- [ ] **Vitrine de base** assemblée dans le modèle statique depuis la boîte : accueil, services, à propos, contact, pages légales, accessibilité, plan du site, 404, `.htaccess` durci.
-- [ ] **Reprise automatique de l'audit et de l'arborescence** : faits de l'inventaire versés au mode d'emploi en `déduit` ; arborescence du mode d'emploi convertie en `navigation.json` et en pages vides (aujourd'hui écrite trois fois) ; anciennes adresses et colonne « Remplace » converties en `src/data/redirections.json`.
-- [ ] **Mode autonome** : brief en fichier avec schéma (URL, fichiers fournis, type de site, objectifs), parcours de bout en bout avec les 4 points d'arrêt.
-- [ ] **Fichiers fournis** : lire une charte PDF (`pdftotext`) et les couleurs d'un logo fourni, pas seulement les lister.
-- [ ] **Tester `make audit` sur de vrais sites en ligne** : site lourd en JavaScript, site qui bloque les robots.
+## L'univers
 
-Limites connues : dans le PDF, une page de wireframe très longue est réduite (vue téléphone petite, la version HTML est en taille réelle) ; 4 avertissements anciens de `check-repo` dans la boîte (IP privées dans les tests de `securite-api-fastify`).
+On est dans une salle de ciné : le **noir** de la salle, l'**ambre** du projecteur, le **rouge** des fauteuils. Le nom vient de « kino », le cinéma en allemand et en russe. Le logo est une case cochée sur une bande de pellicule.
+
+Les affiches portent la couleur, l'interface reste sobre autour. Le ton est celui d'un pote : tutoiement, phrases courtes, un peu d'humour.
+
+## Feuille de route
+
+| Version | Ce qu'elle apporte | État |
+| --- | --- | --- |
+| **V0 : pour soi** | Compte, recherche, suivi des titres et des épisodes, Ma liste, premières stats | en conception |
+| **V1 : entre potes** | Amis, comparaison, listes par genre, imports TV Time et Letterboxd, Ce soir, calendrier des épisodes, thème clair | à venir |
+| **V2 : anime pour de vrai** | Données AniList, saisons bien découpées, import MyAnimeList | à venir |
+| **V3 : le fun** | Stats absurdes, badges, défis, listes perso, récap annuel | à venir |
+
+La V0 sera d'abord utilisée seul pendant un mois avant d'ouvrir aux autres : c'est elle qui valide l'idée.
+
+## Les documents du projet
+
+| Document | Ce qu'on y trouve |
+| --- | --- |
+| [Cadrage](docs/source/fournis/documents/Kinzo-Cadrage%20du%20projet.md) | Le pitch, le nom, la concurrence, les idées de fonctions et de stats |
+| [Cahier des charges](docs/source/fournis/documents/Kinzo-Cahier-des-charges.md) ([PDF](docs/source/fournis/documents/Kinzo-Cahier-des-charges.pdf)) | Les 36 fonctions, les pages du site, les parcours, les exigences et le planning |
+| [Wireframes](docs/source/fournis/documents/Kinzo-Wireframes.pdf) | La structure de chaque écran, en 19 pages |
+| [Charte graphique](docs/source/fournis/charte/Kinzo/README.md) | Couleurs, typographie, ton, logo |
+
+## Coulisses
+
+Kinzo est un projet personnel publié sous la marque Kouzia. Le dépôt est organisé avec le kit de travail Kouzia (`.claude/`) ; les choix techniques sont dans le cahier des charges, et le mode d'emploi du projet dans [`.claude/rules/projet.md`](.claude/rules/projet.md).
+
+Code sous licence GPL-3.0 ou ultérieure, avec mention d'auteur obligatoire : voir [`LICENSE`](LICENSE) et [`NOTICE`](NOTICE). Les fiches et affiches des œuvres appartiennent à TMDB et à leurs ayants droit.
