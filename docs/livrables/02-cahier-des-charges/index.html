@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cahier des charges · Kinzo, projet personnel publié sous la marque Kouzia</title>
+<link rel="stylesheet" href="../_commun/tokens.css">
+<link rel="stylesheet" href="../_commun/document.css">
+</head>
+<body>
+<header class="couverture">
+  <p class="marque">Kouzia</p>
+  <p class="surtitre">Livrable 02</p>
+  <h1>Cahier des charges</h1>
+  <p class="client">Kinzo, projet personnel publié sous la marque Kouzia</p>
+  <p class="chapo">Ce que sera le nouveau site, pour qui, et comment sa réussite se vérifie.</p>
+  <dl class="meta">
+    <div><dt>Version</dt><dd>8</dd></div>
+    <div><dt>Date</dt><dd>3 décembre 2026</dd></div>
+    <div><dt>Statut</dt><dd>à valider</dd></div>
+  </dl>
+</header>
+
+<main>
+<section class="synthese"><h3>Synthèse</h3>
+<p>Kinzo est un projet personnel d'Alexandre Kouziaeff, publié sous la marque Kouzia sur kinzo.kouzia.com. C'est un site gratuit pour tenir le journal de tout ce qu'on regarde, films, séries et anime dans un seul compte, puis le comparer avec ses amis et s'amuser de ses propres chiffres.</p>
+<p>Il s'adresse d'abord à son auteur, qui l'utilisera seul pendant un mois, puis à toute personne qui suit des séries ou des anime, notamment les anciens utilisateurs de TV Time, fermé le 15 juillet 2026.</p>
+<p>Le projet est réussi quand les critères de réception du cahier des charges fourni sont tous vérifiés, que chaque page pèse moins de 100 Ko hors affiches, que tout fonctionne sans JavaScript, que l'accessibilité WCAG 2.2 AA est prouvée par un audit et qu'aucun traceur n'est posé.</p>
+<p>Le travail avance par versions : la V0, pour un usage personnel, est attendue vers le 14 janvier 2027. Suivent la V1 (entre amis), la V2 (anime) et la V3 (stats amusantes, badges, récap annuel), chacune lancée quand la précédente a fait ses preuves.</p></section>
+<h3>Contexte et objectifs</h3>
+<p>Le suivi de ce qu'on regarde est éclaté : Letterboxd ne fait que les films, MyAnimeList et AniList que les anime, Trakt et Simkl sont en anglais, SensCritique vise la critique. TV Time a fermé le 15 juillet 2026, et aucun outil ne fait de la comparaison entre amis sa fonction principale.</p>
+<p>Kinzo réunit les trois types d'œuvres dans un seul compte, met la comparaison entre profils au centre et préfère des statistiques amusantes aux critiques. Le site reste léger, gratuit, sans publicité ni pistage. Les fiches, affiches et durées viennent de TMDB, utilisé à titre non commercial avec son crédit sur chaque page ; AniList complétera les anime en V2.</p>
+<p>De plus, cocher un épisode prend un clic, aucun cookie n'est posé hors de la connexion, et la V1 vise 20 comptes actifs.</p>
+<h3>Publics</h3>
+<p>Le spectateur connecté est le public principal. En arrivant, il voit en un écran ce qu'il a en cours et coche l'épisode suivant sans chercher.</p>
+<p>L'ami d'un utilisateur arrive avec la V1. Sur la page de comparaison, il voit en un écran ce qu'ils ont vu tous les deux, ce que chacun a vu seul, ce qu'ils pourraient regarder ensemble et leur pourcentage de compatibilité.</p>
+<p>Le visiteur non connecté trouve sur l'accueil public ce que fait Kinzo et de quoi créer son compte.</p>
+<h3>Pages du site</h3>
+<table><thead><tr><th scope="col">Page</th><th scope="col">Adresse</th><th scope="col">Ce que cherche le visiteur</th></tr></thead><tbody><tr><td>Accueil</td><td>/</td><td>« appli suivi séries films anime » (public) ; tableau de bord une fois connecté</td></tr><tr><td>Recherche</td><td>/recherche/</td><td>sans objet (application)</td></tr><tr><td>Fiche film</td><td>/film/:id/</td><td>sans objet (réservée aux comptes, noindex)</td></tr><tr><td>Fiche série</td><td>/serie/:id/</td><td>sans objet (réservée aux comptes, noindex)</td></tr><tr><td>Fiche anime</td><td>/anime/:id/</td><td>sans objet (réservée aux comptes, noindex)</td></tr><tr><td>Saison</td><td>/serie/:id/saison/:n/</td><td>sans objet</td></tr><tr><td>Ma liste</td><td>/liste/</td><td>sans objet</td></tr><tr><td>Listes par genre</td><td>/listes/</td><td>sans objet (réservée aux comptes, noindex)</td></tr><tr><td>Liste d'un genre</td><td>/listes/:slug/</td><td>sans objet (réservée aux comptes, noindex)</td></tr><tr><td>Mes stats</td><td>/stats/</td><td>sans objet</td></tr><tr><td>Profil</td><td>/@pseudo/</td><td>sans objet (selon visibilité)</td></tr><tr><td>Stats d'un profil</td><td>/@pseudo/stats/</td><td>sans objet (selon visibilité)</td></tr><tr><td>Comparaison</td><td>/@pseudo/vs/</td><td>sans objet (selon visibilité)</td></tr><tr><td>Top d'un profil</td><td>/@pseudo/top/</td><td>sans objet (selon visibilité)</td></tr><tr><td>Amis</td><td>/amis/</td><td>sans objet</td></tr><tr><td>Réglages</td><td>/reglages/</td><td>sans objet</td></tr><tr><td>Bienvenue</td><td>/bienvenue/</td><td>sans objet</td></tr><tr><td>Ce soir</td><td>/ce-soir/</td><td>sans objet</td></tr><tr><td>Calendrier</td><td>/calendrier/</td><td>sans objet</td></tr><tr><td>Défis</td><td>/defis/</td><td>sans objet</td></tr><tr><td>Un défi</td><td>/defis/:slug/</td><td>sans objet</td></tr><tr><td>Mentions légales</td><td>/mentions/</td><td>indexable</td></tr><tr><td>Confidentialité</td><td>/confidentialite/</td><td>indexable</td></tr><tr><td>Crédits</td><td>/credits/</td><td>indexable</td></tr><tr><td>Accessibilité</td><td>/accessibilite/</td><td>indexable (exigée par les règles d'accessibilité, absente du cahier des charges fourni)</td></tr></tbody></table>
+<h3>Fonctionnement du site</h3>
+<p>Chaque titre reçoit un statut (à voir, en cours, vu, en pause, abandonné), chaque épisode se coche, saison entière comprise, et les revisionnages sont comptés. La V0 apporte aussi la recherche unique, Ma liste, les statistiques de base, la protection contre les spoilers et l'annulation d'un cochage. Suivent les amis, la comparaison, les listes par genre, les imports, les notes sur 5 avec demi-points, les badges, les défis et le récap annuel.</p>
+<p>Seuls l'accueil public et les pages légales sont indexés ; le reste est réservé aux comptes. Les affiches sont copiées sur le serveur (aucune adresse de visiteur ne part chez TMDB) et renouvelées tous les 6 mois.</p>
+<p>Les données personnelles se limitent à l'e-mail, au pseudo, à un avatar dessiné (aucune photo), à l'historique, aux notes, aux avis et aux amitiés. L'inscription demande d'avoir 15 ans ou plus. Un compte inactif 3 ans est supprimé (avertissement 30 jours avant), les journaux techniques après 6 mois. Hors du projet : diffusion de vidéos, plateformes où regarder, critiques longues, fil public, application native, publicité, abonnement, revente de données.</p>
+<h3>Exigences</h3>
+<ul><li><strong>Accessibilité</strong> : niveau AA des règles internationales WCAG 2.2 (contrastes, navigation au clavier, textes alternatifs, lecture à 320 px et zoom 200 %), vérifié par un audit automatique et manuel ; page « Accessibilité » publiée.</li><li><strong>Référencement</strong> : un titre et une description uniques par page, plan du site et fichier pour les moteurs, données structurées de l'activité, adresses propres et redirections des anciennes adresses.</li><li><strong>Performance et sobriété</strong> : moins de 500 Ko et 30 requêtes par page en première visite, images au format web à la taille affichée, aucun script tiers sans accord écrit.</li><li><strong>Sécurité</strong> : HTTPS partout, en-têtes de sécurité, aucun fichier technique accessible en ligne.</li><li><strong>Conformité</strong> : mentions légales, politique de confidentialité si des données personnelles sont traitées, aucune information inventée (avis, chiffres, logos, clients).</li><li><strong>Mobile d'abord</strong> : conçu pour le téléphone, adapté jusqu'aux grands écrans.</li><li><strong>Type espace client</strong> : comptes, accès contrôlé à chaque ressource, export et suppression des données personnelles.</li></ul>
+<h3>Hébergement</h3>
+<p>Kinzo est hébergé sur le serveur Linux de l'éditeur, sauvegardé chaque jour (copies gardées 30 jours), joint par un tunnel Cloudflare qui assure le HTTPS sans ouvrir de port. Les e-mails partent de kinzo@kouzia.com ; l'éditeur met en ligne d'après une procédure de Kouzia.</p>
+<h3>Calendrier</h3>
+<ul><li>Décembre 2026 : cahier des charges, wireframes, direction artistique, chacun validé à son tour.</li><li>Vers le 14 janvier 2027 : V0 développée, recettée et mise en ligne, puis un mois d'usage personnel.</li><li>Ensuite, chaque version quand la précédente remplit ses critères : V1 en 6 semaines, V2 en 2, V3 en 4.</li></ul>
+<h3>Éléments à fournir</h3>
+<ul><li>Par l'éditeur, avant le développement de la V0 : la clé d'accès en lecture à l'API de TMDB.</li><li>Avant la mise en ligne : SIRET, adresse et contact pour les mentions légales, accès à kinzo@kouzia.com, DNS de kinzo.kouzia.com.</li><li>Après la mise en ligne : la vérification du site dans Google Search Console et Bing.</li></ul>
+<section class="cloture"><h3>Validations</h3>
+<p>Le projet avance par étapes ; chacune attend l'accord écrit du client avant la suivante.</p>
+<table><thead><tr><th scope="col">#</th><th scope="col">Validation</th><th scope="col">Ce que le client valide</th></tr></thead><tbody><tr><td>1</td><td>Cahier des charges</td><td>ce document : objectifs, publics, périmètre, arborescence, contraintes</td></tr><tr><td>2</td><td>Wireframes</td><td>la structure de chaque page (zones, ordre, contenus), sans couleurs</td></tr><tr><td>3</td><td>Direction artistique et maquettes</td><td>couleurs, typographie, usage du logo, puis les pages avec leurs vrais contenus</td></tr><tr><td>4</td><td>Recette</td><td>le procès-verbal des contrôles avant la mise en ligne</td></tr></tbody></table>
+<section class="accord"><h3>Bon pour accord</h3>
+<p>La signature de ce document vaut validation de la présente version du cahier des charges (validation 1). Toute modification ultérieure fera l'objet d'une nouvelle version, à valider de la même façon.</p>
+<div class="parties"><div class="partie"><h4>Pour Kinzo, projet personnel publié sous la marque Kouzia</h4><dl>
+<div><dt>Nom et qualité</dt><dd></dd></div><div><dt>Date</dt><dd></dd></div><div><dt>Signature</dt><dd class="signature"></dd></div>
+</dl></div><div class="partie"><h4>Pour Kouzia</h4><dl>
+<div><dt>Nom et qualité</dt><dd></dd></div><div><dt>Date</dt><dd></dd></div><div><dt>Signature</dt><dd class="signature"></dd></div>
+</dl></div></div></section></section>
+</main>
+<footer class="pied">Kouzia · Cahier des charges · Kinzo, projet personnel publié sous la marque Kouzia · version 8 du 3 décembre 2026</footer>
+</body>
+</html>

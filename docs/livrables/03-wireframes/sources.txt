@@ -1,0 +1,28 @@
+Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-architecture`). Indexables : l'accueil public et les pages légales (confirmé le 2026-12-03) ; tout le reste est réservé aux comptes et en `noindex`.
+| Page | Adresse | Intention du public (question tapée) | Remplace (ancienne adresse) |
+|------|---------|--------------------------------------|-----------------------------|
+| Accueil | `/` | « appli suivi séries films anime » (public) ; tableau de bord une fois connecté | sans objet |
+| Recherche | `/recherche/` | sans objet (application) | sans objet |
+| Fiche film | `/film/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Fiche série | `/serie/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Fiche anime | `/anime/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Saison | `/serie/:id/saison/:n/` | sans objet | sans objet |
+| Ma liste | `/liste/` | sans objet | sans objet |
+| Listes par genre | `/listes/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Liste d'un genre | `/listes/:slug/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Mes stats | `/stats/` | sans objet | sans objet |
+| Profil | `/@pseudo/` | sans objet (selon visibilité) | sans objet |
+| Stats d'un profil | `/@pseudo/stats/` | sans objet (selon visibilité) | sans objet |
+| Comparaison | `/@pseudo/vs/` | sans objet (selon visibilité) | sans objet |
+| Top d'un profil | `/@pseudo/top/` | sans objet (selon visibilité) | sans objet |
+| Amis | `/amis/` | sans objet | sans objet |
+| Réglages | `/reglages/` | sans objet | sans objet |
+| Bienvenue | `/bienvenue/` | sans objet | sans objet |
+| Ce soir | `/ce-soir/` | sans objet | sans objet |
+| Calendrier | `/calendrier/` | sans objet | sans objet |
+| Défis | `/defis/` | sans objet | sans objet |
+| Un défi | `/defis/:slug/` | sans objet | sans objet |
+| Mentions légales | `/mentions/` | indexable | sans objet |
+| Confidentialité | `/confidentialite/` | indexable | sans objet |
+| Crédits | `/credits/` | indexable | sans objet |
+| Accessibilité | `/accessibilite/` | indexable (exigée par les règles d'accessibilité, absente du cahier des charges fourni) | sans objet |

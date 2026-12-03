@@ -1,0 +1,27 @@
+{
+  "livrables": {
+    "02-cahier-des-charges": {
+      "titre": "Cahier des charges",
+      "version": 8,
+      "date": "2026-12-03",
+      "empreinte": "19434018939f7f27",
+      "empreinteSource": "d6fd66b4452615a5",
+      "calculSource": 2,
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit dans la session de travail, 2026-12-03",
+        "date": "2026-12-03",
+        "version": 8
+      }
+    },
+    "03-wireframes": {
+      "titre": "Wireframes",
+      "version": 2,
+      "date": "2026-12-03",
+      "empreinte": "0f2ec39e7dfc8f87",
+      "empreinteSource": "e5796cfd48588587",
+      "calculSource": 2,
+      "statut": "brouillon"
+    }
+  }
+}

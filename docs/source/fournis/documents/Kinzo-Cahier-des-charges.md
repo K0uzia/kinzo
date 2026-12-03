@@ -9,9 +9,9 @@ Kinzo est un site gratuit, sur kinzo.kouzia.com, pour suivre les films, séries 
 1. [Présentation](#1-présentation) — contexte, objectifs, statut du projet, indicateurs de réussite
 2. [Concurrence directe](#2-concurrence-directe) — BetaSeries, SofaTime, Simkl et ce qu'on en retient
 3. [Utilisateurs cibles](#3-utilisateurs-cibles) — les 5 profils d'utilisateurs visés
-4. [Périmètre fonctionnel](#4-périmètre-fonctionnel) — les fonctions F1 à F36, leurs priorités et leurs versions
+4. [Périmètre fonctionnel](#4-périmètre-fonctionnel) — les fonctions F1 à F40, leurs priorités et leurs versions
 5. [Arborescence du site](#5-arborescence-du-site) — toutes les pages du site et leurs adresses
-6. [Parcours clés](#6-parcours-clés) — les parcours P1 à P9, dont le revisionnage, Ce soir et les défis
+6. [Parcours clés](#6-parcours-clés) — les parcours P1 à P10, dont le revisionnage, Ce soir, les défis et le top 10
 7. [Exigences non fonctionnelles](#7-exigences-non-fonctionnelles) — sobriété, performance, accessibilité, RGPD, sécurité
 8. [Données, APIs et règles de calcul](#8-données-apis-et-règles-de-calcul) — sources, modèle de données, calcul des stats et des revisionnages
 9. [Architecture technique](#9-architecture-technique) — stack proposée, cache, hébergement, sauvegardes
@@ -117,6 +117,17 @@ Priorités : **Indispensable** = sans ça la version ne sort pas · **Important*
 | F35 | Suivi | Temps restant affiché à côté de chaque série en cours (« reste 3 h 20 ») | Important | V0 |
 | F36 | Réglages | Choix du thème sombre ou clair | Important | V1 |
 
+### Ajouts validés le 3 décembre 2026
+
+| Réf. | Module | Fonction | Priorité | Version |
+| --- | --- | --- | --- | --- |
+| F37 | Profil | Top 10 sur son profil : films, séries, anime ou mixte, ordre modifiable par glisser-déposer, une phrase possible par titre ; visible selon la visibilité du profil (amis par défaut) | Important | V1 |
+| F38 | Notes | Note sur 5 avec demi-points, sur un film, une série ou une saison ; sur la fiche, moyenne de mes amis et liste de leurs notes ; stats « ta note moyenne par genre » et « toi vs tes amis » | Important | V1 |
+| F39 | Commentaires | Avis court (500 caractères max) sur un titre ou une saison, visible des amis, case « contient des spoilers » qui le masque, modifiable et supprimable | Important | V1 |
+| F40 | Commentaires | Réactions des amis sur un avis (« j'aime », réponse d'une ligne) ; je peux supprimer une réponse sur mon avis et bloquer un ami | Important | V1 |
+
+La note sur 5 de F8 (V0) reste privée ; F38 la rend visible des amis et ajoute la moyenne et les stats.
+
 ## 5. Arborescence du site
 
 - **Accueil** `/` — visiteur : présentation + inscription · connecté : « En cours » et prochains épisodes
@@ -141,6 +152,8 @@ Priorités : **Indispensable** = sans ça la version ne sort pas · **Important*
 - **Calendrier** `/calendrier` — prochains épisodes des séries en cours (F25)
 - **Défis** `/defis`
     - Un défi `/defis/:slug` (F24)
+
+**Ajout du 3 décembre 2026 :** le profil `/@pseudo` affiche le top 10, les dernières notes et les derniers avis (F37 à F39) ; `/@pseudo/top` pour modifier son top 10.
 
 ## 6. Parcours clés
 
@@ -198,6 +211,12 @@ Priorités : **Indispensable** = sans ça la version ne sort pas · **Important*
 2. Chaque film coché avant la date de fin fait avancer ma barre et mon rang parmi mes amis.
 3. À la fin, je reçois le badge si j'ai atteint l'objectif.
 
+**P10 — Noter, commenter et composer son top 10**
+
+1. Je marque un film vu : Kinzo me propose de le noter (4,5 / 5) et d'écrire un avis court, en cochant « contient des spoilers » si besoin.
+2. Mes amis voient la note et l'avis sur la fiche du film et sur mon profil ; ils peuvent réagir ou répondre d'une ligne.
+3. Depuis mon profil, j'ajoute le film à mon top 10 et je le glisse à la 3e place.
+
 ## 7. Exigences non fonctionnelles
 
 | Domaine | Exigence |
@@ -233,6 +252,15 @@ Priorités : **Indispensable** = sans ça la version ne sort pas · **Important*
 | watches | Chaque visionnage : film ou épisode, date, numéro de passage (1er, 2e, 3e visionnage…) |
 | friendships | Liens entre comptes et leur état |
 | lists, list_items | Listes par genre et leurs titres |
+
+**Tables ajoutées le 3 décembre 2026 :**
+
+| Table | Contenu |
+| --- | --- |
+| tops | Top 10 d'un utilisateur : type (films, séries, anime, mixte), position 1 à 10, titre, phrase optionnelle |
+| reviews | Note (0,5 à 5) et avis court d'un utilisateur sur un titre ou une saison, case spoiler, date |
+| reactions | « J'aime » et réponses d'une ligne sur un avis |
+| blocks | Amis bloqués par un utilisateur |
 
 **Règles de calcul.**
 
@@ -272,7 +300,7 @@ Durées estimées en travail à temps partiel ; chaque version ne démarre que q
 | Version | Contenu | Fonctions | Durée estimée | Condition pour passer à la suite |
 | --- | --- | --- | --- | --- |
 | V0 — Pour soi | Compte, bienvenue, recherche, suivi, Ma liste, stats de base, confort de cochage | F1 à F10, F21, F26 à F29, F31, F33 à F35 | 6 semaines | 1 mois d'utilisation perso sans bloquer |
-| V1 — Entre potes | Amis, comparaison, listes par genre, imports, Ce soir, Vu avec, calendrier, thème clair | F11 à F16, F22, F23, F25, F30, F32, F36 | 6 semaines | 20 comptes actifs |
+| V1 — Entre potes | Amis, comparaison, listes par genre, imports, Ce soir, Vu avec, calendrier, thème clair, top 10, notes et avis entre amis | F11 à F16, F22, F23, F25, F30, F32, F36 à F40 | 6 semaines | 20 comptes actifs |
 | V2 — Anime | AniList, correspondance, import MAL | F17 | 2 semaines | Anime bien découpés pour les testeurs |
 | V3 — Le fun | Stats absurdes, badges, récap annuel, listes perso, défis, notifications PWA | F18 à F20, F24, fin de F25 | 4 semaines | Récap prêt pour décembre |
 
@@ -292,6 +320,6 @@ Durées estimées en travail à temps partiel ; chaque version ne démarre que q
 
 - Regarder des films ou des séries sur le site (Kinzo ne diffuse rien).
 - Dire sur quelle plateforme un titre est disponible.
-- Critiques longues et fil d'actualité façon réseau social.
+- Critiques longues (au-delà de 500 caractères) et fil d'actualité public façon réseau social : les avis courts entre amis, eux, sont prévus (F39).
 - Application mobile native (le site suffit, une PWA est envisageable plus tard).
 - Publicité, abonnement payant, revente de données.
