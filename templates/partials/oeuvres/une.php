@@ -1,0 +1,138 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Haut de fiche plein cadre (film, série, anime), même scène que le carrousel des accueils : grande image de l'œuvre
+ * sur toute la largeur, sous l'en-tête collant, fil d'Ariane, titre, méta, notes et résumé posés sur un voile sombre
+ * (dégradé, décision du 2026-12-04) ; la scène reste sombre dans les deux thèmes. Panneau « Ton suivi » posé sur la
+ * scène à droite sur grand écran, sous elle sur téléphone. Résumé long replié à 3 lignes sur téléphone, « Lire tout le
+ * résumé » l'ouvre sans JavaScript (cible #resume), pour que le panneau remonte vers la première vue.
+ * Image : fond de l'œuvre en paysage, affiche en portrait (téléphone) ; élément principal de la page, fetchpriority="high",
+ * jamais en chargement différé.
+ * Panneau « Ton suivi » (F6 à F8, F29, F35) : état écrit en toutes lettres, bouton principal Vu (film) ou épisode suivant
+ * (série), statut, « Tout cocher » ou « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
+ * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
+ * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche. Aucun formulaire, aucune session.
+ * @var array<string, mixed> $oeuvre @var list<string> $meta @var list<array{0: string, 1: string}> $etapes fil d'Ariane
+ * @var array<string, mixed> $suivi état de Suivi::etatFilm() ou Suivi::etatSerie() @var string $retour
+ * @var bool $visiteur @var array{inscription: string, connexion: string} $entrees
+ */
+use App\Oeuvres\Affiches;
+use App\Oeuvres\Format;
+use App\Suivi\Suivi;
+
+$type = (string) $oeuvre['type'];
+$titre = (string) $oeuvre['titre'];
+$tmdb = (int) $oeuvre['tmdb_id'];
+$media = $type === 'film' ? 'film' : 'serie';
+$cleOeuvre = $media . ':' . $tmdb;
+$fond = is_string($oeuvre['fond']) ? $oeuvre['fond'] : null;
+$affiche = is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null;
+$paysage = Affiches::attributs('oeuvre', (int) $oeuvre['id'], Affiches::FOND, $fond, '100vw');
+$portrait = Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE, $affiche, '100vw');
+$resume = is_string($oeuvre['resume']) ? $oeuvre['resume'] : '';
+$libelle = (string) $suivi['libelle'];
+$video = is_array($oeuvre['details']['video'] ?? null) ? $oeuvre['details']['video'] : null;
+ob_start();
+partial('icone', ['nom' => 'coche']);
+$iconeCoche = (string) ob_get_clean();
+$suivant = $suivi['suivant'] ?? null;
+$visiteur = !empty($visiteur);
+?>
+<section class="fiche-heros<?= $paysage === null ? ' fiche-heros--sans-image' : '' ?>" aria-labelledby="t-oeuvre">
+  <div class="fiche-heros__scene">
+<?php if ($paysage !== null): ?>
+    <picture class="fiche-heros__image">
+<?php if ($portrait !== null): ?>
+      <source media="(orientation: portrait)" <?= $portrait ?>>
+<?php endif ?>
+      <img <?= $paysage ?> alt="" width="1280" height="720" fetchpriority="high" decoding="async">
+    </picture>
+<?php endif ?>
+<?php partial('ariane', ['etapes' => $etapes]) ?>
+    <div class="conteneur fiche-heros__texte">
+      <p class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></p>
+      <h1 id="t-oeuvre"><?= e($titre) ?></h1>
+<?php if ($meta !== []): ?>
+      <p class="meta"><?= e(implode(' · ', $meta)) ?></p>
+<?php endif ?>
+<?php partial('oeuvres/notes', ['oeuvre' => $oeuvre]) ?>
+<?php if ($media === 'serie' && $suivi['total'] > 0 && $suivi['ligne'] !== null): ?>
+      <div class="p10-une__suivi">
+        <p class="compteur"><span class="chiffre"><span data-suivi-champ="vus" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= (int) $suivi['vus'] ?></span><small> / <span data-suivi-champ="total" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= (int) $suivi['total'] ?></span></small></span><span class="compteur__libelle">épisodes vus<?php if ($suivi['reste'] > 0): ?>, <span data-suivi-champ="reste" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Suivi::reste((int) $suivi['reste'])) ?></span><?php endif ?></span></p>
+<?php partial('suivi/barre', ['part' => (int) round(100 * $suivi['vus'] / $suivi['total']), 'oeuvre' => $cleOeuvre]) ?>
+      </div>
+<?php endif ?>
+<?php if ($resume !== ''): ?>
+      <p class="fiche-heros__resume<?= mb_strlen($resume) > 180 ? ' fiche-heros__resume--long' : '' ?>" id="resume"><?= e($resume) ?></p>
+<?php if (mb_strlen($resume) > 180): ?>
+      <p class="fiche-heros__suite"><a href="#resume">Lire tout le résumé</a></p>
+<?php endif ?>
+<?php endif ?>
+<?php if ($video !== null): ?>
+      <p class="fiche-heros__actions"><a class="lien-fleche" href="#bande-annonce"><?php partial('icone', ['nom' => 'lecture']) ?>Bande-annonce</a></p>
+<?php endif ?>
+    </div>
+  </div>
+  <div class="conteneur fiche-heros__panneau">
+<?php if ($visiteur): ?>
+  <section class="p10-panneau invitation" aria-labelledby="t-suivi">
+    <h2 id="t-suivi"><?= e(match ($type) { 'film' => 'Tu l\'as vu ?', 'anime' => 'Tu le regardes ?', default => 'Tu la regardes ?' }) ?></h2>
+    <p class="invitation__texte">Kinzo ne diffuse rien : tu regardes où tu veux, puis tu coches ici. Crée ton compte gratuit pour <?= $media === 'film' ? 'cocher ce film' : 'cocher tes épisodes' ?>, le noter et garder tes heures.</p>
+    <a class="bouton-vu bouton-vu--grand" href="<?= e($entrees['inscription']) ?>"><?= $iconeCoche ?>Vu<span class="sr"> : <?= e($titre) ?>, crée ton compte pour le cocher</span></a>
+    <ul class="invitation__actions">
+      <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Ajouter à ma liste<span class="sr"> : <?= e($titre) ?>, crée ton compte</span></a></li>
+      <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Noter<span class="sr"> <?= e($titre) ?>, crée ton compte</span></a></li>
+    </ul>
+    <p class="invitation__bas">Gratuit, sans pub, sans pistage. Déjà un compte ? <a class="lien" href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
+  </section>
+<?php else: ?>
+  <section class="p10-panneau suivi-panneau" aria-labelledby="t-suivi">
+    <h2 id="t-suivi">Ton suivi</h2>
+    <p class="suivi-etat"><span class="suivi-etat__valeur" data-suivi-libelle="<?= e($cleOeuvre) ?>"><?= e($libelle !== '' ? $libelle : 'Pas encore dans ta liste') ?></span><?php if ($media === 'film' && $suivi['dates'] !== []): ?> <span class="p10-sous">dernière fois le <?= e(Format::date(substr((string) $suivi['dates'][0], 0, 10))) ?></span><?php endif ?></p>
+<?php if ($media === 'film'): ?>
+    <div class="p10-panneau__suivant">
+      <p class="p10-panneau__libelle">À cocher une fois vu</p>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/vu/', 'retour' => $retour, 'champs' => ['media' => 'film', 'id' => $tmdb, 'portee' => 'film'],
+    'bouton' => 'bouton-vu bouton-vu--grand', 'date' => 'le-film',
+    'contenu' => $iconeCoche . e($suivi['fois'] > 0 ? 'Revu' : 'Vu') . '<span class="sr"> : ' . e($titre) . '</span>',
+]) ?>
+<?php if ($suivi['fois'] > 0): ?>
+      <p class="p10-sous">Tu l'as revu ? Chaque visionnage s'ajoute à tes heures.</p>
+<?php endif ?>
+    </div>
+<?php elseif ($suivant !== null): ?>
+    <div class="p10-panneau__suivant">
+      <p class="p10-panneau__libelle"><?= $suivi['vus'] > 0 ? 'Prochain épisode à cocher' : 'Premier épisode à cocher' ?></p>
+      <p class="vedette__ep"><strong data-suivi-champ="code" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($suivant['code']) ?></strong> <span data-suivi-champ="titre" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($suivant['titre'] ?? 'Titre caché') ?></span> <span class="vedette__duree" data-suivi-champ="duree" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Format::duree((int) $suivant['duree'])) ?></span></p>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true,
+    'champs' => ['media' => 'serie', 'id' => $tmdb, 'portee' => 'episode', 'saison' => $suivant['saison'], 'episode' => $suivant['episode']],
+    'bouton' => 'bouton-vu bouton-vu--grand',
+    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e($titre . ' ' . $suivant['code']) . '</span>',
+]) ?>
+    </div>
+<?php elseif ($suivi['complet']): ?>
+    <div class="p10-panneau__suivant">
+      <p class="p10-sous">Tout est coché. Tu la revois ? Les cases repartent de zéro, tes passages restent comptés.</p>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/revoir/', 'retour' => $retour, 'champs' => ['id' => $tmdb],
+    'bouton' => 'bouton-secondaire', 'contenu' => 'Je la revois<span class="sr"> : ' . e($titre) . '</span>',
+]) ?>
+    </div>
+<?php endif ?>
+<?php partial('suivi/statut', ['media' => $media, 'tmdb' => $tmdb, 'statut' => $suivi['statut'], 'retour' => $retour, 'id' => 'statut-' . $tmdb]) ?>
+<?php if ($media === 'serie' && $suivant !== null): ?>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'suivi-tout',
+    'champs' => ['media' => 'serie', 'id' => $tmdb, 'portee' => 'serie'],
+    'confirmer' => 'Tout cocher ' . $titre . ' ?', 'date' => 'le-serie',
+    'bouton' => 'lien suivi-tout__bouton', 'contenu' => 'Tout cocher la série',
+]) ?>
+<?php endif ?>
+<?php if ($suivi['ligne'] !== null) { partial('suivi/note', ['media' => $media, 'tmdb' => $tmdb, 'note' => $suivi['ligne']['note'] ?? null, 'retour' => $retour, 'titre' => $titre]); } ?>
+<?= App\Suivi\Geste::zone($cleOeuvre) ?>
+  </section>
+<?php endif ?>
+  </div>
+</section>

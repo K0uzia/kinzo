@@ -1,0 +1,193 @@
+<?php
+/**
+ * Gabarit de page de Kinzo (piste 10 « Soirée ») : en-tête, pied de page, onglets du bas pour un compte connecté.
+ * @var string $content @var string $title
+ * Facultatif : string $description, string $canonical (pages indexables seules), bool $noindex,
+ * bool $erreur (page d'erreur ; la session n'est lue que si la base répond),
+ * list<string> $styles et $scripts (chemins de public/ ; ['src' => …, 'module' => true] pour un module),
+ * ?array $prochain (barre « Prochain épisode » d'une fiche, F28 : partials/suivi/prochain),
+ * bool $sansOnglets (page sans distraction, Bienvenue : pas d'onglets du bas),
+ * bool $heros (la page commence par un haut de page plein cadre : l'en-tête collant se pose dessus, transparent tant
+ * qu'on n'a pas défilé, avec JavaScript seulement ; sans JavaScript il garde son fond plein).
+ * Fenêtres (site.js) : la loupe ouvre la recherche (partials/recherche/fenetre), « Se connecter » et les liens vers la
+ * connexion, la création de compte ou le mot de passe oublié ouvrent la fenêtre du compte (partials/membre/fenetre,
+ * visiteur seulement, hors des pages /compte/). Sans JavaScript, ce sont des liens vers les vraies pages.
+ * Téléphone, compte connecté : la page défile dans .defile, les barres du bas (prochain épisode, onglets) sont sous
+ * elle dans le flux : elles ne recouvrent jamais un contenu ni un élément interactif.
+ * Messages (Session::flash) : une phrase sous le premier h1 de la page, jamais une bulle flottante. Dernier geste de suivi
+ * (« S01 É03 coché. Annuler ») : posé à côté du bouton utilisé (App\Suivi\Geste), sinon sous le h1.
+ */
+$styles = isset($styles) && is_array($styles) ? $styles : [];
+$scripts = isset($scripts) && is_array($scripts) ? $scripts : [];
+// Une page d'erreur lit aussi la session, sauf si la panne vient de la base : elle s'affiche alors sans compte.
+try {
+    $compte = class_exists('App\Membre\MembreAuth') ? \App\Membre\MembreAuth::current() : null;
+} catch (\Throwable) {
+    $compte = null;
+}
+$chemin = current_path();
+$courant = static fn (string $href): bool => $href === '/' ? $chemin === '/' : str_starts_with($chemin, $href);
+$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/stats/' => ['Stats', 'stats']] : [];
+$onglets = $compte && empty($sansOnglets) ? ['/' => ['Accueil', 'accueil'], '/recherche/' => ['Recherche', 'recherche'], '/liste/' => ['Ma liste', 'liste'], '/stats/' => ['Stats', 'stats']] : [];
+$pages = $compte
+    ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/stats/' => 'Stats', '/recherche/' => 'Recherche', \App\Membre\MembreMails::page() => 'Réglages']
+    : ['/' => 'Accueil', '/recherche/' => 'Recherche', '/compte/inscription/' => 'Créer mon compte', '/compte/connexion/' => 'Se connecter'];
+$credit = config('credit');
+// Patron unique du titre d'onglet : le nom du site à la fin s'il n'y est pas déjà.
+$titre = str_contains((string) $title, 'Kinzo') ? (string) $title : $title . ' · Kinzo';
+$flashes = \App\Core\Session::takeFlashes();
+if ($compte) {
+    $styles[] = '/assets/css/suivi.css';
+    $scripts[] = '/assets/js/suivi.js';
+}
+$heros = !empty($heros);
+// Fenêtre du compte : visiteur, hors des pages du compte (leurs formulaires sont déjà dans la page).
+$fenetreCompte = $compte === null && empty($erreur) && !str_starts_with($chemin, \App\Membre\MembreMails::chemin(''));
+$retourPage = \App\Membre\MembreController::retour(\App\Suivi\SuiviController::retourCourant());
+if ($fenetreCompte) {
+    $styles[] = '/assets/css/espace-membre.css';
+    $scripts[] = '/assets/js/mot-de-passe.js';
+}
+$styles[] = '/assets/css/fenetres.css';
+$scripts[] = '/assets/js/site.js';
+// Un fichier demandé par la page et par le gabarit n'est chargé qu'une fois.
+$styles = array_values(array_unique($styles));
+$scripts = array_values(array_unique($scripts, SORT_REGULAR));
+$prochain = isset($prochain) && is_array($prochain) ? $prochain : null;
+$barre = '';
+if ($prochain !== null) {
+    ob_start();
+    partial('suivi/prochain', $prochain);
+    $barre = (string) ob_get_clean();
+}
+if (class_exists('App\Suivi\Geste')) {
+    [$content, $barre] = \App\Suivi\Geste::placer([(string) $content, $barre]);
+}
+if ($flashes !== []) {
+    ob_start();
+    partial('messages', ['messages' => $flashes]);
+    $phrases = (string) ob_get_clean();
+    $sousTitre = preg_replace('#</h1>#', '</h1>' . PHP_EOL . $phrases, (string) $content, 1, $n);
+    $content = $n === 1 ? (string) $sousTitre : $phrases . $content;
+}
+?>
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="<?= e(asset('/assets/js/theme.js')) ?>"></script>
+<title><?= e($titre) ?></title>
+<?php if (isset($description) && is_string($description) && $description !== ''): ?>
+<meta name="description" content="<?= e($description) ?>">
+<?php endif ?>
+<?php if (!empty($noindex) || empty($canonical)): ?>
+<meta name="robots" content="noindex">
+<?php else: ?>
+<link rel="canonical" href="<?= e((string) $canonical) ?>">
+<?php // Partage (pages indexables) : og:image et twitter:image absents tant qu'aucune vraie image 1200 x 630 n'existe. ?>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kinzo">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="<?= e((string) $canonical) ?>">
+<meta property="og:title" content="<?= e($titre) ?>">
+<?php if (isset($description) && is_string($description) && $description !== ''): ?>
+<meta property="og:description" content="<?= e($description) ?>">
+<?php endif ?>
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="<?= e($titre) ?>">
+<?php if (isset($description) && is_string($description) && $description !== ''): ?>
+<meta name="twitter:description" content="<?= e($description) ?>">
+<?php endif ?>
+<?php endif ?>
+<meta name="theme-color" content="#0e0d0c">
+<link rel="icon" href="/assets/kinzo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="<?= e(asset('/assets/css/charte.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset('/assets/css/site.css')) ?>">
+<?php foreach ($styles as $href): ?>
+<link rel="stylesheet" href="<?= e(asset((string) $href)) ?>">
+<?php endforeach ?>
+<?php foreach ($scripts as $src): $module = is_array($src) && !empty($src['module']); $src = is_array($src) ? (string) $src['src'] : (string) $src; ?>
+<script src="<?= e(asset($src)) ?>"<?= $module ? ' type="module"' : ' defer' ?>></script>
+<?php endforeach ?>
+</head>
+<body<?= $heros ? ' class="avec-heros"' : '' ?>>
+<div class="defile">
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete" data-entete>
+  <div class="conteneur entete__ligne">
+    <a class="logo" href="/"<?= $chemin === '/' ? ' aria-current="page"' : '' ?>><img src="/assets/kinzo-mark.svg" width="40" height="40" alt=""><span>Kinzo</span></a>
+<?php if ($menu): ?>
+    <nav class="menu" aria-label="Menu principal">
+      <ul>
+<?php foreach ($menu as $href => [$libelle]): ?>
+        <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+<?php endforeach ?>
+      </ul>
+    </nav>
+<?php endif ?>
+    <div class="entete__actions">
+      <button class="icone-bouton" type="button" data-theme-bascule aria-pressed="false" aria-label="Thème clair" title="Thème clair" hidden><?php partial('icone', ['nom' => 'theme']) ?></button>
+      <a class="icone-bouton" href="/recherche/" aria-label="Rechercher" data-recherche-ouvrir<?= str_starts_with($chemin, '/recherche/') ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'recherche']) ?></a>
+<?php if ($compte): ?>
+      <a class="avatar" href="<?= e(App\Membre\MembreMails::page()) ?>" aria-label="Mon compte"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></a>
+<?php else: ?>
+      <a class="lien-connexion" href="<?= e(\App\Membre\MembreMails::chemin('connexion/') . ($retourPage !== null && $retourPage !== '/' ? '?retour=' . rawurlencode($retourPage) : '')) ?>">Se connecter</a>
+<?php endif ?>
+    </div>
+  </div>
+</header>
+<main id="contenu" tabindex="-1">
+<?= $content ?>
+<?php if ($compte): ?>
+<p class="sr" role="status" data-suivi-annonce></p>
+<?php endif ?>
+</main>
+<footer class="pied">
+  <div class="conteneur pied__colonnes">
+    <div class="pied__marque">
+      <a class="logo" href="/"><img src="/assets/kinzo-mark.svg" width="32" height="32" alt=""><span>Kinzo</span></a>
+      <p>Ton journal de films, séries et anime. Gratuit, sans publicité, sans traceur.</p>
+    </div>
+    <nav aria-labelledby="pied-pages">
+      <h2 id="pied-pages"><?= $compte ? 'Mes pages' : 'Kinzo' ?></h2>
+      <ul>
+<?php foreach ($pages as $href => $libelle): ?>
+        <li><a href="<?= e($href) ?>"><?= e($libelle) ?></a></li>
+<?php endforeach ?>
+      </ul>
+    </nav>
+    <nav aria-labelledby="pied-legal">
+      <h2 id="pied-legal">Légal</h2>
+      <ul>
+        <li><a href="/mentions/">Mentions légales</a></li>
+        <li><a href="/confidentialite/">Confidentialité</a></li>
+        <li><a href="/credits/">Crédits</a></li>
+        <li><a href="/accessibilite/">Accessibilité</a></li>
+      </ul>
+    </nav>
+    <div>
+      <h2>Données des œuvres</h2>
+      <p>Fiches et affiches : <a class="pied__tmdb-logo" href="https://www.themoviedb.org"><img src="<?= e(asset('/assets/img/tmdb.svg')) ?>" width="108" height="14" alt="TMDB"></a></p>
+      <p class="pied__tmdb">Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
+    </div>
+  </div>
+<?php if (is_array($credit)): ?>
+  <p class="conteneur pied__credit"><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e((string) $credit['apres'] . (string) $credit['fin']) ?></p>
+<?php endif ?>
+</footer>
+</div>
+<?= $barre ?>
+<?php if ($onglets): ?>
+<nav class="onglets" aria-label="Navigation rapide">
+  <ul>
+<?php foreach ($onglets as $href => [$libelle, $icone]): ?>
+    <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => $icone]) ?><span><?= e($libelle) ?></span></a></li>
+<?php endforeach ?>
+  </ul>
+</nav>
+<?php endif ?>
+<?php partial('recherche/fenetre') ?>
+<?php if ($fenetreCompte) { partial('membre/fenetre', ['retour' => $retourPage]); } ?>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+declare(strict_types=1);
+
+/**
+ * Retouches du 2026-12-05 sur une base SQLite temporaire, fausse source TMDB (aucun appel réseau) :
+ * carrousel sans JavaScript ; point JSON de la recherche (mêmes données, aucune donnée de membre pour un visiteur, limite
+ * de débit par IP sur les appels à TMDB, réponses gardées) ; filtres de la recherche par l'adresse (type, genre, tri,
+ * découverte sans texte) ; fenêtre de connexion (mêmes formulaires, origine vérifiée, retour validé) ; fiche riche
+ * (distribution, équipe, saga, images, bande-annonce en lien, jamais de lecteur intégré).
+ * php tests/RetouchesTest.php (code de sortie 1 si un cas échoue).
+ */
+
+ob_start();
+$base = sys_get_temp_dir() . '/retouches-test-' . bin2hex(random_bytes(4)) . '.sqlite';
+$_ENV['APP_ENV'] = 'local';
+$_ENV['APP_KEY'] = str_repeat('ab', 32); // clé de test, jamais une vraie clé
+$_ENV['APP_URL'] = 'https://site.exemple';
+$_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['TMDB_API_READ'] = '';
+$_ENV['TMDB_API_KEY'] = '';
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+use App\Core\Csrf;
+use App\Core\Db;
+use App\Core\HttpException;
+use App\Core\Migrator;
+use App\Core\View;
+use App\Membre\MembreAuth;
+use App\Membre\MembreController;
+use App\Oeuvres\Catalogue;
+use App\Oeuvres\OeuvresController as O;
+use App\Oeuvres\Source;
+
+Migrator::run();
+$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+$_SERVER['HTTP_HOST'] = 'site.exemple';
+
+final class SourceRetouches implements Source
+{
+    public int $appels = 0;
+    /** @var list<array{0: string, 1: array<string, string|int>}> */
+    public array $decouvertes = [];
+
+    public function recherche(string $texte, string $type, int $page): array
+    {
+        $this->appels++;
+        if ($texte === 'zzqx') {
+            return ['page' => 1, 'total_pages' => 0, 'total_results' => 0, 'results' => []];
+        }
+        if ($texte === 'gift') {
+            return ['page' => 1, 'total_pages' => 1, 'total_results' => 1, 'results' => [
+                ['media_type' => 'tv', 'id' => 13, 'name' => '기프트', 'original_name' => '기프트', 'first_air_date' => '2025-01-01', 'genre_ids' => [18], 'original_language' => 'ko', 'vote_count' => 30],
+                ['media_type' => 'movie', 'id' => 14, 'title' => 'Le Voyage', 'original_title' => 'Путешествие', 'release_date' => '2019-01-01', 'genre_ids' => [18], 'original_language' => 'ru', 'vote_count' => 30],
+            ]];
+        }
+        return ['page' => 1, 'total_pages' => 1, 'total_results' => 3, 'results' => [
+            ['media_type' => 'movie', 'id' => 10, 'title' => 'Comédie peu connue', 'release_date' => '2001-01-01', 'genre_ids' => [35], 'popularity' => 2.0, 'vote_average' => 6.0, 'vote_count' => 50, 'poster_path' => '/a.jpg'],
+            ['media_type' => 'movie', 'id' => 11, 'title' => 'Drame très vu', 'release_date' => '2020-05-05', 'genre_ids' => [18], 'popularity' => 90.0, 'vote_average' => 8.0, 'vote_count' => 900, 'poster_path' => '/b.jpg'],
+            ['media_type' => 'tv', 'id' => 12, 'name' => 'Comédie en série', 'first_air_date' => '2015-03-03', 'genre_ids' => [35], 'popularity' => 40.0, 'vote_average' => 7.0, 'vote_count' => 300, 'original_language' => 'en'],
+        ]];
+    }
+
+    public function decouvrir(string $media, array $filtres): array
+    {
+        $this->appels++;
+        $this->decouvertes[] = [$media, $filtres];
+        return ['page' => 1, 'total_pages' => 3, 'total_results' => 60, 'results' => [
+            $media === 'film'
+                ? ['id' => 20, 'title' => 'Découverte film', 'release_date' => '2024-01-01', 'genre_ids' => [35]]
+                : ['id' => 21, 'name' => 'Découverte série', 'first_air_date' => '2023-01-01', 'genre_ids' => [35], 'original_language' => 'fr'],
+        ]];
+    }
+
+    public function tendances(string $media): array
+    {
+        $this->appels++;
+        return ['results' => array_map(static fn (int $i): array => ['media_type' => 'movie', 'id' => 300 + $i, 'title' => 'Tendance ' . $i, 'backdrop_path' => '/f' . $i . '.jpg', 'poster_path' => '/p' . $i . '.jpg'], range(1, 5))];
+    }
+
+    public function connus(string $media): array
+    {
+        return ['results' => []];
+    }
+
+    public function recommandations(string $media, int $id): array
+    {
+        return ['results' => []];
+    }
+
+    public function film(int $id): ?array
+    {
+        $this->appels++;
+        return $id !== 1 ? null : [
+            'id' => 1, 'title' => 'Le Grand Film', 'original_title' => 'The Big Movie', 'release_date' => '2020-02-02', 'runtime' => 120,
+            'overview' => 'Une histoire.', 'genres' => [['id' => 18, 'name' => 'Drame']], 'poster_path' => '/g.jpg', 'backdrop_path' => '/g-fond.jpg',
+            'original_language' => 'en', 'production_countries' => [['iso_3166_1' => 'FR']], 'budget' => 165000000, 'revenue' => 411000000, 'status' => 'Released',
+            'production_companies' => [['name' => 'Studio A']], 'belongs_to_collection' => ['id' => 77, 'name' => 'La Saga'],
+            'credits' => [
+                'cast' => [
+                    ['id' => 501, 'name' => 'Actrice Une', 'character' => 'Héroïne', 'profile_path' => '/p501.jpg'],
+                    ['id' => 502, 'name' => 'Acteur Deux', 'character' => 'Rival', 'profile_path' => '/../../etc/passwd'],
+                    ['id' => 'x', 'name' => 'Piège'],
+                ],
+                'crew' => [['job' => 'Director', 'name' => 'Réa Lisa'], ['job' => 'Original Music Composer', 'name' => 'Musi Cien']],
+            ],
+            'videos' => ['results' => [
+                ['site' => 'Vimeo', 'key' => 'abcdefghijk', 'type' => 'Trailer'],
+                ['site' => 'YouTube', 'key' => 'bad key"><script>', 'type' => 'Trailer'],
+                ['site' => 'YouTube', 'key' => 'Ab_cd-EF123', 'type' => 'Trailer', 'iso_639_1' => 'fr', 'name' => 'Bande-annonce VF', 'official' => true],
+            ]],
+
+            'release_dates' => ['results' => [['iso_3166_1' => 'FR', 'release_dates' => [['certification' => '12']]]]],
+            'images' => ['backdrops' => [['file_path' => '/g-fond.jpg', 'iso_639_1' => null], ['file_path' => '/autre.jpg', 'iso_639_1' => null], ['file_path' => '/texte.jpg', 'iso_639_1' => 'en']], 'posters' => [['file_path' => '/aff2.jpg', 'iso_639_1' => 'fr']]],
+            'recommendations' => ['results' => [['media_type' => 'movie', 'id' => 2, 'title' => 'Recommandé']]],
+            'similar' => ['results' => [['id' => 3, 'title' => 'Semblable']]],
+        ];
+    }
+
+    public function collection(int $id): ?array
+    {
+        $this->appels++;
+        return $id !== 77 ? null : ['name' => 'La Saga', 'parts' => [['id' => 5, 'title' => 'Suite', 'release_date' => '2024-01-01'], ['id' => 1, 'title' => 'Le Grand Film', 'release_date' => '2020-02-02'], ['id' => 4, 'title' => 'Origine', 'release_date' => '2010-01-01']]];
+    }
+
+    public function serie(int $id): ?array
+    {
+        return null;
+    }
+
+    public function saison(int $serie, int $numero): ?array
+    {
+        return null;
+    }
+
+    public function image(string $chemin, string $taille): ?string
+    {
+        return null;
+    }
+}
+
+$echecs = 0;
+$ok = static function (bool $vrai, string $cas) use (&$echecs): void {
+    fwrite(STDOUT, ($vrai ? 'ok     ' : 'ÉCHEC  ') . $cas . PHP_EOL);
+    $echecs += $vrai ? 0 : 1;
+};
+$source = new SourceRetouches();
+Catalogue::$source = $source;
+/** @return array{0: string, 1: ?HttpException} */
+$appeler = static function (callable $action): array {
+    ob_start();
+    try {
+        $action();
+        return [(string) ob_get_clean(), null];
+    } catch (HttpException $e) {
+        ob_end_clean();
+        return ['', $e];
+    }
+};
+$json = static function (array $get) use ($appeler): array {
+    $_GET = $get;
+    $_SERVER['REQUEST_URI'] = '/recherche/resultats.json?' . http_build_query($get);
+    [$sortie] = $appeler(static fn () => O::rechercheJson());
+    $d = json_decode($sortie, true);
+    return is_array($d) ? $d : [];
+};
+
+// ---------------------------------------------------------------- carrousel sans JavaScript
+$_GET = [];
+$_SERVER['REQUEST_URI'] = '/';
+[$html] = $appeler(static fn () => View::render('pages/accueil-public', [
+    'title' => 'Kinzo', 'styles' => [], 'scripts' => ['/assets/js/carrousel.js'], 'heros' => true,
+    'films' => [], 'series' => [], 'une' => Catalogue::tendancesMelees(),
+], 'layout'));
+$ok(str_contains($html, 'class="heros__commandes" hidden') && substr_count($html, 'class="heros__diapo"') === 5, 'carrousel : sans JavaScript, commandes cachées, 5 diapositives dans une bande au doigt');
+$ok(preg_match_all('#<a class="lien-fleche" href="/film/30\d/">#', $html) === 5 && substr_count($html, '<noscript><picture') === 4, 'carrousel : chaque titre est un vrai lien, images suivantes en noscript');
+$ok(str_contains($html, 'data-carrousel-annonce') && str_contains($html, 'aria-live="polite"') && str_contains($html, 'aria-label="1 sur 5 : '), 'carrousel : zone d\'annonce de la position, diapositives nommées « 1 sur 5 »');
+$ok(str_contains($html, '<body class="avec-heros">') && str_contains($html, 'data-entete'), 'en-tête : page à haut plein cadre marquée, en-tête repérable par site.js');
+
+// ---------------------------------------------------------------- point JSON de la recherche
+$avant = $source->appels;
+$d = $json(['q' => 'comedie']);
+$ok(($d['resultats'][0]['lien'] ?? '') === '/film/10/' && count($d['resultats']) === 3 && $source->appels === $avant + 1, 'JSON : résultats de la recherche, liens vers les fiches');
+$ok(!array_key_exists('etat', $d['resultats'][0]) && !array_key_exists('ajout', $d['resultats'][0]) && !array_key_exists('vu', $d['resultats'][0]), 'JSON : visiteur, aucune donnée de membre (ni état, ni actions)');
+$ok(str_starts_with((string) ($d['resultats'][0]['affiche']['src'] ?? ''), '/images/oeuvre/'), 'JSON : affiche servie par Kinzo, jamais une adresse de TMDB');
+$json(['q' => 'comedie']);
+$ok($source->appels === $avant + 1, 'JSON : même demande servie depuis la base, aucun nouvel appel à TMDB');
+$avant = $source->appels;
+$d = $json(['q' => 'c']);
+$ok($d['resultats'] === [] && $source->appels === $avant, 'JSON : une seule lettre, aucun appel');
+Db::run('DELETE FROM rate_limits');
+$limite = (int) config('tmdb.recherche_limite', 120);
+for ($i = 0; $i < $limite; $i++) {
+    $json(['q' => 'titre ' . $i]);
+}
+$d = $json(['q' => 'titre de trop']);
+$ok(($d['erreur'] ?? '') === 'debit', 'JSON : limite de débit par adresse IP atteinte, demande refusée (429)');
+$d = $json(['q' => 'comedie']);
+$ok(count($d['resultats'] ?? []) === 3, 'JSON : une réponse gardée reste servie à la limite (aucun appel à TMDB)');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.8';
+$d = $json(['q' => 'titre de trop']);
+$ok(($d['erreur'] ?? '') === '' && count($d['resultats'] ?? []) === 3, 'JSON : limite comptée par adresse IP');
+$_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.1';
+$_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+$d = $json(['q' => 'titre falsifié']);
+$ok(($d['erreur'] ?? '') === 'debit', 'JSON : X-Forwarded-For falsifié ne contourne pas la limite');
+unset($_SERVER['HTTP_X_FORWARDED_FOR']);
+Db::run('DELETE FROM rate_limits');
+
+// Membre : état écrit (F34) et actions possibles.
+$mdp = 'quatre chats sur le toit';
+Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+    ['alex@exemple.org', 'alex', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+MembreAuth::connexion('alex@exemple.org', $mdp);
+$d = $json(['q' => 'comedie']);
+$ok(array_key_exists('etat', $d['resultats'][0]) && $d['resultats'][0]['ajout'] === true && $d['resultats'][0]['vu'] === true && $d['resultats'][2]['vu'] === false, 'JSON : membre, état et actions de chaque titre');
+MembreAuth::deconnexion();
+
+// ---------------------------------------------------------------- filtres par l'adresse
+$d = $json(['q' => 'comedie', 'genre' => 'comedie']);
+$ok(array_column($d['resultats'], 'id') === [10, 12] && $d['genre'] === 'comedie', 'filtres : genre Comédie, films et séries de ce genre seulement');
+$d = $json(['q' => 'comedie', 'tri' => 'popularite']);
+$ok(array_column($d['resultats'], 'id') === [11, 12, 10], 'filtres : tri par popularité');
+$d = $json(['q' => 'comedie', 'tri' => 'annee']);
+$ok(array_column($d['resultats'], 'id') === [11, 12, 10], 'filtres : tri par année, la plus récente d\'abord');
+$d = $json(['q' => 'comedie', 'type' => 'serie', 'genre' => 'pas-un-genre', 'tri' => 'n\'importe']);
+$ok(array_column($d['resultats'], 'id') === [12] && $d['genre'] === null && $d['tri'] === 'pertinence', 'filtres : type Séries ; genre et tri inconnus ignorés');
+$source->decouvertes = [];
+$d = $json(['type' => 'serie', 'genre' => 'comedie', 'tri' => 'note']);
+[$media, $f] = $source->decouvertes[0] ?? ['', []];
+$ok($media === 'serie' && ($f['with_genres'] ?? '') === '35' && ($f['sort_by'] ?? '') === 'vote_average.desc' && isset($f['vote_count.gte']) && array_column($d['resultats'], 'id') === [21], 'découverte : sans texte, /discover avec genre, tri et nombre de votes minimal');
+$source->decouvertes = [];
+$json(['type' => 'anime']);
+$ok(($source->decouvertes[0][1]['with_original_language'] ?? '') === 'ja' && ($source->decouvertes[0][1]['with_genres'] ?? '') === '16', 'découverte : anime, animation japonaise');
+$source->decouvertes = [];
+$json(['genre' => 'horreur']);
+$ok(count($source->decouvertes) === 1 && $source->decouvertes[0][0] === 'film', 'découverte : genre sans équivalent chez les séries, films seuls');
+$_GET = ['q' => 'comedie', 'type' => 'film', 'genre' => 'comedie', 'tri' => 'note'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=comedie&type=film&genre=comedie&tri=note';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, '<option value="comedie" selected>Comédie</option>') && str_contains($html, '<option value="note" selected>Note</option>') && str_contains($html, 'data-type="film" aria-current="page"'), 'page : filtres de l\'adresse repris dans le formulaire');
+$ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=serie&amp;genre=comedie&amp;tri=note"') && str_contains($html, 'data-recherche-appliquer'), 'page : liens de type qui gardent les autres filtres, « Appliquer » sans JavaScript');
+$ok(str_contains($html, 'href="/film/10/"') && !str_contains($html, 'href="/serie/12/"'), 'page : résultats filtrés comme le JSON');
+$ok(substr_count($html, '<select') === 2 && count(Catalogue::genresFiltre()) > 7, 'page : plus de 7 genres, liste déroulante');
+
+// ---------------------------------------------------------------- finitions du 2026-12-05 : seuil de votes, lang, sans résultat
+$trier = new ReflectionMethod(Catalogue::class, 'trier');
+$tries = $trier->invoke(null, [
+    ['media_type' => 'movie', 'id' => 1, 'title' => 'Film confidentiel', 'vote_average' => 9.5, 'vote_count' => Catalogue::votesMin('film') - 1],
+    ['media_type' => 'movie', 'id' => 2, 'title' => 'Film très vu', 'vote_average' => 7.0, 'vote_count' => Catalogue::votesMin('film')],
+    ['media_type' => 'tv', 'id' => 3, 'name' => 'Série assez vue', 'vote_average' => 8.0, 'vote_count' => Catalogue::votesMin('serie')],
+], 'note');
+$ok(array_column($tries, 'id') === [3, 2, 1] && Catalogue::votesMin('film') >= 200 && Catalogue::votesMin('serie') >= 200, 'tri « Note » : sous le seuil de votes (config tmdb.note_votes_min), le titre passe après les autres');
+$source->decouvertes = [];
+$json(['type' => 'tout', 'genre' => 'comedie', 'tri' => 'note', 'page' => '2']);
+$seuils = array_column(array_map(static fn (array $d): array => [$d[0], $d[1]['vote_count.gte'] ?? null], $source->decouvertes), 1, 0);
+$ok($seuils === ['film' => Catalogue::votesMin('film'), 'serie' => Catalogue::votesMin('serie')], 'découverte triée par note : seuil de votes de la config par média');
+$ok(Catalogue::langueTitre('기프트', 'ko') === 'ko' && Catalogue::langueTitre('रामायणम्', 'sa') === 'sa' && Catalogue::langueTitre('ONE PIECE', 'ja') === null
+    && Catalogue::langueTitre('Dune', 'en') === null && Catalogue::langueTitre('東京', 'xx') === null && Catalogue::langueTitre('東京', 'ja"x') === null
+    && Catalogue::langueTitre('無間道', 'cn') === 'yue' && Catalogue::langueTitre(null, 'ko') === null, 'lang : écriture non latine seulement, code de langue vérifié');
+$d = $json(['q' => 'gift']);
+$ok(($d['resultats'][0]['langueTitre'] ?? '') === 'ko' && array_key_exists('original', $d['resultats'][0] ?? []) && $d['resultats'][0]['original'] === null && array_key_exists('langueTitre', $d['resultats'][1] ?? []) && $d['resultats'][1]['langueTitre'] === null && ($d['resultats'][1]['langueOriginal'] ?? '') === 'ru', 'JSON : langue du titre et du titre d\'origine en écriture non latine');
+$_GET = ['q' => 'gift'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=gift';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'data-r="titre" lang="ko">기프트</span>') && str_contains($html, 'data-r="original" lang="ru">Путешествие</span>') && str_contains($html, '<span lang="ko">기프트</span>') && str_contains($html, '>Le Voyage</span>'), 'page : lang sur les titres en écriture non latine (titre, titre d\'origine, textes masqués des boutons)');
+$_GET = ['q' => 'zzqx', 'type' => 'film'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=zzqx&type=film';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'Rien trouvé pour « zzqx »') && str_contains($html, 'Vérifie l&#039;orthographe') && str_contains($html, 'href="/recherche/?q=zzqx">Chercher dans tous les types et genres')
+    && str_contains($html, 'href="/recherche/?type=film&amp;genre=drame" data-genre="drame"') && !preg_match('/data-r-genres hidden/', $html), 'sans résultat : titre qui le dit, pistes, lien sans filtre, genres vers la découverte');
+$_GET = ['q' => 'comedie'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=comedie';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'Résultats pour « comedie »') && str_contains($html, 'data-r-genres hidden') && str_contains($html, 'data-r-sans-filtre hidden'), 'avec résultats : pistes et genres cachés');
+$_GET = [];
+
+// ---------------------------------------------------------------- fenêtre de connexion
+$_GET = [];
+$_SERVER['REQUEST_URI'] = '/film/1/';
+[$html] = $appeler(static fn () => O::film('1'));
+$ok(str_contains($html, 'id="fenetre-compte"') && str_contains($html, 'action="/compte/connexion/"') && str_contains($html, 'action="/compte/inscription/"') && str_contains($html, 'action="/compte/mot-de-passe-oublie/"'), 'fenêtre du compte : connexion, création et mot de passe oublié, mêmes adresses que les pages');
+$ok(substr_count($html, 'name="retour" value="/film/1/"') >= 2 && str_contains($html, 'id="fi-age" name="age" value="1" required') && substr_count($html, 'name="_form"') + substr_count($html, 'site_web-membre') >= 3, 'fenêtre du compte : retour sur la fiche, case 15 ans, pot de miel et délai de chaque formulaire');
+$ok(str_contains($html, 'class="lien-connexion" href="/compte/connexion/?retour=%2Ffilm%2F1%2F"'), 'sans JavaScript : « Se connecter » mène à la page, avec retour');
+$_SERVER['REQUEST_URI'] = '//autre.exemple/piege';
+[$html] = $appeler(static fn () => O::film('1'));
+$ok(!str_contains($html, 'autre.exemple'), 'fenêtre du compte : adresse de retour hostile jamais reprise');
+$ok(MembreController::retour('//autre.exemple') === null && MembreController::retour('/\\autre.exemple') === null && MembreController::retour('/%09/autre') === null
+    && MembreController::retour('https://autre.exemple/') === null && MembreController::retour('/film/1/') === '/film/1/', 'retour : chemin local seul (is_local_path)');
+Csrf::$onReject = static function (int $statut): never { throw new HttpException($statut, 'refus'); };
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$_SERVER['HTTP_ORIGIN'] = 'https://autre.exemple';
+$_POST = ['email' => 'alex@exemple.org', 'password' => $mdp, 'retour' => '/film/1/'];
+[, $e] = $appeler(static fn () => MembreController::seConnecter());
+$ok($e !== null && $e->getCode() === 403 || ($e !== null && str_contains($e->getMessage(), 'refus')), 'connexion par la fenêtre : envoi d\'une autre origine refusé');
+$ok(MembreAuth::current() === null, 'connexion par la fenêtre : aucune session ouverte après le refus');
+unset($_SERVER['HTTP_ORIGIN']);
+$_POST = [];
+$_SERVER['REQUEST_METHOD'] = 'GET';
+
+// ---------------------------------------------------------------- fiche riche
+$_SERVER['REQUEST_URI'] = '/film/1/';
+[$html] = $appeler(static fn () => O::film('1'));
+$f = Catalogue::film(1);
+$ok(array_column($f['details']['distribution'], 'nom') === ['Actrice Une', 'Acteur Deux'] && str_contains($html, '<span class="personne__nom">Actrice Une</span>') && str_contains($html, 'Héroïne'), 'fiche : distribution avec rôles, identifiant invalide écarté');
+$ok(str_contains($html, '/images/personne/') && (int) Db::run('SELECT COUNT(*) FROM personnes WHERE affiche IS NULL')->fetchColumn() === 1, 'fiche : photos des personnes servies par Kinzo, chemin piégé refusé');
+$ok(str_contains($html, 'Réa Lisa') && str_contains($html, 'Musi Cien') && str_contains($html, '165 millions de dollars') && str_contains($html, '411 millions de dollars') && str_contains($html, 'Déconseillé aux moins de 12 ans') && !str_contains($html, 'Mots-clés'), 'fiche : équipe, budget, recettes, classification, sans mots-clés (en anglais chez TMDB)');
+$ok(str_contains($html, 'href="https://www.youtube.com/watch?v=Ab_cd-EF123" target="_blank" rel="noopener noreferrer"') && str_contains($html, 'Tu quittes Kinzo'), 'bande-annonce : lien YouTube en nouvel onglet, rel noopener noreferrer, on quitte Kinzo');
+$ok(!str_contains($html, '<iframe') && !str_contains($html, 'youtube.com/embed') && !str_contains($html, 'ytimg') && !str_contains($html, 'bad key'), 'bande-annonce : aucun lecteur intégré, aucune image de YouTube, clé piégée écartée');
+$ok(array_column(Catalogue::liees($f, 'saga'), 'tmdb_id') === [4, 5] && str_contains($html, 'href="/film/4/"') && str_contains($html, 'href="/film/2/"') && str_contains($html, 'href="/film/3/"'), 'fiche : saga dans l\'ordre de sortie (sans le film lui-même), recommandés et similaires en liens');
+$ok(count(Catalogue::images($f)) === 2 && str_contains($html, 'data-approche') && str_contains($html, '<noscript><img'), 'fiche : images supplémentaires (sans texte incrusté), posées à l\'approche, noscript sans JavaScript');
+
+// ---------------------------------------------------------------- nettoyage
+set_error_handler(static fn (): bool => true);
+foreach (glob($base . '*') ?: [] as $fichier) {
+    unlink($fichier);
+}
+restore_error_handler();
+ob_end_flush();
+fwrite(STDOUT, ($echecs === 0 ? 'Tous les cas passent.' : "$echecs cas en échec.") . PHP_EOL);
+exit($echecs === 0 ? 0 : 1);

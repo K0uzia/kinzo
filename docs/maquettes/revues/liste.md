@@ -1,0 +1,12 @@
+Page : /liste/ (comptes essai-vide, essai-un, essai-suivi, essai-plein ; statuts En cours, À voir, Abandonné ; affichages grille et liste)  ·  revue du 2026-12-05 (cinquième relecture du jour, relecteur indépendant)  ·  captures : .claude/etat/revues-2026-12-05-r5/autres/liste-{vide,un,un-liste,suivi,suivi-liste,plein,plein-liste,plein-avoir,plein-abandon}-{390,800,1280,1920,2560}.png et -ecran.png, clair/liste-*.png ; Chromium aux cinq largeurs, Firefox à 390 px (ff-liste-*-390-ecran.png) ; face à la maquette en texte docs/maquettes/liste.md
+Hiérarchie : meilleure : titre, onglets de statut avec leur nombre, filtres en trois groupes, phrase de synthèse (« 81 titres à voir, les 60 premiers affichés »), puis les affiches ; état vide centré avec le logo, « Remplir en 2 minutes » seul bouton jaune et « Chercher un titre » en lien.
+Rythme : égale : page de liste régulière ; deux titres en cartes larges (essai-un) ; trois titres restent en grille alignée à gauche, plus de la moitié de la rangée vide à 1280 px (essai-plein, « En cours », liste-plein-1280.png).
+Images : meilleure : vraies affiches nettes, pastille de type, progression et temps restant sous les séries ; vignettes de l'affichage liste lisibles.
+Typographie : meilleure : titre Oswald, onglets et filtres lisibles, nombres en pastille.
+Identité : meilleure : en-tête collant sur fond de surface, cohérent avec le noir neutre (#0e0d0c) ; onglet courant souligné de jaune, filtre choisi en pastille claire, « Vu » de l'affichage liste en bouton à contour ; thème clair propre.
+Finition : égale : aucun débordement du document ni de .defile (Chromium et Firefox, 390 à 2560 px, sombre et clair) ; logo de TMDB au pied de page ; un seul bouton principal par écran ; à 390 px onglets et filtres défilent dans leur rangée, coupés net au bord (« En pause », « Anim »).
+Écarts :
+- P2 : grille à moitié vide pour trois titres (grille de .ma-liste, essai-plein « En cours », 1280 à 2560 px, liste-plein-1280.png) ; à 2560 px les deux cartes larges d'essai-un sont vides aux trois quarts (liste-un-2560.png) ; rangées qui défilent à 390 px sans autre signe que la coupure.
+- axe-core (wcag2a, wcag2aa, wcag22aa) : aucun écart, neuf états, cinq largeurs, sombre et clair (Chromium) ; aucun écart à 390 px sous Firefox.
+Corrections : 1) trois titres ou moins en cartes larges, cartes larges bornées en largeur sur grand écran 2) signe de défilement (fondu au bord) sur les rangées de filtres à 390 px 3) rien de bloquant
+Verdict : meilleure

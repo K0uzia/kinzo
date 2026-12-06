@@ -158,8 +158,34 @@ function mesurer(limites) {
     }
   }
   // Air : sur grand écran, le contenu d'une grande section commence à 3 rem au moins de son bord haut.
+  // Exception (rule web-design) : le héros plein cadre n'a pas de marge haute ; son texte garde 3 rem de ses bords haut,
+  // gauche et droit. Héros plein cadre : premier enfant visible de main, collé en haut de main, de toute la largeur de la
+  // fenêtre (à 1 px près), entièrement couvert par son image de fond, ou par une image, une vidéo ou un carrousel
+  // ([aria-roledescription="carrousel"]) de toute sa surface.
   if (innerWidth >= 1280) {
-    for (const sec of [...(document.querySelector('main')?.children ?? [])].filter((el) => visible(el) && el.getBoundingClientRect().height > 200)) {
+    const main = document.querySelector('main');
+    const largeur = document.documentElement.clientWidth;
+    const premier = [...(main?.children ?? [])].find(visible);
+    let heros = null;
+    if (premier) {
+      const rs = premier.getBoundingClientRect();
+      const couvre = (r) => r.left <= rs.left + 1 && r.right >= rs.right - 1 && r.top <= rs.top + 1 && r.bottom >= rs.bottom - 1;
+      const media = /url\(/.test(getComputedStyle(premier).backgroundImage)
+        || [...premier.querySelectorAll('[aria-roledescription="carrousel"], img, picture, video')].some((el) => visible(el) && couvre(el.getBoundingClientRect()));
+      if (rs.left <= 1 && rs.width >= largeur - 1 && rs.top <= main.getBoundingClientRect().top + 1 && rs.height > 200 && media) heros = premier;
+    }
+    if (heros) {
+      const rs = heros.getBoundingClientRect();
+      // Texte à l'écran seulement : les diapositives suivantes d'un carrousel sont hors de la fenêtre, à droite.
+      const textes = [...heros.querySelectorAll('h1, h2, h3, p')].filter(visible).filter((el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < largeur; });
+      for (const el of textes) {
+        const r = el.getBoundingClientRect();
+        const bords = [['haut', r.top - rs.top], ['gauche', r.left - rs.left], ['droit', Math.min(rs.right, largeur) - r.right]];
+        const [bord, ecart] = bords.reduce((a, b) => (b[1] < a[1] ? b : a));
+        if (ecart < limites.airMin) { ecarts.push(`héros plein cadre « ${(heros.querySelector('h1, h2, h3')?.textContent ?? heros.className).trim().slice(0, 40)} » : texte « ${el.textContent.trim().slice(0, 30)} » à ${Math.round(ecart)} px du bord ${bord} (3 rem au moins)`); break; }
+      }
+    }
+    for (const sec of [...(main?.children ?? [])].filter((el) => el !== heros && visible(el) && el.getBoundingClientRect().height > 200)) {
       const haut = sec.getBoundingClientRect().top;
       const premiers = [...sec.querySelectorAll('h1, h2, h3, p, img, ul, ol')].filter(visible).map((el) => el.getBoundingClientRect().top - haut);
       if (!premiers.length) continue;
@@ -332,6 +358,9 @@ function finition() {
     for (const e of enfants) { const t = Math.round(e.getBoundingClientRect().top / 10); if (!rangees.has(t)) rangees.set(t, []); rangees.get(t).push(e); }
     for (const rangee of rangees.values()) {
       if (rangee.length < 2 || rangee.some((e) => !e.querySelector('p, li'))) continue;
+      // Éléments superposés (accroche posée sur un carrousel dans la même grille) : pas des cartes côte à côte.
+      const boites = rangee.map((e) => e.getBoundingClientRect()).sort((x, y) => x.left - y.left);
+      if (boites.some((b, i) => i > 0 && boites[i - 1].right > b.left + 1)) continue;
       const contenu = rangee.map((e) => [...e.children].filter(visible).reduce((m, x) => Math.max(m, x.getBoundingClientRect().bottom), 0) - e.getBoundingClientRect().top);
       const max = Math.max(...contenu), min = Math.min(...contenu);
       if (min > 0 && max / min >= 2 && max > 250 && !vues.has(c)) {
@@ -544,7 +573,10 @@ for (const p of arborescence) {
   if (!construite(p.adresse) || /\/admin/.test(p.adresse)) continue;
   const fichier = path.join(RACINE, 'docs/maquettes/revues', `${slugAdresse(p.adresse)}.md`);
   if (!existsSync(fichier)) { sansRevue.push(p.adresse); continue; }
-  const verdict = (readFileSync(fichier, 'utf8').match(/^Verdict\s*:\s*(.+)$/im)?.[1] ?? '').trim();
+  // Les sections « ## Piste … » jugent les maquettes du livrable 04, pas la page intégrée : leur verdict ne compte pas ici.
+  const revue = readFileSync(fichier, 'utf8').replace(/^## Piste\b[\s\S]*?(?=^## |(?![\s\S]))/gm, '');
+  const verdict = (revue.match(/^Verdict\s*:\s*(.+)$/im)?.[1] ?? '').trim();
+  if (!verdict) { sansRevue.push(p.adresse); continue; }
   if (!/^meilleure/i.test(verdict)) ecarts.push(`${p.adresse} : revue visuelle « ${verdict || 'sans verdict'} » (docs/maquettes/revues/${slugAdresse(p.adresse)}.md) ; reprendre la page puis refaire la revue`);
 }
 if (sansRevue.length) (recette ? ecarts : avertissements).push(`revue visuelle absente : ${sansRevue.join(', ')} (skill web-direction, « Revue visuelle »)`);

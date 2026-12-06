@@ -25,12 +25,93 @@ function familleRelevee(pileCss) {
 }
 
 /** Police d'une piste : système (pile seule) ou Google Fonts (fichiers téléchargés). */
-async function police(famille, classe, notes) {
+async function police(famille, classe, notes, graisses = undefined) {
   const sys = SYSTEME[famille.toLowerCase()];
   if (sys) return { famille, classe: sys, systeme: true, pile: pile(famille, sys), licence: 'police du système, aucun fichier' };
-  const p = await obtenirPolice(famille);
+  const p = await obtenirPolice(famille, graisses);
   if (!p) { notes.push(`Police « ${famille} » introuvable sur Google Fonts : à demander au client avec sa licence web.`); return null; }
   return { famille, classe, pile: pile(famille, classe), telechargee: p, licence: p.licence };
+}
+
+// Noms des couleurs que produit le générateur : le reste d'une charte (types, statuts) lui est propre.
+const NOMS_BOITE = new Set(Object.keys(jeuCouleurs({ primaire: '#6b7280', secondaire: '#6b7280' })));
+// Fond, surfaces et filets : repris de la source (couleurs imposées par la piste, sinon charte fournie), calculés à défaut.
+const NOMS_FOND = ['--color-bg', '--color-surface', '--color-surface-2', '--color-line', '--color-line-strong', '--color-border'];
+const fondDe = (t) => Object.fromEntries(NOMS_FOND.filter((k) => t?.[k]).map((k) => [k, t[k]]));
+
+/**
+ * Couleurs imposées par une piste : docs/maquettes/pistes/<n>-<cle>/couleurs.json, { "clair": { "--color-…": "#rrggbb" },
+ * "sombre": { … } }. Reprises telles quelles, avant la charte fournie et le calcul ; contrastes contrôlés comme les autres.
+ */
+function couleursDePiste(fichier, nom, avert) {
+  let donnees;
+  try { donnees = JSON.parse(readFileSync(fichier, 'utf8')); } catch (e) { avert.push(`${nom} illisible (${String(e.message).split('\n')[0]}) : couleurs de la charte ou calculées.`); return {}; }
+  const sortie = {};
+  for (const theme of ['clair', 'sombre']) {
+    sortie[theme] = {};
+    for (const [k, v] of Object.entries(donnees?.[theme] ?? {})) {
+      if (/^--color-[a-z0-9-]+$/.test(k) && /^#[0-9a-f]{6}$/i.test(String(v))) sortie[theme][k] = String(v).toLowerCase();
+      else avert.push(`${nom} : « ${k}: ${v} » ignoré (token --color-…, valeur #rrggbb).`);
+    }
+  }
+  return sortie;
+}
+
+/**
+ * Charte complète fournie par le client : docs/source/fournis/charte/<Nom>/tokens.css (blocs par thème data-theme,
+ * thème par défaut avec :root, bloc :root commun) et correspondance.json à côté (nom de la boîte : nom de la charte).
+ * Renvoie ses couleurs par thème aux noms de la boîte, ses polices, son rayon et son logo ; null sans charte complète.
+ */
+export function trouverCharteComplete(racine = process.cwd()) {
+  const base = path.join(racine, 'docs/source/fournis/charte');
+  if (!existsSync(base)) return null;
+  for (const nom of readdirSync(base).sort()) {
+    const fichierCorr = path.join(base, nom, 'correspondance.json');
+    if (!existsSync(fichierCorr)) continue;
+    const corr = JSON.parse(readFileSync(fichierCorr, 'utf8'));
+    const fichier = path.join(base, nom, corr.fichier ?? 'tokens.css');
+    if (!existsSync(fichier)) continue;
+    const css = readFileSync(fichier, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const commun = {};
+    const themes = {};
+    let parDefaut = null;
+    for (const [, sel, decl] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const vars = Object.fromEntries([...decl.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(([, k, v]) => [k, v.trim()]));
+      const theme = sel.match(/data-theme="([^"]+)"/)?.[1];
+      if (theme) { themes[theme] = { ...themes[theme], ...vars }; if (/:root/.test(sel)) parDefaut = theme; } else if (sel.trim() === ':root') Object.assign(commun, vars);
+    }
+    const resoudre = (vars, v, n = 0) => { const m = v?.match(/^var\((--[\w-]+)\)$/); return m && n < 10 ? resoudre(vars, vars[m[1]], n + 1) : v; };
+    const jeu = (nomTheme) => {
+      const vars = { ...commun, ...themes[nomTheme] };
+      return Object.fromEntries(Object.entries(corr.couleurs).map(([k, src]) => [k, resoudre(vars, vars[src])?.toLowerCase()]).filter(([, v]) => v));
+    };
+    const clair = jeu(corr.themes.clair);
+    const sombre = jeu(corr.themes.sombre);
+    const propres = (t) => Object.fromEntries(Object.entries(t).filter(([k]) => !NOMS_BOITE.has(k)));
+    const rayon = resoudre(commun, commun[corr.rayon]) ?? '';
+    return {
+      nom,
+      themes: corr.themes,
+      defaut: corr.defaut ?? (parDefaut === corr.themes.clair ? 'clair' : 'sombre'),
+      clair, sombre, propres: { clair: propres(clair), sombre: propres(sombre) },
+      controles: corr.controles ?? [],
+      titres: { pile: resoudre(commun, commun[corr.polices?.titres?.variable]), graisses: corr.polices?.titres?.graisses },
+      texte: { pile: resoudre(commun, commun[corr.polices?.texte?.variable]), graisses: corr.polices?.texte?.graisses },
+      rayon: /px$/.test(rayon) ? parseFloat(rayon) / 16 : parseFloat(rayon) || null,
+      tailleTexte: (resoudre(commun, commun['--text-body']) ?? '').match(/(\d+(?:\.\d+)?)px\//)?.[1] ?? null,
+      logo: corr.logo ? path.join(base, nom, corr.logo) : null,
+    };
+  }
+  return null;
+}
+
+/** Police d'une charte complète : sa pile telle quelle ; fichiers téléchargés si sa première famille n'est pas du système. */
+async function policeDeCharte(def, notes) {
+  if (!def?.pile) return null;
+  const famille = familleRelevee(def.pile);
+  if (!famille || SYSTEME[famille.toLowerCase()]) return { famille: 'Police du système', classe: 'sans', systeme: true, pile: def.pile, licence: 'police du système, aucun fichier' };
+  const p = await police(famille, 'sans', notes, def.graisses);
+  return p && { ...p, pile: def.pile };
 }
 
 /** Arrondis secondaires et échelle des tailles, communs à toutes les chartes (pistes et charte neutre). */
@@ -45,37 +126,40 @@ export const ECHELLE = `  --radius-pill: 999px;
   --step-3: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);`;
 
 /**
- * tokens.css d'une piste : polices, couleurs claires par défaut, sombres selon la préférence du système ou data-theme.
+ * tokens.css d'une piste : polices, thème par défaut dans :root (clair, ou sombre si la charte fournie le fixe), l'autre selon la préférence du système ou data-theme.
  * baseFichiers : adresse du dossier des polices vu par la feuille (livrable, ou /polices une fois posée dans le site).
  */
 export function tokensCss(piste, baseFichiers) {
   const lignes = (t) => Object.entries(t).map(([k, v]) => `  ${k}: ${v};`).join('\n');
   const faces = [piste.titres, piste.texte].filter((p) => p?.telechargee).map((p) => fontFace(p.telechargee, baseFichiers));
+  // Thème par défaut : clair, sauf charte fournie sombre par défaut ; l'autre suit la préférence du système ou data-theme.
+  const sombreParDefaut = piste.defaut === 'sombre';
+  const [defaut, autre] = sombreParDefaut ? ['dark', 'light'] : ['light', 'dark'];
   return `/* Piste ${piste.numero} « ${piste.nom} » (livrable 04, direction artistique) : généré, à poser tel quel comme N0.
    Contrastes vérifiés (texte 4,5:1, contrôles 3:1) dans les deux thèmes. Polices : ${[piste.titres, piste.texte].map((p) => `${p.famille} (${p.licence})`).join(', ')}. */
 ${[...new Set(faces)].join('\n')}
 
 :root {
-${lignes(piste.clair)}
+${lignes(sombreParDefaut ? piste.sombre : piste.clair)}
   --font-titres: ${piste.titres.pile};
   --font-ui: ${piste.texte.pile};
   --radius: ${piste.rayon}rem;
   --radius-small: ${Math.max(0.125, piste.rayon / 2)}rem;
   --radius-grand: ${Math.max(0.25, piste.rayon * 1.5)}rem;
 ${ECHELLE}
-  color-scheme: light;
+  color-scheme: ${defaut};
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-${lignes(piste.sombre).replace(/^/gm, '  ')}
-    color-scheme: dark;
+@media (prefers-color-scheme: ${autre}) {
+  :root:not([data-theme="${defaut}"]) {
+${lignes(sombreParDefaut ? piste.clair : piste.sombre).replace(/^/gm, '  ')}
+    color-scheme: ${autre};
   }
 }
 
-:root[data-theme="dark"] {
-${lignes(piste.sombre)}
-  color-scheme: dark;
+:root[data-theme="${autre}"] {
+${lignes(sombreParDefaut ? piste.clair : piste.sombre)}
+  color-scheme: ${autre};
 }
 `;
 }
@@ -118,7 +202,7 @@ ${Object.entries(theme === 'light' ? piste.clair : piste.sombre).filter(([k]) =>
  * Construit les trois pistes et le corps du livrable. entrees : { inventaire, mode, arborescence, metier, dossier, navigateur, maquetteAccueil }.
  * Renvoie { corps, avertissements, sourcesRendues }.
  */
-export async function directionArtistique({ inventaire, mode, arborescence, metier, type, dossier, navigateur, maquetteAccueil }) {
+export async function directionArtistique({ inventaire, mode, arborescence, metier, type, dossier, navigateur, maquetteAccueil, planches = true }) {
   const avert = [];
   const notes = [];
   const dir = DIRECTIONS[metier] ?? DIRECTIONS.defaut;
@@ -127,20 +211,31 @@ export async function directionArtistique({ inventaire, mode, arborescence, meti
   // Charte du client (couleurs nommées, docs/source/fournis/charte/couleurs.json, posée par make couleurs-logo) : prime sur l'audit.
   const fichierCharte = path.join(process.cwd(), 'docs/source/fournis/charte/couleurs.json');
   const charte = existsSync(fichierCharte) ? JSON.parse(readFileSync(fichierCharte, 'utf8')) : null;
-  const marque = couleursDeMarque(id, charte);
-  if (!charte && !(id.couleursLogo ?? []).some(estChromatique)) avert.push('Couleurs du logo inconnues et aucune charte fournie : relever le logo (make couleurs-logo FICHIER=…) ou demander la charte, sinon les pistes reprennent les couleurs les plus fréquentes du site, qui peuvent venir d\'un élément technique.');
+  // Charte complète fournie (tokens.css par thème et correspondance.json) : elle est la piste fidèle telle quelle.
+  const cc = trouverCharteComplete();
+  const marque = cc
+    ? { primaire: cc.sombre['--color-marque'], accent: cc.sombre['--color-marque'], action: null, secondaire: cc.sombre['--color-marque-2'] ?? null, fondActuel: null, source: 'charte' }
+    : couleursDeMarque(id, charte);
+  if (!cc && !charte && !(id.couleursLogo ?? []).some(estChromatique)) avert.push('Couleurs du logo inconnues et aucune charte fournie : relever le logo (make couleurs-logo FICHIER=…) ou demander la charte, sinon les pistes reprennent les couleurs les plus fréquentes du site, qui peuvent venir d\'un élément technique.');
   if (!marque.primaire) avert.push('Aucune couleur de marque relevée (audit absent ou site sans couleur) : demander la charte au client.');
 
   // Polices de la piste fidèle : celles du site actuel si elles sont disponibles, sinon celles du métier.
   const releveTitres = familleRelevee(id.polices?.usages?.titres);
   const releveTexte = familleRelevee(id.polices?.usages?.corps);
-  const fideleTitres = (releveTitres && await police(releveTitres, SYSTEME[releveTitres.toLowerCase()] ?? 'sans', notes)) || await police(...dir.modernisee.titres, notes);
-  const fideleTexte = (releveTexte && await police(releveTexte, SYSTEME[releveTexte.toLowerCase()] ?? 'sans', notes)) || await police(...dir.modernisee.texte, notes);
+  const fideleTitres = (cc && await policeDeCharte(cc.titres, notes)) || (releveTitres && await police(releveTitres, SYSTEME[releveTitres.toLowerCase()] ?? 'sans', notes)) || await police(...dir.modernisee.titres, notes);
+  const fideleTexte = (cc && await policeDeCharte(cc.texte, notes)) || (releveTexte && await police(releveTexte, SYSTEME[releveTexte.toLowerCase()] ?? 'sans', notes)) || await police(...dir.modernisee.texte, notes);
+  const rayon = cc?.rayon ?? dir.rayon;
+  // Pistes réinterprétées d'une charte complète : son texte sur la couleur, son fond (surfaces et filets) et ses rôles
+  // propres (types, statuts) gardés.
+  const reprise = cc ? { texteSurMarque: cc.clair['--color-marque-texte'], texteSurSecondaire: cc.clair['--color-marque-2-texte'], imposes: { clair: { ...fondDe(cc.clair), ...cc.propres.clair }, sombre: { ...fondDe(cc.sombre), ...cc.propres.sombre } } } : {};
+  const nomsThemes = cc ? `thèmes ${cc.themes.sombre.charAt(0).toUpperCase() + cc.themes.sombre.slice(1)} (sombre) et ${cc.themes.clair.charAt(0).toUpperCase() + cc.themes.clair.slice(1)} (clair)` : '';
 
   const pistes = [
-    { numero: 1, cle: 'fidele', nom: 'Fidèle', principe: "Les couleurs et les polices du site actuel, gardées et rendues conformes : en-tête dans la couleur de la marque, le client reconnaît son site, qui gagne en lisibilité.", primaire: marque.primaire, accent: marque.action ?? marque.accent, secondaire: marque.secondaire, fond: marque.fondActuel, titres: fideleTitres, texte: fideleTexte, rayon: dir.rayon, style: 'entete-marque' },
-    { numero: 2, cle: 'modernisee', nom: 'Modernisée', principe: `Les mêmes teintes, utilisées avec retenue sur un fond clair et neutre, une typographie actuelle adaptée au métier (${dir.libelle.toLowerCase()}) et plus d'espace.`, primaire: marque.primaire, accent: marque.action ?? marque.accent, secondaire: marque.secondaire, fond: null, titres: await police(...dir.modernisee.titres, notes), texte: await police(...dir.modernisee.texte, notes), rayon: dir.rayon, style: 'aere' },
-    { numero: 3, cle: 'contrastee', nom: 'Contrastée', principe: "Un parti pris plus marqué : la couleur de marque en grand dans l'en-tête et le haut de page, une typographie à plus fort caractère, des angles plus nets.", primaire: marque.primaire, accent: marque.action ?? marque.accent, secondaire: marque.secondaire, fond: null, titres: await police(...dir.contrastee.titres, notes), texte: await police(...dir.contrastee.texte, notes), rayon: Math.max(0.125, dir.rayon / 2), style: 'marque-en-grand' },
+    cc
+      ? { numero: 1, cle: 'fidele', nom: 'Fidèle', principe: `La charte fournie telle quelle : ${nomsThemes}, thème ${cc.defaut} par défaut, ses couleurs, ses polices et ses arrondis.`, primaire: marque.primaire, accent: marque.accent, secondaire: marque.secondaire, fond: null, titres: fideleTitres, texte: fideleTexte, rayon, style: 'neutre', imposes: { clair: cc.clair, sombre: cc.sombre }, texteSurMarque: cc.clair['--color-marque-texte'], texteSurSecondaire: cc.clair['--color-marque-2-texte'], defaut: cc.defaut }
+      : { numero: 1, cle: 'fidele', nom: 'Fidèle', principe: "Les couleurs et les polices du site actuel, gardées et rendues conformes : en-tête dans la couleur de la marque, le client reconnaît son site, qui gagne en lisibilité.", primaire: marque.primaire, accent: marque.action ?? marque.accent, secondaire: marque.secondaire, fond: marque.fondActuel, titres: fideleTitres, texte: fideleTexte, rayon: dir.rayon, style: 'entete-marque' },
+    { numero: 2, cle: 'modernisee', nom: 'Modernisée', principe: `Les mêmes teintes, utilisées avec retenue sur un fond clair et neutre, une typographie actuelle adaptée au métier (${dir.libelle.toLowerCase()}) et plus d'espace.`, primaire: marque.primaire, accent: marque.action ?? marque.accent, secondaire: marque.secondaire, fond: null, titres: await police(...dir.modernisee.titres, notes), texte: await police(...dir.modernisee.texte, notes), rayon, style: 'aere', ...reprise, defaut: cc?.defaut },
+    { numero: 3, cle: 'contrastee', nom: 'Contrastée', principe: "Un parti pris plus marqué : la couleur de marque en grand dans l'en-tête et le haut de page, une typographie à plus fort caractère, des angles plus nets.", primaire: marque.primaire, accent: marque.action ?? marque.accent, secondaire: marque.secondaire, fond: null, titres: await police(...dir.contrastee.titres, notes), texte: await police(...dir.contrastee.texte, notes), rayon: Math.max(0.125, rayon / 2), style: 'marque-en-grand', ...reprise, defaut: cc?.defaut },
   ].filter((p) => p.titres && p.texte);
   // Piste mixte : composée par l'agent à la demande du client à partir des autres (docs/maquettes/pistes/<n>-<cle>/composition.md,
   // lignes « Tokens : piste <n> » et « Mélange : <n>, <n> »). Elle reprend les tokens de la piste nommée ; sa composition est la sienne.
@@ -164,6 +259,14 @@ export async function directionArtistique({ inventaire, mode, arborescence, meti
     pistes.splice(1);
     Object.assign(pistes[0], { cle: 'administration', nom: 'Administration', style: 'neutre', principe: "La coquille d'administration de référence (une seule pour tous les outils), avec le logo et la couleur d'accent du client : l'outil reste familier et lisible, sans charte à inventer." });
   }
+  // Couleurs imposées par la piste elle-même (couleurs.json) : priment sur la charte fournie et sur le calcul.
+  for (const p of pistes) {
+    const nomFichier = `docs/maquettes/pistes/${p.numero}-${p.cle}/couleurs.json`;
+    const fichier = path.join(process.cwd(), nomFichier);
+    if (!existsSync(fichier)) continue;
+    const propres = couleursDePiste(fichier, nomFichier, avert);
+    p.imposes = { clair: { ...p.imposes?.clair, ...propres.clair }, sombre: { ...p.imposes?.sombre, ...propres.sombre } };
+  }
 
   // Contenus réels du client pour les planches (accueil du site actuel, arborescence, maquette d'accueil).
   const accueil = inventaire?.pages?.[0];
@@ -185,10 +288,12 @@ export async function directionArtistique({ inventaire, mode, arborescence, meti
   // Bande à la couleur secondaire : deuxième page de contenu, pour montrer la secondaire en usage et pas seulement dans le nuancier.
   if (marque.secondaire) contenu.bande = { titre: contenu.cartes[1]?.titre ?? contenu.nom, texte: contenu.cartes[1]?.texte ?? contenu.chapo };
   if (!contenu.cartes.length) contenu.cartes = [{ titre: contenu.nom, texte: contenu.chapo || 'Page du site.' }];
-  if (!logo) avert.push('Logo du client absent de l\'audit : les planches montrent le nom en texte.');
+  if (cc?.logo && existsSync(cc.logo)) contenu.logo = path.relative(path.join(dossier, 'pistes', 'x'), cc.logo).split(path.sep).join('/');
+  else if (!logo) avert.push('Logo du client absent de l\'audit : les planches montrent le nom en texte.');
 
   let sourcesRendues = '';
-  const page = await navigateur.newPage({ viewport: { width: 1280, height: 900 } });
+  // Sans planches (make appliquer) : seuls les tokens.css des pistes sont écrits.
+  const page = planches ? await navigateur.newPage({ viewport: { width: 1280, height: 900 } }) : null;
   let corps = type === 'outil-interne' ? `<h2>Apparence de l'outil</h2>
 <p>L'outil reprend la présentation d'administration de référence, avec le logo et la couleur d'accent du client, vérifiés en contraste dans les deux thèmes.</p>` : `<h2>Choisir une direction</h2>
 <p>Voici ${['', 'une direction', 'deux directions', 'trois directions', 'quatre directions', 'cinq directions'][pistes.length] ?? `${pistes.length} directions`} possibles pour l'apparence du nouveau site. Toutes reprennent le contenu et l'ordre des pages validés dans les wireframes, mais chacune les compose à sa façon (photos, illustrations, rythme des sections, titres) et respecte les contrastes exigés pour l'accessibilité, en thème clair comme en thème sombre. Le client en choisit une ; elle peut être ajustée (une couleur, une police, une section) avant la validation.</p>
@@ -197,7 +302,8 @@ export async function directionArtistique({ inventaire, mode, arborescence, meti
 <tr><th scope="row">Métier</th><td>${echapper(dir.libelle)}</td></tr>
 <tr><th scope="row">Ton</th><td>${echapper(dir.ton)}</td></tr>
 <tr><th scope="row">${marque.source === 'charte' ? 'Couleur de marque (charte)' : 'Couleur de marque relevée'}</th><td>${marque.primaire ? `<code>${marque.primaire}</code>` : 'aucune'}${marque.accent && marque.accent !== marque.primaire ? `, accent <code>${marque.accent}</code> (contraste sur blanc ${ratio(contraste(marque.accent, '#ffffff'))}:1${contraste(marque.accent, '#ffffff') < 4.5 ? ', insuffisant pour du texte : décliné plus foncé dans les pistes' : ''})` : ''}</td></tr>
-<tr><th scope="row">Polices relevées</th><td>${echapper([...new Set([releveTitres, releveTexte].filter(Boolean))].join(', ') || 'aucune')}</td></tr>
+${cc ? `<tr><th scope="row">Charte fournie</th><td>${echapper(nomsThemes)}, thème ${cc.defaut} par défaut</td></tr>
+<tr><th scope="row">Polices de la charte</th><td>${echapper([fideleTitres?.famille, fideleTexte?.famille].filter(Boolean).join(', '))}${cc.tailleTexte && Number(cc.tailleTexte) < 17 ? ` ; texte courant à ${cc.tailleTexte} px dans la charte, porté à 17 px pour le confort de lecture` : ''}</td></tr>` : `<tr><th scope="row">Polices relevées</th><td>${echapper([...new Set([releveTitres, releveTexte].filter(Boolean))].join(', ') || 'aucune')}</td></tr>`}
 <tr><th scope="row">Photos</th><td>${echapper(dir.photos)}</td></tr>
 ${dir.composition ? `<tr><th scope="row">Composition</th><td>${echapper(dir.composition)}</td></tr>
 ` : ''}<tr><th scope="row">À éviter</th><td>${echapper(dir.eviter.join(' ; '))}</td></tr>
@@ -207,16 +313,19 @@ ${(id.univers ?? []).length ? `<h2>Univers</h2>
 <ul class="vignettes">${id.univers.map((u) => `<li><figure><img src="../../source/existant/${echapper(u.capture)}" alt="Exemple : ${echapper(u.description)}"><figcaption>${echapper(u.description)}</figcaption></figure></li>`).join('')}</ul>` : ''}`;
 
   for (const p of pistes) {
-    p.clair = jeuCouleurs({ primaire: p.primaire, accent: p.accent, secondaire: p.secondaire, fond: p.fond, sombre: false, style: p.style });
-    p.sombre = jeuCouleurs({ primaire: p.primaire, accent: p.accent, secondaire: p.secondaire, sombre: true, style: p.style });
-    const verif = [...verifierJeu(p.clair), ...verifierJeu(p.sombre)];
+    const commun = { primaire: p.primaire, accent: p.accent, secondaire: p.secondaire, style: p.style, texteSurMarque: p.texteSurMarque, texteSurSecondaire: p.texteSurSecondaire };
+    p.clair = jeuCouleurs({ ...commun, fond: p.fond, sombre: false, imposes: p.imposes?.clair });
+    p.sombre = jeuCouleurs({ ...commun, sombre: true, imposes: p.imposes?.sombre });
+    // Contrôles propres à la charte (pastilles, statuts) en plus des paires standard.
+    const propres = (t) => (cc?.controles ?? []).filter(([a, b]) => t[a] && t[b]).map(([a, b, cible, usage]) => { const r = contraste(t[a], t[b]); return { avant: a, fond: b, cible, usage, ratio: r, ok: r >= cible }; });
+    const verif = [...verifierJeu(p.clair), ...propres(p.clair), ...verifierJeu(p.sombre), ...propres(p.sombre)];
     const echecs = verif.filter((v) => !v.ok);
     if (echecs.length) avert.push(`Piste ${p.numero} : ${echecs.length} contraste(s) insuffisant(s) (${echecs.slice(0, 3).map((e) => `${e.avant} sur ${e.fond} ${ratio(e.ratio)}:1`).join(', ')}).`);
     const rep = path.join(dossier, 'pistes', `${p.numero}-${p.cle}`);
     mkdirSync(rep, { recursive: true });
     const css = tokensCss(p, '../../../../source/polices');
     writeFileSync(path.join(rep, 'tokens.css'), css);
-    for (const theme of ['light', 'dark']) {
+    if (planches) for (const theme of ['light', 'dark']) {
       const html = planche(p, contenu, theme);
       writeFileSync(path.join(rep, `planche-${theme === 'light' ? 'clair' : 'sombre'}.html`), html);
       sourcesRendues += css + html;
@@ -230,7 +339,7 @@ ${(id.univers ?? []).length ? `<h2>Univers</h2>
 <table><tbody>
 <tr><th scope="row">Couleur de marque</th><td><code>${p.clair['--color-marque']}</code></td></tr>
 <tr><th scope="row">Liens</th><td>clair <code>${p.clair['--color-accent']}</code> · sombre <code>${p.sombre['--color-accent']}</code></td></tr>
-<tr><th scope="row">Boutons (texte blanc)</th><td><code>${p.clair['--color-bouton']}</code>, dans les deux thèmes</td></tr>
+<tr><th scope="row">Boutons</th><td>${p.clair['--color-bouton'] === p.sombre['--color-bouton'] && p.clair['--color-bouton-texte'] === p.sombre['--color-bouton-texte'] ? `<code>${p.clair['--color-bouton']}</code>, texte <code>${p.clair['--color-bouton-texte']}</code>, dans les deux thèmes` : `clair <code>${p.clair['--color-bouton']}</code> (texte <code>${p.clair['--color-bouton-texte']}</code>) · sombre <code>${p.sombre['--color-bouton']}</code> (texte <code>${p.sombre['--color-bouton-texte']}</code>)`}</td></tr>
 <tr><th scope="row">Fond</th><td>clair <code>${p.clair['--color-bg']}</code> · sombre <code>${p.sombre['--color-bg']}</code></td></tr>
 <tr><th scope="row">Titres</th><td>${echapper(p.titres.famille)} (${echapper(p.titres.licence)})</td></tr>
 <tr><th scope="row">Texte</th><td>${echapper(p.texte.famille)} (${echapper(p.texte.licence)})</td></tr>
@@ -242,7 +351,7 @@ ${(id.univers ?? []).length ? `<h2>Univers</h2>
 <figure><img src="pistes/${p.numero}-${p.cle}/sombre.png" alt="Piste ${p.numero}, thème sombre"><figcaption>Thème sombre</figcaption></figure>
 </div>`;
   }
-  await page.close();
+  await page?.close();
   for (const n of [...new Set(notes)]) avert.push(n);
   corps += `<h2>Ce que le client valide</h2>
 <p>Le numéro de la direction retenue, choisie sur les maquettes de ses propres pages, et les ajustements éventuels (une couleur, une police, une section). C'est la validation 3 : le site est ensuite construit d'après cette maquette, et son apparence ne change plus sans nouvel accord.</p>`;

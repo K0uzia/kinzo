@@ -58,6 +58,6 @@ Verdict : meilleure | à reprendre
 ```
 
 - Verdict « meilleure » seulement si aucun critère n'est « moins bonne » et que la page fait mieux que l'ancienne sur au moins trois critères. Sinon « à reprendre » : corriger, recapturer, refaire la revue par un nouveau sous-agent.
-- `check-mise-en-page.mjs` (dans `make verify`) bloque une page dont la revue n'est pas « meilleure » ; une page sans revue est un avertissement pendant la construction et une erreur en recette (`RECETTE=1`).
+- `check-mise-en-page.mjs` (dans `make verify`) bloque une page dont la revue n'est pas « meilleure » ; une page sans revue est un avertissement pendant la construction et une erreur en recette (`RECETTE=1`). Les revues des maquettes se rangent sous un titre `## Piste <n> : <nom>` dans le même fichier et ne comptent pas pour la page intégrée : son avis s'écrit hors de ces sections.
 - La revue ne remplace pas le regard de l'humain : les captures côte à côte lui sont montrées avec la revue.
 - Le verdict d'un relecteur ne suffit pas : avant de présenter une page, l'agent qui remet le travail regarde lui-même ses captures pleine page à 1280 et 390 px, animations actives après un défilement rapide, puis en mouvement réduit, et corrige ou déclare chaque défaut vu (décision du 2026-12-01 : pages jugées « meilleures » par leurs revues, défauts visibles partout).

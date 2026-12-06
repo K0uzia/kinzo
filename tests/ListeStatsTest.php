@@ -1,0 +1,317 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+declare(strict_types=1);
+
+/**
+ * Tests de Ma liste (F9, F33), Mes stats (F10), Bienvenue (F21), note et jour du visionnage (F8), historique en CSV (F3)
+ * et durée lue dans le cache (règle des 6 mois de TMDB), sur une base SQLite temporaire avec une fausse source TMDB.
+ * php tests/ListeStatsTest.php (code de sortie 1 si un cas échoue).
+ */
+
+ob_start(); // session et en-têtes en ligne de commande
+$base = sys_get_temp_dir() . '/liste-test-' . bin2hex(random_bytes(4)) . '.sqlite';
+$_ENV['APP_ENV'] = 'local';
+$_ENV['APP_KEY'] = str_repeat('ab', 32); // clé de test, jamais une vraie clé
+$_ENV['APP_URL'] = 'https://site.exemple';
+$_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['TMDB_API_READ'] = '';
+$_ENV['TMDB_API_KEY'] = '';
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+use App\Core\Csrf;
+use App\Core\Db;
+use App\Core\Export;
+use App\Core\HttpException;
+use App\Core\Migrator;
+use App\Core\View;
+use App\Membre\MembreAuth;
+use App\Oeuvres\Catalogue;
+use App\Oeuvres\Source;
+use App\Suivi\Durees;
+use App\Suivi\Liste;
+use App\Suivi\PagesController as P;
+use App\Suivi\Stats;
+use App\Suivi\Suivi;
+use App\Suivi\SuiviController as S;
+
+Migrator::run();
+
+/** Deux films (110 min, durée inconnue), une série (saison 1 : 50, 40 et ? min), un anime (24 min annoncées). */
+final class SourceListe implements Source
+{
+    public function collection(int $id): ?array
+    {
+        return null;
+    }
+
+    public function decouvrir(string $media, array $filtres): array
+    {
+        return ['page' => 1, 'total_pages' => 0, 'results' => []];
+    }
+
+    public function recherche(string $texte, string $type, int $page): array
+    {
+        return ['page' => 1, 'total_pages' => 0, 'results' => []];
+    }
+
+    public function tendances(string $media): array
+    {
+        return ['results' => []];
+    }
+
+    public function recommandations(string $media, int $id): array
+    {
+        return ['results' => []];
+    }
+
+    public function connus(string $media): array
+    {
+        return ['results' => $media === 'film'
+            ? [['media_type' => 'movie', 'id' => 500, 'title' => 'Le Film', 'genre_ids' => [18], 'original_language' => 'fr'],
+               ['media_type' => 'movie', 'id' => 501, 'title' => 'Zèbre', 'genre_ids' => [35], 'original_language' => 'fr']]
+            : [['media_type' => 'tv', 'id' => 100, 'name' => 'La Série', 'genre_ids' => [18], 'original_language' => 'fr']]];
+    }
+
+    public function film(int $id): ?array
+    {
+        return match ($id) {
+            500 => ['id' => 500, 'title' => 'Le Film', 'release_date' => '2020-01-01', 'runtime' => 110, 'genres' => [['id' => 18, 'name' => 'Drame'], ['id' => 53, 'name' => 'Thriller']], 'original_language' => 'fr'],
+            501 => ['id' => 501, 'title' => 'Élan', 'release_date' => '2019-01-01', 'runtime' => 0, 'genres' => [['id' => 35, 'name' => 'Comédie']], 'original_language' => 'fr'],
+            default => null,
+        };
+    }
+
+    public function serie(int $id): ?array
+    {
+        return match ($id) {
+            100 => ['id' => 100, 'name' => 'La Série', 'first_air_date' => '2021-01-01', 'genres' => [['id' => 18, 'name' => 'Drame'], ['id' => 10759, 'name' => 'Action & Adventure'], ['id' => 28, 'name' => 'Action']], 'original_language' => 'fr',
+                'episode_run_time' => [], 'seasons' => [['season_number' => 1, 'episode_count' => 3]]],
+            200 => ['id' => 200, 'name' => 'Anime', 'first_air_date' => '2021-01-01', 'genres' => [['id' => 16, 'name' => 'Animation']], 'original_language' => 'ja',
+                'episode_run_time' => [24], 'seasons' => [['season_number' => 1, 'episode_count' => 2]]],
+            default => null,
+        };
+    }
+
+    public function saison(int $serie, int $numero): ?array
+    {
+        if ($numero !== 1) {
+            return null;
+        }
+        return $serie === 100
+            ? ['episodes' => [
+                ['episode_number' => 1, 'name' => 'Un', 'runtime' => 50, 'air_date' => '2021-01-01'],
+                ['episode_number' => 2, 'name' => 'Deux', 'runtime' => 40, 'air_date' => '2021-01-08'],
+                ['episode_number' => 3, 'name' => 'Trois', 'runtime' => null, 'air_date' => '2021-01-15'],
+            ]]
+            : ['episodes' => [['episode_number' => 1, 'name' => 'A', 'air_date' => '2021-01-01'], ['episode_number' => 2, 'name' => 'B', 'air_date' => '2021-01-08']]];
+    }
+
+    public function image(string $chemin, string $taille): ?string
+    {
+        return null;
+    }
+}
+
+$echecs = 0;
+$ok = static function (bool $vrai, string $cas) use (&$echecs): void {
+    fwrite(STDOUT, ($vrai ? 'ok     ' : 'ÉCHEC  ') . $cas . PHP_EOL);
+    $echecs += $vrai ? 0 : 1;
+};
+/** @return array{0: string, 1: ?HttpException} */
+$appeler = static function (callable $action): array {
+    ob_start();
+    try {
+        $action();
+        return [(string) ob_get_clean(), null];
+    } catch (HttpException $e) {
+        ob_end_clean();
+        return ['', $e];
+    }
+};
+Catalogue::$source = new SourceListe();
+Csrf::$onReject = static function (int $statut, string $message): void {
+    throw new HttpException($statut, $message);
+};
+$_SERVER['HTTP_HOST'] = 'site.exemple';
+$_SERVER['HTTP_ORIGIN'] = 'https://site.exemple';
+
+$mdp = 'quatre chats sur le toit';
+foreach (['alex', 'lea'] as $pseudo) {
+    Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+        [$pseudo . '@exemple.org', $pseudo, now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+}
+$alex = 1;
+$lea = 2;
+$d = static fn (string $media, int $id, string $portee, ?int $s = null, ?int $e = null, ?string $le = null): array
+    => ['media' => $media, 'tmdb' => $id, 'portee' => $portee, 'saison' => $s, 'episode' => $e, 'revu' => false, 'cle' => Suivi::cle(), 'le' => $le];
+$somme = static fn (int $m): int => array_sum(array_column(Durees::visionnages($m), 'duree'));
+
+// ---------------------------------------------------------------- durée lue dans le cache, jamais copiée
+$ok(!in_array('duree', array_column(Db::run('PRAGMA table_info(visionnages)')->fetchAll(), 'name'), true), 'historique : aucune durée de TMDB copiée dans visionnages');
+Suivi::cocher($alex, $d('film', 500, 'film'));
+Suivi::cocher($alex, $d('film', 501, 'film'));
+$ok($somme($alex) === 110 + 100, 'durée : film 110 min lue dans la fiche ; durée inconnue (0) : 100 min par défaut');
+Db::run('UPDATE oeuvres SET duree = 120 WHERE media = ? AND tmdb_id = ?', ['film', 500]);
+$ok($somme($alex) === 120 + 100, 'durée : la fiche rafraîchie change la durée comptée (aucune copie figée)');
+Db::run('DELETE FROM oeuvres WHERE media = ? AND tmdb_id = ?', ['film', 500]);
+$ok($somme($alex) === 100 + 100 && count(Durees::visionnages($alex)) === 2, 'durée : fiche purgée, le visionnage reste et compte 100 min par défaut');
+Catalogue::film(500);
+Suivi::cocher($alex, $d('serie', 100, 'saison', 1));
+$vs = array_values(array_filter(Durees::visionnages($alex), static fn (array $v): bool => $v['media'] === 'serie'));
+$ok(array_column($vs, 'duree') === [50, 40, 45], 'durée : épisodes 50 et 40 min, durée manquante = moyenne des épisodes connus (45)');
+Suivi::cocher($alex, $d('serie', 200, 'serie'));
+$anime = array_values(array_filter(Durees::visionnages($alex), static fn (array $v): bool => $v['tmdb_id'] === 200));
+$ok(array_column($anime, 'duree') === [24, 24] && $anime[0]['type'] === 'anime', 'durée : anime sans durée d\'épisode, 24 min annoncées');
+
+// ---------------------------------------------------------------- jour du visionnage (F8)
+$hier = date('Y-m-d', time() - 86400);
+Suivi::cocher($lea, $d('film', 501, 'film', null, null, '2024-03-02'));
+$ok((string) Db::run('SELECT vu_le FROM visionnages WHERE membre_id = ?', [$lea])->fetchColumn() === '2024-03-02 12:00:00', 'date : film vu un jour passé choisi, à midi ce jour-là');
+foreach (['2024-02-30', date('Y-m-d', time() + 86400), '1899-12-31', '02/03/2024', '2024-3-2'] as $mauvais) {
+    $ok(S::demande(['media' => 'film', 'id' => '501', 'portee' => 'film', 'cle' => Suivi::cle(), 'le' => $mauvais]) === null, 'date : refusée (' . $mauvais . ')');
+}
+$ok((S::demande(['media' => 'film', 'id' => '501', 'portee' => 'film', 'cle' => Suivi::cle(), 'le' => $hier])['le'] ?? null) === $hier
+    && array_key_exists('le', $vide = (array) S::demande(['media' => 'film', 'id' => '501', 'portee' => 'film', 'cle' => Suivi::cle(), 'le' => ''])) && $vide['le'] === null, 'date : hier acceptée, vide = aujourd\'hui');
+
+// ---------------------------------------------------------------- note sur 5 avec demi-points (F8)
+$ok(Suivi::noter($alex, 'film', 500, 7)['etat'] === 'ok' && Suivi::ligne($alex, 'film', 500)['note'] === 7 && Suivi::noteTexte(7) === '3,5', 'note : 3,5 sur 5 rangée en demi-points');
+$ok(Suivi::noter($alex, 'film', 500, 11)['etat'] === 'refuse' && Suivi::noter($alex, 'film', 500, 0)['etat'] === 'refuse', 'note : hors de 0,5 à 5 refusée');
+$ok(Suivi::noter($lea, 'film', 500, 10)['etat'] === 'refuse' && Suivi::ligne($alex, 'film', 500)['note'] === 7, 'note : titre absent de la liste de lea, refusée ; la note d\'alex ne bouge pas');
+$ok(Suivi::noter($alex, 'film', 500, null)['etat'] === 'ok' && Suivi::ligne($alex, 'film', 500)['note'] === null, 'note : effacée');
+Suivi::noter($alex, 'film', 500, 9);
+$ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
+$_SERVER['REQUEST_METHOD'] = 'POST';
+foreach (['0', '11', '3.5', 'abc'] as $mauvaise) {
+    $_POST = ['_csrf' => Csrf::token(), 'cle' => Suivi::cle(), 'media' => 'film', 'id' => '500', 'note' => $mauvaise, 'retour' => '/film/500/'];
+    [, $e] = $appeler([S::class, 'note']);
+    $ok($e !== null && $e->status === 400, 'note : valeur « ' . $mauvaise . ' » refusée (400)');
+}
+$_POST = ['_csrf' => '', 'cle' => Suivi::cle(), 'media' => 'film', 'id' => '500', 'note' => '2', 'retour' => '/film/500/'];
+[, $e] = $appeler([S::class, 'note']);
+$ok($e !== null && $e->status === 403 && Suivi::ligne($alex, 'film', 500)['note'] === 9, 'note : sans jeton CSRF, refusée (403)');
+$_POST = ['_csrf' => Csrf::token(), 'cle' => Suivi::cle(), 'media' => 'film', 'id' => '500', 'note' => '8', 'retour' => '/film/500/'];
+[, $e] = $appeler([S::class, 'note']);
+$ok($e !== null && $e->status === 303 && $e->location === '/film/500/' && Suivi::ligne($alex, 'film', 500)['note'] === 8, 'note : envoi sans JavaScript, 4 sur 5, retour à la fiche');
+
+// ---------------------------------------------------------------- stats (F10)
+$st = Stats::calculer($alex, 'tout');
+// Alex : film 500 (110 min, relu), film 501 (100 min par défaut), série 100 : 50 + 40 + 45, anime 200 : 2 × 24.
+$ok($st['minutes'] === 110 + 100 + 135 + 48 && $st['films'] === 2 && $st['series'] === 2 && $st['episodes'] === 5, 'stats : temps total, 2 films, 2 séries, 5 épisodes');
+$ok($st['types'] === ['film' => 210, 'serie' => 135, 'anime' => 48], 'stats : répartition par type');
+$ok($st['genres']['Action'] === 135 && $st['genres']['Aventure'] === 135 && !isset($st['genres']['Action & Adventure']), 'stats : genre combiné des séries réparti sur les genres simples, même temps jamais compté deux fois dans un genre');
+$ok(App\Oeuvres\Format::genres(['Science-Fiction & Fantastique', 'Science-Fiction', 'Drame']) === ['Science-fiction', 'Fantastique', 'Drame'], 'genres : table de correspondance, libellés en français, sans doublon');
+$ok($st['genres']['Drame'] === 110 + 135 && $st['genres']['Thriller'] === 110 && $st['genres']['Comédie'] === 100 && array_key_first($st['genres']) === 'Drame', 'stats : un titre compte dans chacun de ses genres, le plus regardé d\'abord');
+Suivi::cocher($alex, ['revu' => true] + $d('film', 500, 'film'));
+$st2 = Stats::calculer($alex, 'tout');
+$ok($st2['minutes'] === $st['minutes'] + 110 && $st2['films'] === 2, 'stats : un revisionnage ajoute son temps, le film compte une fois');
+Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND media = ?', [(date('Y') - 1) . '-06-01 20:00:00', $alex, 'serie']);
+$an = Stats::calculer($alex, 'annee');
+$ok($an['episodes'] === 0 && $an['series'] === 0 && $an['films'] === 2, 'stats : période « cette année », les épisodes de l\'an dernier sortent');
+$ok(Stats::jours(3456) === '2,4' && Stats::calculer($lea, 'tout')['minutes'] === 100, 'stats : jours à une décimale ; chaque membre ne voit que ses visionnages');
+
+// ---------------------------------------------------------------- Ma liste (F9, F33)
+Suivi::changerStatut($alex, 'serie', 100, 'pause', Suivi::cle());
+$l = Liste::lire($alex, null, 'tout', 'presque', false);
+$ok($l['total'] === 4 && $l['compteurs'] === ['a_voir' => 0, 'en_cours' => 0, 'vu' => 3, 'pause' => 1, 'abandon' => 0], 'liste : nombre de titres par statut');
+$ok($l['statut'] === 'vu' && count($l['titres']) === 3, 'liste : sans statut choisi, le premier qui a des titres (Vu)');
+$l = Liste::lire($alex, 'vu', 'film', 'titre', false);
+$ok(array_column($l['titres'], 'titre') === ['Élan', 'Le Film'] && $l['compteurs']['vu'] === 2, 'liste : type Films, tri par titre sans tenir compte des accents');
+$ok(Liste::lire($alex, 'vu', 'anime', 'presque', false)['titres'][0]['libelle'] === 'Vu', 'liste : type Anime, état écrit en toutes lettres');
+$ok(Liste::lire($alex, 'vu', 'tout', 'presque', false)['tri'] === 'recent' && !isset(Liste::tris('vu')['presque']) && isset(Liste::tris('en_cours')['presque']) && Liste::lire($alex, 'en_cours', 'tout', null, false)['tri'] === 'presque', 'liste : « Presque fini » seulement pour En cours et En pause, sinon « Ajouté récemment »');
+$ok(App\Suivi\PagesController::adresseListe(['statut' => 'vu', 'type' => 'tout', 'tri' => 'presque', 'vue' => 'grille', 'tout' => null]) === '/liste/?statut=vu' && App\Suivi\PagesController::adresseListe(['statut' => 'vu', 'type' => 'tout', 'tri' => 'titre', 'vue' => 'grille', 'tout' => null]) === '/liste/?statut=vu&tri=titre', 'liste : adresse sans tri sans objet ni tri par défaut');
+$p = Liste::lire($alex, 'pause', 'tout', 'presque', false)['titres'][0];
+$ok($p['vus'] === 3 && $p['total'] === 3, 'liste : progression d\'une série lue dans le cache');
+Db::run('UPDATE suivis SET statut = ? WHERE membre_id = ?', ['en_cours', $alex]);
+Suivi::cocher($alex, ['revu' => true] + $d('serie', 100, 'serie'));
+Suivi::revoir($alex, 100, Suivi::cle());
+Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 1));
+Db::run('UPDATE suivis SET statut = ?, passage = 1, fois = 0 WHERE membre_id = ? AND tmdb_id = 200', ['en_cours', $alex]);
+Db::run('DELETE FROM visionnages WHERE membre_id = ? AND tmdb_id = 200 AND episode = 2', [$alex]);
+$titres = Liste::lire($alex, 'en_cours', 'tout', 'presque', false)['titres'];
+$ok(array_slice(array_column($titres, 'tmdb'), 0, 2) === [200, 100] && count($titres) === 4 &&$titres[0]['reste'] === 24 && $titres[1]['reste'] === 85, 'liste : « Presque fini », 24 min restantes avant 1 h 25, puis les films');
+$ok(Liste::lire($lea, null, 'tout', 'presque', false)['total'] === 1 && Liste::lire($lea, 'en_cours', 'tout', 'presque', false)['titres'] === [], 'accès : la liste de lea ne contient rien d\'alex');
+for ($i = 0; $i < 63; $i++) {
+    Db::run('INSERT INTO suivis (membre_id, media, tmdb_id, statut, passage, fois, maj_le, ajoute_le) VALUES (?, ?, ?, ?, 1, 0, ?, ?)', [$lea, 'film', 9000 + $i, 'a_voir', now(), now()]);
+    Db::run('INSERT INTO oeuvres (media, tmdb_id, type, titre, complet, recupere_le) VALUES (?, ?, ?, ?, 1, ?)', ['film', 9000 + $i, 'film', 'Film ' . $i, now()]);
+}
+$ok(count(Liste::lire($lea, 'a_voir', 'tout', 'recent', false)['titres']) === Liste::PAR_PAGE && count(Liste::lire($lea, 'a_voir', 'tout', 'recent', true)['titres']) === 63, 'liste : 60 titres puis « Tout afficher » (63)');
+
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_GET = ['statut' => 'en_cours', 'vue' => 'liste'];
+$_SERVER['REQUEST_URI'] = '/liste/?statut=en_cours&vue=liste';
+[$html] = $appeler([P::class, 'liste']);
+$ok(str_contains($html, '<meta name="robots" content="noindex">') && str_contains($html, 'href="/liste/?statut=a_voir&amp;vue=liste"') && str_contains($html, 'aria-current="page">En cours'), 'page Ma liste : noindex, filtres en vrais liens, statut courant marqué');
+$ok(str_contains($html, 'href="/anime/200/"') && str_contains($html, 'name="episode" value="2"') && str_contains($html, "reste\u{00A0}24\u{00A0}min"), 'page Ma liste (vue liste) : lien vers la fiche, « Vu » de l\'épisode suivant, temps restant');
+$_GET = ['statut' => 'pas-un-statut', 'tri' => '<script>', 'type' => 'serie'];
+[$html] = $appeler([P::class, 'liste']);
+$ok(!str_contains($html, '<script>') && str_contains($html, 'aria-current="true">Séries'), 'page Ma liste : valeurs inconnues ramenées aux choix permis');
+
+// ---------------------------------------------------------------- pages : stats, bienvenue, états vides
+$_GET = [];
+$_SERVER['REQUEST_URI'] = '/stats/';
+[$html] = $appeler([P::class, 'stats']);
+$ok(str_contains($html, 'Tes genres') && str_contains($html, '<th scope="row">Drame</th>') && str_contains($html, 'films vus'), 'page Mes stats : chiffres, tableau des genres');
+$ok(Stats::heures(0) === "0\u{00A0}h" && Stats::heures(95) === "1\u{00A0}h\u{00A0}35" && App\Oeuvres\Format::duree(45) === "45\u{00A0}min", 'durées : espaces insécables entre nombre et unité, jamais coupées en fin de ligne');
+$html = View::capture('legal/confidentialite', ['page_titre' => 'Confidentialité', 'traitements' => []]);
+$ok(str_contains($html, 'thème clair') && str_contains($html, 'stockage local') && str_contains($html, 'sans cookie'), 'confidentialité : le choix du thème gardé dans le navigateur, sans cookie, est cité');
+$html = View::capture('legal/credits', ['page_titre' => 'Crédits', 'polices' => []]);
+$tmdb = substr($html, (int) strpos($html, 'id="cr-tmdb"'), (int) strpos($html, 'id="cr-polices"') - (int) strpos($html, 'id="cr-tmdb"'));
+$ok(str_contains($tmdb, '<a class="legal__tmdb" href="https://www.themoviedb.org"><img src="/assets/img/tmdb.svg') && str_contains($tmdb, 'alt="TMDB"'), 'crédits : logo approuvé de TMDB dans « Fiches et affiches », lien vers themoviedb.org');
+$ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
+Db::run('DELETE FROM suivis WHERE membre_id = ?', [$lea]);
+Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$lea]);
+[$html] = $appeler([P::class, 'stats']);
+$ok(str_contains($html, 'Coche un premier titre pour voir tes stats') && substr_count($html, 'class="bouton"') === 1 && !str_contains($html, 'Tes genres'), 'page Mes stats vide : une phrase, une seule action');
+$_SERVER['REQUEST_URI'] = '/liste/';
+[$html] = $appeler([P::class, 'liste']);
+$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/bienvenue/"') && substr_count($html, 'class="bouton"') === 1 && !str_contains($html, 'Chercher un titre</a>'), 'page Ma liste vide : « Remplir en 2 minutes », seule action (F31)');
+$_SERVER['REQUEST_URI'] = '/bienvenue/';
+[$html] = $appeler([P::class, 'bienvenue']);
+$ok(str_contains($html, 'Tu l\'as vu ?') && str_contains($html, '1 / 3') && str_contains($html, 'name="retour" value="/bienvenue/?n=2"') && str_contains($html, 'href="/bienvenue/?n=2"') && !str_contains($html, 'class="onglets"'), 'Bienvenue : premier titre, Vu revient au suivant, Pas vu passe, sans onglets du bas');
+$ok(!str_contains($html, ' data-suivi>') && str_contains($html, 'name="portee" value="film"'), 'Bienvenue : « Vu » en envoi classique (la page suivante est le titre suivant)');
+Suivi::cocher($lea, $d('serie', 100, 'serie'));
+$_GET = ['n' => '2'];
+[$html] = $appeler([P::class, 'bienvenue']);
+$ok(str_contains($html, '3 / 3') && str_contains($html, 'Élan'), 'Bienvenue : un titre déjà dans la liste est sauté');
+$_GET = ['n' => '4'];
+[$html] = $appeler([P::class, 'bienvenue']);
+$ok(str_contains($html, 'C\'est noté') && str_contains($html, 'href="/liste/"'), 'Bienvenue : fin, « Voir ma liste »');
+
+// ---------------------------------------------------------------- historique en CSV (F3)
+Db::run('UPDATE oeuvres SET titre = ? WHERE media = ? AND tmdb_id = ?', ['=HYPERLINK("http://piege.exemple")', 'serie', 100]);
+Db::run('UPDATE membres SET pseudo = ? WHERE id = ?', ['@lea', $lea]);
+ob_start();
+Export::ecrireCsv(fopen('php://output', 'wb'), P::lignesCsv($lea));
+$csv = (string) ob_get_clean();
+$ok(str_contains($csv, "'=HYPERLINK(") && !str_contains($csv, ';=HYPERLINK') && str_contains($csv, ";'@lea"), 'CSV : titre et pseudo qui commencent par = ou @ neutralisés par une apostrophe');
+foreach (["=1+1", "+cmd", "-2+3", "@SUM(A1)", "\tx", "\rx", '  =1'] as $piege) {
+    $ok(str_starts_with(Export::cellule($piege), "'"), 'CSV : cellule « ' . addcslashes($piege, "\t\r") . ' » neutralisée');
+}
+$lignesLea = substr_count($csv, "\r\n");
+$ok(str_contains($csv, 'Visionnage;') && str_contains($csv, '"Ma liste";') && !str_contains($csv, 'Le Film') && $lignesLea === 1 + 5 + 1 + 3, 'CSV : compte, titres et visionnages de lea seulement (rien d\'alex)');
+$_SERVER['REQUEST_URI'] = '/compte/mes-donnees.csv';
+[$sortie, $e] = $appeler(static function (): void {
+    // Le contrôleur termine par exit après l'envoi : on lit seulement les lignes produites pour le membre connecté.
+    foreach (P::lignesCsv((int) MembreAuth::current()['id']) as $ligne) {
+        echo implode(';', array_map([Export::class, 'cellule'], $ligne)), "\n";
+    }
+});
+$ok($e === null && str_contains($sortie, "'@lea") && !str_contains($sortie, 'alex@exemple.org'), 'CSV : le membre connecté ne reçoit que ses données');
+
+// ---------------------------------------------------------------- accès sans session
+MembreAuth::deconnexion();
+foreach (['liste', 'stats', 'bienvenue', 'csv'] as $page) {
+    $_SERVER['REQUEST_URI'] = '/' . $page . '/';
+    [, $e] = $appeler([P::class, $page]);
+    $ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/compte/connexion/'), 'accès : ' . $page . ' sans session, renvoi vers la connexion');
+}
+
+// ---------------------------------------------------------------- nettoyage
+set_error_handler(static fn (): bool => true);
+foreach (glob($base . '*') ?: [] as $f) {
+    unlink($f);
+}
+restore_error_handler();
+ob_end_flush();
+fwrite(STDOUT, ($echecs === 0 ? 'Tous les cas passent.' : "$echecs cas en échec.") . PHP_EOL);
+exit($echecs === 0 ? 0 : 1);

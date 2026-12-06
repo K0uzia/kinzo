@@ -5,7 +5,7 @@
 - type: espace-client
 - metier: culture
 - statut: validé le 2026-12-03
-- mise à jour: 2026-12-03
+- mise à jour: 2026-12-06
 
 Les règles `web-*` et `00-organisation` s'appliquent. Ce fichier ne contient que ce qui est propre au projet.
 
@@ -48,7 +48,7 @@ Les règles `web-*` et `00-organisation` s'appliquent. Ce fichier ne contient qu
 
 ## Arborescence
 
-Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-architecture`). Indexables : l'accueil public et les pages légales (confirmé le 2026-12-03) ; tout le reste est réservé aux comptes et en `noindex`.
+Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-architecture`). Indexables : l'accueil public et les pages légales (confirmé le 2026-12-03) ; fiches et recherche ouvertes aux visiteurs en `noindex` (2026-12-05) ; tout le reste est réservé aux comptes et en `noindex`.
 
 | Page | Adresse | Intention du public (question tapée) | Remplace (ancienne adresse) |
 |------|---------|--------------------------------------|-----------------------------|
@@ -87,7 +87,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-03 | Amis réciproques par demande et acceptation (F11) | cahier des charges |
 | 2026-12-03 | Socle : dynamique PHP 8.2+ (`gabarits/socle-php`), sans framework ni Composer (choix technique interne) | le cahier des charges laisse Node ou PHP ; la boîte fournit en PHP l'espace membre, l'envoi d'e-mails, la sauvegarde chiffrée, les tests ; `make socle` ne pose que ce socle pour un espace-client |
 | 2026-12-03 | Base : SQLite en mode WAL, au lieu de PostgreSQL proposé (choix technique interne) | un seul serveur, trafic d'un projet personnel ; portée par le socle et `modules/sauvegarde-chiffree` ; repli MariaDB prévu par le socle si la charge l'exige |
-| 2026-12-03 | Police Bricolage Grotesque servie en `.woff2` local, sous-ensemble, 2 graisses, au lieu de Google Fonts | rule `web-perf-eco` (aucune police CDN) et engagement « aucun traceur » |
+| 2026-12-05 | Polices Oswald (titres) et Source Sans 3 (texte) de la piste 10, servies en `.woff2` local, sous-ensemble, 2 graisses, au lieu de Bricolage Grotesque et de Google Fonts | piste 10 validée ; rule `web-perf-eco` (aucune police CDN) et engagement « aucun traceur » ; accord de l'humain (« oui valide les polices ») |
 | 2026-12-03 | Référentiel d'accessibilité : WCAG 2.2 AA | rule `web-a11y` (le cahier des charges dit 2.1 AA, 2.2 le contient) |
 | 2026-12-03 | Type `espace-client`, premier lot = V0 | réponse de l'humain à l'interview |
 | 2026-12-03 | Affiches copiées sur le serveur (récupérées une fois, converties en WebP à la taille affichée, servies par Kinzo) au lieu du CDN de TMDB ; les conditions de TMDB ne l'interdisent ni ne l'imposent (vérifié le 2026-12-03, API Terms du 2023-10-20, FAQ) | réponse de l'humain : aucune IP de visiteur envoyée à TMDB (engagement « aucun pistage ») |
@@ -101,6 +101,23 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-03 | Compte sans connexion depuis 3 ans : e-mail d'avertissement 30 jours avant, puis suppression avec son historique ; export possible à tout moment | réponse de l'humain à l'interview (recommandation de la CNIL) |
 | 2026-12-03 | Accès Internet par tunnel Cloudflare (aucun port ouvert ; Cloudflare termine le HTTPS, mentionné dans la politique de confidentialité ; mandataire déclaré pour l'IP du client, rule `lecons-securite`) | réponse de l'humain à l'interview |
 | 2026-12-03 | Validation 1 : cahier des charges (livrable 02, version 8) validé par Alexandre Kouziaeff ; le type `espace-client` est figé | accord écrit de l'humain (« go »), enregistré par `make valider` |
+| 2026-12-03 | Validation 2 : wireframes (livrable 03, version 4) validés par Alexandre Kouziaeff ; la structure des 25 pages est figée | accord écrit de l'humain (« je valide »), enregistré par `make valider` |
+| 2026-12-04 | Piste 10 de direction artistique en thème Salle (tout sombre), façon Netflix et Apple TV | réponse de l'humain (« Tout sombre (thème Salle) ») |
+| 2026-12-04 | Dégradé sombre sous le titre posé sur une grande image (piste 10), écart à la charte (« aucune ombre ni dégradé ») accepté | réponse de l'humain : lisibilité du titre sur l'image, effet Netflix et Apple TV |
+| 2026-12-04 | Validation 3 : piste 10 « Soirée » (livrable 04, version 19) retenue par Alexandre Kouziaeff ; tokens posés par `make appliquer` ; petits ajustements faits pendant l'intégration | accord écrit de l'humain (« c'est mieux, y aura des petits ajustements à faire mais on les fera sur le dev »), enregistré par `make valider` |
+| 2026-12-04 | Thème sombre (Salle) par défaut quel que soit le réglage de l'appareil ; bouton dans l'en-tête pour passer au thème clair (Jour), choix gardé dans le navigateur, sans cookie ; bouton absent sans JavaScript | réponse de l'humain (« un bouton pour changer de thème mais par défaut c'est le sombre ») |
+| 2026-12-04 | Mentions légales : SIRET 108 580 028 00018, RNE, 13 Le Petit Moulin, 29690 Huelgoat, 07 78 55 18 25, repris des mentions de kouzia.com | réponse de l'humain (« va sur kouzia.com tu as tout ») |
+| 2026-12-05 | Thème sombre en noir neutre (`#0e0d0c`, surfaces et filets assortis, `docs/maquettes/pistes/10-soiree/couleurs.json`) au lieu du brun calculé ; ambre et rouge fauteuil gardés ; livrable 04 laissé en v19 (ajustement d'intégration) | réponse de l'humain (« on avait dégagé le thème marron ? », livrable 04 « laisser en v19 ») |
+| 2026-12-05 | Bande-annonce par un lien vers YouTube (nouvel onglet), jamais de lecteur intégré | engagement « aucun traceur » ; accord de l'humain (« ok ») |
+| 2026-12-05 | « Où regarder » et liens vers les plateformes : restent hors périmètre, repris seulement sur demande | cahier des charges (« Hors ») ; réponse de l'humain (« on le fera si on me le demande ») |
+| 2026-12-05 | Aucun code repris de MovixOpenSource (licence CC BY-NC 4.0, incompatible avec la GPL du projet et de la boîte) ; idées d'interface recodées seulement | accord de l'humain (« ok ») |
+| 2026-12-05 | Proposition validée : héros plein cadre avec carrousel en boucle (5 tendances, sans défilement automatique) sur l'accueil public ; héros « Pour toi » (recommandations TMDB des titres en cours, raison écrite) sur l'accueil connecté ; même héros sur les fiches ; en-tête transparent et collant ; recherche et connexion en fenêtres (pages gardées sans JavaScript) ; recherche globale filtrée par type, genre et tri ; fiches enrichies de TMDB (distribution, équipe, production, saga, titres liés, images, lien de bande-annonce), sans les mots-clés (en anglais chez TMDB) | réponse de l'humain (« pour l'instant je valide », « retire les mots clés ») |
+| 2026-12-05 | Fiches film, série, anime, saison et recherche ouvertes aux visiteurs sans compte, en `noindex` (contenu venu de TMDB) ; actions (Vu, Ajouter, Noter) renvoyées vers la création de compte ; notes affichées : moyenne des membres de Kinzo à partir de 3 notes, note TMDB à côté ; remplace pour ces pages la décision du 2026-12-03 « tout le reste réservé aux comptes » | demande de l'humain (« le public non connecté peut littéralement rien faire ») et validation de la proposition |
+| 2026-12-05 | Pages servies compressées par le serveur (gzip ou Brotli, sans perte : le texte rendu est identique, les images ne sont pas recompressées) ; contrôle à la mise en ligne | réponse de l'humain (« le serveur doit compresser mais sans perdre la qualité ») ; règle des 100 Ko par page |
+| 2026-12-05 | Aucune bulle de notification flottante : une coche se confirme sur le bouton lui-même (« Vu » et lien « Annuler » gardés jusqu'à l'action suivante ou au changement de page, sans délai, au lieu des 5 s de F27) ; les messages du compte sont une phrase dans la page, sous le titre | réponse de l'humain (les notifications « font très dashboard », choix « Dans la page ») ; critère WCAG 2.2.1 (délai) |
+| 2026-12-06 | Validation 4 : PV de recette de la V0 (livrable 05, version 3) validé par Alexandre Kouziaeff, avec ses réserves (poids sous 100 Ko à mesurer en ligne avec la compression ; 320 px et texte à 200 % : quatre pages débordent un peu, onglets du bas qui se chevauchent ; aucun lecteur d'écran essayé, aucun niveau d'accessibilité annoncé) | accord écrit de l'humain (« ok continue »), enregistré par `make valider` |
+| 2026-12-06 | Copie des sauvegardes hors du serveur par les sauvegardes planifiées de Proxmox (conteneur du hub vers un autre stockage), rien à coder dans Kinzo ni dans le hub | réponse de l'humain (« Proxmox ») ; `proc_open` désactivé dans le CT |
+| 2026-12-06 | V0 : e-mails de Kinzo capturés par le hub et redirigés vers l'adresse de l'humain ; envoi réel plus tard, en branchant le compte SMTP et IMAP de l'adresse comme pour l'ERP, une fois la partie publique finie et avec un tableau de bord d'administration (absent du cahier des charges : à y ajouter avant) | réponse de l'humain (« on fera ça quand toute la partie publique sera finie et qu'on ajoutera un dashboard admin ») |
 
 ## Modèle à respecter
 
@@ -118,6 +135,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 - Domaine et DNS : kouzia.com, zone chez Cloudflare (constaté) ; enregistrement de kinzo.kouzia.com à créer par l'humain.
 - E-mails transactionnels (confirmation d'inscription, mot de passe oublié) : compte SMTP de la messagerie de kouzia.com (décision du 2026-12-03).
 - Mise en ligne : faite par l'humain, l'agent prépare le paquet et la procédure (skill `web-release`).
+- Hébergement de départ : KouziaHub (réponse de l'humain du 2026-12-05). Constaté dans `KouziaHub` (branche `main`, 2026-12-05) : CT Proxmox Alpine `kouziaphp`, nginx et PHP-FPM 8.3 (un pool par site, `open_basedir`), `cloudflared` dans le même CT vers `127.0.0.1:8080`, `set_real_ip_from 127.0.0.1` et `real_ip_header CF-Connecting-IP` (IP du visiteur dans `REMOTE_ADDR`), `fastcgi_param HTTPS on` : aucun mandataire à déclarer dans Kinzo. Le `.htaccess` n'est pas lu (nginx) : tout ce qu'il fait est assuré par l'application ou par le bloc nginx du hub. Compression non configurée dans le dépôt du hub : à mesurer en ligne (Cloudflare compresse le texte). Ce serveur sert d'abord les versions de travail (`noindex`, e-mails capturés) : l'indexation et l'envoi réel sont à ouvrir pour la production. Une seule tâche planifiée par site (`scripts/cron.php`). La base SQLite (`data/kinzo.sqlite`, dossier persistant `data`) n'est pas sauvegardée par le hub : sauvegarde chiffrée de Kinzo par `scripts/cron.php` (une par jour, gardée 30 jours, clé `BACKUP_KEY`). Constaté aussi dans le hub (2026-12-05) : le DNS `kinzo.kouzia.com` est créé par le hub à la création du site ; les ports SMTP (25, 465, 587) sont fermés par le pare-feu du CT, les e-mails ne partent pas vers l'extérieur ; `proc_open` est désactivé (aucune copie des sauvegardes hors du serveur par Kinzo). Procédure : `docs/livrables/sources/06-procedure-mise-en-ligne.md`.
 
 ## Données et contenus
 
@@ -131,11 +149,11 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 |---|-------|----------|-----------------|------|
 | 1 | Interview et mode d'emploi | `.claude/rules/projet.md` | statut `validé` | validé |
 | 2 | Cahier des charges | livrable 02 (tiré du cahier fourni) | validation 1 (`make valider`) | validé le 2026-12-03 (v8) |
-| 3 | Wireframes | livrable 03 (tiré des wireframes fournis) | validation 2 | en cours |
-| 4 | Direction artistique et maquettes | livrable 04 | validation 3 | à faire |
-| 5 | Socle et V0 | code, tests | `make verify` vert | à faire |
-| 6 | Recette de la V0 | PV de recette | validation 4 | à faire |
-| 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | à faire |
+| 3 | Wireframes | livrable 03 (tiré des wireframes fournis) | validation 2 | validé le 2026-12-03 (v4) |
+| 4 | Direction artistique et maquettes | livrable 04 | validation 3 | validé le 2026-12-04 (v19, piste 10) |
+| 5 | Socle et V0 | code, tests | `make verify` vert | livré le 2026-12-05 |
+| 6 | Recette de la V0 | PV de recette | validation 4 | validé le 2026-12-06 (v3) |
+| 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | en cours |
 | 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | à faire |
 | 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | à faire |
 
@@ -143,10 +161,9 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 
 | Élément | Qui | Pour quand | Bloque |
 |---------|-----|------------|--------|
-| Clé d'API TMDB (lecture) | l'humain | avant l'étape 5 | étape 5 |
-| SIRET, adresse et contact d'Alexandre Kouziaeff EI à afficher dans les mentions légales | l'humain | avant l'étape 7 | étape 7 |
 | Accès SMTP de kinzo@kouzia.com (serveur, port, mot de passe d'application), à mettre dans le `.env` du serveur, jamais dans le chat | l'humain | avant l'étape 7 | étape 7 |
-| Enregistrement DNS de kinzo.kouzia.com (route du tunnel Cloudflare) | l'humain | avant l'étape 7 | étape 7 |
+| Création du site kinzo dans KouziaHub (le hub crée le DNS kinzo.kouzia.com), variables saisies dans le hub (noms dans la procédure), bloc nginx (compression, cache des fichiers statiques) ajouté au hub | l'humain | avant l'étape 7 | étape 7 |
+| Sauvegarde planifiée du CT du hub dans Proxmox vers un autre stockage, chaque jour après 3 h 30 | l'humain | avant l'étape 7 | étape 7 |
 | Vérification de kinzo.kouzia.com dans Google Search Console et Bing Webmaster Tools (par DNS), envoi du sitemap | l'humain | après l'étape 7 | rien |
 
 ## Règles propres au projet

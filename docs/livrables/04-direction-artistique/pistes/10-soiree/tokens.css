@@ -1,0 +1,158 @@
+/* Piste 10 « Soirée » (livrable 04, direction artistique) : généré, à poser tel quel comme N0.
+   Contrastes vérifiés (texte 4,5:1, contrôles 3:1) dans les deux thèmes. Polices : Oswald (SIL Open Font License 1.1 (Google Fonts)), Source Sans 3 (SIL Open Font License 1.1 (Google Fonts)). */
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../../../source/polices/oswald/oswald-400-700-latin.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Source Sans 3";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../../../source/polices/source-sans-3/source-sans-3-400-700-latin.woff2") format("woff2");
+}
+
+:root {
+  --color-bg: #140e06;
+  --color-surface: #1e170d;
+  --color-text: #f2eee7;
+  --color-surface-2: #282015;
+  --color-text-muted: #b5aca0;
+  --color-line: #342d23;
+  --color-line-strong: #4e463c;
+  --color-border: #787065;
+  --color-accent: #f5b03c;
+  --color-accent-strong: #ffd08c;
+  --color-accent-soft: #382913;
+  --color-accent-text: #1e1914;
+  --color-focus: #f5b03c;
+  --color-bouton: #f5b03c;
+  --color-bouton-texte: #1e1914;
+  --color-marque: #f5b03c;
+  --color-marque-texte: #1e1914;
+  --color-marque-sur-fond: #f5b03c;
+  --color-marque-soft: #3c2c14;
+  --color-marque-2: #b32e25;
+  --color-marque-2-texte: #f3ece1;
+  --color-danger: #ff968a;
+  --color-success: #67d283;
+  --color-warning: #f4a437;
+  --color-info: #8db8ff;
+  --color-entete-fond: #f5b03c;
+  --color-entete-texte: #1e1914;
+  --color-heros-fond: #f5b03c;
+  --color-heros-texte: #1e1914;
+  --color-entete-accent: #674400;
+  --color-heros-accent: #674400;
+  --color-type-film: #f5b03c;
+  --color-type-serie: #5db0d4;
+  --color-type-anime: #e87aab;
+  --color-statut-vu: #5cb97a;
+  --color-statut-en-cours: #f5b03c;
+  --color-statut-a-voir: #a89e91;
+  --color-statut-abandonne: #b32e25;
+  --font-titres: "Oswald", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ui: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 0.5rem;
+  --radius-small: 0.25rem;
+  --radius-grand: 0.75rem;
+  --radius-pill: 999px;
+  /* Échelle des tailles, bornée par les conventions de base (rule web-design) : titre principal 2,75 rem au plus,
+     titres de section 2 rem au plus, texte courant 1,0625 rem, introduction 1,25 rem au plus. */
+  --step--2: 0.8125rem;
+  --step--1: 0.9375rem;
+  --step-0: 1.0625rem;
+  --step-1: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+  --step-3: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-bg: #fcfaf6;
+    --color-surface: #ffffff;
+    --color-text: #201910;
+    --color-surface-2: #f4efe9;
+    --color-text-muted: #5c5449;
+    --color-line: #e3ddd5;
+    --color-line-strong: #c3bdb3;
+    --color-border: #81796d;
+    --color-accent: #926200;
+    --color-accent-strong: #754d00;
+    --color-accent-soft: #f6f2eb;
+    --color-accent-text: #ffffff;
+    --color-focus: #b77c00;
+    --color-bouton: #f5b03c;
+    --color-bouton-texte: #1e1914;
+    --color-marque: #f5b03c;
+    --color-marque-texte: #1e1914;
+    --color-marque-sur-fond: #926200;
+    --color-marque-soft: #fef8ed;
+    --color-marque-2: #b32e25;
+    --color-marque-2-texte: #f3ece1;
+    --color-danger: #a83630;
+    --color-success: #007835;
+    --color-warning: #8a5600;
+    --color-info: #2a5fb7;
+    --color-entete-fond: #f5b03c;
+    --color-entete-texte: #1e1914;
+    --color-heros-fond: #f5b03c;
+    --color-heros-texte: #1e1914;
+    --color-entete-accent: #674400;
+    --color-heros-accent: #674400;
+    --color-type-film: #f5b03c;
+    --color-type-serie: #5db0d4;
+    --color-type-anime: #e87aab;
+    --color-statut-vu: #5cb97a;
+    --color-statut-en-cours: #f5b03c;
+    --color-statut-a-voir: #6b6157;
+    --color-statut-abandonne: #b32e25;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --color-bg: #fcfaf6;
+  --color-surface: #ffffff;
+  --color-text: #201910;
+  --color-surface-2: #f4efe9;
+  --color-text-muted: #5c5449;
+  --color-line: #e3ddd5;
+  --color-line-strong: #c3bdb3;
+  --color-border: #81796d;
+  --color-accent: #926200;
+  --color-accent-strong: #754d00;
+  --color-accent-soft: #f6f2eb;
+  --color-accent-text: #ffffff;
+  --color-focus: #b77c00;
+  --color-bouton: #f5b03c;
+  --color-bouton-texte: #1e1914;
+  --color-marque: #f5b03c;
+  --color-marque-texte: #1e1914;
+  --color-marque-sur-fond: #926200;
+  --color-marque-soft: #fef8ed;
+  --color-marque-2: #b32e25;
+  --color-marque-2-texte: #f3ece1;
+  --color-danger: #a83630;
+  --color-success: #007835;
+  --color-warning: #8a5600;
+  --color-info: #2a5fb7;
+  --color-entete-fond: #f5b03c;
+  --color-entete-texte: #1e1914;
+  --color-heros-fond: #f5b03c;
+  --color-heros-texte: #1e1914;
+  --color-entete-accent: #674400;
+  --color-heros-accent: #674400;
+  --color-type-film: #f5b03c;
+  --color-type-serie: #5db0d4;
+  --color-type-anime: #e87aab;
+  --color-statut-vu: #5cb97a;
+  --color-statut-en-cours: #f5b03c;
+  --color-statut-a-voir: #6b6157;
+  --color-statut-abandonne: #b32e25;
+  color-scheme: light;
+}

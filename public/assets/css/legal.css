@@ -1,0 +1,66 @@
+/* Pages légales et page d'erreur (piste 10 « Soirée ») : colonne de lecture centrée, texte aligné à gauche. */
+.legal {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-block: 3rem 5rem;
+  overflow-wrap: break-word;
+}
+.ariane:has(+ .legal) { max-width: 46rem; margin-inline: auto; }
+.legal h1 { margin-bottom: 1.5rem; font-size: var(--step-3); line-height: 1.1; }
+.legal section { padding-top: 3rem; }
+.legal h2 { margin-bottom: 1rem; }
+.legal p + p { margin-top: 0.75rem; }
+.legal a:not(.bouton, .lien-fleche) { color: var(--color-marque-sur-fond); }
+.legal__intro { font-size: var(--step-1); color: var(--color-text-muted); }
+.legal__fiche {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-grand);
+  background: var(--color-surface);
+}
+.legal__fiche div, .legal__cartes dl div { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: 1rem; }
+.legal__fiche dt, .legal__cartes dt { font-weight: 600; color: var(--color-text-muted); }
+.legal__cartes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.legal__cartes li {
+  padding: 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-grand);
+  background: var(--color-surface);
+}
+.legal__cartes h3 { margin-bottom: 0.75rem; }
+.legal__cartes dl { display: grid; gap: 0.5rem; }
+.legal__fiche dd, .legal__cartes dd { margin: 0; }
+.legal__liste { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+.legal__liste li { position: relative; padding-left: 1.25rem; }
+.legal__liste li::before {
+  position: absolute;
+  left: 0;
+  top: 0;
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.6em;
+  border-radius: var(--radius-small);
+  background: var(--color-accent);
+}
+
+.legal--erreur { padding-block: 5rem; text-align: center; }
+.legal--erreur .legal__intro { margin-bottom: 2rem; }
+.legal__surtitre { margin-bottom: 0.5rem; font-weight: 600; color: var(--color-marque-sur-fond); }
+.legal--erreur nav { padding-top: 3rem; }
+.legal--erreur h2 { font-size: var(--step-1); }
+.legal__suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
+
+/* Logo approuvé de TMDB dans les crédits : à sa petite taille, moins visible que celui de Kinzo ; cible de 24 px. */
+.legal__tmdb { display: inline-flex; align-items: center; min-height: 1.5rem; }
+@media (max-width: 47.99rem) {
+  .legal__fiche div, .legal__cartes dl div { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+}
+/* Colonne étroite en rem (texte agrandi à 200 % sur téléphone ; jamais à taille normale, 18rem dès 320 px) : cartes moins
+   rembourrées (un mot plus long que la ligne passe à la ligne : overflow-wrap de .legal). */
+.legal__cartes { container-type: inline-size; }
+@container (max-width: 16rem) {
+  .legal__cartes li { padding: 0.75rem; }
+}

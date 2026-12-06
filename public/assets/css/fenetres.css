@@ -1,0 +1,100 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Fenêtres de Kinzo (site.js) : recherche sous l'en-tête et compte au centre, dialog natif ouvert par showModal.
+   Reprises de la brique composants/dialogue (fond, entrée en opacité et glissement, défilement de la page bloqué). */
+.fenetre {
+  width: min(100% - 2rem, 30rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-grand);
+  color: var(--color-text);
+  background: var(--color-surface);
+  opacity: 0;
+  box-shadow: var(--shadow);
+  transform: translateY(-0.75rem);
+  transition: opacity var(--duration-base) var(--ease), transform var(--duration-base) var(--ease), overlay var(--duration-base) allow-discrete, display var(--duration-base) allow-discrete;
+  overflow: auto;
+}
+.fenetre[open] { opacity: 1; transform: none; }
+@starting-style { .fenetre[open] { opacity: 0; transform: translateY(-0.75rem); } }
+.fenetre::backdrop { background: color-mix(in srgb, var(--color-bg) 72%, transparent); }
+:root:has(.fenetre:modal) { overflow: hidden; }
+.fenetre :focus-visible { outline-color: var(--color-focus); }
+/* Compte : la croix reste en haut, seul le corps défile (inscription sur téléphone) ; la croix ne couvre jamais un champ. */
+.fenetre.fenetre--compte { padding: 0; overflow: hidden; }
+.fenetre--compte[open] { display: flex; flex-direction: column; }
+.fenetre__fermer { flex: none; align-self: flex-end; margin: var(--space-2) var(--space-2) 0; }
+.fenetre__corps { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow: auto; scroll-padding-block: var(--space-3); }
+
+/* Compte : une vue à la fois (connexion, création, mot de passe oublié). */
+.fenetre--compte .fenetre__vue { display: grid; gap: var(--space-3); }
+.fenetre--compte .fenetre__vue[hidden] { display: none; }
+.fenetre--compte .mbr-form { gap: var(--space-3); }
+.fenetre__titre { font-size: var(--step-2); line-height: 1.1; }
+.fenetre__intro, .fenetre__bas { color: var(--color-text-muted); }
+.fenetre__bas a { color: var(--color-text); }
+.fenetre--compte:has([data-compte-vue="inscription"]:not([hidden])) { width: min(100% - 2rem, 36rem); }
+
+/* Recherche : barre centrée juste sous l'en-tête, un peu détachée ; résultats en liens. */
+.fenetre--recherche {
+  width: min(100% - 2rem, 44rem);
+  max-height: calc(100dvh - var(--entete-h, 4.5rem) - 2rem);
+  margin: calc(var(--entete-h, 4.5rem) + 0.75rem) auto auto;
+  padding: var(--space-3);
+}
+.fenetre-recherche { display: grid; gap: var(--space-2); }
+.fenetre-recherche__libelle { padding-inline: var(--space-2); font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.fenetre-recherche__ligne {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+.fenetre-recherche__ligne:focus-within { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.fenetre-recherche__ligne input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding: 0;
+  border: 0;
+  font: 400 var(--step-1)/1.2 var(--font-ui);
+  color: var(--color-text);
+  background: transparent;
+}
+.fenetre-recherche__ligne input:focus-visible { outline: none; } /* remplacé par le contour de la ligne (focus-within) */
+.fenetre-recherche__ligne input::-webkit-search-cancel-button { display: none; }
+.fenetre-recherche__etat { min-height: 1.5em; padding-inline: var(--space-2); font-size: var(--step--1); color: var(--color-text-muted); }
+.fenetre-recherche__liste { display: grid; gap: var(--space-1); }
+.fenetre-recherche__liste[hidden] { display: none; }
+.fenetre-recherche__resultat {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+.fenetre-recherche__resultat:hover, .fenetre-recherche__resultat:focus-visible { background: color-mix(in srgb, var(--color-text) 9%, transparent); }
+.fenetre-recherche__affiche { width: 3rem; padding: 0; border-radius: var(--radius-small); }
+.fenetre-recherche__affiche img { width: 100%; height: 100%; object-fit: cover; }
+.fenetre-recherche__texte { display: grid; gap: 0.125rem; min-width: 0; }
+.fenetre-recherche__titre { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.fenetre-recherche__meta { font-size: var(--step--1); color: var(--color-text-muted); }
+.fenetre-recherche__tout { padding: var(--space-2) var(--space-2) 0; border-top: 1px solid var(--color-line); }
+
+@media (max-width: 47.99rem) {
+  .fenetre { padding: var(--space-5) var(--space-3) var(--space-3); }
+  .fenetre__corps { padding: 0 var(--space-3) var(--space-3); }
+  .fenetre--recherche { width: calc(100% - 1rem); margin-top: calc(var(--entete-h, 4rem) + 0.5rem); padding: var(--space-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fenetre, .fenetre-recherche__resultat { transition: none; }
+}

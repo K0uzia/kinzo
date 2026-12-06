@@ -1,0 +1,151 @@
+/* Piste 1 « Fidèle » (livrable 04, direction artistique) : généré, à poser tel quel comme N0.
+   Contrastes vérifiés (texte 4,5:1, contrôles 3:1) dans les deux thèmes. Polices : Bricolage Grotesque (SIL Open Font License 1.1 (Google Fonts)), Police du système (police du système, aucun fichier). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("../../../../source/polices/bricolage-grotesque/bricolage-grotesque-700-800-latin.woff2") format("woff2");
+}
+
+:root {
+  --color-bg: #15120f;
+  --color-surface: #221d18;
+  --color-text: #f3ece1;
+  --color-surface-2: #2f2924;
+  --color-text-muted: #a89e91;
+  --color-line: #3a332c;
+  --color-line-strong: #4e463c;
+  --color-border: #787065;
+  --color-accent: #f5b03c;
+  --color-accent-strong: #ffd08c;
+  --color-accent-soft: #3b2f1c;
+  --color-accent-text: #1e1914;
+  --color-focus: #f5b03c;
+  --color-bouton: #f5b03c;
+  --color-bouton-texte: #1e1914;
+  --color-marque: #f5b03c;
+  --color-marque-texte: #1e1914;
+  --color-marque-sur-fond: #f5b03c;
+  --color-marque-soft: #40321d;
+  --color-marque-2: #b32e25;
+  --color-marque-2-texte: #f3ece1;
+  --color-danger: #ff968a;
+  --color-success: #67d283;
+  --color-warning: #f4a437;
+  --color-info: #8db8ff;
+  --color-entete-fond: #221d18;
+  --color-entete-texte: #f3ece1;
+  --color-heros-fond: #221d18;
+  --color-heros-texte: #f3ece1;
+  --color-entete-accent: #f5b03c;
+  --color-heros-accent: #f5b03c;
+  --color-type-film: #f5b03c;
+  --color-type-serie: #5db0d4;
+  --color-type-anime: #e87aab;
+  --color-statut-vu: #5cb97a;
+  --color-statut-en-cours: #f5b03c;
+  --color-statut-a-voir: #a89e91;
+  --color-statut-abandonne: #b32e25;
+  --font-titres: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 1rem;
+  --radius-small: 0.5rem;
+  --radius-grand: 1.5rem;
+  --radius-pill: 999px;
+  /* Échelle des tailles, bornée par les conventions de base (rule web-design) : titre principal 2,75 rem au plus,
+     titres de section 2 rem au plus, texte courant 1,0625 rem, introduction 1,25 rem au plus. */
+  --step--2: 0.8125rem;
+  --step--1: 0.9375rem;
+  --step-0: 1.0625rem;
+  --step-1: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+  --step-2: clamp(1.5rem, 1.25rem + 1vw, 1.875rem);
+  --step-3: clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-bg: #f6f1e7;
+    --color-surface: #ffffff;
+    --color-text: #1e1914;
+    --color-surface-2: #f6f6f6;
+    --color-text-muted: #6b6157;
+    --color-line: #ddd3c4;
+    --color-line-strong: #c3bdb3;
+    --color-border: #81796d;
+    --color-accent: #9a5b00;
+    --color-accent-strong: #7b4800;
+    --color-accent-soft: #f7f2eb;
+    --color-accent-text: #ffffff;
+    --color-focus: #9a5b00;
+    --color-bouton: #f5b03c;
+    --color-bouton-texte: #1e1914;
+    --color-marque: #f5b03c;
+    --color-marque-texte: #1e1914;
+    --color-marque-sur-fond: #9a5b00;
+    --color-marque-soft: #fef8ed;
+    --color-marque-2: #b32e25;
+    --color-marque-2-texte: #f3ece1;
+    --color-danger: #a83630;
+    --color-success: #007835;
+    --color-warning: #8a5600;
+    --color-info: #2a5fb7;
+    --color-entete-fond: #ffffff;
+    --color-entete-texte: #1e1914;
+    --color-heros-fond: #ffffff;
+    --color-heros-texte: #1e1914;
+    --color-entete-accent: #9e6b00;
+    --color-heros-accent: #9e6b00;
+    --color-type-film: #f5b03c;
+    --color-type-serie: #5db0d4;
+    --color-type-anime: #e87aab;
+    --color-statut-vu: #5cb97a;
+    --color-statut-en-cours: #f5b03c;
+    --color-statut-a-voir: #6b6157;
+    --color-statut-abandonne: #b32e25;
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --color-bg: #f6f1e7;
+  --color-surface: #ffffff;
+  --color-text: #1e1914;
+  --color-surface-2: #f6f6f6;
+  --color-text-muted: #6b6157;
+  --color-line: #ddd3c4;
+  --color-line-strong: #c3bdb3;
+  --color-border: #81796d;
+  --color-accent: #9a5b00;
+  --color-accent-strong: #7b4800;
+  --color-accent-soft: #f7f2eb;
+  --color-accent-text: #ffffff;
+  --color-focus: #9a5b00;
+  --color-bouton: #f5b03c;
+  --color-bouton-texte: #1e1914;
+  --color-marque: #f5b03c;
+  --color-marque-texte: #1e1914;
+  --color-marque-sur-fond: #9a5b00;
+  --color-marque-soft: #fef8ed;
+  --color-marque-2: #b32e25;
+  --color-marque-2-texte: #f3ece1;
+  --color-danger: #a83630;
+  --color-success: #007835;
+  --color-warning: #8a5600;
+  --color-info: #2a5fb7;
+  --color-entete-fond: #ffffff;
+  --color-entete-texte: #1e1914;
+  --color-heros-fond: #ffffff;
+  --color-heros-texte: #1e1914;
+  --color-entete-accent: #9e6b00;
+  --color-heros-accent: #9e6b00;
+  --color-type-film: #f5b03c;
+  --color-type-serie: #5db0d4;
+  --color-type-anime: #e87aab;
+  --color-statut-vu: #5cb97a;
+  --color-statut-en-cours: #f5b03c;
+  --color-statut-a-voir: #6b6157;
+  --color-statut-abandonne: #b32e25;
+  color-scheme: light;
+}

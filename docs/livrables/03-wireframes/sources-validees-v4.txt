@@ -1,0 +1,317 @@
+Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-architecture`). Indexables : l'accueil public et les pages légales (confirmé le 2026-12-03) ; tout le reste est réservé aux comptes et en `noindex`.
+| Page | Adresse | Intention du public (question tapée) | Remplace (ancienne adresse) |
+|------|---------|--------------------------------------|-----------------------------|
+| Accueil | `/` | « appli suivi séries films anime » (public) ; tableau de bord une fois connecté | sans objet |
+| Recherche | `/recherche/` | sans objet (application) | sans objet |
+| Fiche film | `/film/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Fiche série | `/serie/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Fiche anime | `/anime/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Saison | `/serie/:id/saison/:n/` | sans objet | sans objet |
+| Ma liste | `/liste/` | sans objet | sans objet |
+| Listes par genre | `/listes/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Liste d'un genre | `/listes/:slug/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Mes stats | `/stats/` | sans objet | sans objet |
+| Profil | `/@pseudo/` | sans objet (selon visibilité) | sans objet |
+| Stats d'un profil | `/@pseudo/stats/` | sans objet (selon visibilité) | sans objet |
+| Comparaison | `/@pseudo/vs/` | sans objet (selon visibilité) | sans objet |
+| Top d'un profil | `/@pseudo/top/` | sans objet (selon visibilité) | sans objet |
+| Amis | `/amis/` | sans objet | sans objet |
+| Réglages | `/reglages/` | sans objet | sans objet |
+| Bienvenue | `/bienvenue/` | sans objet | sans objet |
+| Ce soir | `/ce-soir/` | sans objet | sans objet |
+| Calendrier | `/calendrier/` | sans objet | sans objet |
+| Défis | `/defis/` | sans objet | sans objet |
+| Un défi | `/defis/:slug/` | sans objet | sans objet |
+| Mentions légales | `/mentions/` | indexable | sans objet |
+| Confidentialité | `/confidentialite/` | indexable | sans objet |
+| Crédits | `/credits/` | indexable | sans objet |
+| Accessibilité | `/accessibilite/` | indexable (exigée par les règles d'accessibilité, absente du cahier des charges fourni) | sans objet |
+Page : Accueil  ·  URL : /  ·  public : visiteur non connecté, puis spectateur connecté  ·  intention : « appli suivi séries films anime »
+Action principale : visiteur : créer son compte ; spectateur connecté : cocher l'épisode suivant d'une série en cours.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, visiteur non connecté : lien « Se connecter » ; connecté : avatar qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Accroche (vue publique) : titre « Tes films, séries et anime au même endroit », phrase « Coche ce que tu regardes, garde tes stats, compare avec tes amis. » ; bouton « Créer mon compte », lien « J'ai déjà un compte »
+3. Étapes (vue publique) : trois étapes (Cherche un titre, Coche ce que tu as vu, Regarde tes stats) ; la comparaison entre amis s'ajoute en V1
+4. Engagements (vue publique) : quatre engagements (Gratuit, Sans publicité, Aucun traceur, Tes données exportables et supprimables)
+5. Salutation (vue connectée) : « Salut [pseudo] » ; lien « Ce soir » à droite en V1
+6. Séries en cours : rangée d'affiches des séries et anime en cours, triée par « presque fini » ; chaque affiche porte la pastille de type, l'épisode suivant (S02 É05), le temps restant (« reste 3 h 20 ») et un bouton « Vu » qui coche l'épisode ; après la coche, message « Épisode coché » et bouton « Annuler » pendant 5 secondes ; lien « Tout voir » vers Ma liste ; défilement au geste sur téléphone, grille sur grand écran
+7. Chiffres de la semaine : trois chiffres (heures regardées, épisodes cochés, films vus)
+8. Sortis cette semaine : en V1, prochains épisodes des séries suivies avec leur jour de sortie ; lien « Calendrier »
+9. Galerie de ta liste du moment : en V1, la dernière liste par genre ouverte, par exemple « 100 classiques de l'horreur » à 34 sur 100 ; six cartes d'affiches et barre de progression ; lien « Continuer la liste »
+10. Tes amis : en V1, avatars des amis actifs cette semaine et ce qu'ils regardent ; lien « Comparer »
+11. État vide (compte neuf) : titre « Ta liste est vide », phrase « Deux minutes suffisent pour la remplir. » ; bouton « Remplir en 2 minutes », lien « Chercher un titre » ; en V1, lien « Importer depuis TV Time »
+12. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+13. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Séries en cours remplacé par l'état vide tant que rien n'est suivi ; Sortis cette semaine sans épisode à venir ; Galerie de ta liste du moment sans liste ouverte ; Tes amis sans ami.
+Liens entrants : logo de chaque page, onglet Accueil, e-mail de confirmation du compte  ·  liens sortants : fiches, Ma liste, Recherche, Bienvenue, Calendrier, Ce soir, Listes, Comparaison, inscription, connexion
+Page : Recherche  ·  URL : /recherche/  ·  public : spectateur connecté  ·  intention : « ajouter le film que je viens de voir »
+Action principale : trouver un titre et le marquer Vu depuis le résultat, sans ouvrir la fiche.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Recherche
+3. Champ de recherche : un seul champ « Titre d'un film, d'une série ou d'un anime » avec la loupe et le bouton « Chercher » ; filtres en boutons (Tout, Films, Séries, Anime) ; en V1, la touche / place le curseur dans le champ
+4. Résultats : une ligne par titre avec affiche, titre, année, pastille de type et état pour moi (« Vu 2 fois », « En cours », « À voir ») ; bouton « Vu » et menu « Ajouter » (À voir, En cours, En pause, Abandonné) ; un titre déjà vu demande « Tu l'as revu ? » avant de compter un passage ; message « Annuler » pendant 5 secondes
+5. Aucun résultat : phrase « Rien trouvé. Vérifie l'orthographe ou essaie le titre original. »
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Résultats et filtres tant que rien n'est tapé : la page montre le seul champ.
+Liens entrants : loupe de l'en-tête, onglet Chercher, état vide de l'accueil et de Ma liste  ·  liens sortants : fiches film, série et anime
+Page : Fiche film  ·  URL : /film/:id/  ·  public : spectateur connecté  ·  intention : « est-ce que je l'ai déjà vu, et quand »
+Action principale : marquer le film Vu, ou ajouter un nouveau visionnage.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Ma liste › [titre du film]
+3. Bannière de la fiche : affiche, titre, année, durée, genres, pastille Film, résumé court ; état pour moi « Vu 2 fois · dernière le 12 nov. » ; bouton « Vu », menu de statut (À voir, Vu, Abandonné)
+4. Mes visionnages : liste des dates de visionnage avec note sur 5 facultative, demi-points en V1 ; lien « Ajouter un visionnage » ; recocher Vu ouvre la fenêtre « Tu l'as revu ? » avec la date, bouton « Oui, je l'ai revu (3e fois) » et lien « Non, annuler » ; message « Annuler » pendant 5 secondes
+5. Notes et critiques des amis : en V1, moyenne de mes amis et leurs notes, leurs textes courts avec spoilers masqués, mon texte de 500 caractères au plus et la case « contient des spoilers »
+6. Informations : réalisation, pays, langue d'origine, date de sortie
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Résumé quand TMDB n'en a pas ; Mes visionnages tant que le film n'est pas vu ; Notes et critiques des amis sans ami.
+Liens entrants : Recherche, Ma liste, listes par genre, profils  ·  liens sortants : profils des amis, Ma liste
+Page : Fiche série  ·  URL : /serie/:id/  ·  public : spectateur connecté  ·  intention : « où j'en suis dans cette série »
+Action principale : cocher l'épisode suivant.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Ma liste › [titre de la série]
+3. Bannière de la fiche : affiche, titre, années de diffusion, genres, pastille Série, résumé court ; progression « 12 / 26 épisodes » et temps restant « reste 11 h 40 » ; menu de statut (À voir, En cours, Vu, En pause, Abandonné) ; bouton « Vu » sur l'épisode suivant ; en V1, « [Ami 1] et [Ami 2] la regardent aussi »
+4. Saisons : onglets (Saison 1, Saison 2, Saison 3) avec la saison en cours ouverte ; chaque onglet mène aussi à la page de la saison
+5. Épisodes de la saison : liste numérotée avec durée et date de visionnage ; titres et résumés des épisodes non vus cachés par défaut, bouton « Afficher » par épisode ; une case à cocher par épisode ; lien « Tout cocher la saison 2 » avec confirmation ; recocher un épisode vu demande « Tu l'as revu ? » ; message « Annuler » pendant 5 secondes
+6. Barre Prochain épisode : sur téléphone, fixée au-dessus de la barre d'onglets ; « S02 É05 », titre caché si non vu, bouton « Vu » ; place réservée sous la liste, rien de posé sur un contenu
+7. Notes et critiques des amis : en V1, ma note sur 5 avec demi-points, moyenne de mes amis et leurs notes, leurs textes courts avec spoilers masqués, mon texte de 500 caractères au plus et la case « contient des spoilers »
+8. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+9. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Résumé quand TMDB n'en a pas ; Barre Prochain épisode quand tout est vu ; Notes et critiques des amis sans ami.
+Liens entrants : Recherche, accueil (Séries en cours), Ma liste, Calendrier  ·  liens sortants : pages des saisons, profils des amis
+Page : Fiche anime  ·  URL : /anime/:id/  ·  public : spectateur connecté  ·  intention : « où j'en suis dans cet anime »
+Action principale : cocher l'épisode suivant.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Ma liste › [titre de l'anime]
+3. Bannière de la fiche : affiche, titre, années de diffusion, genres, pastille Anime, résumé court ; progression « 12 / 26 épisodes » et temps restant « reste 11 h 40 » ; menu de statut (À voir, En cours, Vu, En pause, Abandonné) ; bouton « Vu » sur l'épisode suivant ; en V1, « [Ami 1] et [Ami 2] la regardent aussi » ; données de TMDB en V0, d'AniList en V2
+4. Saisons : onglets (Saison 1, Saison 2, Saison 3) avec la saison en cours ouverte ; chaque onglet mène aussi à la page de la saison
+5. Épisodes de la saison : liste numérotée avec durée et date de visionnage ; titres et résumés des épisodes non vus cachés par défaut, bouton « Afficher » par épisode ; une case à cocher par épisode ; lien « Tout cocher la saison 2 » avec confirmation ; recocher un épisode vu demande « Tu l'as revu ? » ; message « Annuler » pendant 5 secondes
+6. Barre Prochain épisode : sur téléphone, fixée au-dessus de la barre d'onglets ; « S02 É05 », titre caché si non vu, bouton « Vu » ; place réservée sous la liste, rien de posé sur un contenu
+7. Notes et critiques des amis : en V1, ma note sur 5 avec demi-points, moyenne de mes amis et leurs notes, leurs textes courts avec spoilers masqués, mon texte de 500 caractères au plus et la case « contient des spoilers »
+8. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+9. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Résumé quand TMDB n'en a pas ; Barre Prochain épisode quand tout est vu ; Notes et critiques des amis sans ami.
+Liens entrants : Recherche, accueil (Séries en cours), Ma liste, Calendrier  ·  liens sortants : pages des saisons, profils des amis
+Page : Saison  ·  URL : /serie/:id/saison/:n/  ·  public : spectateur connecté  ·  intention : « quels épisodes de cette saison me restent »
+Action principale : cocher l'épisode suivant de la saison.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Ma liste › [titre de la série] › Saison 2
+3. Résumé de la saison : titre de la série, numéro de la saison, progression « 5 / 13 », temps restant, note de la saison en V1 ; lien « Tout cocher la saison 2 » avec confirmation
+4. Épisodes de la saison : liste numérotée, durée, date de visionnage, case à cocher ; titres et résumés des épisodes non vus cachés par défaut, bouton « Afficher » par épisode ; « Tu l'as revu ? » sur un épisode déjà vu ; message « Annuler » pendant 5 secondes
+5. Saison précédente et suivante : liens « Saison 1 » et « Saison 3 »
+6. Barre Prochain épisode : sur téléphone, fixée au-dessus de la barre d'onglets, bouton « Vu » ; place réservée
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Saison précédente pour la saison 1, suivante pour la dernière ; Barre Prochain épisode quand la saison est vue.
+Liens entrants : onglets de saison de la fiche série  ·  liens sortants : fiche de la série, autres saisons
+Page : Ma liste  ·  URL : /liste/  ·  public : spectateur connecté  ·  intention : « qu'est-ce que je suis en train de regarder »
+Action principale : retrouver un titre de ma liste et reprendre là où j'en étais.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Ma liste
+3. Filtres de la liste : statuts en rangée de boutons (En cours, À voir, Vu, En pause, Abandonné) avec leur nombre ; type Tout, Films, Séries, Anime ; tri Presque fini, Ajouté récemment, Titre ; choix grille ou liste
+4. Galerie de ma liste : en grille, affiches avec pastille de type, statut, progression des séries et temps restant ; en liste, une ligne par titre avec les mêmes informations et le bouton « Vu » de l'épisode suivant ; « Tout afficher » au-delà de 60 titres
+5. État vide : titre « Ta liste est vide », phrase « Deux minutes suffisent pour la remplir. » ; bouton « Remplir en 2 minutes », lien « Chercher un titre » ; en V1, lien « Importer depuis TV Time »
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Galerie remplacée par l'état vide tant que la liste est vide ; un statut sans titre affiche « Rien ici pour l'instant ».
+Liens entrants : menu, onglet Ma liste, accueil (Tout voir)  ·  liens sortants : fiches, Bienvenue, Recherche
+Page : Listes par genre  ·  URL : /listes/  ·  public : spectateur connecté (V1)  ·  intention : « quels classiques il me reste à voir »
+Action principale : ouvrir une liste par genre.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Listes
+3. Introduction : phrase « Des listes toutes faites par genre. Coche ce que tu as vu, regarde où tu en es. »
+4. Mes listes commencées : listes où j'ai déjà coché un titre, triées par progression, avec barre « 34 / 100 »
+5. Galerie des listes : une vignette par liste avec quatre affiches en mosaïque, nom, nombre de titres et ma progression ; choix des listes et de leurs titres : à fournir : l'humain, avant la V1
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Mes listes commencées tant qu'aucune liste n'est commencée.
+Liens entrants : menu, onglet Listes, accueil (liste du moment)  ·  liens sortants : chaque liste
+Page : Liste d'un genre  ·  URL : /listes/:slug/  ·  public : spectateur connecté (V1)  ·  intention : « combien j'en ai vu sur les 100 »
+Action principale : toucher une affiche pour la cocher.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Listes › 100 classiques de l'horreur
+3. Résumé de la liste : nom, phrase de présentation, progression « 34 / 100 » avec barre et paliers à 25, 50 et 100 %
+4. Filtres : rangée de boutons (Tous, Pas vus, Vus)
+5. Galerie des affiches : affiches numérotées dans l'ordre (#1, #2, #3) ; consigne « Touche une affiche pour la cocher » ; affiche vue marquée d'une coche et du mot Vu ; message « Annuler » pendant 5 secondes
+6. Classement des amis : rang, avatar, pseudo et nombre de titres vus de la liste, ma ligne mise en avant
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Classement des amis sans ami.
+Liens entrants : Listes, accueil (liste du moment), défis  ·  liens sortants : fiches des titres, profils des amis
+Page : Mes stats  ·  URL : /stats/  ·  public : spectateur connecté  ·  intention : « combien de temps j'ai passé devant l'écran »
+Action principale : voir son temps total et sa répartition.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Mes stats
+3. Période : menu (Depuis toujours, Cette année, Ce mois)
+4. Chiffres clés : quatre chiffres (jours devant l'écran, films vus, séries vues, épisodes vus) présentés sur un ticket perforé
+5. Tes genres : barres horizontales des heures par genre, valeur écrite au bout de chaque barre
+6. Par type : heures en Films, Séries et Anime
+7. Le savais-tu : en V3, stats absurdes (« Le savais-tu », « Pile de la honte ») et badges
+8. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+9. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Tes genres et Par type tant que rien n'est vu : à la place, phrase « Coche un premier titre pour voir tes stats » et lien « Chercher un titre ».
+Liens entrants : menu, onglet Stats  ·  liens sortants : Ma liste, Recherche
+Page : Profil  ·  URL : /@pseudo/  ·  public : spectateur connecté, ami (selon la visibilité)  ·  intention : « ce que mon ami a regardé »
+Action principale : voir le profil ; en V1, comparer.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › [pseudo]
+3. Haut du profil : avatar dessiné, pseudo, visibilité (public, amis, privé), trois chiffres ; en V1 bouton « Comparer » ou « Ajouter en ami » selon le lien
+4. Galerie des derniers titres vus : six cartes d'affiches avec date ; lien « Ses stats »
+5. Top 10 : en V1, les dix titres préférés avec une phrase possible par titre, lien « Voir son top »
+6. Profil privé : phrase « Ce profil est privé. » ou « Ce profil est réservé à ses amis. »
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Galerie et Top 10 si le profil est privé ou réservé aux amis ; Top 10 vide tant qu'il n'est pas rempli.
+Liens entrants : amis, classements, critiques  ·  liens sortants : stats du profil, comparaison, top, fiches
+Page : Stats d'un profil  ·  URL : /@pseudo/stats/  ·  public : ami (selon la visibilité)  ·  intention : « combien d'heures il a passé sur les séries »
+Action principale : voir les stats d'un autre spectateur.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › [pseudo] › Stats
+3. Chiffres clés : quatre chiffres (jours devant l'écran, films vus, séries vues, épisodes vus)
+4. Ses genres : barres horizontales des heures par genre, valeurs écrites ; lien « Comparer avec moi » en V1
+5. Profil privé : phrase « Ses stats sont privées. »
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Toutes les stats si le profil est privé ou réservé aux amis.
+Liens entrants : profil  ·  liens sortants : profil, comparaison
+Page : Comparaison  ·  URL : /@pseudo/vs/  ·  public : ami (V1)  ·  intention : « est-ce qu'on a les mêmes goûts »
+Action principale : voir le pourcentage de compatibilité et ce qu'on a en commun.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › [pseudo] › Comparaison
+3. Bannière de la comparaison : mon avatar, le sien, « 44 % compatibles » en grand ; explication en une phrase et lien « Comment c'est calculé »
+4. Chiffres de la comparaison : trois chiffres (vus par toi seul, vus tous les deux, vus par lui seul)
+5. Duel par genre : pour chaque genre, deux barres face à face, moi à gauche et l'ami à droite, avec le nombre écrit
+6. Galerie À regarder ensemble : titres présents dans nos deux listes À voir ; six cartes et lien « Ce soir »
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Galerie À regarder ensemble sans titre commun ; toute la page si l'ami a un profil privé.
+Liens entrants : profil, Amis, accueil (Tes amis)  ·  liens sortants : Ce soir, fiches, explication du calcul
+Page : Top d'un profil  ·  URL : /@pseudo/top/  ·  public : spectateur connecté, ami (V1)  ·  intention : « ses dix films préférés »
+Action principale : propriétaire : ranger son top 10 ; ami : le parcourir.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › [pseudo] › Top 10
+3. Choix du top : boutons (Films, Séries, Anime, Mixte)
+4. Classement : dix lignes avec rang, affiche, titre et phrase facultative ; pour le propriétaire, ordre modifiable par glisser-déposer et par boutons « Monter » et « Descendre » au clavier
+5. Top vide : phrase « Ton top 10 est vide. » et lien « Chercher un titre »
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Classement vide tant que le top n'est pas rempli ; toute la page si le profil est privé.
+Liens entrants : profil  ·  liens sortants : fiches
+Page : Amis  ·  URL : /amis/  ·  public : spectateur connecté (V1)  ·  intention : « ajouter un ami et voir nos points communs »
+Action principale : envoyer une demande d'ami.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Amis
+3. Formulaire d'ajout : (Pseudo de ton ami) champ et bouton « Envoyer la demande » ; réponse identique que le pseudo existe ou non
+4. Demandes reçues : pseudo, avatar, boutons « Accepter » et « Refuser »
+5. Mes amis : avatar, pseudo, pourcentage de compatibilité, liens « Comparer » et « Profil » ; menu « Retirer » ou « Bloquer »
+6. Pas encore d'ami : phrase « Pas encore d'ami ici. » et rappel du formulaire
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Demandes reçues sans demande ; Mes amis remplacé par l'état vide.
+Liens entrants : menu, accueil (Tes amis)  ·  liens sortants : profils, comparaisons
+Page : Réglages  ·  URL : /reglages/  ·  public : spectateur connecté  ·  intention : « changer mon pseudo ou supprimer mon compte »
+Action principale : modifier son profil.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Réglages
+3. Formulaire du profil : (Pseudo, Avatar, Visibilité du profil) ; avatar choisi parmi les dessins de Kinzo ; visibilité public, amis ou privé ; bouton « Enregistrer »
+4. Formulaire du compte : (Adresse e-mail, Mot de passe actuel, Nouveau mot de passe) ; bouton « Changer »
+5. Affichage : en V1, thème Salle ou Jour, récap des sorties par e-mail une fois par semaine
+6. Mes données : lien « Télécharger mes données » en JSON et CSV ; lien « Supprimer mon compte » qui mène à une page de confirmation
+7. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+8. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Affichage jusqu'à la V1.
+Liens entrants : menu du compte  ·  liens sortants : export, suppression, Confidentialité
+Page : Bienvenue  ·  URL : /bienvenue/  ·  public : spectateur connecté (compte neuf)  ·  intention : « remplir mon historique sans tout chercher »
+Action principale : dire Vu ou Pas vu sur chaque titre proposé.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Bienvenue
+3. Question du titre : « Tu l'as vu ? », compteur « 12 / 40 », affiche en grand, pastille de type, titre ; bouton « Vu », bouton « Pas vu » ; lien « Passer » en haut à droite
+4. Fin : phrase « C'est noté. Tu peux continuer quand tu veux. » ; lien « Voir ma liste »
+5. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Barre d'onglets du bas, pour garder l'écran sans distraction.
+Liens entrants : état vide de l'accueil et de Ma liste, fin de l'inscription  ·  liens sortants : Ma liste, accueil
+Page : Ce soir  ·  URL : /ce-soir/  ·  public : spectateur connecté (V1)  ·  intention : « on regarde quoi ce soir »
+Action principale : choisir qui est là et combien de temps on a, puis lancer un titre.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Ce soir
+3. Formulaire Ce soir : (Avec qui, Combien de temps) ; amis en cases à cocher avec avatar ; durées en boutons 1 h 30, 2 h, 3 h, Toute la nuit ; bouton « Trouver »
+4. Propositions : titres des listes À voir communes qui tiennent dans le temps, durée et « Dans 2 listes sur 3 » ; lien « On lance » qui passe le titre En cours
+5. Aucune proposition : phrase « Rien en commun qui tienne dans ce temps. Essaie plus long. »
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Propositions tant que le formulaire n'est pas envoyé.
+Liens entrants : accueil (Salutation), comparaison  ·  liens sortants : fiches
+Page : Calendrier  ·  URL : /calendrier/  ·  public : spectateur connecté (V1)  ·  intention : « quand sort le prochain épisode »
+Action principale : voir les prochains épisodes des séries suivies.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Calendrier
+3. Introduction : phrase « Les sorties de la semaine, rien d'autre. » ; lien « Récap par e-mail » vers les réglages
+4. Prochaines sorties : regroupées par jour, Aujourd'hui, Demain puis la date ; heure, affiche, titre, pastille de type, épisode
+5. Aucune sortie : phrase « Aucune sortie cette semaine pour tes séries. »
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Prochaines sorties sans série en cours.
+Liens entrants : accueil (Sortis cette semaine)  ·  liens sortants : fiches, Réglages
+Page : Défis  ·  URL : /defis/  ·  public : spectateur connecté (V3)  ·  intention : « un défi à faire avec mes amis »
+Action principale : rejoindre un défi.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Défis
+3. Introduction : phrase « Un thème, une période, tes amis. »
+4. Défis en cours : nom, période, progression « 12 / 31 », mon rang
+5. Galerie des défis à venir : nom, période, nombre de titres, lien « Rejoindre » ; thèmes des défis : à fournir : l'humain, avant la V3
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Défis en cours tant qu'aucun défi n'est rejoint.
+Liens entrants : menu du compte, accueil  ·  liens sortants : chaque défi
+Page : Un défi  ·  URL : /defis/:slug/  ·  public : spectateur connecté (V3)  ·  intention : « où j'en suis dans l'Octobre de l'horreur »
+Action principale : cocher les films du défi.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Défis › Octobre de l'horreur
+3. Résumé du défi : nom, période, progression « 12 / 31 », badge à gagner
+4. Classement des amis : rang, avatar, pseudo, « 17 / 31 » ; lien « Tout voir »
+5. Galerie des films du défi : affiches à cocher ; message « Annuler » pendant 5 secondes
+6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Classement des amis sans ami inscrit au défi.
+Liens entrants : Défis  ·  liens sortants : fiches, profils
+Page : Mentions légales  ·  URL : /mentions/  ·  public : tout visiteur  ·  intention : « mentions légales kinzo »
+Action principale : trouver l'information cherchée.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, visiteur non connecté : lien « Se connecter » ; connecté : avatar qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Mentions légales
+3. Éditeur : Alexandre Kouziaeff EI ; directeur de publication Alexandre Kouziaeff ; SIRET, adresse et moyen de joindre l'éditeur : à fournir : l'humain, avant l'étape 7
+4. Hébergeur : serveur personnel de l'éditeur ; connexion assurée par Cloudflare
+5. Propriété : textes et logo de Kinzo ; affiches et fiches fournies par TMDB, lien vers les crédits
+6. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : rien.
+Liens entrants : pied de page de chaque page  ·  liens sortants : accueil
+Page : Confidentialité  ·  URL : /confidentialite/  ·  public : tout visiteur  ·  intention : « kinzo données personnelles »
+Action principale : trouver l'information cherchée.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, visiteur non connecté : lien « Se connecter » ; connecté : avatar qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Confidentialité
+3. Données gardées : adresse e-mail, pseudo, avatar, historique de visionnage, notes, textes, amis, blocages ; aucun traceur, aucun cookie hors session
+4. Pourquoi et combien de temps : faire marcher le compte ; compte supprimé après 3 ans sans connexion, prévenu 30 jours avant ; journaux techniques 6 mois, adresse IP masquée
+5. Destinataires : personne d'autre ; Cloudflare transporte les pages ; affiches copiées sur le serveur, rien n'est envoyé à TMDB depuis ton navigateur
+6. Tes droits : lien « Télécharger mes données », lien « Supprimer mon compte », adresse kinzo@kouzia.com, réclamation auprès de la CNIL ; âge minimal 15 ans
+7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : rien.
+Liens entrants : pied de page de chaque page, formulaire d'inscription, Réglages  ·  liens sortants : accueil
+Page : Crédits  ·  URL : /credits/  ·  public : tout visiteur  ·  intention : « kinzo crédits tmdb »
+Action principale : trouver l'information cherchée.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, visiteur non connecté : lien « Se connecter » ; connecté : avatar qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Crédits
+3. Données des œuvres : logo de TMDB avec lien vers themoviedb.org ; phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. » et texte anglais d'origine ; en V2, crédit d'AniList
+4. Police et dessins : Bricolage Grotesque et sa licence ; icônes Font Awesome Free et leur licence
+5. Conception : « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; licence du code
+6. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Crédit d'AniList jusqu'à la V2.
+Liens entrants : pied de page de chaque page, fiches  ·  liens sortants : accueil
+Page : Accessibilité  ·  URL : /accessibilite/  ·  public : tout visiteur  ·  intention : « kinzo accessibilité »
+Action principale : trouver l'information cherchée.
+1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, visiteur non connecté : lien « Se connecter » ; connecté : avatar qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1
+2. Fil d'Ariane : Accueil › Accessibilité
+3. Niveau atteint : référentiel WCAG 2.2, niveau prouvé par le dernier audit, date et méthode de l'audit ; niveau affiché seulement après l'audit de la V0
+4. Limites connues : liste des défauts relevés et date prévue de correction
+5. Nous écrire : adresse kinzo@kouzia.com pour signaler un défaut
+6. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. »
+Masqué faute de donnée : Limites connues tant que l'audit n'a rien relevé.
+Liens entrants : pied de page de chaque page  ·  liens sortants : accueil

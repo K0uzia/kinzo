@@ -146,54 +146,63 @@ export function couleursDeMarque(identite, charte = null) {
  * Tous les rôles reprennent les noms de base/tokens.css de la boîte, plus --color-marque (fond) et --color-marque-texte,
  * --color-marque-sur-fond (marque en texte, 4,5:1 sur chaque fond du thème),
  * et --color-marque-2 et --color-marque-2-texte quand une couleur de marque secondaire est connue (couleur telle quelle, en fond).
+ * Charte complète fournie : texteSurMarque et texteSurSecondaire (texte fixé par la charte sur sa couleur, gardé s'il
+ * atteint 4,5:1, sinon règle du texte blanc) et imposes (valeurs de la charte par nom de token, prises telles quelles).
  */
-export function jeuCouleurs({ primaire, accent, fond, secondaire = null, sombre = false, style = 'neutre' }) {
+export function jeuCouleurs({ primaire, accent, fond, secondaire = null, sombre = false, style = 'neutre', texteSurMarque = null, texteSurSecondaire = null, imposes = {} }) {
   const teinte = primaire ?? accent ?? '#6b7280';
   const neutre = (l, c = 0.012) => varier(teinte, { l, c });
   const t = {};
+  const pose = (k, calcul) => { t[k] = imposes[k] ?? calcul(); };
   if (!sombre) {
-    t['--color-bg'] = fond ?? neutre(0.985, 0.006);
-    t['--color-surface'] = '#ffffff';
-    t['--color-surface-2'] = neutre(0.955, 0.01);
-    t['--color-text'] = neutre(0.22, 0.02);
-    t['--color-text-muted'] = ajusterContraste(neutre(0.45, 0.02), t['--color-surface-2'], 4.6);
-    t['--color-line'] = neutre(0.9, 0.012);
-    t['--color-line-strong'] = neutre(0.8, 0.015);
-    t['--color-border'] = ajusterContraste(neutre(0.58, 0.02), t['--color-bg'], 3.1);
+    pose('--color-bg', () => fond ?? neutre(0.985, 0.006));
+    pose('--color-surface', () => '#ffffff');
+    pose('--color-text', () => neutre(0.22, 0.02));
+    pose('--color-surface-2', () => (imposes['--color-surface'] ? melanger(t['--color-text'], t['--color-surface'], 0.04) : neutre(0.955, 0.01)));
+    pose('--color-text-muted', () => ajusterContraste(neutre(0.45, 0.02), t['--color-surface-2'], 4.6));
+    pose('--color-line', () => neutre(0.9, 0.012));
+    pose('--color-line-strong', () => neutre(0.8, 0.015));
+    pose('--color-border', () => ajusterContraste(neutre(0.58, 0.02), t['--color-bg'], 3.1));
   } else {
-    t['--color-bg'] = neutre(0.17, 0.02);
-    t['--color-surface'] = neutre(0.21, 0.022);
-    t['--color-surface-2'] = neutre(0.25, 0.024);
-    t['--color-text'] = neutre(0.95, 0.01);
-    t['--color-text-muted'] = ajusterContraste(neutre(0.75, 0.02), t['--color-surface-2'], 4.6);
-    t['--color-line'] = neutre(0.3, 0.02);
-    t['--color-line-strong'] = neutre(0.4, 0.02);
-    t['--color-border'] = ajusterContraste(neutre(0.55, 0.02), t['--color-bg'], 3.1);
+    pose('--color-bg', () => neutre(0.17, 0.02));
+    pose('--color-surface', () => neutre(0.21, 0.022));
+    pose('--color-text', () => neutre(0.95, 0.01));
+    pose('--color-surface-2', () => (imposes['--color-surface'] ? melanger(t['--color-text'], t['--color-surface'], 0.06) : neutre(0.25, 0.024)));
+    pose('--color-text-muted', () => ajusterContraste(neutre(0.75, 0.02), t['--color-surface-2'], 4.6));
+    pose('--color-line', () => neutre(0.3, 0.02));
+    pose('--color-line-strong', () => neutre(0.4, 0.02));
+    pose('--color-border', () => ajusterContraste(neutre(0.55, 0.02), t['--color-bg'], 3.1));
   }
+  const garde = (texte, fondTexte) => Boolean(texte) && contraste(texte, fondTexte) >= 4.5;
   const plusExigeant = (c, cible) => [t['--color-bg'], t['--color-surface'], t['--color-surface-2']].reduce((x, f) => ajusterContraste(x, f, cible), c);
   const acc = accent ?? teinte;
-  t['--color-accent'] = plusExigeant(acc, 4.6);
+  pose('--color-accent', () => plusExigeant(acc, 4.6));
   t['--color-accent-strong'] = sombre ? varier(t['--color-accent'], { l: Math.min(0.95, versOklch(t['--color-accent']).l + 0.08) }) : varier(t['--color-accent'], { l: Math.max(0.2, versOklch(t['--color-accent']).l - 0.08) });
   t['--color-accent-soft'] = melanger(t['--color-accent'], t['--color-surface'], sombre ? 0.12 : 0.08);
-  t['--color-accent-text'] = contraste('#ffffff', t['--color-accent']) >= 4.5 ? '#ffffff' : neutre(0.15, 0.02);
-  t['--color-focus'] = plusExigeant(acc, 3.1);
+  t['--color-accent-text'] = contraste('#ffffff', t['--color-accent']) >= 4.5 ? '#ffffff' : garde(texteSurMarque, t['--color-accent']) ? texteSurMarque : neutre(0.15, 0.02);
+  pose('--color-focus', () => plusExigeant(acc, 3.1));
   // Fond du bouton principal : séparé de l'accent des liens. En sombre, le lien s'éclaircit pour se lire sur le fond
   // sombre ; le bouton garde l'accent assombri juste ce qu'il faut pour un texte blanc, identique dans les deux thèmes.
-  t['--color-bouton'] = blancLisible(acc);
-  t['--color-bouton-texte'] = '#ffffff';
-  // Texte sur la couleur de marque : toujours blanc ; si le blanc n'atteint pas 4,5:1, la marque en fond est assombrie
-  // dans sa teinte (jamais de texte noir sur une couleur vive, illisible à l'œil malgré le ratio).
-  t['--color-marque'] = blancLisible(primaire ?? acc);
+  // Texte sur la couleur de marque : blanc ; si le blanc n'atteint pas 4,5:1, la marque en fond est assombrie dans sa
+  // teinte (jamais de texte noir sur une couleur vive choisi par le générateur). Une charte qui fixe son texte sur la
+  // couleur (4,5:1 atteint) garde couleur et texte tels quels.
+  const surMarque = (c) => (garde(texteSurMarque, c) ? [c, texteSurMarque] : [blancLisible(c), '#ffffff']);
+  const [bouton, boutonTexte] = surMarque(acc);
+  pose('--color-bouton', () => bouton);
+  pose('--color-bouton-texte', () => boutonTexte);
+  const [marque, marqueTexte] = surMarque(primaire ?? acc);
+  pose('--color-marque', () => marque);
+  pose('--color-marque-texte', () => marqueTexte);
   // Marque en texte (titre, chiffre, mot mis en avant) : même teinte, clarté ajustée pour 4,5:1 sur les trois fonds du thème.
   // --color-marque reste une couleur de fond, identique dans les deux thèmes.
-  t['--color-marque-sur-fond'] = plusExigeant(primaire ?? acc, 4.6);
-  t['--color-marque-texte'] = '#ffffff';
+  pose('--color-marque-sur-fond', () => plusExigeant(primaire ?? acc, 4.6));
   // Teinte claire de la marque (fond de haut de page aéré) : la marque principale, jamais l'accent des boutons.
   t['--color-marque-soft'] = melanger(primaire ?? acc, t['--color-surface'], sombre ? 0.14 : 0.09);
   // Couleur secondaire gardée telle quelle (le client la reconnaît) : utilisée en fond, avec le texte qui y contraste.
   if (secondaire) {
-    t['--color-marque-2'] = blancLisible(sombre ? varier(secondaire, { l: Math.min(versOklch(secondaire).l, 0.7) }) : secondaire);
-    t['--color-marque-2-texte'] = '#ffffff';
+    const [m2, m2Texte] = garde(texteSurSecondaire, secondaire) ? [secondaire, texteSurSecondaire] : [blancLisible(sombre ? varier(secondaire, { l: Math.min(versOklch(secondaire).l, 0.7) }) : secondaire), '#ffffff'];
+    pose('--color-marque-2', () => m2);
+    pose('--color-marque-2-texte', () => m2Texte);
   }
   const statut = (h) => plusExigeant(depuisOklch({ l: sombre ? 0.78 : 0.5, c: 0.15, h }), 4.6);
   t['--color-danger'] = statut(27);
@@ -215,6 +224,8 @@ export function jeuCouleurs({ primaire, accent, fond, secondaire = null, sombre 
     const essai = ajusterContraste(acc, fondZone, 4.6);
     t[`--color-${z}-accent`] = contraste(essai, fondZone) >= 4.5 && contraste(essai, fondZone) > 0 && !['#000000', '#ffffff'].includes(essai) ? essai : t[`--color-${z}-texte`];
   }
+  // Rôles propres à la charte (types, statuts) : ajoutés tels quels.
+  for (const [k, v] of Object.entries(imposes)) if (!(k in t)) t[k] = v;
   return t;
 }
 

@@ -1,0 +1,15 @@
+{
+  "famille": "EB Garamond",
+  "fichiers": [
+    {
+      "fichier": "eb-garamond-400-700-latin.woff2",
+      "graisses": [
+        400,
+        700
+      ]
+    }
+  ],
+  "licence": "SIL Open Font License 1.1 (Google Fonts)",
+  "source": "https://fonts.google.com/specimen/EB+Garamond",
+  "telechargee": "2026-12-03"
+}

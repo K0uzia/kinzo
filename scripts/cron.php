@@ -1,0 +1,84 @@
+<?php
+declare(strict_types=1);
+
+/*
+ * Tâche planifiée de l'hébergeur (panneau d'administration), par exemple toutes les 15 minutes :
+ *   php <chemin du site>/scripts/cron.php
+ * Chaque tâche est indépendante : l'échec de l'une est journalisé et n'empêche pas les suivantes.
+ * Un verrou (data/cron.lock) évite deux exécutions simultanées quand une tâche dure plus que l'intervalle.
+ */
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+is_dir(ROOT . '/data') || mkdir(ROOT . '/data', 0775, true);
+$lock = fopen(ROOT . '/data/cron.lock', 'c');
+if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+    fwrite(STDOUT, date('Y-m-d H:i') . ' : exécution précédente encore en cours, rien à faire.' . PHP_EOL);
+    exit(0);
+}
+
+/** @var array<string, callable(): string> $tasks nom => tâche, qui renvoie un compte rendu court */
+$tasks = [
+    // Une sauvegarde chiffrée par jour (gardée 30 jours), au premier passage après l'heure réglée : la trace est la
+    // sauvegarde elle-même (nom daté, type « quotidienne »), relue à chaque passage. Échec : code 1, réessai au suivant.
+    'sauvegarde de la base' => static function (): string {
+        $s = App\Sauvegarde\Sauvegarde::depuisConfig();
+        $compte = [];
+        $faite = array_filter($s->lister(), static fn (array $l): bool => $l['type'] === 'quotidienne' && str_starts_with($l['date'], date('Y-m-d')));
+        if ($faite === [] && (int) date('G') >= (int) config('sauvegarde.heure_quotidienne', 3)) {
+            $r = $s->creer('quotidienne');
+            $compte[] = $r['nom'] . ($r['supprimes'] !== [] ? ', ' . count($r['supprimes']) . ' ancienne(s) supprimée(s)' : '');
+        }
+        // Vérification complète de la plus récente (déchiffrement, intégrité, tables) une fois par semaine.
+        $plus = $s->plusRecente();
+        $v = $s->derniereVerification();
+        if ($plus !== null && ($v === null || strtotime($v['date']) < time() - (int) config('sauvegarde.verification_jours', 7) * 86400)) {
+            $r = $s->verifier($plus['fichier']);
+            $s->memoriserVerification($r);
+            if (!$r['ok']) {
+                throw new RuntimeException('vérification de ' . $plus['nom'] . ' en échec : ' . implode(' ; ', $r['problemes']));
+            }
+            $compte[] = $plus['nom'] . ' vérifiée';
+        }
+        return $compte === [] ? 'rien à faire' : implode(', ', $compte);
+    },
+    'e-mails différés' => static fn (): string => App\Core\Outbox::flush() . ' envoyé(s)',
+    'comptes et liens membres' => static fn (): string => App\Membre\MembreAuth::purger() . ' purgé(s)',
+    'limites de débit' => static fn (): string => App\Core\FormGuard::purge() . ' trace(s) purgée(s)',
+    // TMDB API Terms §1.C : contenu gardé 6 mois au plus. Rafraîchi par lots avant la limite, supprimé au-delà.
+    'fiches TMDB rafraîchies' => static fn (): string => App\Oeuvres\Catalogue::rafraichir() . ' relue(s)',
+    'fiches TMDB trop anciennes' => static fn (): string => App\Oeuvres\Catalogue::purger() . ' supprimée(s)',
+    'actions du suivi' => static fn (): string => App\Suivi\Suivi::purger() . ' purgée(s)',
+    'tendances TMDB' => static fn (): string => (count(App\Oeuvres\Catalogue::tendances('film')) + count(App\Oeuvres\Catalogue::tendances('serie'))) . ' affiche(s) prête(s)',
+    'journal PHP' => static function (): string {
+        // Journal d'erreurs gardé sous 5 Mo : l'ancien est renommé (une seule génération conservée).
+        $log = ROOT . '/data/php-errors.log';
+        if (is_file($log) && filesize($log) > 5 * 1024 * 1024) {
+            rename($log, $log . '.1');
+            return 'archivé';
+        }
+        return 'rien à faire';
+    },
+];
+
+$report = [];
+$code = 0;
+foreach ($tasks as $name => $task) {
+    try {
+        $report[] = "$name : " . $task();
+    } catch (Throwable $e) {
+        error_log("Tâche planifiée « $name » : " . $e->getMessage());
+        $report[] = "$name : échec (voir le journal)";
+        $code = 1;
+    }
+}
+
+fwrite(STDOUT, date('Y-m-d H:i') . ' ' . implode(' ; ', $report) . PHP_EOL);
+flock($lock, LOCK_UN);
+fclose($lock);
+exit($code);

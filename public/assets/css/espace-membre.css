@@ -1,0 +1,359 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Briques : securite-formulaires, champ-mot-de-passe, espace-membre (adaptées à la piste 10). */
+/* Pot de miel : hors écran et hors lecteur d'écran (aria-hidden), jamais display:none (certains robots le détectent). */
+.hp {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+/* Formulaire et messages (repris par les modules qui en dépendent). */
+.formulaire { display: grid; gap: var(--space-3); max-width: var(--measure); }
+.champ { display: grid; gap: var(--space-1); }
+.champ label { font-weight: 600; }
+.champ input,
+.champ textarea,
+.champ select {
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.champ textarea { resize: vertical; }
+.champ input:focus-visible,
+.champ textarea:focus-visible,
+.champ select:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.champ [aria-invalid="true"] { border-color: var(--color-danger); border-width: var(--filet-fort); }
+.champ-aide { margin: 0; font-size: var(--step-0); color: var(--color-text-muted); }
+.champ-erreur { margin: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-danger); }
+
+
+/* Champ mot de passe : mêmes conventions que composants/champs-formulaire (hauteur --target, contour 1 px
+   --color-border, erreur doublée d'un halo de 1 px, désactivé sur --color-surface-2). */
+.champ-mdp { display: grid; gap: var(--space-2); }
+.champ-mdp > * { margin: 0; }
+.champ-mdp label { font: 600 var(--step-0) / 1.3 var(--font-ui); color: var(--color-text); }
+
+/* Ligne d'étiquette avec un lien à droite (« Mot de passe oublié ? ») : variante connexion. */
+.champ-mdp__entete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.champ-mdp__entete a {
+  font-size: var(--step--1);
+  text-underline-offset: 0.2em;
+  color: var(--color-accent);
+}
+.champ-mdp__entete a:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+
+.mdp { position: relative; }
+.mdp input {
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) calc(var(--target) + var(--space-2)) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: 400 var(--step-0) / 1.4 var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+}
+.mdp input:hover { border-color: var(--color-text-muted); }
+.mdp input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.mdp input[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: 0 0 0 1px var(--color-danger); }
+.mdp input:disabled {
+  border-color: var(--color-line-strong);
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Bouton carré de 44 px dans le champ, à droite. */
+.mdp-bascule {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  background: none;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.mdp-bascule:hover { color: var(--color-text); }
+/* Contour posé à l'intérieur du bouton : il reste dans le champ au lieu de chevaucher son bord. */
+.mdp-bascule:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: calc(var(--focus-largeur) * -1); }
+.mdp-bascule:disabled { opacity: 0.5; cursor: not-allowed; }
+.mdp-bascule[hidden] { display: none; }
+.mdp-icone { width: var(--step-1); height: var(--step-1); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mdp-icone--visible,
+.mdp-bascule[aria-pressed="true"] .mdp-icone--masque { display: none; }
+.mdp-bascule[aria-pressed="true"] .mdp-icone--visible { display: block; }
+/* Nom accessible du bouton : texte réel, masqué à l'écran (traduisible, lu par tous les lecteurs d'écran). */
+.mdp-libelle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.champ-mdp .champ-aide { font-size: var(--step-0); line-height: 1.45; color: var(--color-text-muted); }
+.champ-mdp .champ-erreur {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--color-danger);
+}
+.champ-mdp .champ-erreur svg { flex: none; width: 1.25em; height: 1.45em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mdp input { transition: none; }
+}
+
+/* Variante .champ-mdp--force : niveau écrit (la jauge double le texte, jamais seule) et critères cochés en direct. */
+.mdp-force {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.mdp-force[hidden] { display: none; }
+.mdp-force__jauge {
+  --mdp-ton: var(--color-line-strong);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  flex: 1 1 8rem;
+  gap: var(--space-1);
+  max-width: 14rem;
+}
+.mdp-force__jauge span { height: var(--space-2); border-radius: var(--radius-pill); background: var(--color-line-strong); }
+.mdp-force[data-niveau="1"] .mdp-force__jauge { --mdp-ton: var(--color-danger); }
+.mdp-force[data-niveau="2"] .mdp-force__jauge { --mdp-ton: var(--color-warning); }
+.mdp-force[data-niveau="3"] .mdp-force__jauge,
+.mdp-force[data-niveau="4"] .mdp-force__jauge { --mdp-ton: var(--color-success); }
+.mdp-force[data-niveau="1"] .mdp-force__jauge span:nth-child(-n + 1),
+.mdp-force[data-niveau="2"] .mdp-force__jauge span:nth-child(-n + 2),
+.mdp-force[data-niveau="3"] .mdp-force__jauge span:nth-child(-n + 3),
+.mdp-force[data-niveau="4"] .mdp-force__jauge span { background: var(--mdp-ton); }
+.mdp-force__niveau { margin: 0; font-size: var(--step--1); color: var(--color-text-muted); }
+.mdp-force__niveau strong { color: var(--color-text); }
+
+.mdp-criteres { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; font-size: var(--step--1); line-height: 1.45; }
+.mdp-criteres li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.mdp-critere-icone {
+  flex: none;
+  width: 1.25em;
+  height: 1.45em;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mdp-critere-icone--ok,
+.mdp-criteres li[data-ok="true"] .mdp-critere-icone--ko { display: none; }
+.mdp-criteres li[data-ok="true"] .mdp-critere-icone--ok { display: block; stroke: var(--color-success); }
+.mdp-criteres li[data-ok="true"] { color: var(--color-text); }
+.mdp-criteres li[data-ok="false"] { color: var(--color-text-muted); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mdp-force__jauge span { transition: background-color var(--duration-fast) var(--ease); }
+}
+/* Espace membre : pages publiques du compte (connexion, inscription, liens reçus, Mon compte).
+   Repose sur modules/securite-formulaires (.champ, .champ-aide, .champ-erreur, .hp), les boutons de site.css (.bouton, .bouton-secondaire)
+   et composants/champ-mot-de-passe (.champ-mdp, variante --force). Dans un projet : public/assets/css/espace-membre.css. */
+
+.mbr { width: 100%; margin-inline: auto; padding: var(--space-5) var(--space-3); color: var(--color-text); }
+.mbr--auth { max-width: 28rem; }
+.mbr--auth:has(.mbr-carte--large) { max-width: 38rem; }
+.mbr--compte { max-width: 68rem; }
+/* Fil d'Ariane sur l'axe de la page du compte (plus étroite que .conteneur), à la hauteur des autres pages. */
+.mbr > .ariane { width: auto; margin-block: calc(-1 * var(--space-5)) var(--space-3); }
+.mbr > .ariane a:not(.bouton, .bouton-secondaire) { color: inherit; }
+
+/* Carte des écrans d'accès */
+.mbr-carte {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-4), 4vw, var(--space-5));
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-grand);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+.mbr-carte > * { margin: 0; }
+.mbr-carte__surtitre {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: var(--etiquette-espacement);
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+.mbr-carte__surtitre + .mbr-carte__titre,
+.mbr-carte__surtitre + .mbr-entete__titre { margin-top: calc(var(--space-3) * -1); }
+.mbr-carte__titre { font-size: var(--step-2); font-weight: 700; line-height: 1.15; }
+.mbr-carte__intro { color: var(--color-text-muted); }
+.mbr-carte__bas {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--step-0);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.mbr a:not(.bouton, .bouton-secondaire) { text-underline-offset: 0.2em; color: var(--color-accent); }
+.mbr a:not(.bouton, .bouton-secondaire):hover { color: var(--color-accent-strong); }
+.mbr a:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+
+/* Formulaires */
+.mbr-form { display: grid; gap: var(--space-4); }
+.mbr-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-4) var(--space-3); }
+.mbr .champ { gap: var(--space-2); }
+.mbr .champ input:hover { border-color: var(--color-text-muted); }
+.mbr .champ [aria-invalid="true"] { border-width: 1px; box-shadow: 0 0 0 1px var(--color-danger); }
+.mbr .champ-erreur { display: flex; gap: var(--space-2); align-items: flex-start; line-height: 1.45; }
+.mbr .champ-erreur svg { flex: none; width: 1.25em; height: 1.45em; }
+.mbr-facultatif { font-weight: 400; color: var(--color-text-muted); }
+.mbr-mention { font-size: var(--step-0); color: var(--color-text-muted); }
+.mbr-adresse { font-weight: 600; overflow-wrap: anywhere; color: var(--color-text); }
+
+.mbr-case { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3); align-items: center; }
+.mbr-case > .champ-erreur { grid-column: 1 / -1; }
+.mbr-case input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: calc((var(--target) - 1.5rem) / 2) 0;
+  accent-color: var(--color-accent);
+}
+.mbr-case input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+
+.mbr-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
+.mbr-etapes { display: grid; gap: var(--space-2); padding-left: var(--space-4); color: var(--color-text-muted); }
+
+
+.mbr-ico { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Mon compte */
+.mbr-entete { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-end; justify-content: space-between; margin-bottom: var(--space-4); }
+.mbr-entete__textes { display: grid; gap: var(--space-3); }
+.mbr-entete__textes > * { margin: 0; }
+.mbr-entete__titre { font-size: var(--step-3); font-weight: 700; line-height: 1.1; }
+.mbr-entete__intro { color: var(--color-text-muted); }
+.mbr--compte > .mbr-message { margin-bottom: var(--space-4); }
+
+.mbr-compte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.mbr-sommaire ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.mbr-sommaire__lien {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-surface);
+}
+.mbr a.mbr-sommaire__lien { color: var(--color-text); }
+.mbr a.mbr-sommaire__lien:hover { color: var(--color-text); background: var(--color-surface-2); }
+.mbr a.mbr-sommaire__lien--module { border-color: var(--color-accent-line); color: var(--color-accent); background: var(--color-accent-soft); }
+
+.mbr-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.mbr-section {
+  display: grid;
+  gap: var(--space-3);
+  padding: clamp(var(--space-4), 3vw, var(--space-5));
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  scroll-margin-top: calc(var(--header-h) + var(--space-3));
+}
+.mbr-section > * { margin: 0; }
+.mbr-section__titre { font-size: var(--step-1); font-weight: 700; }
+.mbr-section__intro { color: var(--color-text-muted); }
+
+/* Profil : avatar en tête de page, choix de l'avatar (cases visuelles), visibilité (boutons radio). */
+/* Texte agrandi sur téléphone : les textes passent sous l'avatar plutôt que de sortir de l'écran (base de 10rem, qui tient
+   à côté de l'avatar dès 320 px à taille normale). */
+.mbr-entete__profil { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: center; }
+.mbr-entete__profil > .mbr-entete__textes { flex: 1 1 10rem; }
+.mbr-entete__avatar { flex: none; width: clamp(4.5rem, 3.5rem + 3vw, 6rem); height: clamp(4.5rem, 3.5rem + 3vw, 6rem); }
+.mbr-choix { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.mbr-choix > * { margin: 0; }
+.mbr-choix__titre { padding: 0; font-weight: 600; }
+.mbr-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: var(--space-2); }
+.mbr-avatar {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  font-size: var(--step--1);
+  line-height: 1.25;
+  text-align: center;
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.mbr-avatar:hover { border-color: var(--color-border); background: var(--color-surface-2); }
+.mbr-avatar:has(.mbr-avatar__radio:focus-visible) { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.mbr-avatar:has(.mbr-avatar__radio:checked) { border-color: var(--color-accent); font-weight: 700; background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.mbr-avatar__radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.mbr-avatar__dessin { width: 3.5rem; height: 3.5rem; transition: transform var(--duration-fast) var(--ease); }
+.mbr-avatar:hover .mbr-avatar__dessin { transform: scale(1.05); }
+.mbr-avatar__nom { color: var(--color-text); }
+.mbr-avatar__coche {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  display: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-small);
+  color: var(--color-bouton-texte);
+  background: var(--color-bouton);
+}
+.mbr-avatar__coche .ico { width: 1rem; height: 1rem; }
+.mbr-avatar:has(.mbr-avatar__radio:checked) .mbr-avatar__coche { display: grid; }
+/* Ligne du libellé à la hauteur d'une cible (44 px), phrase d'explication collée dessous. */
+.mbr-case--radio { row-gap: 0; align-items: start; }
+.mbr-case--radio label { display: flex; align-items: center; min-height: var(--target); font-weight: 600; cursor: pointer; }
+.mbr-case__aide { grid-column: 2; }
+
+@media (min-width: 56em) {
+  .mbr-compte { grid-template-columns: 14rem minmax(0, 1fr); align-items: start; }
+  .mbr-sommaire { position: sticky; top: var(--space-4); }
+  .mbr-sommaire ul { flex-direction: column; }
+}
+
+@media (forced-colors: active) {
+  .mbr-carte, .mbr-section, .mbr-sommaire__lien, .mbr-avatar { border-color: CanvasText; }
+  .mbr-avatar:has(.mbr-avatar__radio:checked) { border-width: var(--filet-fort); border-color: Highlight; }
+}
+
+/* ---------- Aperçu du catalogue seulement ---------- */

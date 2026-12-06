@@ -1,0 +1,227 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Haut de page plein écran des deux accueils (partials/oeuvres/heros) : carrousel en scroll-snap, grande image, texte
+   sur un dégradé (décision du 2026-12-04). Signes de la charte (composant Cover) : bande de pellicule ambre percée de
+   perforations en squircle, qui porte les commandes ; bannière de l'état vide (F31) avec la couverture entière.
+   La scène reste sombre dans les deux thèmes : en thème Jour, fond et texte s'échangent (image de cinéma, texte clair). */
+.heros {
+  --h-fond: var(--color-bg);
+  --h-texte: var(--color-text);
+  --h-pellicule: 7rem;
+  --h-entete: var(--entete-h);
+  --h-bord: calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2);
+  position: relative;
+  container: heros / inline-size;
+  display: block;
+  height: 100svh;
+  min-height: 34rem;
+  color: var(--h-texte);
+  background: var(--h-fond);
+  overflow: hidden;
+}
+:root[data-theme="light"] .heros { --h-fond: var(--color-text); --h-texte: var(--color-bg); }
+/* Scène en grille, à toutes les largeurs : accroche dans le flux (rangée 1), légende de chaque diapositive dessous
+   (rangée 2) par une grille partagée ; l'image couvre les deux rangées. La scène fait la hauteur de l'écran et grandit
+   si le texte l'exige : texte agrandi (WCAG 1.4.4), rien n'est coupé ni posé sur autre chose. */
+.heros:not(.heros--sans-image) { display: grid; grid-template-rows: auto 1fr; row-gap: 2rem; height: auto; min-height: max(34rem, 100svh); }
+/* Compte avec des séries en cours : la scène laisse voir le haut de « À cocher » (action principale de l'accueil). */
+.heros--court:not(.heros--sans-image) { min-height: max(30rem, calc(100svh - 7rem)); }
+.heros :focus-visible { outline-color: var(--h-texte); }
+
+/* Accroche (h1) : posée sur la scène, hors de la piste, sous l'en-tête posé sur la scène ; elle laisse passer le
+   glissement au doigt. */
+.heros__accroche { position: relative; grid-area: 1 / 1; padding-top: calc(var(--h-entete) + clamp(2rem, 7vh, 4.5rem)); z-index: 2; pointer-events: none; }
+.heros__accroche a, .heros__accroche button { pointer-events: auto; }
+/* Colonne bornée à la scène : un mot plus long que la colonne (texte agrandi sur téléphone) passe à la ligne au lieu
+   d'élargir l'accroche hors de l'écran. */
+.heros__accroche-texte { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1rem; padding-right: calc(var(--h-pellicule) + 2rem); }
+.heros__accroche-texte > * { max-width: 40rem; }
+/* Part en rem dominante : le titre grandit avec le seul zoom du texte (WCAG 1.4.4). */
+.heros h1 { font-size: clamp(2.25rem, 2rem + 1.5vw, 3.5rem); line-height: 1; overflow-wrap: anywhere; text-shadow: 0 0.125rem 1rem color-mix(in srgb, var(--h-fond) 70%, transparent); }
+.heros__intro { font-size: var(--step-1); text-shadow: 0 0.0625rem 0.5rem var(--h-fond); }
+.heros__lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: var(--target);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+  color: inherit;
+}
+.heros__lien:hover { text-decoration-thickness: var(--filet-fort); }
+
+/* Piste : une diapositive par écran, défilement natif (doigt, pavé, barre sans JavaScript). */
+.heros__carrousel { position: relative; display: grid; grid-template-rows: subgrid; grid-area: 1 / 1 / 3 / 2; }
+.heros__piste { display: grid; grid-template-rows: subgrid; grid-auto-columns: 100%; grid-auto-flow: column; grid-row: 1 / 3; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; }
+.carrousel--js .heros__piste { scrollbar-width: none; }
+.carrousel--js .heros__piste::-webkit-scrollbar { display: none; }
+.heros__diapo { position: relative; display: grid; grid-template-rows: subgrid; grid-row: 1 / 3; scroll-snap-align: start; }
+.heros__image, .heros__image img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.heros__image img { object-fit: cover; object-position: center 25%; }
+.heros__diapo::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    linear-gradient(to top, var(--h-fond) 0%, color-mix(in srgb, var(--h-fond) 75%, transparent) 28%, transparent 62%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--h-fond) 82%, transparent) 0%, transparent 38%),
+    linear-gradient(to right, color-mix(in srgb, var(--h-fond) 92%, transparent) 0%, color-mix(in srgb, var(--h-fond) 60%, transparent) 40%, transparent 72%);
+}
+/* Bas de diapositive (rangée 2) : boîte flexible qui centre la légende comme avant la grille (même arrondi au
+   1/64 de pixel dans Chromium, où une grille arrondit autrement). */
+.heros__bas { display: flex; grid-row: 2; align-self: end; }
+.heros__legende {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: 0.625rem;
+  padding: 0 calc(var(--h-pellicule) + 2rem) clamp(2.5rem, 7vh, 4rem) 0;
+  z-index: 1;
+}
+.heros__legende > * { max-width: 38rem; }
+/* Fond presque opaque sous le sur-titre ambre : 4,5:1 au moins quelle que soit l'image de la semaine. */
+.heros__raison { padding: 0.125rem 0.5rem; border-radius: var(--radius-small); font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-marque); background: color-mix(in srgb, var(--h-fond) 90%, transparent); }
+.heros__titre { font-size: var(--step-2); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; text-shadow: 0 0.125rem 1rem var(--h-fond); }
+.heros__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.heros__phrase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; color: color-mix(in srgb, var(--h-texte) 88%, var(--h-fond)); overflow: hidden; }
+.heros__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.25rem; }
+.heros__actions form { display: contents; }
+.heros .lien-fleche, .heros .bouton-secondaire { color: var(--h-texte); }
+.heros .bouton-secondaire { min-height: var(--target); border-color: color-mix(in srgb, var(--h-texte) 70%, transparent); background: color-mix(in srgb, var(--h-fond) 40%, transparent); }
+.heros .bouton-secondaire:hover { border-color: var(--h-texte); }
+
+/* Accueil public : promesse en haut, titre en tendance dessous (tablette, téléphone, texte agrandi). */
+.heros--public .heros__accroche { padding-top: calc(var(--h-entete) + clamp(2rem, 6vh, 3.5rem)); }
+.heros--public .heros__legende { grid-template-columns: minmax(0, 28rem); }
+.heros--public .heros__phrase { -webkit-line-clamp: 2; line-clamp: 2; }
+@media (min-width: 64rem) {
+  /* Grand écran : promesse à gauche et titre en tendance en carte à droite, contre la pellicule, tous deux en bas de la
+     scène. Seulement si la scène mesure assez de rem (conteneur heros, en rem : suit aussi le seul agrandissement du
+     texte) ; sinon la promesse reste au-dessus. Le retrait haut garde le texte sous l'en-tête quand la scène grandit. */
+  @container heros (min-width: 60rem) {
+    .heros--public .heros__accroche { grid-area: 2 / 1; align-self: end; padding: var(--h-entete) 0 clamp(2.5rem, 7vh, 4rem); }
+    .heros--public .heros__accroche-texte { padding-right: calc(var(--h-pellicule) + 26rem); }
+    .heros--public .heros__legende { grid-template-columns: minmax(0, 22rem); justify-content: end; padding-top: var(--h-entete); }
+  }
+}
+
+/* Bande de pellicule (charte, composant Cover) : ambre assombri par la scène, perforations en squircle, porte les
+   commandes ; le jaune plein reste au seul bouton principal de l'écran. */
+.heros__pellicule {
+  position: absolute;
+  top: var(--h-entete);
+  right: var(--h-bord);
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: var(--h-pellicule);
+  color: var(--h-texte);
+  background: color-mix(in srgb, var(--color-marque) 50%, var(--h-fond));
+  mask: url("/assets/img/pellicule-v.svg") 0 0 / var(--h-pellicule) 2.5rem repeat-y;
+  z-index: 3;
+}
+.heros__pellicule :focus-visible { outline-color: var(--h-texte); outline-offset: 0.125rem; }
+.heros__commandes { display: grid; justify-items: center; gap: 0.75rem; }
+.heros__commandes[hidden], .carrousel--js .heros__nombre { display: none; }
+.heros__bouton {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: var(--radius);
+  color: inherit;
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.heros__bouton:hover { background: color-mix(in srgb, var(--h-texte) 15%, transparent); }
+.heros__bouton:active { transform: scale(0.94); }
+.heros__bouton--precedent .ico { transform: scaleX(-1); }
+.heros__position, .heros__nombre { display: grid; justify-items: center; font: 700 var(--step--1)/1.1 var(--font-titres); text-align: center; }
+.heros__position span { font-size: var(--step-2); line-height: 1; }
+.heros__nombre { width: 3.5rem; }
+
+/* Sans tendance (TMDB muet) : couverture de la charte à droite, accroche à gauche. */
+.heros--sans-image { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: auto; min-height: clamp(24rem, 40vw, 32rem); }
+.heros--sans-image .heros__accroche { align-self: end; padding-block: calc(var(--h-entete) + 4rem) 4rem; }
+.heros--sans-image .heros__accroche-texte { width: auto; margin-left: var(--h-bord); padding-right: 2rem; }
+.heros__couverture { align-self: stretch; margin-top: var(--h-entete); overflow: hidden; }
+.heros__couverture .couverture { width: auto; height: 100%; min-height: 100%; }
+
+/* Couverture de la charte (partials/couverture) et bannière d'état vide (F31). */
+.couverture__projo { fill: var(--color-marque); }
+.couverture__fauteuil { fill: var(--color-marque-2); }
+.couverture__serie { fill: var(--color-type-serie); }
+.couverture__anime { fill: var(--color-type-anime); }
+.banniere {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  margin-top: var(--space-6);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-grand);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.banniere__texte { display: grid; align-content: end; justify-items: start; gap: 1rem; padding: clamp(2rem, 4vw, 3.5rem); }
+.banniere__texte h2 { font-size: var(--step-3); line-height: 1; }
+.banniere__texte p { max-width: 32rem; color: var(--color-text-muted); }
+.banniere__texte .actions { margin-top: 0.5rem; }
+.banniere__decor { min-height: 14rem; }
+.banniere__decor .couverture { width: 100%; height: 100%; }
+
+/* « À cocher » sous la scène raccourcie : titre tout de suite visible. */
+.a-cocher { padding-top: 2rem; }
+
+@media (max-width: 47.99rem) {
+  .heros { --h-pellicule: 0rem; min-height: 38rem; }
+  body:has(> .onglets) .heros { height: calc(100svh - 4rem - 1px); }
+  .heros:not(.heros--sans-image) { min-height: max(38rem, 100svh); }
+  body:has(> .onglets) .heros:not(.heros--sans-image) { height: auto; min-height: max(38rem, calc(100svh - 4rem - 1px)); }
+  .heros__accroche { padding-top: calc(var(--h-entete) + 1.5rem); }
+  .heros__accroche-texte { gap: 0.75rem; }
+  .heros__intro { font-size: var(--step-0); }
+  .heros__legende { gap: 0.5rem; padding-bottom: 6rem; }
+  .heros__phrase { -webkit-line-clamp: 2; line-clamp: 2; }
+  .heros__diapo::after {
+    background:
+      linear-gradient(to top, var(--h-fond) 0%, color-mix(in srgb, var(--h-fond) 85%, transparent) 40%, transparent 60%),
+      linear-gradient(to bottom, var(--h-fond) 0%, color-mix(in srgb, var(--h-fond) 85%, transparent) 42%, transparent 62%);
+  }
+  .heros__pellicule {
+    top: auto;
+    right: 0;
+    left: 0;
+    width: auto;
+    height: 5rem;
+    mask: url("/assets/img/pellicule-h.svg") 0 0 / 2.5rem 5rem repeat-x;
+  }
+  .heros__commandes { grid-auto-flow: column; align-items: center; gap: 1.25rem; }
+  .heros__position { grid-auto-flow: column; align-items: baseline; gap: 0.25rem; font-size: var(--step-0); }
+  .heros__position span { font-size: var(--step-1); }
+  .heros__nombre { width: auto; }
+  .heros--sans-image { grid-template-columns: 1fr; }
+  .heros--sans-image .heros__accroche { padding-block: calc(var(--h-entete) + 2rem) 2rem; }
+  .heros--sans-image .heros__accroche-texte { margin-left: auto; padding-right: 0; }
+  .heros__couverture { height: 9rem; margin-top: 0; }
+  .banniere { grid-template-columns: 1fr; }
+  .banniere__decor { order: -1; min-height: 9rem; max-height: 9rem; }
+}
+/* Écran en hauteur : l'affiche verticale porte souvent son logo à mi-hauteur ; un voile sous l'accroche garde les
+   boutons nets sur le logo, l'affiche reste visible dessous. */
+@media (orientation: portrait) and (max-width: 63.99rem) {
+  .heros--public .heros__accroche {
+    padding-bottom: 2rem;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--h-fond) 70%, transparent) 0%, color-mix(in srgb, var(--h-fond) 90%, transparent) 78%, transparent 100%);
+  }
+}
+/* Scène très étroite en rem (texte agrandi à 200 % sur téléphone) : les commandes tiennent dans la largeur, le
+   numéro passe au-dessus de « sur 5 ». Jamais à taille normale (20 rem dès 320 px). */
+@container heros (max-width: 15rem) {
+  .heros__commandes { gap: 0.75rem; }
+  .heros__position { grid-auto-flow: row; }
+}
+@media (prefers-reduced-motion: reduce) { .heros__bouton { transition: none; } }

@@ -11,11 +11,12 @@
 //                                                   04 : numéro de la piste choisie obligatoire
 //         node generer.mjs --charte                  pose la piste fidèle (marque actuelle) comme charte provisoire du site
 //         node generer.mjs --appliquer               pose la piste validée dans le site (base/charte.css, polices)
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DOSSIER_LIVRABLES, echapper, ecrireLivrable, lancerNavigateur, lireRegistre, markdown, poserCommun, RACINE, valider } from '../lib/document.mjs';
 import { adresseSeule, NOTES_AGENT, slugAdresse, wireframes } from '../lib/wireframes.mjs';
-import { directionArtistique } from '../lib/direction.mjs';
+import { directionArtistique, trouverCharteComplete } from '../lib/direction.mjs';
 import { maquettesComposees } from '../lib/maquettes.mjs';
 import { DOSSIER_POLICES } from '../lib/polices.mjs';
 
@@ -328,7 +329,27 @@ if (args[0] === '--appliquer') {
   // La piste validée (validation 3) devient la charte définitive du site.
   const e = lireRegistre().livrables['04-direction-artistique'];
   if (e?.statut !== 'validé' || !e.validation?.piste) { console.error('Direction artistique pas validée avec une piste (make valider ID=04-direction-artistique PAR="…" PISTE=n).'); process.exit(1); }
-  poserCharte(path.join(DOSSIER_PISTES, dossierPiste(e.validation.piste)), `piste ${e.validation.piste} du livrable 04, validée le ${e.validation.date} (${e.validation.par}), posée par make appliquer`);
+  // Tokens de la piste validée recalculés depuis ses sources (couleurs imposées par la piste, charte fournie) dans un
+  // dossier temporaire : le livrable validé n'est pas réécrit ; chaque valeur qui s'en écarte est listée.
+  const n = e.validation.piste;
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'appliquer-'));
+  const da = await directionArtistique({ inventaire: inv, mode, arborescence: lireArborescence(mode), metier: mode.metier, type: mode.type, maquetteAccueil: '', dossier: tmp, planches: false });
+  const piste = da.pistes.find((p) => p.numero === n);
+  if (!piste) { console.error(`Piste ${n} introuvable dans les sources (docs/maquettes/pistes/) : rien n'est posé.`); process.exit(1); }
+  for (const a of da.avertissements.filter((x) => x.startsWith(`Piste ${n} `) || x.includes(`/${n}-`))) console.log(`Avertissement : ${a}`);
+  const rep = path.dirname(path.resolve(RACINE, piste.tokens));
+  const valeurs = (css) => {
+    const v = {};
+    for (const [, sel, decl] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const [, k, x] of decl.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) v[`${sel.trim()} ${k}`] = x.trim();
+    return v;
+  };
+  const fichierValide = path.join(DOSSIER_PISTES, dossierPiste(n) ?? '', 'tokens.css');
+  const avant = existsSync(fichierValide) ? valeurs(readFileSync(fichierValide, 'utf8')) : {};
+  const apres = valeurs(readFileSync(path.join(rep, 'tokens.css'), 'utf8'));
+  const ecarts = [...new Set([...Object.keys(avant), ...Object.keys(apres)])].filter((k) => avant[k] !== apres[k]);
+  if (ecarts.length) console.log(`Écarts avec la piste ${n} du livrable 04 (version ${e.version}), à faire connaître au client :\n${ecarts.map((k) => `  ${k} : ${avant[k] ?? 'absent'} => ${apres[k] ?? 'absent'}`).join('\n')}`);
+  poserCharte(rep, `piste ${n} du livrable 04, validée le ${e.validation.date} (${e.validation.par}), recalculée depuis ses sources et posée par make appliquer`);
+  rmSync(tmp, { recursive: true, force: true });
   process.exit(0);
 }
 
@@ -339,7 +360,8 @@ if (args[0] === '--charte') {
   if (e?.statut === 'validé') { console.error('Direction artistique déjà validée : make appliquer pose la piste choisie.'); process.exit(1); }
   if (!mode) { console.error("Pas de mode d'emploi : lancer l'interview."); process.exit(1); }
   const fournis = path.join(RACINE, 'docs/source/fournis/logo');
-  if (!inv && !(existsSync(fournis) && readdirSync(fournis).some((f) => !f.startsWith('.')))) {
+  const charteFournie = trouverCharteComplete();
+  if (!inv && !charteFournie && !(existsSync(fournis) && readdirSync(fournis).some((f) => !f.startsWith('.')))) {
     console.error("Ni audit du site actuel ni logo fourni : make audit URL=…, ou logo et charte dans docs/source/fournis/, puis make charte. La charte neutre reste en place d'ici là.");
     process.exit(1);
   }
@@ -353,7 +375,7 @@ if (args[0] === '--charte') {
   const fidele = da.pistes[0];
   if (!fidele) { console.error('Aucune piste produite : ' + da.avertissements.join(' ; ')); process.exit(1); }
   for (const a of da.avertissements) console.log(`À compléter : ${a}`);
-  poserCharte(path.dirname(path.join(RACINE, fidele.tokens)), `piste ${fidele.numero} « ${fidele.nom} » tirée de la marque actuelle, provisoire jusqu'à la validation 3, posée par make charte le ${new Date().toISOString().slice(0, 10)}`);
+  poserCharte(path.dirname(path.join(RACINE, fidele.tokens)), `piste ${fidele.numero} « ${fidele.nom} » tirée ${charteFournie ? `de la charte fournie (${charteFournie.nom})` : 'de la marque actuelle'}, provisoire jusqu'à la validation 3, posée par make charte le ${new Date().toISOString().slice(0, 10)}`);
   process.exit(0);
 }
 
@@ -435,7 +457,7 @@ if (veut('04-direction-artistique') && mode && (inv || demandes.length)) {
   await navigateur.close();
   // Ordre de la chaîne : l'apparence se choisit sur une structure validée (validation 2).
   if (lireRegistre().livrables['03-wireframes']?.statut !== 'validé') avertissements.unshift('Wireframes pas encore validés par le client : la direction artistique attend la validation 2.');
-  if (!inv) avertissements.push("Pas d'audit du site actuel : couleurs, logo et polices du client inconnus (make audit URL=…, ou fichiers dans docs/source/fournis/).");
+  if (!inv && !trouverCharteComplete()) avertissements.push("Pas d'audit du site actuel : couleurs, logo et polices du client inconnus (make audit URL=…, ou fichiers dans docs/source/fournis/).");
   faits.push(await ecrireLivrable({
     id: '04-direction-artistique', titre: 'Direction artistique et maquettes', client: nomClient(mode, inv),
     sousTitre: `${['Une direction', 'Une direction', 'Deux directions', 'Trois directions', 'Quatre directions', 'Cinq directions'][da.pistes.length] ?? `${da.pistes.length} directions`} possibles pour l'apparence du site, construites depuis la marque actuelle et le métier, toutes conformes en contraste : chacune compose vos pages à sa façon, avec vos vrais contenus.`,

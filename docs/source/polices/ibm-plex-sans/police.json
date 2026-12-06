@@ -1,0 +1,15 @@
+{
+  "famille": "IBM Plex Sans",
+  "fichiers": [
+    {
+      "fichier": "ibm-plex-sans-400-700-latin.woff2",
+      "graisses": [
+        400,
+        700
+      ]
+    }
+  ],
+  "licence": "SIL Open Font License 1.1 (Google Fonts)",
+  "source": "https://fonts.google.com/specimen/IBM+Plex+Sans",
+  "telechargee": "2026-12-03"
+}

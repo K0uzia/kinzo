@@ -1,0 +1,7 @@
+# Piste 1 : fidèle
+
+La composition de vos wireframes, sans surprise : une salle sombre, le logo à la case cochée au centre de l'accueil au-dessus d'une rangée d'affiches, une bande rouge fauteuil pour les trois étapes, puis des grilles régulières d'affiches et de chiffres séparées par de fines lignes.
+
+Ce qui la distingue : haut de page centré sur une colonne (logo, titre, bouton, rangée de cinq affiches), aperçu de l'accueil connecté sur l'écran clair, étapes en cartes sur aplat rouge, engagements en liste à filets ; cartes bordées de 1 px, grille d'affiches à colonnes égales ; fiche série en bannière (affiche à gauche, informations et progression à droite) au-dessus des onglets de saisons soulignés en ambre et de la liste d'épisodes, épisode suivant surligné, notes des amis sur bande claire. Bricolage Grotesque pour les titres, police du système pour le texte, arrondis squircle de la charte.
+
+Contenus d'exemple, à remplacer à l'intégration : affiches en emplacements de couleur (type film, série ou anime) avec le titre, les vraies affiches arriveront avec la clé TMDB ; pseudo « Alex », amis « Léa », « Sam » et « Nora », notes et chiffres de la semaine inventés pour la maquette ; titres, dates et durées des épisodes de Severance (saison 2) repris de mémoire, relus sur TMDB à l'intégration. Crédit TMDB : texte et phrase seulement, le logo approuvé de TMDB n'est pas encore dans le dépôt. Autres pages (recherche, ma liste, stats, comparaison, réglages, pages légales) : composées dans la piste choisie, sur ses tokens et ses blocs.

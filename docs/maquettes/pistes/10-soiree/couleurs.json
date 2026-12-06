@@ -1,0 +1,20 @@
+{
+  "description": "Couleurs imposées par la piste 10 « Soirée », reprises telles quelles par le générateur (avant la charte fournie et le calcul). Sombre : noir de salle neutre, à peine chaud, au lieu du brun dérivé de l'ambre (proposition du 2026-12-05, validée par l'humain). Clair : valeurs de la piste validée le 2026-12-04, gardées telles quelles.",
+  "sombre": {
+    "--color-bg": "#0e0d0c",
+    "--color-surface": "#181716",
+    "--color-surface-2": "#232120",
+    "--color-text-muted": "#aea89f",
+    "--color-line": "#2f2d2a",
+    "--color-line-strong": "#4a4744",
+    "--color-border": "#827c75"
+  },
+  "clair": {
+    "--color-bg": "#fcfaf6",
+    "--color-surface": "#ffffff",
+    "--color-surface-2": "#f4efe9",
+    "--color-line": "#e3ddd5",
+    "--color-line-strong": "#c3bdb3",
+    "--color-border": "#81796d"
+  }
+}

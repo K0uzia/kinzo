@@ -1,0 +1,35 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+/** Crédits : TMDB (API Terms §3), polices, conception. @var string $page_titre @var list<array<string, mixed>> $polices */
+$credit = config('credit');
+$original = (string) config('legal.credits.tmdb_texte_original', '');
+?>
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/credits/', $page_titre]]]) ?>
+<article class="legal conteneur">
+  <h1><?= e($page_titre) ?></h1>
+  <section aria-labelledby="cr-tmdb">
+    <h2 id="cr-tmdb">Fiches et affiches</h2>
+    <p><a class="legal__tmdb" href="https://www.themoviedb.org"><img src="<?= e(asset('/assets/img/tmdb.svg')) ?>" width="108" height="14" alt="TMDB"></a></p>
+    <p>Les fiches, les épisodes et les affiches des films, séries et anime viennent de <a href="https://www.themoviedb.org">TMDB</a> (The Movie Database), une base tenue par sa communauté.</p>
+    <p>Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
+<?php if ($original !== ''): ?>
+    <p>Texte d'origine : <span lang="en"><?= e($original) ?></span></p>
+<?php endif ?>
+  </section>
+  <section aria-labelledby="cr-polices">
+    <h2 id="cr-polices">Polices</h2>
+    <ul class="legal__liste">
+<?php foreach ($polices as $p): ?>
+      <li><?php if (isset($p['url'])): ?><a href="<?= e((string) $p['url']) ?>"><?= e((string) ($p['nom'] ?? '')) ?></a><?php else: ?><?= e((string) ($p['nom'] ?? '')) ?><?php endif ?>, par <?= e((string) ($p['auteur'] ?? '')) ?>, sous <?= e((string) ($p['licence'] ?? '')) ?>.</li>
+<?php endforeach ?>
+    </ul>
+    <p>Les icônes et le logo sont dessinés pour Kinzo.</p>
+  </section>
+  <section aria-labelledby="cr-conception">
+    <h2 id="cr-conception">Conception</h2>
+<?php if (is_array($credit)): ?>
+    <p><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e((string) $credit['apres']) ?>.</p>
+<?php endif ?>
+    <p>Le code est publié sous licence GPL version 3 ou ultérieure.</p>
+  </section>
+</article>

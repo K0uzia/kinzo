@@ -1,0 +1,43 @@
+{
+  "description": "Correspondance entre les tokens de la charte Kinzo (tokens.css, à côté) et les noms de la boîte à outils. Lue par make charte et le livrable 04 : la piste fidèle reprend ces valeurs telles quelles.",
+  "fichier": "tokens.css",
+  "themes": { "sombre": "salle", "clair": "jour" },
+  "defaut": "sombre",
+  "logo": "assets/Logos/kinzo-mark.svg",
+  "couleurs": {
+    "--color-bg": "--surface",
+    "--color-surface": "--surface-raised",
+    "--color-text": "--ink",
+    "--color-text-muted": "--muted",
+    "--color-line": "--line",
+    "--color-accent": "--projo-text",
+    "--color-focus": "--focus",
+    "--color-marque": "--projo",
+    "--color-marque-texte": "--on-accent",
+    "--color-marque-sur-fond": "--projo-text",
+    "--color-bouton": "--projo",
+    "--color-bouton-texte": "--on-accent",
+    "--color-marque-2": "--fauteuil",
+    "--color-marque-2-texte": "--ivory",
+    "--color-type-film": "--type-film",
+    "--color-type-serie": "--type-serie",
+    "--color-type-anime": "--type-anime",
+    "--color-statut-vu": "--statut-vu",
+    "--color-statut-en-cours": "--statut-en-cours",
+    "--color-statut-a-voir": "--statut-a-voir",
+    "--color-statut-abandonne": "--statut-abandonne"
+  },
+  "controles": [
+    ["--color-marque-texte", "--color-type-film", 4.5, "texte sur la pastille Film"],
+    ["--color-marque-texte", "--color-type-serie", 4.5, "texte sur la pastille Série"],
+    ["--color-marque-texte", "--color-type-anime", 4.5, "texte sur la pastille Anime"],
+    ["--color-marque-texte", "--color-statut-vu", 4.5, "texte sur le statut Vu"],
+    ["--color-marque-2-texte", "--color-statut-abandonne", 4.5, "texte sur le statut Abandonné"],
+    ["--color-statut-a-voir", "--color-bg", 3, "statut À voir sur le fond"]
+  ],
+  "polices": {
+    "titres": { "variable": "--font-display", "graisses": [700, 800] },
+    "texte": { "variable": "--font-sans" }
+  },
+  "rayon": "--radius-md"
+}

@@ -16,12 +16,46 @@
     },
     "03-wireframes": {
       "titre": "Wireframes",
-      "version": 2,
+      "version": 4,
       "date": "2026-12-03",
-      "empreinte": "0f2ec39e7dfc8f87",
-      "empreinteSource": "e5796cfd48588587",
+      "empreinte": "a47e4654a1d8c45f",
+      "empreinteSource": "d24af69a28d3542b",
       "calculSource": 2,
-      "statut": "brouillon"
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit du 2026-12-03",
+        "date": "2026-12-03",
+        "version": 4
+      }
+    },
+    "04-direction-artistique": {
+      "titre": "Direction artistique et maquettes",
+      "version": 19,
+      "date": "2026-12-04",
+      "empreinte": "8ea90f70c961e832",
+      "empreinteSource": "55c3bb91e127ac08",
+      "calculSource": 2,
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit dans la conversation (« c'est mieux, petits ajustements sur le dev »), 2026-12-04",
+        "date": "2026-12-04",
+        "version": 19,
+        "piste": 10
+      }
+    },
+    "05-pv-recette": {
+      "titre": "Procès-verbal de recette",
+      "version": 3,
+      "date": "2026-12-06",
+      "empreinte": "18f5917bf87619fc",
+      "empreinteSource": "ac0feee35ee8f769",
+      "calculSource": 2,
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit dans le chat du 2026-12-06 (« ok continue »)",
+        "date": "2026-12-06",
+        "version": 3
+      }
     }
   }
 }

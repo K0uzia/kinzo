@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Mes stats (F10), piste 10 : ticket perforé des chiffres clés, barres avec leur valeur écrite. Ajouts en var(--…) seulement. */
+
+.mes-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
+.mes-stats__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
+.mes-stats__periode { display: grid; gap: var(--space-1); width: min(100%, 20rem); }
+.mes-stats__periode label { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.mes-stats__periode select { min-height: 3rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
+.mes-stats__periode select:hover { border-color: var(--color-accent); }
+.mes-stats__bloc { display: grid; gap: var(--space-3); padding-block: 0; }
+
+/* Ticket perforé : surface surélevée, encoches rondes aux deux bords (dégradés radiaux du fond de page). */
+.ticket { position: relative; padding: var(--space-5) clamp(1.5rem, 4vw, 3.5rem); border-radius: var(--radius-grand); background: radial-gradient(circle at 0 50%, var(--color-bg) 0 1.125rem, transparent 1.1875rem), radial-gradient(circle at 100% 50%, var(--color-bg) 0 1.125rem, transparent 1.1875rem), var(--color-surface); }
+.ticket__chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.ticket__chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
+.ticket__chiffres div + div { padding-left: var(--space-4); border-left: 1px dashed var(--color-line-strong); }
+.ticket__chiffres dt { font-weight: 600; color: var(--color-text-muted); }
+.ticket__chiffres dd { margin: 0; }
+.ticket__chiffres .chiffre { font-size: clamp(2.25rem, 1.75rem + 2vw, 3.25rem); }
+.ticket__detail { order: -1; font-size: var(--step--1); color: var(--color-text-muted); }
+
+/* Barres : une ligne de tableau par valeur, nom, barre et durée écrite au bout. */
+.barres { table-layout: fixed; width: 100%; border-collapse: collapse; }
+.barres th { vertical-align: middle; width: 11rem; padding: var(--space-2) var(--space-3) var(--space-2) 0; font-weight: 600; text-align: left; }
+/* Légende et en-tête lus par les lecteurs d'écran seulement, mais gardés dans le tableau (une légende ou un en-tête
+   en position absolue fait ignorer les largeurs de colonnes) : la première ligne fixe les largeurs, noms seuls à 11rem. */
+.barres thead th { padding: 0; }
+.barres thead th + th { width: auto; }
+.barres td { padding-block: var(--space-2); }
+.barres__ligne { display: flex; align-items: center; gap: var(--space-3); }
+.barres__barre { flex: 1 1 auto; height: 1rem; }
+/* Trait de même couleur autour de la barre, en pixels d'écran (vector-effect) : une petite valeur reste visible. */
+.barres__part { color: var(--color-accent); fill: currentColor; stroke: currentColor; stroke-width: 0.75rem; vector-effect: non-scaling-stroke; }
+.barres__part--film { color: var(--color-type-film); }
+.barres__part--serie { color: var(--color-type-serie); }
+.barres__part--anime { color: var(--color-type-anime); }
+/* Thème clair : couleurs des types assombries par le texte, 3:1 au moins sur le fond crème (composant d'interface). */
+:root[data-theme="light"] .barres__part--film { color: color-mix(in srgb, var(--color-type-film) 60%, var(--color-text)); }
+:root[data-theme="light"] .barres__part--serie { color: color-mix(in srgb, var(--color-type-serie) 60%, var(--color-text)); }
+:root[data-theme="light"] .barres__part--anime { color: color-mix(in srgb, var(--color-type-anime) 60%, var(--color-text)); }
+.barres__valeur { min-width: 4.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 63.99rem) {
+  .ticket__chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ticket__chiffres div + div { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 47.99rem) {
+  .ticket { padding-inline: var(--space-4); }
+  .barres th { width: 7.5rem; font-size: var(--step--1); }
+}
+/* Après le bloc pour téléphone (même spécificité). Colonne étroite en rem : texte agrandi à 200 % sur téléphone, jamais à
+   taille normale (bloc de 18rem et ticket de 15rem dès 320 px). Chiffres du ticket sur une colonne ; barres : nom sur 45 %
+   de la ligne, barre puis durée l'une sous l'autre. */
+.ticket, .mes-stats__bloc { container-type: inline-size; }
+@container (max-width: 12rem) {
+  .ticket__chiffres { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 16rem) {
+  .barres th { width: 45%; overflow-wrap: break-word; }
+  .barres thead th + th { width: auto; }
+  .barres__ligne { flex-wrap: wrap; gap: var(--space-1); }
+  .barres__barre { flex-basis: 100%; }
+}

@@ -1,0 +1,68 @@
+/* Accueil public, piste 10 « Soirée » (maquette docs/maquettes/accueil.md) : haut de page plein écran (heros.css),
+   recherche et tendances de la semaine en affiches qui mènent aux fiches, étapes à grands chiffres, promesses sur la
+   bande rouge. */
+/* De quoi remplir ta liste : recherche, puis affiches des tendances en liens vers leurs fiches (ouvertes sans compte). */
+.tendances { padding-top: var(--space-6); }
+/* minmax(0, 1fr) : le champ et « Chercher » rétrécissent à 320 px au lieu d'élargir la page. */
+.tendances__recherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; max-width: 40rem; margin-block: 1rem 0.5rem; }
+.tendances__recherche label { font-weight: 600; }
+.tendances__ligne { display: flex; gap: 0.75rem; }
+.tendances__ligne input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.tendances .titre-ligne { margin-bottom: 0.5rem; }
+.tendances__rangee { margin-block: 1.5rem 1rem; font-size: var(--step-0); text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.tendances__affiches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; }
+.tendances__affiches img { width: 100%; height: auto; aspect-ratio: 2 / 3; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface-2); object-fit: cover; }
+/* Colonne bornée et mots longs coupés : un titre agrandi à 200 % n'élargit pas l'affiche hors de l'écran. */
+.tendances__affiches a { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; color: inherit; }
+.tendances__affiches img { transition: transform var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
+.tendances__affiches a:hover img, .tendances__affiches a:focus-visible img { border-color: var(--color-text); transform: translateY(-3px); }
+
+/* Comment ça marche : bande de surface pleine largeur, grands chiffres évidés comme le top de la piste 10. */
+.etapes-bande { margin-top: var(--space-6); padding-block: var(--space-6); border-block: 1px solid var(--color-line); background: var(--color-surface); }
+.etapes-bande h2 { margin-bottom: var(--space-5); }
+.etapes-p10 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); }
+.etapes-p10 li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; gap: 0.5rem 1.25rem; }
+.etapes-p10__num { grid-row: 1 / 3; font: 700 clamp(4.5rem, 3rem + 3vw, 6.5rem)/0.8 var(--font-titres); letter-spacing: -0.04em; color: var(--color-line-strong); }
+@supports (-webkit-text-stroke: 2px black) { .etapes-p10__num { -webkit-text-stroke: var(--filet-fort) var(--color-text-muted); color: transparent; } }
+.etapes-p10 h3 { padding-top: 0.25rem; }
+.etapes-p10 p { max-width: 30rem; color: var(--color-text-muted); }
+
+/* Ce que Kinzo te promet : bande rouge fauteuil, titre et lien à gauche, promesses en deux colonnes. */
+.promesses { padding-block: var(--space-5); }
+.promesses__bande {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+  gap: var(--space-5) clamp(2rem, 5vw, 5rem);
+  padding: clamp(2rem, 4vw, 3.5rem);
+  border-radius: var(--radius-grand);
+  color: var(--color-marque-2-texte);
+  background: var(--color-marque-2);
+}
+.promesses__bande :focus-visible { outline-color: var(--color-marque-2-texte); }
+.promesses__tete { display: grid; align-content: start; justify-items: start; gap: 1.5rem; }
+.promesses__liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 2.5rem; overflow-wrap: break-word; }
+.promesses__liste li { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; align-content: start; gap: 0.25rem 0.75rem; }
+.promesses__ico { display: grid; grid-row: 1 / 3; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-pill); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+
+/* La dernière section porte son propre espace : aucune bande vide entre elle et le pied de page. */
+.pied { margin-top: 0; }
+
+@media (max-width: 63.99rem) {
+  .tendances__affiches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .etapes-p10 { grid-template-columns: 1fr; }
+  .promesses__bande { grid-template-columns: 1fr; }
+}
+@media (max-width: 47.99rem) {
+  .tendances__affiches { gap: 0.75rem; }
+  .promesses__liste { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,384 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+declare(strict_types=1);
+
+/**
+ * Tests du suivi (F6 à F8, F26 à F29, F34, F35) sur une base SQLite temporaire, avec une fausse source TMDB.
+ * php tests/SuiviTest.php (code de sortie 1 si un cas échoue).
+ * Couvre : statuts, coche d'un épisode, d'une saison, d'une série ; revisionnage avec et sans confirmation ;
+ * annulation ; annulation d'un autre membre refusée (403) ; double envoi ; temps restant ; CSRF manquant refusé ;
+ * chemin de retour piégé ramené à un chemin local ; anti-spoiler ; accueil connecté ; état dans la recherche.
+ */
+
+ob_start(); // session et en-têtes en ligne de commande
+$base = sys_get_temp_dir() . '/suivi-test-' . bin2hex(random_bytes(4)) . '.sqlite';
+$_ENV['APP_ENV'] = 'local';
+$_ENV['APP_KEY'] = str_repeat('ef', 32); // clé de test, jamais une vraie clé
+$_ENV['APP_URL'] = 'https://site.exemple';
+$_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['TMDB_API_READ'] = '';
+$_ENV['TMDB_API_KEY'] = '';
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+use App\Core\Csrf;
+use App\Core\Db;
+use App\Core\HttpException;
+use App\Core\Migrator;
+use App\Core\View;
+use App\Membre\MembreAuth;
+use App\Oeuvres\Catalogue;
+use App\Oeuvres\OeuvresController as O;
+use App\Oeuvres\Source;
+use App\Suivi\Suivi;
+use App\Suivi\SuiviController as S;
+
+Migrator::run();
+
+/** Fausse source : un film, une série (saisons 0, 1, 2 ; un épisode de la saison 2 pas encore diffusé). */
+final class SourceSuivi implements Source
+{
+    public function collection(int $id): ?array
+    {
+        return null;
+    }
+
+    public function decouvrir(string $media, array $filtres): array
+    {
+        return ['page' => 1, 'total_pages' => 0, 'results' => []];
+    }
+
+    public function recherche(string $texte, string $type, int $page): array
+    {
+        return ['page' => 1, 'total_pages' => 1, 'results' => [
+            ['media_type' => 'movie', 'id' => 500, 'title' => 'Le Film', 'release_date' => '2020-01-01', 'genre_ids' => [18], 'original_language' => 'fr'],
+            ['media_type' => 'tv', 'id' => 100, 'name' => 'La Série', 'first_air_date' => '2021-01-01', 'genre_ids' => [18], 'original_language' => 'fr'],
+            ['media_type' => 'tv', 'id' => 300, 'name' => 'Autre série', 'first_air_date' => '2021-01-01', 'genre_ids' => [18], 'original_language' => 'fr'],
+        ]];
+    }
+
+    public function tendances(string $media): array
+    {
+        return ['results' => []];
+    }
+
+    public function recommandations(string $media, int $id): array
+    {
+        return ['results' => []];
+    }
+
+    public function connus(string $media): array
+    {
+        return ['results' => $media === 'film'
+            ? [['media_type' => 'movie', 'id' => 500, 'title' => 'Le Film', 'release_date' => '2020-01-01', 'poster_path' => '/film.jpg', 'genre_ids' => [18], 'original_language' => 'fr'],
+               ['media_type' => 'movie', 'id' => 501, 'title' => 'Second film', 'release_date' => '2019-01-01', 'genre_ids' => [18], 'original_language' => 'fr']]
+            : [['media_type' => 'tv', 'id' => 300, 'name' => 'Autre série', 'first_air_date' => '2021-01-01', 'genre_ids' => [18], 'original_language' => 'fr']]];
+    }
+
+    public function film(int $id): ?array
+    {
+        return $id !== 500 ? null : ['id' => 500, 'title' => 'Le Film', 'release_date' => '2020-01-01', 'runtime' => 110, 'genres' => [['id' => 18, 'name' => 'Drame']], 'original_language' => 'fr'];
+    }
+
+    public function serie(int $id): ?array
+    {
+        if (!in_array($id, [100, 300], true)) {
+            return null;
+        }
+        return ['id' => $id, 'name' => $id === 100 ? 'La Série' : 'Autre série', 'first_air_date' => '2021-01-01', 'status' => 'Returning Series',
+            'genres' => [['id' => 18, 'name' => 'Drame']], 'original_language' => 'fr', 'episode_run_time' => [],
+            'seasons' => [['season_number' => 0, 'name' => 'Spéciaux', 'episode_count' => 1], ['season_number' => 1, 'episode_count' => 3], ['season_number' => 2, 'episode_count' => 2]]];
+    }
+
+    public function saison(int $serie, int $numero): ?array
+    {
+        return match ($numero) {
+            0 => ['episodes' => [['episode_number' => 1, 'name' => 'Bonus', 'runtime' => 20, 'air_date' => '2021-06-01']]],
+            1 => ['episodes' => [
+                ['episode_number' => 1, 'name' => 'Le début', 'overview' => 'Tout commence.', 'runtime' => 50, 'air_date' => '2021-01-01'],
+                ['episode_number' => 2, 'name' => 'Le secret', 'overview' => 'Révélation.', 'runtime' => 40, 'air_date' => '2021-01-08'],
+                ['episode_number' => 3, 'name' => 'La fin', 'overview' => '', 'runtime' => null, 'air_date' => '2021-01-15'],
+            ]],
+            2 => ['episodes' => [
+                ['episode_number' => 1, 'name' => 'Retour', 'runtime' => 60, 'air_date' => '2022-01-01'],
+                ['episode_number' => 2, 'name' => 'Pas encore', 'runtime' => null, 'air_date' => '2099-01-01'],
+            ]],
+            default => null,
+        };
+    }
+
+    public function image(string $chemin, string $taille): ?string
+    {
+        return null;
+    }
+}
+
+$echecs = 0;
+$ok = static function (bool $vrai, string $cas) use (&$echecs): void {
+    fwrite(STDOUT, ($vrai ? 'ok     ' : 'ÉCHEC  ') . $cas . PHP_EOL);
+    $echecs += $vrai ? 0 : 1;
+};
+/** @return array{0: string, 1: ?HttpException} */
+$appeler = static function (callable $action): array {
+    ob_start();
+    try {
+        $action();
+        return [(string) ob_get_clean(), null];
+    } catch (HttpException $e) {
+        ob_end_clean();
+        return ['', $e];
+    }
+};
+Catalogue::$source = new SourceSuivi();
+Csrf::$onReject = static function (int $statut, string $message): void {
+    throw new HttpException($statut, $message);
+};
+$_SERVER['HTTP_HOST'] = 'site.exemple';
+$_SERVER['HTTP_ORIGIN'] = 'https://site.exemple';
+$_SERVER['REQUEST_METHOD'] = 'POST';
+
+$mdp = 'quatre chats sur le toit';
+foreach (['alex', 'lea'] as $pseudo) {
+    Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+        [$pseudo . '@exemple.org', $pseudo, now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+}
+$alex = 1;
+$lea = 2;
+$cle = static fn (): string => Suivi::cle();
+$d = static fn (string $media, int $id, string $portee, ?int $s = null, ?int $e = null, bool $revu = false, ?string $k = null): array
+    => ['media' => $media, 'tmdb' => $id, 'portee' => $portee, 'saison' => $s, 'episode' => $e, 'revu' => $revu, 'cle' => $k ?? Suivi::cle()];
+$nbVus = static fn (int $m, ?int $id = null): int => (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ?' . ($id !== null ? ' AND tmdb_id = ' . $id : ''), [$m])->fetchColumn();
+$serie = static fn (): array => Catalogue::serie(100);
+
+// ---------------------------------------------------------------- statuts (F6)
+$r = Suivi::changerStatut($alex, 'film', 500, 'a_voir', $cle());
+$ok($r['etat'] === 'ok' && Suivi::ligne($alex, 'film', 500)['statut'] === 'a_voir', 'statut : film ajouté À voir');
+$ok(Suivi::libelle(Suivi::ligne($alex, 'film', 500)) === 'À voir', 'statut : écrit en toutes lettres (À voir)');
+$ok(Suivi::changerStatut($alex, 'film', 500, 'pause', $cle())['etat'] === 'refuse', 'statut : « En pause » refusé pour un film');
+$ok(Suivi::changerStatut($alex, 'film', 500, 'a_voir', $cle())['etat'] === 'refuse', 'statut : même statut, rien à changer');
+$ok(Suivi::changerStatut($alex, 'serie', 300, 'pause', $cle())['etat'] === 'ok' && Suivi::libelle(Suivi::ligne($alex, 'serie', 300)) === 'En pause', 'statut : série en pause');
+$ok(Suivi::changerStatut($alex, 'serie', 999, 'a_voir', $cle())['etat'] === 'introuvable', 'statut : œuvre inconnue refusée');
+
+// ---------------------------------------------------------------- coche d'un épisode (F7) et temps restant (F35)
+Catalogue::saison($serie(), 2); // saison 2 en base : durées connues, épisode à venir exclu
+$r = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 1));
+$e = Suivi::etatSerie($alex, $serie());
+$ok($r['etat'] === 'ok' && $nbVus($alex, 100) === 1 && $e['statut'] === 'en_cours', 'coche : un épisode coché, la série passe En cours');
+$ok($e['vus'] === 1 && $e['total'] === 4, 'progression : 1 / 4 (épisodes spéciaux et épisode pas encore diffusé hors du compte)');
+$ok($e['suivant']['code'] === 'S01 É02' && $e['suivant']['titre'] === null, 'épisode suivant : S01 É02, titre caché (jamais vu)');
+$ok($e['reste'] === 150 && Suivi::reste($e['reste']) === "reste\u{00A0}2\u{00A0}h\u{00A0}30", 'temps restant : 40 + 50 (durée manquante = moyenne) + 60 = reste 2 h 30');
+$ok(Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 9))['etat'] === 'introuvable' && Suivi::cocher($alex, $d('serie', 999, 'episode', 1, 1))['etat'] === 'introuvable', 'coche : épisode ou œuvre inconnus refusés');
+$ok(Suivi::cocher($alex, $d('film', 100, 'episode', 1, 1))['etat'] === 'introuvable', 'coche : portée incohérente avec le genre refusée');
+
+// ---------------------------------------------------------------- double envoi
+$k = $cle();
+$r1 = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 2, false, $k));
+$r2 = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 2, false, $k));
+$ok($r1['etat'] === 'ok' && $r2['etat'] === 'deja' && $nbVus($alex, 100) === 2, 'double envoi : même clé, un seul visionnage');
+
+// ---------------------------------------------------------------- revisionnage d'un épisode (F8, F29)
+$r = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 1));
+$ok($r['etat'] === 'confirmer' && $r['question'] === 'Tu l\'as revu ?' && $nbVus($alex, 100) === 2, 'revu : recocher un épisode vu demande « Tu l\'as revu ? », rien n\'est compté');
+$r = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 1, true));
+$ok($r['etat'] === 'ok' && $nbVus($alex, 100) === 3 && Suivi::etatSerie($alex, $serie())['vus'] === 2, 'revu confirmé : un visionnage de plus, la progression ne bouge pas');
+
+// ---------------------------------------------------------------- annulation (F27)
+$avant = $nbVus($alex, 100);
+$r = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 3));
+$ok($nbVus($alex, 100) === $avant + 1, 'annulation : épisode coché');
+$a = Suivi::annuler($alex, (string) $r['jeton']);
+$ok($a['etat'] === 'ok' && $nbVus($alex, 100) === $avant && Suivi::etatSerie($alex, $serie())['suivant']['code'] === 'S01 É03', 'annulation : visionnage retiré, épisode suivant revenu');
+$ok(Suivi::annuler($alex, (string) $r['jeton'])['etat'] === 'deja', 'annulation : un second clic ne défait rien de plus');
+$r1 = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 3));
+$r2 = Suivi::cocher($alex, $d('serie', 100, 'episode', 0, 1));
+$ok(Suivi::annuler($alex, (string) $r1['jeton'])['etat'] === 'tard' && $nbVus($alex, 100) === $avant + 2, 'annulation : refusée quand un geste plus récent a suivi sur le même titre');
+Suivi::annuler($alex, (string) $r2['jeton']);
+Suivi::annuler($alex, (string) $r1['jeton']);
+$ok($nbVus($alex, 100) === $avant, 'annulation : dans l\'ordre, du plus récent au plus ancien');
+$r = Suivi::changerStatut($alex, 'serie', 100, 'pause', $cle());
+Suivi::annuler($alex, (string) $r['jeton']);
+$ok(Suivi::ligne($alex, 'serie', 100)['statut'] === 'en_cours', 'annulation : statut d\'avant rétabli');
+$r = Suivi::changerStatut($alex, 'film', 500, 'abandon', $cle());
+Db::run('UPDATE suivi_actions SET cree_le = ? WHERE jeton_hash = ?', [date('Y-m-d H:i:s', time() - Suivi::ANNULATION_SECONDES - 5), hash('sha256', (string) $r['jeton'])]);
+$ok(Suivi::annuler($alex, (string) $r['jeton'])['etat'] === 'tard', 'annulation : refusée après le délai');
+
+// ---------------------------------------------------------------- saison, série, revisionnage de la série
+$r = Suivi::cocher($alex, $d('serie', 100, 'saison', 1));
+$e = Suivi::etatSerie($alex, $serie());
+$ok($r['etat'] === 'ok' && $e['vus'] === 3 && $e['suivant']['code'] === 'S02 É01', 'saison : les épisodes restants de la saison 1 cochés');
+$ok(Suivi::cocher($alex, $d('serie', 100, 'saison', 1))['etat'] === 'confirmer', 'saison : déjà cochée en entier, « Tu as revu toute la saison 1 ? »');
+$r = Suivi::cocher($alex, $d('serie', 100, 'serie'));
+$e = Suivi::etatSerie($alex, $serie());
+$ok($r['etat'] === 'ok' && $e['complet'] && $e['statut'] === 'vu' && $e['fois'] === 1 && $e['libelle'] === 'Vu', 'série : tout cochée, statut Vu automatique');
+$ok(Suivi::cocher($alex, $d('serie', 100, 'serie'))['etat'] === 'confirmer', 'série : recochée, « Tu as revu toute la série ? » d\'abord');
+$avant = $nbVus($alex, 100);
+$r = Suivi::cocher($alex, $d('serie', 100, 'serie', null, null, true));
+$e = Suivi::etatSerie($alex, $serie());
+$ok($r['etat'] === 'ok' && $e['passage'] === 2 && $e['fois'] === 2 && $e['libelle'] === 'Vu 2×' && $nbVus($alex, 100) === $avant + 4, 'série revue : 2e passage compté, « Vu 2× », les anciens visionnages restent');
+$r = Suivi::revoir($alex, 100, $cle());
+$e = Suivi::etatSerie($alex, $serie());
+$ok($r['etat'] === 'ok' && $e['passage'] === 3 && $e['vus'] === 0 && $e['statut'] === 'en_cours' && $e['fois'] === 2, '« Revoir la série » : 3e passage, cases à zéro, passages précédents gardés');
+$ok(isset($e['dejaVus']['1:1']) && $e['suivant']['titre'] === 'Le début', 'anti-spoiler : un épisode déjà vu dans un passage précédent garde son titre');
+$ok(Suivi::revoir($alex, 100, $cle())['etat'] === 'refuse', '« Revoir la série » refusé tant que le passage n\'est pas fini');
+
+// ---------------------------------------------------------------- film (P1, F29)
+$r = Suivi::cocher($alex, $d('film', 500, 'film'));
+$ok($r['etat'] === 'ok' && Suivi::etatFilm($alex, Catalogue::film(500))['libelle'] === 'Vu', 'film : vu');
+$r = Suivi::cocher($alex, $d('film', 500, 'film'));
+$ok($r['etat'] === 'confirmer' && str_contains((string) $r['bouton'], '2e fois'), 'film : recoché, « Oui, je l\'ai revu (2e fois) » demandé');
+Suivi::cocher($alex, $d('film', 500, 'film', null, null, true));
+$ok(Suivi::etatFilm($alex, Catalogue::film(500))['libelle'] === 'Vu 2×' && array_sum(array_column(array_filter(App\Suivi\Durees::visionnages($alex), static fn (array $v): bool => $v['tmdb_id'] === 500), 'duree')) === 220, 'film revu : « Vu 2× », 2 × 110 min comptées');
+$q = Suivi::question($alex, $d('film', 500, 'film'));
+$ok($q !== null && str_contains((string) $q['bouton'], '3e fois') && $nbVus($alex, 500) === 2, 'page « Tu l\'as revu ? » : question posée sans rien écrire');
+
+// ---------------------------------------------------------------- contrôleur : CSRF, accès, retour, double envoi
+$ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
+$poster = static function (array $champs, callable $action) use ($appeler): array {
+    $_POST = $champs + ['_csrf' => Csrf::token(), 'cle' => Suivi::cle()];
+    return $appeler($action);
+};
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/', '_csrf' => ''], [S::class, 'vu']);
+$ok($e !== null && $e->status === 403 && $e->location === null, 'CSRF : jeton absent, envoi refusé (403)');
+// Refus par défaut (sans rappel de test) : exception 403 rendue par le contrôleur frontal, message générique, rien de la session.
+$rappel = Csrf::$onReject;
+Csrf::$onReject = null;
+foreach (['' => 'absent', str_repeat('0', 64) => 'faux'] as $jeton => $cas) {
+    $_POST = ['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/', '_csrf' => $jeton, 'cle' => Suivi::cle()];
+    [, $e] = $appeler([S::class, 'vu']);
+    $m = $e !== null ? $e->getMessage() : '';
+    $ok($e !== null && $e->status === 403 && $e->location === null && $m === Csrf::REFUS && !str_contains($m, Csrf::token()) && !str_contains($m, session_id()) && !str_contains($m, 'media'), 'CSRF : jeton ' . $cas . ', 403 générique sans jeton, session ni champ');
+}
+Csrf::$onReject = $rappel;
+$_SERVER['HTTP_ORIGIN'] = 'https://autre.exemple';
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/'], [S::class, 'vu']);
+$ok($e !== null && $e->status === 403, 'CSRF : envoi venu d\'un autre site refusé (403)');
+$_SERVER['HTTP_ORIGIN'] = 'https://site.exemple';
+$avant = $nbVus($alex);
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/'], [S::class, 'vu']);
+$geste = $_SESSION['geste'] ?? [];
+$ok($e !== null && $e->status === 303 && $e->location === '/serie/100/' && $nbVus($alex) === $avant + 1, 'sans JavaScript : coche puis redirection 303 vers la page d\'origine');
+$ok(preg_match('/^[a-f0-9]{32}$/', (string) ($geste['jeton'] ?? '')) === 1 && $geste['message'] === 'S01 É01 coché.' && $geste['cible'] === 'serie:100|vu:episode:1:1|0|' && ($_SESSION['flash'] ?? []) === [], 'sans JavaScript : le geste est gardé pour la page suivante, aucune notification');
+// Page suivante : « Annuler » juste après la case cochée, focus posé dessus, aucune bulle ni délai.
+$page = static function () use ($appeler): string {
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $_SERVER['REQUEST_URI'] = '/serie/100/';
+    [$html] = $appeler(static fn () => O::serie('100'));
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    return $html;
+};
+$html = $page();
+$ok(preg_match('#data-episode="1:1">\s*<form class="episode__coche".*?</form>\s*<form class="geste" method="post" action="/suivi/annuler/" data-geste>#s', $html) === 1 && substr_count($html, 'data-geste') === 1, 'sans JavaScript : « Annuler » posé sur la ligne de l\'épisode coché, une seule fois');
+$ok(str_contains($html, 'name="token" value="' . $geste['jeton'] . '"') && str_contains($html, '<span class="geste__texte" id="geste-texte">S01 É01 coché.</span> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button>'), 'sans JavaScript : phrase du geste et focus sur « Annuler »');
+$ok(!str_contains($html, '<!--geste:') && !str_contains($html, 'class="notes"') && !str_contains($html, 'notifications.js') && !str_contains($html, 'data-annuler-secondes'), 'aucune bulle flottante, aucun délai, aucune marque oubliée');
+$ok(!str_contains($page(), 'data-geste'), 'au changement de page ou au rechargement, « Annuler » n\'est plus proposé');
+$_POST = ['_csrf' => Csrf::token(), 'token' => $geste['jeton'], 'back' => '/serie/100/', 'cible' => $geste['cible']];
+[, $e] = $appeler([S::class, 'annuler']);
+$ok($e !== null && $e->location === '/serie/100/' && $nbVus($alex) === $avant, 'sans JavaScript : « Annuler » défait la coche');
+$html = $page();
+$ok(preg_match('#data-episode="1:1">.*?</form>\s*<p class="geste" data-geste tabindex="-1" autofocus>Annulé\.</p>#s', $html) === 1, 'sans JavaScript : « Annulé. » à la même place, le focus y reste');
+// Annulation possible après la coche, puis plus proposée après une autre action.
+$poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/'], [S::class, 'vu']);
+$premier = (string) ($_SESSION['geste']['jeton'] ?? '');
+$html = $page();
+$ok($premier !== '' && str_contains($html, 'name="token" value="' . $premier . '"'), 'annulation proposée sans JavaScript après la coche');
+$poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '2', 'retour' => '/serie/100/', 'suivant' => '1'], [S::class, 'vu']);
+$second = (string) ($_SESSION['geste']['jeton'] ?? '');
+$html = $page();
+$ok($second !== $premier && !str_contains($html, $premier) && substr_count($html, 'data-geste') === 1 && str_contains($html, 'name="token" value="' . $second . '"'), 'après une autre action, seule la dernière est proposée');
+$ok(preg_match('#class="p10-panneau__suivant">.*?data-suivi-suivant>.*?</form>\s*<form class="geste"#s', $html) === 1, 'coche par le bouton de l\'épisode suivant : « Annuler » à côté de ce bouton');
+$ok(Suivi::annuler($alex, $premier)['etat'] === 'tard', 'le serveur refuse l\'annulation du geste remplacé sur le même titre');
+Suivi::annuler($alex, $second);
+Suivi::annuler($alex, $premier);
+$ok($nbVus($alex) === $avant, 'annulations remises dans l\'ordre');
+foreach (['//autre.exemple/', '/\\autre.exemple', '/%5Cautre.exemple', '/%2F/autre.exemple', "/\tautre", 'https://autre.exemple/', 'javascript:alert(1)'] as $piege) {
+    $ok(S::retour($piege) === '/', 'retour piégé ramené à « / » : ' . addcslashes($piege, "\t"));
+}
+$ok(S::retour('/recherche/?q=dune&type=film') === '/recherche/?q=dune&type=film', 'retour : chemin local gardé avec sa requête');
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '2', 'retour' => '//autre.exemple/'], [S::class, 'vu']);
+$ok($e !== null && $e->location === '/', 'retour piégé : la redirection reste sur le site');
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '2', 'retour' => '/serie/100/'], [S::class, 'vu']);
+$ok($e !== null && str_starts_with((string) $e->location, '/suivi/revu/?') && str_contains((string) $e->location, 'episode=2'), 'sans JavaScript : épisode déjà vu, page « Tu l\'as revu ? »');
+foreach ([['id' => 'abc'], ['id' => '0'], ['saison' => '-1'], ['episode' => '1.5'], ['portee' => 'tout'], ['cle' => 'pas-une-cle']] as $mauvais) {
+    [, $e] = $poster($mauvais + ['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/'], [S::class, 'vu']);
+    $ok($e !== null && $e->status === 400, 'demande invalide refusée (400) : ' . json_encode($mauvais));
+}
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '42', 'retour' => '/'], [S::class, 'vu']);
+$ok($e !== null && $e->status === 404, 'épisode inconnu refusé (404)');
+$k = $cle();
+$avant = $nbVus($alex);
+$poster(['media' => 'film', 'id' => '500', 'portee' => 'film', 'revu' => '1', 'retour' => '/film/500/', 'cle' => $k], [S::class, 'vu']);
+$poster(['media' => 'film', 'id' => '500', 'portee' => 'film', 'revu' => '1', 'retour' => '/film/500/', 'cle' => $k], [S::class, 'vu']);
+$ok($nbVus($alex) === $avant + 1, 'double clic sur « Oui, je l\'ai revu » : un seul visionnage');
+
+// Jeton d'annulation d'un autre membre : 403, rien n'est défait.
+$r = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 3));
+$ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
+$avant = $nbVus($alex);
+$_POST = ['_csrf' => Csrf::token(), 'token' => (string) $r['jeton'], 'back' => '/'];
+[, $e] = $appeler([S::class, 'annuler']);
+$ok($e !== null && $e->status === 403 && $nbVus($alex) === $avant, 'annulation : la coche d\'un autre membre est refusée (403), rien n\'est défait');
+$ok(Suivi::ligne($lea, 'serie', 100) === null && Suivi::etatSerie($lea, $serie())['vus'] === 0, 'accès : le suivi d\'alex n\'apparaît jamais chez lea');
+
+// ---------------------------------------------------------------- pages : fiche, accueil, recherche
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI'] = '/';
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
+$ok(str_contains($html, 'Ta liste est vide') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'href="/recherche/"'), 'accueil : compte neuf, état vide avec une seule action (chercher un titre)');
+Suivi::cocher($lea, $d('film', 500, 'film'));
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
+$ok(!str_contains($html, 'Ta liste est vide') && str_contains($html, 'Rien en cours ni à voir') && str_contains($html, 'Ton titre est rangé dans Ma liste') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'href="/liste/"'), 'accueil : un film vu, rien en cours ni à voir, jamais l\'état « liste vide »');
+foreach (['visionnages', 'suivis'] as $table) {
+    Db::run("DELETE FROM $table WHERE membre_id = ? AND media = 'film' AND tmdb_id = 500", [$lea]);
+}
+Suivi::cocher($lea, $d('serie', 100, 'episode', 1, 1));
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
+$ok(str_contains($html, '<h2 id="t-reprendre">À cocher</h2>') && str_contains($html, 'La Série') && str_contains($html, 'S01 É02') && str_contains($html, 'name="portee" value="episode"') && str_contains($html, 'name="episode" value="2"') && str_contains($html, 'heros--court'), 'accueil : série en cours, épisode suivant et sa case dans « À cocher », visible sous la scène raccourcie');
+$ok(str_contains($html, "reste\u{00A0}2\u{00A0}h\u{00A0}30"), 'accueil : temps restant à côté de la série en cours');
+$ok(!str_contains($html, 'Tout voir<span class="sr"> : séries en cours'), 'accueil : pas de « Tout voir » quand toutes les séries en cours sont montrées');
+
+$_SERVER['REQUEST_URI'] = '/serie/100/';
+[$html] = $appeler(static fn () => O::serie('100'));
+$ok(str_contains($html, '<span class="sr">Épisode 1 : </span>Le début</p>') && preg_match('#<details class="episode__cache">\s*<summary><span class="sr">Épisode 2 : </span><span class="episode__voile">Titre caché</span>#u', $html) === 1, 'fiche : épisode vu visible, épisodes non vus cachés par défaut (anti-spoiler)');
+$ok(str_contains($html, 'id="t-suivi"') && str_contains($html, 'class="bouton-vu bouton-vu--grand"') && str_contains($html, 'Épisode 1 vu. Le marquer revu'), 'fiche : panneau « Ton suivi » rempli, coches des épisodes');
+$ok(str_contains($html, 'class="prochain-barre"') && str_contains($html, 'Tout cocher la saison 1'), 'fiche : barre « Prochain épisode » et « Tout cocher la saison »');
+$ok(strpos($html, 'Saison 2') < strpos($html, 'Épisodes spéciaux'), 'fiche : épisodes spéciaux après les saisons numérotées');
+$ok(str_contains($html, '<title>La Série · Kinzo</title>'), 'titre d\'onglet : « · Kinzo » à la fin');
+
+$_GET = ['q' => 'serie'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=serie';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'data-suivi-libelle="serie:100">En cours</span>') && str_contains($html, 'name="retour" value="/recherche/?q=serie"'), 'recherche : état « En cours » écrit dans le résultat, retour à la même recherche');
+$ok(str_contains($html, 'Ajouter<span class="sr"> Le Film à ta liste À voir</span>') && str_contains($html, 'name="portee" value="film"'), 'recherche : « Vu » et « Ajouter » sur un film absent de la liste');
+$lignes = Suivi::lignes($alex, [['media' => 'film', 'tmdb_id' => 500], ['media' => 'serie', 'tmdb_id' => 100]]);
+$ok(Suivi::libelle($lignes['film:500'] ?? null) === 'Vu 3×' && Suivi::libelle($lignes['serie:100'] ?? null) === 'En cours', 'recherche : « Vu 3× » pour un film revu');
+
+// ---------------------------------------------------------------- « Tu l'as revu ? » sans session : retour gardé
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI'] = '/suivi/revu/?media=film&id=500&portee=film&retour=%2Ffilm%2F500%2F';
+$session = $_SESSION;
+$_SESSION = [];
+[, $e] = $appeler([S::class, 'revu']);
+$ok($e !== null && $e->status === 303 && $e->location === '/compte/connexion/?retour=' . rawurlencode($_SERVER['REQUEST_URI']), 'revu sans session : connexion puis retour sur la question');
+$_SERVER['REQUEST_URI'] = '//autre.exemple/suivi/revu/';
+[, $e] = $appeler([S::class, 'revu']);
+$ok($e !== null && $e->location === '/compte/connexion/', 'revu sans session : adresse non locale, aucun retour');
+$_SESSION = $session;
+$_SERVER['REQUEST_METHOD'] = 'POST';
+
+// ---------------------------------------------------------------- export et purge
+$export = Suivi::exporter($alex);
+$ok(count($export['visionnages']) === $nbVus($alex) && count($export['suivis']) === 3, 'export : suivis et visionnages du membre');
+Db::run('UPDATE suivi_actions SET cree_le = ?', [date('Y-m-d H:i:s', time() - 2 * 86400)]);
+$avant = $nbVus($alex);
+$ok(Suivi::purger() > 0 && (int) Db::run('SELECT COUNT(*) FROM suivi_actions')->fetchColumn() === 0 && $nbVus($alex) === $avant, 'purge : actions de plus d\'un jour supprimées, visionnages gardés');
+Db::run('DELETE FROM membres WHERE id = ?', [$alex]);
+$ok($nbVus($alex) === 0 && Suivi::ligne($alex, 'serie', 100) === null, 'compte supprimé : son suivi part avec lui');
+
+// ---------------------------------------------------------------- nettoyage
+set_error_handler(static fn (): bool => true);
+foreach (glob($base . '*') ?: [] as $f) {
+    unlink($f);
+}
+restore_error_handler();
+ob_end_flush();
+fwrite(STDOUT, ($echecs === 0 ? 'Tous les cas passent.' : "$echecs cas en échec.") . PHP_EOL);
+exit($echecs === 0 ? 0 : 1);

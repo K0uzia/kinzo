@@ -1,0 +1,507 @@
+/* Kinzo, piste 10 « Soirée » (livrable 04, validée le 2026-12-04) : composants et sections en var(--…) seulement, valeurs dans charte.css. */
+/* Tokens structurels (N0) absents de la charte générée : espaces, mesures, focus, durées ; couleurs dérivées de la charte. */
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+  --space-6: clamp(4rem, 2.5rem + 5vw, 7rem);
+  --measure: 42rem;
+  --header-h: 4.5rem;
+  --entete-h: calc(var(--header-h) + 1px);
+  --target: 2.75rem;
+  --filet-fort: 0.125rem;
+  --focus-largeur: 0.1875rem;
+  --focus-ecart: 0.125rem;
+  --etiquette-espacement: 0.08em;
+  --color-accent-line: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 10%, transparent);
+  --shadow: 0 1.5rem 3rem -1rem color-mix(in srgb, var(--color-bg) 80%, transparent);
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+/* Charte : tous les coins en squircle ; repli prévu, un arrondi classique là où corner-shape n'existe pas. */
+*, *::before, *::after { corner-shape: squircle; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: var(--entete-h); }
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding-bottom: 0;
+  font: 400 var(--step-0)/1.55 var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+/* Un mot plus long que la colonne (texte agrandi à 200 % sur téléphone) passe à la ligne au lieu de faire défiler la page. */
+h1, h2, h3 { margin: 0; font-family: var(--font-titres); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); font-weight: 700; }
+p { margin: 0; }
+ul, ol { list-style: none; margin: 0; padding: 0; }
+small { font-size: 0.45em; font-weight: 600; }
+.ico { flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.conteneur { width: min(100% - 2rem, clamp(60rem, 86vw, 100rem)); margin-inline: auto; }
+.evitement {
+  position: absolute;
+  top: -10rem;
+  left: 1rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-small);
+  color: var(--color-bouton-texte);
+  background: var(--color-bouton);
+  z-index: 40;
+}
+/* Au-dessus de l'en-tête collant (z-index 20) et de tout le haut de page : entièrement visible au premier Tab. */
+.evitement:focus { top: 1rem; }
+
+/* En-tête : une ligne, page courante soulignée */
+.entete { border-bottom: 1px solid var(--color-line); color: var(--color-entete-texte); background: var(--color-entete-fond); }
+/* flex-wrap : la ligne tient à toutes les largeurs ; seul un texte agrandi à 200 % envoie les actions à la ligne (WCAG 1.4.4). */
+.entete__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 2rem; min-height: 4.5rem; }
+.logo { display: inline-flex; align-items: center; gap: 0.5rem; font: 800 var(--step-1)/1 var(--font-titres); text-decoration: none; }
+.logo img { width: 2.5rem; height: 2.5rem; }
+.menu { flex: 1; }
+.menu ul { display: flex; gap: 1.5rem; }
+.menu a { display: block; padding: 0.5rem 0; font-weight: 600; text-decoration: none; text-underline-offset: 0.5rem; }
+.menu a:hover, .menu a[aria-current="page"] { text-decoration: underline 2px; color: var(--color-entete-accent); }
+/* flex-wrap : avec le texte à 200 % sur téléphone, « Se connecter » passe sous les icônes au lieu de sortir de l'écran. */
+.entete__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 1rem; margin-left: auto; }
+.icone-bouton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); }
+button.icone-bouton { padding: 0; border: 0; color: inherit; background: transparent; cursor: pointer; }
+.icone-bouton[hidden] { display: none; }
+.icone-bouton:hover { background: color-mix(in srgb, var(--color-entete-texte) 12%, transparent); }
+.lien-connexion { font-weight: 700; text-underline-offset: 0.25rem; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius);
+  font: 800 var(--step-0)/1 var(--font-titres);
+  text-decoration: none;
+  color: var(--color-marque-2-texte);
+  background: var(--color-marque-2);
+}
+.avatar--petit { width: 2.5rem; height: 2.5rem; }
+
+/* Boutons */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.bouton, .bouton-vu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: var(--radius);
+  font: 700 var(--step-0)/1.2 var(--font-ui);
+  text-decoration: none;
+  color: var(--color-bouton-texte);
+  background: var(--color-bouton);
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
+  cursor: pointer;
+}
+.bouton:hover, .bouton-vu:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+.bouton-vu { min-height: 2.75rem; padding: 0.5rem 1rem; }
+.bouton-secondaire {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: 600 var(--step--1)/1.2 var(--font-ui);
+  text-decoration: none;
+  color: var(--color-text);
+  background: transparent;
+  cursor: pointer;
+}
+.bouton-secondaire:hover { border-color: var(--color-accent); }
+.bouton--plein { width: 100%; }
+.bouton.bouton--danger { color: var(--color-bg); background: var(--color-danger); }
+.bouton-secondaire.bouton--danger { border-color: var(--color-danger); color: var(--color-danger); }
+.bouton--danger:hover { border-color: var(--color-danger); }
+.lien { font-weight: 600; text-underline-offset: 0.25rem; }
+.lien-fleche { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; text-decoration: none; color: var(--color-marque-sur-fond); }
+.lien-fleche:hover { text-decoration: underline; }
+.titre-ligne { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
+
+/* Affiches (emplacements : les vraies affiches viendront de TMDB) */
+.affiche {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  aspect-ratio: 2 / 3;
+  padding: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--affiche, var(--color-type-film)) 30%, var(--color-surface-2));
+  overflow: hidden;
+}
+.affiche--film { --affiche: var(--color-type-film); }
+.affiche--serie { --affiche: var(--color-type-serie); }
+.affiche--anime { --affiche: var(--color-type-anime); }
+.affiche__titre { font: 800 var(--step-1)/1.1 var(--font-titres); }
+.pastille {
+  align-self: flex-start;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  font: 700 var(--step--2)/1.4 var(--font-ui);
+  color: var(--color-marque-texte);
+  background: var(--color-type-film);
+}
+.pastille--serie { background: var(--color-type-serie); }
+.pastille--anime { background: var(--color-type-anime); }
+.affiche .pastille { position: absolute; top: 0.75rem; left: 0.75rem; }
+
+/* Carte « en cours » */
+.encours { display: grid; gap: 0.75rem; align-content: start; }
+.encours__titre { font-size: var(--step-0); }
+.encours__ep { font-weight: 700; color: var(--color-marque-sur-fond); }
+.encours__reste { font-size: var(--step--1); color: var(--color-text-muted); }
+.encours .bouton-vu { justify-self: start; }
+
+/* Chiffres héros : unité en petit */
+.chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.chiffre small { margin-left: 0.125em; font-family: var(--font-ui); font-size: 0.4em; font-weight: 600; color: var(--color-text-muted); }
+.chiffre__libelle { display: block; margin-top: 0.25rem; color: var(--color-text-muted); }
+
+.etape__num { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-grand); font: 800 var(--step-1)/1 var(--font-titres); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.etapes h3 { margin: 0.5rem 0 0.25rem; }
+.etapes p, .engagements p { color: var(--color-text-muted); }
+.engagements h3 { margin-bottom: 0.25rem; }
+.intro { max-width: 40ch; font-size: var(--step-1); }
+.meta { color: var(--color-text-muted); }
+.resume { max-width: 65ch; }
+
+/* Progression, statut, saisons, épisodes */
+.barre { height: 0.5rem; border-radius: var(--radius-pill); background: var(--color-line); overflow: hidden; }
+.barre span { display: block; width: var(--part); height: 100%; background: var(--color-accent); }
+.statut { display: grid; gap: 0.25rem; }
+.statut label { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.statut select {
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: 600 var(--step-0)/1.2 var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+.saisons ul { display: flex; gap: 0.5rem; }
+.saisons a { display: block; padding: 0.75rem 1rem; font-weight: 700; text-decoration: none; }
+.saisons small { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.episodes { border-top: 1px solid var(--color-line); }
+.episode {
+  display: grid;
+  grid-template-columns: 2.75rem 3rem 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.episode__num { font: 800 var(--step-0)/1 var(--font-titres); color: var(--color-text-muted); }
+.episode__titre { font-weight: 600; }
+.episode__meta { font-size: var(--step--1); text-align: right; color: var(--color-text-muted); }
+.episode__cache summary { width: fit-content; font-size: var(--step--1); text-decoration: underline dotted; color: var(--color-text-muted); cursor: pointer; }
+.episode--suivant { padding-inline: 0.75rem; border-radius: var(--radius-small); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+.episode--suivant .episode__num { color: var(--color-marque-sur-fond); }
+.case {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-bouton-texte);
+  background: transparent;
+  transition: transform 150ms ease-out;
+  cursor: pointer;
+}
+.case:hover { border-color: var(--color-accent); transform: scale(1.05); }
+.case--faite { border-color: var(--color-accent); background: var(--color-accent); }
+.episode--suivant .case { border-color: var(--color-accent); }
+.prochain { display: none; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
+.notes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
+.notes__nom { font-weight: 700; }
+
+/* Message de la page (Session::flash) : une phrase dans le style du texte, sous le titre ; ni carte, ni icône, ni bulle. */
+.message { max-width: var(--measure); margin: var(--space-2) 0 0; font-weight: 600; line-height: 1.45; }
+.message--erreur { color: var(--color-danger); }
+
+/* Fil d'Ariane */
+.ariane ol { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 1rem; font-size: var(--step--1); color: var(--color-text-muted); }
+.ariane li + li::before { content: "›"; margin-right: 0.5rem; }
+
+/* Pied de page : plus calme que le contenu */
+.pied { container-type: inline-size; margin-top: 5rem; padding-block: 3rem 2rem; border-top: 1px solid var(--color-line); font-size: var(--step--1); color: var(--color-text-muted); background: var(--color-bg); }
+.pied__colonnes { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.6fr; gap: 2.5rem; }
+/* Pied étroit en rem (conteneur .pied ; texte agrandi à 200 % sur tablette, jamais à taille normale : 48rem dès 768 px) :
+   deux colonnes. */
+@container (max-width: 40rem) {
+  .pied__colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.pied h2 { margin-bottom: 1rem; font: 700 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); }
+.pied li + li { margin-top: 0.5rem; }
+.pied a { text-underline-offset: 0.2rem; color: var(--color-text); }
+.pied .logo { margin-bottom: 1rem; color: var(--color-text); }
+.pied .logo img { width: 2rem; height: 2rem; }
+.pied__tmdb { margin-top: 0.75rem; }
+/* Logo approuvé de TMDB, non modifié, plus discret que celui de Kinzo (API Terms §3) ; lien haut de 24 px au moins. */
+.pied__tmdb-logo { display: inline-flex; align-items: center; vertical-align: middle; min-height: 1.5rem; }
+.pied__credit { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
+
+/* Barre d'onglets du bas : téléphone seulement */
+.onglets { display: none; }
+
+@media (max-width: 47.99rem) {
+  :root { --header-h: 4rem; }
+  html { scroll-padding-bottom: 5rem; }
+  .menu { display: none; }
+  .entete__ligne { gap: 1rem; min-height: 4rem; }
+  .pied__colonnes { grid-template-columns: 1fr; gap: 1.5rem; }
+  .onglets {
+    position: sticky;
+    bottom: 0;
+    display: block;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+    z-index: 5;
+  }
+  .onglets ul { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }
+  .onglets a { display: grid; justify-items: center; gap: 0.125rem; min-height: 4rem; padding-top: 0.625rem; font-size: var(--step--2); text-decoration: none; color: var(--color-text-muted); }
+  .onglets a[aria-current="page"] { font-weight: 700; color: var(--color-marque-sur-fond); }
+  /* Compte connecté : la page défile dans .defile, les barres du bas sont dessous dans le flux, jamais sur un contenu. */
+  body:has(> .onglets) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+  /* Ancêtre positionné : les textes masqués (.sr, en absolu) restent dans la zone qui défile, jamais sous la page. */
+  body:has(> .onglets) > .defile { position: relative; flex: 1 1 auto; min-height: 0; scroll-padding-top: var(--entete-h); overflow-y: auto; }
+  body:has(> .onglets) > .onglets, body:has(> .onglets) > .prochain-barre { position: static; flex: none; }
+  .episode { grid-template-columns: 2.75rem 2.5rem 1fr; }
+  .episode__meta { grid-column: 3; text-align: left; }
+  .prochain {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+}
+
+/* 320 px : le nom à côté du logo passe en texte masqué (nom du lien gardé), l'en-tête tient sur une ligne. */
+@media (max-width: 22.49rem) {
+  .entete .logo span { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+
+/* Thème Salle : en-tête sombre, titres en Oswald 700. */
+h1, h2, h3, .logo, .avatar, .affiche__titre, .chiffre, .etape__num, .episode__num { font-weight: 700; }
+h1 { font-size: var(--step-3); line-height: 1.05; }
+.entete { border-bottom: 1px solid var(--color-line); color: var(--color-text); background: var(--color-surface); }
+/* En-tête collant (dans .defile sur téléphone pour un compte). Page à haut plein cadre : la page passe sous l'en-tête ;
+   site.js le rend transparent tant qu'on n'a pas défilé (data-transparent), le haut du héros porte un voile sombre. */
+.entete { position: sticky; top: 0; transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); z-index: 20; }
+.avec-heros main { margin-top: calc(-1 * var(--entete-h)); }
+.entete[data-transparent] { border-bottom-color: transparent; color: var(--color-text); background: transparent; }
+:root[data-theme="light"] .entete[data-transparent] { color: var(--color-bg); }
+.entete[data-transparent] .menu a, .entete[data-transparent] .menu a:hover, .entete[data-transparent] .menu a[aria-current="page"] { color: inherit; }
+.entete[data-transparent] :focus-visible { outline-color: currentColor; }
+.entete[data-transparent] .icone-bouton:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.menu a:hover, .menu a[aria-current="page"] { color: var(--color-marque-sur-fond); }
+.icone-bouton:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.entete .avatar { color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.bouton:hover, .bouton-vu:hover { color: var(--color-bouton-texte); background: color-mix(in srgb, var(--color-bouton) 85%, var(--color-text)); }
+.chiffre small { font-family: inherit; }
+.affiche { border: 1px solid var(--color-line); }
+.affiche__titre { font-size: var(--step-0); }
+
+.image169 { position: relative; display: flex; align-items: flex-end; aspect-ratio: 16 / 9; padding: 1.5rem; border-radius: var(--radius-grand); background: var(--color-surface-2); overflow: hidden; }
+.image169--serie { background: color-mix(in srgb, var(--color-type-serie) 55%, var(--color-text)); }
+.image169--anime { background: color-mix(in srgb, var(--color-type-anime) 55%, var(--color-text)); }
+.image169--film { background: color-mix(in srgb, var(--color-type-film) 60%, var(--color-text)); }
+.image169__titre { font: 700 var(--step-3)/1 var(--font-titres); text-transform: uppercase; color: var(--color-surface); opacity: 0.85; }
+
+.bouton-vu--grand { min-height: 3.5rem; padding-inline: 2.25rem; font-size: var(--step-1); }
+.vedette__ep { margin-block: 0.5rem 1.25rem; font-size: var(--step-1); }
+.vedette__ep strong { margin-right: 0.5rem; font-family: var(--font-titres); color: var(--color-marque-sur-fond); }
+.vedette__duree { margin-left: 0.5rem; color: var(--color-text-muted); }
+.carte-affiche { display: grid; gap: 0.5rem; text-decoration: none; }
+.carte-affiche .affiche { transition: transform 150ms ease-out, border-color 150ms ease-out; }
+.carte-affiche:hover .affiche, .carte-affiche:focus-visible .affiche { border-color: var(--color-text); transform: translateY(-3px); }
+.carte-affiche__nom { font-weight: 600; font-size: var(--step--1); }
+.compteur { display: grid; gap: 0.25rem; }
+.compteur .chiffre { font-size: var(--step-3); line-height: 1; }
+.compteur__libelle { color: var(--color-text-muted); }
+.compteur + .barre { max-width: 22rem; height: 0.625rem; margin-block: 0.75rem 1.5rem; }
+.reglage { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; }
+.reglage input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent); }
+@media (max-width: 47.99rem) {
+  .episode { grid-template-columns: 2.75rem 2.25rem 1fr auto; }
+  .episode__meta { grid-column: auto; font-size: var(--step--2); }
+  .episode__meta span, .episode__meta span + * { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .carte-affiche .affiche { transition: none; } }
+
+/* Piste 10 : soirée, thème Salle (sombre) ; jaune réservé au bouton « Vu ». Tout en grilles, aucune rangée qui défile. */
+main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-text)); }
+.menu a:hover, .menu a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; color: var(--color-text); }
+.icone-bouton[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--color-marque-sur-fond); }
+.lien-fleche { color: var(--color-text); }
+.vedette__ep strong { color: var(--color-text); }
+.vedette__duree { color: var(--color-text-muted); }
+.image169--serie { background: color-mix(in srgb, var(--color-type-serie) 40%, var(--color-bg)); }
+.image169--anime { background: color-mix(in srgb, var(--color-type-anime) 40%, var(--color-bg)); }
+.image169--film { background: color-mix(in srgb, var(--color-type-film) 35%, var(--color-bg)); }
+.image169__titre { color: var(--color-text); opacity: 0.9; }
+.barre { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
+.barre span { background: var(--p10-rouge); }
+.carte-affiche__nom { margin-top: 0.25rem; }
+.p10-top .carte-affiche__nom { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+.p10-sous { font-size: var(--step--1); color: var(--color-text-muted); }
+.p10-carte { padding: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.p10-carte h2, .p10-bloc h2 { font-size: var(--step-1); }
+.p10-carte h2 { margin-bottom: 1rem; }
+.p10-bloc { padding-block: 3rem; }
+.p10-bloc .titre-ligne { margin-bottom: 1rem; }
+.p10-pastille { width: fit-content; padding: 0.25rem 0.75rem; border-radius: var(--radius-small); font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.p10-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.5rem; }
+
+/* Grande image arrondie, titre posé en bas à gauche sur un dégradé (décision du 2026-12-04). */
+.p10-scene, .p10-une { display: grid; margin-top: 1.5rem; }
+.p10-scene__image { grid-area: 1 / 1 / 2 / -1; aspect-ratio: auto; min-height: 100%; padding: 0; border-radius: var(--radius-grand); }
+.p10-scene__image .image169__titre { display: none; }
+.p10-scene__texte { position: relative; grid-area: 1 / 1 / 2 / 2; display: grid; align-content: end; justify-items: start; gap: 0.75rem; padding: 10rem 2.5rem 2.5rem; border-radius: var(--radius-grand); background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 80%, transparent) 45%, transparent 100%); }
+.p10-scene--soir { min-height: clamp(28rem, 42vw, 38rem); }
+.p10-scene--soir .p10-scene__texte { grid-column: 1 / -1; background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 70%, transparent) 40%, transparent 85%), linear-gradient(to right, color-mix(in srgb, var(--color-bg) 70%, transparent) 0%, transparent 60%); }
+.p10-scene h1, .p10-une h1 { font-size: clamp(3rem, 2rem + 4vw, 4rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.p10-une .meta { overflow-wrap: anywhere; }
+.p10-scene .vedette__ep { margin: 0; }
+.p10-scene__phrase { max-width: 36rem; }
+.p10-scene .barre { width: min(100%, 22rem); }
+
+/* Vignettes 16:9 en grille : barre rouge et case pour cocher. */
+.p10-vignettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem 1.25rem; }
+.p10-vignette { position: relative; }
+.p10-vignette a { position: relative; display: grid; gap: 0.375rem; text-decoration: none; color: inherit; }
+.p10-vignette__image { padding: 0.75rem; border-radius: var(--radius); transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
+.p10-vignette__image .image169__titre { font-size: var(--step-1); }
+.p10-vignette__image img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.p10-vignette a:hover .p10-vignette__image, .p10-vignette a:focus-visible .p10-vignette__image { box-shadow: 0 0 0 2px var(--color-text); transform: scale(1.03); }
+.p10-vignette .barre { height: 0.25rem; margin-top: 0.125rem; }
+.p10-vignette__nom { font-weight: 700; }
+.p10-vignette__nom, .p10-vignette .p10-sous { padding-right: 3.25rem; }
+.p10-vignette__case { position: absolute; right: 0; bottom: 0; }
+.p10-vignette__ami { position: absolute; top: 0.5rem; right: 0.5rem; width: 2.25rem; height: 2.25rem; border: 2px solid var(--color-bg); border-radius: var(--radius-pill); font-size: var(--step--1); }
+
+/* Top des amis : grands chiffres évidés derrière l'affiche. */
+.p10-top-liste { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+.p10-top a { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: end; text-decoration: none; color: inherit; }
+.p10-top__rang { grid-column: 1 / -1; grid-row: 1; justify-self: start; font: 700 clamp(5.5rem, 4rem + 3vw, 8rem)/0.78 var(--font-titres); letter-spacing: -0.06em; color: var(--color-line-strong); }
+@supports (-webkit-text-stroke: 2px black) { .p10-top__rang { -webkit-text-stroke: 2px var(--color-text-muted); color: transparent; } }
+.p10-top__affiche { position: relative; grid-column: 2; grid-row: 1; transition: transform 150ms ease-out; z-index: 1; }
+.p10-top .p10-sous { grid-column: 2; margin-top: 0.375rem; }
+.p10-top a:hover .p10-top__affiche, .p10-top a:focus-visible .p10-top__affiche { transform: scale(1.04); }
+
+.p10-vs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.5rem 2.5rem; padding: 2rem 2.5rem; border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.p10-vs__part { font-weight: 700; }
+.p10-vs__part .chiffre { display: block; font-size: clamp(3rem, 2rem + 3vw, 4.5rem); line-height: 1; }
+.p10-vs__texte { display: grid; gap: 0.25rem; }
+.p10-vs h2 { font-size: var(--step-1); }
+.p10-vs__lien { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid currentColor; border-radius: var(--radius); font-weight: 700; text-decoration: none; color: inherit; transition: background 150ms ease-out; }
+.p10-vs__lien:hover, .p10-vs__lien:focus-visible { background: color-mix(in srgb, var(--color-marque-2-texte) 15%, transparent); }
+
+.p10-grille { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; }
+.p10-grille .carte-affiche { gap: 0.25rem; color: inherit; }
+
+/* Fiche : grande image et titre comme Apple TV, panneau « Ton suivi » à cheval sur l'image. */
+.p10-une { grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); grid-template-rows: auto 1fr; column-gap: 2.5rem; }
+.p10-une .p10-scene__image { min-height: clamp(26rem, 38vw, 34rem); }
+.p10-une .p10-scene__texte { padding-right: 0; background: none; }
+.p10-une .p10-scene__image::after { position: absolute; inset: 0; content: ""; border-radius: inherit; background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 75%, transparent) 40%, transparent 80%); }
+.p10-une .p10-scene__image { position: relative; }
+.p10-une .meta { color: var(--color-text); }
+.p10-une__suivi { display: grid; gap: 0.5rem; width: min(100%, 22rem); margin-top: 0.5rem; }
+.p10-une__suivi .compteur .chiffre { font-size: var(--step-2); }
+.p10-une__suivi .compteur__libelle { color: var(--color-text); }
+.p10-une__suivi .barre { margin: 0; }
+.p10-resume { grid-area: 2 / 1; max-width: 40rem; padding: 1.5rem 0 0; color: var(--color-text-muted); }
+.p10-panneau { position: relative; grid-area: 1 / 2 / 3 / 3; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: calc(clamp(26rem, 38vw, 34rem) - 8rem) 1.5rem 0 0; padding: 1.5rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.p10-panneau h2 { font-size: var(--step-1); }
+.p10-panneau__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.p10-etoiles { width: 8rem; height: auto; margin-top: -0.25rem; }
+.p10-etoiles__vide { fill: var(--color-line-strong); }
+.p10-etoiles__pleine { fill: var(--color-text); }
+.p10-panneau__suivant { display: grid; justify-items: start; gap: 0.5rem; padding-block: 1rem; border-block: 1px solid var(--color-line); }
+.p10-panneau__libelle { font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+.p10-panneau .vedette__ep { margin: 0; font-size: var(--step-0); }
+.p10-panneau .bouton-vu--grand { justify-content: center; width: 100%; }
+
+.p10-eps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); align-items: start; gap: 2.5rem; }
+.p10-saisons a { display: inline-flex; align-items: baseline; gap: 0.5rem; min-height: 2.75rem; padding: 0.625rem 1.25rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); color: var(--color-text); transition: background 150ms ease-out; }
+.p10-saisons a:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.p10-saisons a[aria-current="page"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
+.p10-saisons a[aria-current="page"] small { color: inherit; }
+.p10-eps .episode { padding-inline: 0.75rem; border-radius: var(--radius-small); }
+.episode--suivant { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.episode--suivant .episode__num { color: var(--p10-rouge); }
+.p10-tout { margin-top: 1rem; }
+.p10-notes { grid-template-columns: 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+
+@media (max-width: 63.99rem) {
+  .p10-une { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .p10-une .p10-scene__texte { padding-right: 2.5rem; }
+  .p10-panneau { grid-area: auto; margin: -2rem 1rem 0; }
+  .p10-resume { grid-area: auto; padding-inline: 0; }
+  .p10-eps { grid-template-columns: 1fr; }
+  .p10-vs { grid-template-columns: auto minmax(0, 1fr); }
+  .p10-vs__lien { grid-column: 1 / -1; justify-self: start; }
+  .p10-vignettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .p10-top-liste, .p10-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 47.99rem) {
+  .p10-eps .episode { grid-template-columns: 2.75rem 2.25rem 1fr; }
+  .p10-eps .episode__meta { grid-column: 3; text-align: left; }
+  .p10-eps .episode__meta span { display: inline; }
+  .p10-scene, .p10-une { margin-top: 1rem; }
+  .p10-scene--soir { min-height: 30rem; }
+  .p10-scene__texte { padding: 8rem 1.25rem 1.25rem; }
+  /* Téléphone : le titre descend sur l'image ; un voile de la couleur du fond du thème monte sous lui (contraste du
+     grand texte au moins 3:1 sur toute l'image, mesuré au pixel), le haut de l'image reste visible. */
+  .p10-une .p10-scene__texte { padding: 8rem 1.25rem 3.5rem; background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 65%, transparent) calc(100% - 9rem), transparent 100%); }
+  .p10-une .p10-scene__image { min-height: 22rem; }
+  .p10-panneau { margin-inline: 0.5rem; padding: 1.25rem; }
+  .p10-panneau__champs { grid-template-columns: 1fr; }
+  .p10-vignettes { gap: 1.25rem 0.75rem; }
+  .p10-vignette__image .image169__titre { font-size: var(--step-0); }
+  .p10-vignette__nom, .p10-vignette .p10-sous { padding-right: 0; }
+  .p10-vignette__case { position: static; justify-self: start; margin-top: 0.5rem; }
+  .p10-vignette { display: grid; }
+  .p10-top-liste { gap: 1rem 0.5rem; }
+  .p10-top a { grid-template-columns: 2rem minmax(0, 1fr); }
+  .p10-top__rang { font-size: 4.5rem; }
+  .p10-grille { gap: 0.75rem; }
+  .p10-vs { grid-template-columns: 1fr; gap: 1rem; padding: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .p10-vignette__image, .p10-top__affiche, .p10-vs__lien, .p10-saisons a { transition: none; } }

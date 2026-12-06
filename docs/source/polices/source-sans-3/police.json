@@ -1,0 +1,15 @@
+{
+  "famille": "Source Sans 3",
+  "fichiers": [
+    {
+      "fichier": "source-sans-3-400-700-latin.woff2",
+      "graisses": [
+        400,
+        700
+      ]
+    }
+  ],
+  "licence": "SIL Open Font License 1.1 (Google Fonts)",
+  "source": "https://fonts.google.com/specimen/Source+Sans+3",
+  "telechargee": "2026-12-03"
+}

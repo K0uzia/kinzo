@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil : Kinzo, tes films, séries et anime</title>
+<meta name="description" content="Maquette de l'accueil de Kinzo : coche tes films, séries et anime, garde tes stats, compare avec tes amis.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../../../livrables/04-direction-artistique/pistes/1-fidele/tokens.css">
+<link rel="stylesheet" href="composition.css">
+</head>
+<body>
+<a class="evitement" href="#contenu">Aller au contenu</a>
+<header class="entete">
+  <div class="conteneur entete__ligne">
+    <a class="logo" href="accueil.html"><img src="../../../source/fournis/charte/Kinzo/assets/Logos/kinzo-mark.svg" alt="" width="40" height="40"><span>Kinzo</span></a>
+    <nav class="menu" aria-label="Menu principal"><ul><li><a href="accueil.html" aria-current="page">Accueil</a></li><li><a href="#">Ma liste</a></li><li><a href="#">Listes</a></li><li><a href="#">Stats</a></li><li><a href="#">Amis</a></li></ul></nav>
+    <div class="entete__actions">
+      <a class="icone-bouton" href="#" aria-label="Rechercher"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.5 15.5 L20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      <a class="lien-connexion" href="#">Se connecter</a>
+    </div>
+  </div>
+</header>
+<main id="contenu">
+<section class="p1-heros">
+  <div class="conteneur p1-heros__centre">
+    <img class="p1-heros__logo" src="../../../source/fournis/charte/Kinzo/assets/Logos/kinzo-mark.svg" alt="" width="96" height="96">
+    <h1>Tes films, séries et anime au même endroit</h1>
+    <p class="intro">Coche ce que tu regardes, garde tes stats, compare avec tes amis.</p>
+    <div class="actions"><a class="bouton" href="#">Créer mon compte</a><a class="lien" href="#">J'ai déjà un compte</a></div>
+    <div class="p1-heros__affiches" role="group" aria-label="Exemples d'affiches"><div class="affiche affiche--film " role="img" aria-label="Affiche de Dune : deuxième partie"><span class="pastille pastille--film">Film</span><span class="affiche__titre">Dune : deuxième partie</span></div><div class="affiche affiche--serie " role="img" aria-label="Affiche de Severance"><span class="pastille pastille--serie">Série</span><span class="affiche__titre">Severance</span></div><div class="affiche affiche--anime " role="img" aria-label="Affiche de Frieren"><span class="pastille pastille--anime">Anime</span><span class="affiche__titre">Frieren</span></div><div class="affiche affiche--serie " role="img" aria-label="Affiche de The Bear"><span class="pastille pastille--serie">Série</span><span class="affiche__titre">The Bear</span></div><div class="affiche affiche--anime " role="img" aria-label="Affiche de Dandadan"><span class="pastille pastille--anime">Anime</span><span class="affiche__titre">Dandadan</span></div></div>
+  </div>
+</section>
+<section class="p1-apercu" aria-labelledby="t-apercu">
+  <div class="conteneur">
+    <h2 id="t-apercu">Ton accueil, une fois connecté</h2>
+    <p class="salut">Salut Alex</p>
+    <div class="titre-ligne"><h3>Séries en cours</h3><a class="lien-fleche" href="#">Tout voir<svg class="ico" width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6 L15 12 L9 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>
+    <div class="grille-encours"><article class="encours">
+  <div class="affiche affiche--serie " role="img" aria-label="Affiche de Severance"><span class="pastille pastille--serie">Série</span><span class="affiche__titre">Severance</span></div>
+  <div class="encours__infos"><h3 class="encours__titre">Severance</h3><p class="encours__ep">S02 É04</p><p class="encours__reste">reste 6 h 06</p></div>
+  <button class="bouton-vu " type="button"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Vu<span class="sr"> : Severance S02 É04</span></button>
+</article><article class="encours">
+  <div class="affiche affiche--anime " role="img" aria-label="Affiche de Frieren"><span class="pastille pastille--anime">Anime</span><span class="affiche__titre">Frieren</span></div>
+  <div class="encours__infos"><h3 class="encours__titre">Frieren</h3><p class="encours__ep">É18</p><p class="encours__reste">reste 4 h</p></div>
+  <button class="bouton-vu " type="button"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Vu<span class="sr"> : Frieren É18</span></button>
+</article><article class="encours">
+  <div class="affiche affiche--serie " role="img" aria-label="Affiche de The Bear"><span class="pastille pastille--serie">Série</span><span class="affiche__titre">The Bear</span></div>
+  <div class="encours__infos"><h3 class="encours__titre">The Bear</h3><p class="encours__ep">S03 É02</p><p class="encours__reste">reste 4 h 10</p></div>
+  <button class="bouton-vu " type="button"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Vu<span class="sr"> : The Bear S03 É02</span></button>
+</article><article class="encours">
+  <div class="affiche affiche--anime " role="img" aria-label="Affiche de Dandadan"><span class="pastille pastille--anime">Anime</span><span class="affiche__titre">Dandadan</span></div>
+  <div class="encours__infos"><h3 class="encours__titre">Dandadan</h3><p class="encours__ep">S01 É07</p><p class="encours__reste">reste 2 h 25</p></div>
+  <button class="bouton-vu " type="button"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5 L10 17.5 L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Vu<span class="sr"> : Dandadan S01 É07</span></button>
+</article></div>
+    <h3>Ta semaine</h3>
+    <ul class="chiffres"><li><span class="chiffre">7<small>h 40</small></span><span class="chiffre__libelle">regardées</span></li><li><span class="chiffre">11<small></small></span><span class="chiffre__libelle">épisodes cochés</span></li><li><span class="chiffre">2<small></small></span><span class="chiffre__libelle">films vus</span></li></ul>
+  </div>
+</section>
+<section class="p1-etapes" aria-labelledby="t-etapes">
+  <div class="conteneur">
+    <h2 id="t-etapes">Trois gestes, c'est tout</h2>
+    <ol class="etapes"><li><span class="etape__num" aria-hidden="true">1</span><h3>Cherche un titre</h3><p>Film, série ou anime : tape trois lettres, Kinzo trouve le reste.</p></li><li><span class="etape__num" aria-hidden="true">2</span><h3>Coche ce que tu as vu</h3><p>Un épisode, une saison entière ou un film : un appui sur « Vu ».</p></li><li><span class="etape__num" aria-hidden="true">3</span><h3>Regarde tes stats</h3><p>Heures devant l'écran, genres préférés, rythme de la semaine. Sans jugement.</p></li></ol>
+  </div>
+</section>
+<section class="p1-engagements conteneur" aria-labelledby="t-eng">
+  <h2 id="t-eng">Promis, juré</h2>
+  <ul class="engagements engagements--liste"><li><h3>Gratuit</h3><p>Pas d'abonnement, pas d'option payante.</p></li><li><h3>Sans publicité</h3><p>Aucune pub, nulle part. Même pas entre deux épisodes.</p></li><li><h3>Aucun traceur</h3><p>Pas de cookie de pistage, pas de mesure d'audience tierce.</p></li><li><h3>Tes données à toi</h3><p>Exportables et supprimables quand tu veux.</p></li></ul>
+</section>
+</main>
+<footer class="pied">
+  <div class="conteneur pied__colonnes">
+    <div class="pied__marque">
+      <a class="logo" href="accueil.html"><img src="../../../source/fournis/charte/Kinzo/assets/Logos/kinzo-mark.svg" alt="" width="32" height="32"><span>Kinzo</span></a>
+      <p>Ton journal de films, séries et anime. Gratuit, sans publicité, sans traceur.</p>
+    </div>
+    <nav aria-labelledby="pied-pages"><h2 id="pied-pages">Mes pages</h2>
+      <ul><li><a href="#">Ma liste</a></li><li><a href="#">Listes</a></li><li><a href="#">Stats</a></li><li><a href="#">Amis</a></li><li><a href="#">Réglages</a></li></ul></nav>
+    <nav aria-labelledby="pied-legal"><h2 id="pied-legal">Légal</h2>
+      <ul><li><a href="#">Mentions légales</a></li><li><a href="#">Confidentialité</a></li><li><a href="#">Crédits</a></li><li><a href="#">Accessibilité</a></li></ul></nav>
+    <div><h2>Données des œuvres</h2>
+      <p>Fiches et affiches : <a href="https://www.themoviedb.org">TMDB</a></p>
+      <p class="pied__tmdb">Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
+    </div>
+  </div>
+  <p class="conteneur pied__credit">Design et développement : <a href="https://kouzia.com/">Kouzia</a>, Alexandre Kouziaeff EI · site éco-conçu</p>
+</footer>
+<nav class="onglets" aria-label="Navigation rapide"><ul><li><a href="#" aria-current="page"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11 L12 4 L20 11 M6 9.5 V20 H18 V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Accueil</span></a></li><li><a href="#"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 0 1 0-13z M15.5 15.5 L20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Chercher</span></a></li><li><a href="#"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 6 H20 M8 12 H20 M8 18 H20 M4 6 H4.01 M4 12 H4.01 M4 18 H4.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ma liste</span></a></li><li><a href="#"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Listes</span></a></li><li><a href="#"><svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 20 V12 M12 20 V5 M19 20 V9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Stats</span></a></li></ul></nav>
+</body>
+</html>
