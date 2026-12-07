@@ -56,3 +56,13 @@ Identité : égale : ambre réservé aux points et chiffres ; cartes encore proc
 Finition : égale : à 390 px, plus de mini-tableaux répétant « En commun », « Ta moyenne », « Sa moyenne » ; mais pointillé de la moyenne proche de la graduation 4, pseudo répété dans la carte, cartes d'environ 190 px de haut, vide à droite du duo à 1280 px, carte seule sur sa ligne avec quatre amis.
 Corrections : 1) Un seul axe chiffré de 1 à 5 pour tout le bloc, trait de moyenne qui le traverse et nommé, rail plus large à 390 px, valeurs alignées à droite. 2) Cartes d'ami : deux points reliés sur la même échelle au lieu de la ligne de chiffres, pseudo non répété, « Comparer » en bas. 3) Occuper le vide à droite du duo 4,1 / 4,2 (forme du ticket) ; grille prévue pour 1, 2 et 4 amis.
 Avis du bloc : meilleure
+
+## V3 du 2026-12-07 : contremarque du récap et « Les absurdes » (relecteurs indépendants neufs)
+
+Page : /stats/ (compte essai_plein, « Depuis toujours »)  ·  captures : scratchpad de la session, v3-recap/cap11/ et cap12/ (avant-stats-{390,1280}.png face à stats-{390,1280}-{sombre,clair}.png, haut.png, abs.png, abs-clair.png)
+Mesuré : axe-core sans écart (390 et 1280 px, sombre et clair) ; aucun défilement horizontal à 320 px ni avec le texte à 200 % ; 79,5 Ko hors images.
+Troisième relecture (cap11, avant les dernières corrections) : Hiérarchie égale ; Rythme meilleure ; Images meilleure ; Typographie égale ; Identité meilleure ; Finition moins bonne (bloc ambre centré dans une carte étirée, cartes du bas vides en bas, vignette du cimetière minuscule, lien « Récap 2025 » dans la phrase) ; et fond brun de la bande, contraire à la décision du 2026-12-05.
+Corrigé depuis (cap12) : bande sur une surface neutre (aucun brun), cartes à la hauteur de leur contenu, affiche du binge à côté du texte et affiche de la série terminée au-dessus (cartes de même hauteur), vignette du cimetière retirée, équivalence la plus parlante en premier (« 23 fois » avant « 1 fois »), lien « Récap 2025 » sous le bouton, contremarque accrochée au billet avec ses encoches rondes.
+Quatrième relecture : interrompue (limite d'usage de la session), non refaite ; la page corrigée n'a pas de verdict indépendant.
+Corrections restantes proposées : deux paliers de chiffres seulement dans la bande ; à 390 px, une pile de cinq cartes encore longue.
+Verdict V3 : à reprendre (dernier verdict indépendant, avant les corrections de cap12)

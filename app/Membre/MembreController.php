@@ -69,7 +69,14 @@ final class MembreController
     public static function deconnexion(): void
     {
         Csrf::check();
+        // Abonnement aux notifications de cet appareil (adresse d'envoi jointe par site.js) retiré côté serveur.
+        $membre = MembreAuth::current();
+        if ($membre !== null && is_string($_POST['endpoint'] ?? null) && $_POST['endpoint'] !== '') {
+            \App\Notifications\Abonnements::retirerAdresse($membre['id'], $_POST['endpoint']);
+        }
         MembreAuth::deconnexion();
+        // Cache du navigateur effacé ; Cache Storage et service worker retirés par la page qui suit (Appli::effacerNavigateur).
+        \App\Notifications\Appli::effacerNavigateur();
         Session::flash('Tu es déconnecté. À bientôt.', 'info');
         redirect(MembreMails::chemin('connexion/'));
     }
@@ -223,6 +230,11 @@ final class MembreController
             'adresse' => Session::old('membre-adresse'),
             'motDePasse' => Session::old('membre-mot-de-passe'),
             'liens' => self::$liens,
+            // Section des notifications, seulement avec des clés VAPID réglées : son script en plus.
+            ...(\App\Notifications\Vapid::disponible() ? [
+                'styles' => ['/assets/css/espace-membre.css', '/assets/css/notifications.css'],
+                'scripts' => ['/assets/js/mot-de-passe.js', '/assets/js/notifications.js'],
+            ] : []),
         ]);
     }
 
@@ -308,6 +320,7 @@ final class MembreController
             Session::old('membre-suppression', ['_errors' => $erreurs]);
             redirect(MembreMails::chemin('suppression/'));
         }
+        \App\Notifications\Appli::effacerNavigateur();
         Session::flash('Ton compte et ton historique sont supprimés. Un e-mail de confirmation part vers ton adresse.', 'info');
         redirect('/');
     }

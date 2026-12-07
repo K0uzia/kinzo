@@ -49,6 +49,8 @@ $tasks = [
     },
     // Calendrier (F25) : dates des séries suivies, récap de la semaine mis en file avant l'envoi ci-dessous.
     'calendrier et récap' => static fn (): string => App\Calendrier\Calendrier::tache(),
+    // Notifications de nouveaux épisodes : après le calendrier (dates fraîches), une par jour et par membre au plus.
+    'notifications de nouveaux épisodes' => static fn (): string => App\Notifications\Episodes::tache(),
     'e-mails différés' => static fn (): string => App\Core\Outbox::flush() . ' envoyé(s)',
     'comptes et liens membres' => static fn (): string => App\Membre\MembreAuth::purger() . ' purgé(s)',
     'limites de débit' => static fn (): string => App\Core\FormGuard::purge() . ' trace(s) purgée(s)',
@@ -61,6 +63,8 @@ $tasks = [
     // Import de l'historique (F16, F17) : imports en cours avancés par lots, abandonnés arrêtés, anciens supprimés.
     'imports d\'historique' => static fn (): string => App\Import\Import::tache(),
     'listes par genre' => static fn (): string => App\Listes\Listes::entretenir(),
+    // Modération (DSA) : signalements traités effacés 6 mois après la décision, journal des décisions après un an.
+    'signalements traités' => static fn (): string => App\Communaute\Blocs::actif() ? App\Communaute\Moderation::purger() . ' ligne(s) purgée(s)' : 'migration 490 à appliquer',
     'tendances TMDB' => static fn (): string => (count(App\Oeuvres\Catalogue::tendances('film')) + count(App\Oeuvres\Catalogue::tendances('serie'))) . ' affiche(s) prête(s)',
     'journal PHP' => static function (): string {
         // Journal d'erreurs gardé sous 5 Mo : l'ancien est renommé (une seule génération conservée).

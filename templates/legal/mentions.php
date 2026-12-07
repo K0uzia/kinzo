@@ -35,4 +35,10 @@ $email = (string) config('legal.email', '');
     <p>Le nom, le logo et les textes de Kinzo appartiennent à son éditeur. Les fiches et les affiches des films, séries et anime viennent de TMDB et restent la propriété de leurs auteurs : le détail est sur la page <a href="/credits/">Crédits</a>.</p>
     <p>Le code de Kinzo est publié sous licence GPL version 3 ou ultérieure.</p>
   </section>
+<?php if (config('legal.publication') !== null): ?>
+  <section id="publier" aria-labelledby="m-publier">
+    <h2 id="m-publier">Publier sur Kinzo</h2>
+<?= App\Core\View::capture('communaute/conditions', ['niveau' => 'h3']) ?>
+  </section>
+<?php endif ?>
 </article>

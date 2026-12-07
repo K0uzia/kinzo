@@ -93,7 +93,9 @@ final class SocialController
             'compatibilite' => $relation === 'moi' ? null : Amis::compatibilite($lecteur, $p['id']),
             'amisDepuis' => $lien !== null ? substr($lien['maj_le'], 0, 10) : null,
             'reglages' => MembreMails::page(),
-        ], ['/assets/css/profil.css'], [], false);
+            // V3 : ses listes perso et ses favoris, selon ce que le lecteur peut en voir.
+            'communaute' => \App\Communaute\Blocs::profil($p, $lecteur),
+        ], ['/assets/css/profil.css', ...(\App\Communaute\Blocs::actif() ? ['/assets/css/listes.css', '/assets/css/communaute.css'] : [])], [], false);
     }
 
     /** GET /@{pseudo}/stats/ */

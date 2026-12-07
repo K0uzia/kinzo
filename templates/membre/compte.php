@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Réglages (/reglages/, maquette docs/maquettes/reglages.md) : profil (pseudo, avatar, visibilité), adresse e-mail (reconfirmée), mot de passe,
- * préférences (thème F36 et raccourcis clavier F32, avec JavaScript seulement ; lien vers le récap du calendrier), données (export,
+ * préférences (thème F36 et raccourcis clavier F32, avec JavaScript seulement ; lien vers le récap du calendrier), notifications
+ * (templates/notifications/reglage, si les clés VAPID sont réglées), données (export,
  * suppression), liens des autres modules.
  * @var array{id: int, email: string, pseudo: string, avatar: string, visibilite: string, cree_le: string, derniere_connexion: ?string} $membre
  * @var array<string, mixed> $profil @var array<string, mixed> $adresse @var array<string, mixed> $motDePasse saisies et erreurs rendues
@@ -21,6 +22,8 @@ $alerte = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focus
 $messagesDe = static fn (string $section): array => array_values(array_filter($flashes, static fn (array $f): bool => ($f['section'] ?? null) === $section));
 $avatars = Profil::avatars();
 $visibilites = Profil::VISIBILITES;
+// Notifications de nouveaux épisodes (templates/notifications/reglage) : seulement avec des clés VAPID réglées.
+$notifications = class_exists(App\Notifications\Vapid::class) && App\Notifications\Vapid::disponible();
 $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' . $d . '"/></svg>';
 ?>
 <div class="mbr mbr--compte">
@@ -34,8 +37,9 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
         <p class="mbr-entete__intro">Salut <?= e($membre['pseudo']) ?>, sur Kinzo depuis le <?= e($depuis) ?>.</p>
       </div>
     </div>
-    <form method="post" action="<?= e(M::chemin('deconnexion/')) ?>">
+    <form method="post" action="<?= e(M::chemin('deconnexion/')) ?>" data-deconnexion>
       <?= Csrf::field() ?>
+      <input type="hidden" name="endpoint" value="">
       <button class="bouton-secondaire" type="submit"><?= $ico('M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10') ?>Se déconnecter</button>
     </form>
   </header>
@@ -50,6 +54,7 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
         <li><a class="mbr-sommaire__lien" href="#adresse">Adresse e-mail</a></li>
         <li><a class="mbr-sommaire__lien" href="#mot-de-passe">Mot de passe</a></li>
         <li><a class="mbr-sommaire__lien" href="#preferences">Préférences</a></li>
+        <?php if ($notifications): ?><li><a class="mbr-sommaire__lien" href="#notifications">Notifications</a></li><?php endif ?>
         <li><a class="mbr-sommaire__lien" href="#donnees">Mes données</a></li>
       </ul>
     </nav>
@@ -149,6 +154,9 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
         </div>
         <p class="mbr-section__intro">Le récap des sorties de tes séries par e-mail, chaque lundi, se règle sur la page <a href="/calendrier/#recap">Calendrier</a>.</p>
       </section>
+<?php if ($notifications): ?>
+<?= App\Core\View::capture('notifications/reglage', ['membre' => $membre['id'], 'messages' => $messagesDe('notifications')]) ?>
+<?php endif ?>
 
       <section class="mbr-section" id="donnees" aria-labelledby="t-donnees">
         <h2 class="mbr-section__titre" id="t-donnees">Mes données</h2>

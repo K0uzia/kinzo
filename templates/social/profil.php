@@ -11,6 +11,7 @@
  * @var ?int $compatibilite @var ?string $amisDepuis AAAA-MM-JJ @var array<string, int> $notes « media:tmdb_id » => note
  * @var list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, vu_le: string}> $derniers
  * @var string $reglages adresse des réglages du compte
+ * Facultatif : string $communaute blocs Listes et Favoris (App\Communaute\Blocs::profil, V3), déjà échappés.
  */
 use App\Avis\Avis;
 use App\Avis\Blocs;
@@ -184,3 +185,4 @@ $part = static function (int $minutes) use ($totalTypes): string {
 </section>
 <?php endif ?>
 <?= Blocs::profil($profil, 'avis') ?>
+<?= isset($communaute) && is_string($communaute) ? $communaute : '' ?>

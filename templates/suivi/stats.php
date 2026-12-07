@@ -6,7 +6,8 @@
  * classement), « Quand tu regardes » (bande pleine largeur : mois ou semaines, jours de la semaine), binôme, notes.
  * Graphiques : listes dont chaque élément se lit en entier ; dessins en SVG décoratifs (positions en %, aucune règle de
  * style en ligne). Entrées des barres au défilement par stats.js ; sans JavaScript, tout est à sa place.
- * Place réservée à la V3 (F18, stats absurdes) entre « Quand tu regardes » et le binôme : rien d'affiché aujourd'hui.
+ * V3 : accès au récap annuel (F19) sous le billet, « Les absurdes » (F18) entre « Quand tu regardes » et le binôme
+ * (App\Recap\Blocs, templates/recap/acces et absurdes).
  * @var string $periode
  * Colonnes : points {long, court, valeur, texte (court, visible), lu (complet, lu par les lecteurs d'écran)}.
  * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int} $stats
@@ -77,6 +78,7 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
       <div><dt><?= $pluriel($stats['episodes'], 'épisode vu', 'épisodes vus') ?></dt><dd class="stats-billet__compte"><?= $stats['episodes'] ?></dd></div>
     </dl>
   </section>
+<?= $jamais ? '' : App\Recap\Blocs::acces() ?>
 <?php if ($m > 0):
     $types = ['film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
     $x = 0.0;
@@ -181,6 +183,7 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
     </div>
   </div>
 </section>
+<?= App\Recap\Blocs::stats($periode) ?>
 <div class="conteneur stats stats--suite">
 <?= App\Social\VuAvec::bloc($periode) ?>
 <?= App\Avis\Blocs::stats() ?>

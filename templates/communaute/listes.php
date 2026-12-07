@@ -1,0 +1,91 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * Listes d'un profil /@pseudo/listes/ (F20 ; maquette docs/maquettes/@pseudo-listes.md) : onglets du profil, phrase qui
+ * résume, volet « Nouvelle liste » chez soi (ouvert sans liste ou après une erreur), cartes des listes. Volumes : une
+ * liste, carte en largeur ; deux, deux colonnes ; trois et plus, la dernière modifiée en vedette (carte en largeur,
+ * comme « La plus avancée » des Incontournables) puis une grille régulière ; dès 6 listes, tri en vrais liens (récentes,
+ * plus avancées, par nom) ; au-delà de 24 : « Tout afficher », vrai lien vers ?tout=1.
+ * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var bool $moi @var bool $ami
+ * @var list<array<string, mixed>> $listes déjà triées @var string $tri @var array<int, int> $nombres
+ * @var array<int, list<array<string, mixed>>> $apercus @var array<int, array{vus: int, total: int}> $progressions
+ * @var array<int, int> $scores @var bool $tout @var array<string, mixed> $saisie valeurs, erreurs et message gardés
+ */
+use App\Communaute\ListesPersoController as L;
+use App\Core\Csrf;
+use App\Core\View;
+
+$p = $profil['pseudo'];
+$adresse = '/@' . $p . '/';
+$n = count($listes);
+$titres = array_sum(array_intersect_key($nombres, array_flip(array_column($listes, 'id'))));
+$vedette = $n >= 3 && ($tri ?? 'recentes') !== 'nom';
+// Grand écran : la vedette puis 24 cartes (8 rangées pleines de 3).
+$montrees = $tout ? $listes : array_slice($listes, 0, $vedette ? 25 : 24);
+$erreurs = is_array($saisie['erreurs'] ?? null) ? $saisie['erreurs'] : [];
+$valeurs = is_array($saisie['valeurs'] ?? null) ? $saisie['valeurs'] : [];
+$ouvert = $n === 0 || $saisie !== [];
+$vedette = $n >= 3 && $tri !== 'nom';
+$sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
+?>
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p], [$adresse . 'listes/', 'Listes']]]) ?>
+<?= View::capture('social/profil-onglets', ['pseudo' => $p, 'moi' => $moi, 'ami' => $ami, 'courante' => 'listes']) ?>
+<div class="conteneur listes-perso">
+  <header class="listes-perso__tete">
+    <h1><?= $moi ? 'Mes listes' : 'Listes de ' . e($p) ?></h1>
+<?php if ($n > 0): ?>
+    <p class="listes-perso__resume"><?= $n . ($n > 1 ? ' listes, ' : ' liste, ') . $titres . ($titres > 1 ? ' titres.' : ' titre.') ?></p>
+<?php if ($moi): ?>
+    <p class="listes-perso__lien"><a class="lien-fleche" href="/explorer/">Explorer les listes des autres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
+<?php endif ?>
+<?php endif ?>
+  </header>
+<?php if ($n === 0 && $moi): ?>
+  <section class="listes-perso__accueil" aria-labelledby="t-premiere">
+    <span class="favoris__vide-coeur" aria-hidden="true"><?php partial('icone', ['nom' => 'listes']) ?></span>
+    <h2 id="t-premiere">Range tes titres à ta façon</h2>
+    <p>Une envie, un thème, un marathon à faire : une liste rien qu'à toi, à partager avec tes amis ou avec tous les membres. Par exemple <em>Marathon Ghibli</em>, <em>À voir à deux</em> ou <em>Les films de Noël</em>.</p>
+  </section>
+<?php elseif ($n === 0): ?>
+  <p class="listes-perso__vide"><?= e($p) ?> n'a pas encore de liste à montrer. Elles apparaîtront ici dès qu'une sera montrée sur son profil.</p>
+<?php endif ?>
+<?php if ($moi): ?>
+<?php // Sans liste : le formulaire directement, sans volet (un seul appel à créer). ?>
+  <<?= $n === 0 ? 'div class="liste-nouvelle" id="nouvelle"' : 'details class="liste-nouvelle" id="nouvelle"' . ($ouvert ? ' open' : '') ?>>
+<?php if ($n > 0): ?>
+    <summary class="liste-nouvelle__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Nouvelle liste</summary>
+<?php endif ?>
+    <form class="formulaire liste-form" method="post" action="/suivi/listes/creer/">
+<?= Csrf::field() ?>
+<?php if (is_string($saisie['message'] ?? null)): ?>
+<?php partial('messages', ['messages' => [['message' => $saisie['message'], 'type' => 'erreur']]]) ?>
+<?php endif ?>
+<?= View::capture('communaute/formulaire-liste', ['prefixe' => 'nouvelle', 'valeurs' => $valeurs, 'erreurs' => $erreurs]) ?>
+      <p><button class="bouton" type="submit">Créer la liste</button></p>
+    </form>
+  </<?= $n === 0 ? 'div' : 'details' ?>>
+<?php endif ?>
+<?php if ($n > 0): ?>
+<?php if ($n >= 6): ?>
+  <nav class="liste-genre__filtres" aria-label="Classer les listes">
+    <ul>
+<?php foreach (L::TRIS as $cle => $libelle): ?>
+      <li><a href="<?= e($adresse . 'listes/' . ($cle !== 'recentes' ? '?tri=' . $cle : '')) ?>"<?= $cle === $tri ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+<?php endforeach ?>
+    </ul>
+  </nav>
+<?php endif ?>
+  <ul class="listes-perso__grille listes-perso__grille--n<?= min(3, $vedette ? $n - 1 : $n) ?><?= !$tout && $n > 8 ? ' listes-perso__grille--repli' : '' ?>">
+<?php foreach ($montrees as $i => $l): $grande = $n === 1 || ($vedette && $i === 0); ?>
+    <li<?= $grande ? ' class="listes-perso__vedette"' : '' ?> data-apparition>
+<?= View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => $nombres[$l['id']] ?? 0, 'apercu' => $apercus[$l['id']] ?? [],
+    'progression' => $progressions[$l['id']] ?? null, 'score' => $scores[$l['id']] ?? 0, 'moi' => $moi, 'grande' => $grande, 'sur' => $n > 1 ? $sur : '', 'titre' => 'h2']) ?>
+    </li>
+<?php endforeach ?>
+  </ul>
+<?php if (count($montrees) < $n || (!$tout && $n > 8)): ?>
+<?php // Téléphone : 8 cartes, puis ce lien (les autres restent dans le HTML) ; grand écran : le lien seulement au-delà de 24. ?>
+  <p class="listes-perso__tout<?= count($montrees) < $n ? '' : ' listes-perso__tout--telephone' ?>"><a class="bouton-secondaire" href="<?= e($adresse . 'listes/?' . http_build_query(array_filter(['tri' => $tri !== 'recentes' ? $tri : null, 'tout' => '1']))) ?>">Tout afficher (<?= $n ?> listes)</a></p>
+<?php endif ?>
+<?php endif ?>
+</div>

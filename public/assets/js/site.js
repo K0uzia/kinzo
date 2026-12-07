@@ -332,6 +332,46 @@
   window.addEventListener('submit', (e) => { if (!e.defaultPrevented && !(e.target.target && e.target.target !== '_self')) partir(); });
   window.addEventListener('pageshow', () => { clearTimeout(attenteNav); racine.removeAttribute('data-navigation'); });
 
+  /* ------------------------------------------------------------ appli installable */
+  // Service worker (/sw.js, portée : tout le site) : page « Pas de réseau » et notifications de nouveaux épisodes.
+  // Enregistré une fois la page chargée (le navigateur l'attend lui-même pour une page rendue d'avance) ; le site marche
+  // de la même façon sans lui.
+  // Déconnexion (rule lecons-securite, « Service worker ») : le bouton joint l'adresse d'envoi de cet appareil (le serveur
+  // retire son abonnement) ; la page qui suit (meta kinzo-appli, posée une fois par le serveur) désabonne le navigateur,
+  // désinscrit le service worker et vide Cache Storage. Le stockage local (thème, raccourcis) reste.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    if (document.querySelector('meta[name="kinzo-appli"][content="retirer"]')) {
+      (async () => {
+        try {
+          for (const reg of await navigator.serviceWorker.getRegistrations()) {
+            const abonnement = reg.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
+            if (abonnement) await abonnement.unsubscribe().catch(() => {});
+            await reg.unregister();
+          }
+          if (window.caches) for (const nom of await caches.keys()) await caches.delete(nom);
+        } catch (e) { /* rien à retirer */ }
+      })();
+    } else {
+      const enregistrer = () => { navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'all' }).catch(() => {}); };
+      if (document.readyState === 'complete') enregistrer();
+      else window.addEventListener('load', enregistrer, { once: true });
+    }
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-deconnexion') || form.dataset.deconnexionPrete !== undefined) return;
+      e.preventDefault();
+      form.dataset.deconnexionPrete = '';
+      let parti = false;
+      const partir = () => { if (!parti) { parti = true; form.submit(); } };
+      const delai = setTimeout(partir, 1500);
+      navigator.serviceWorker.getRegistration('/')
+        .then((reg) => (reg && reg.pushManager ? reg.pushManager.getSubscription() : null))
+        .then((abonnement) => { if (abonnement && form.elements.endpoint) form.elements.endpoint.value = abonnement.endpoint; })
+        .catch(() => {})
+        .finally(() => { clearTimeout(delai); partir(); });
+    });
+  }
+
   /* ------------------------------------------------------------ préchargement */
   // Une action change l'état des pages déjà préchargées (fiche, liste) : à chaque envoi, les règles sont retirées (Chromium
   // abandonne ce qu'il a préchargé) puis reposées, même texte (même empreinte dans la CSP), une fois l'envoi fini

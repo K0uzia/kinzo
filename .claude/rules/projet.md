@@ -78,6 +78,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Une liste perso | `/@pseudo/listes/:slug/` | sans objet (selon visibilité) | sans objet |
 | Explorer | `/explorer/` | sans objet (réservée aux comptes, noindex) | sans objet |
 | Mes favoris | `/favoris/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Pas de réseau (appli installée) | `/hors-ligne/` | sans objet (noindex) | sans objet |
 | Signalements | `/admin/signalements/` | sans objet (administrateur, noindex) | sans objet |
 | Défis | `/defis/` | sans objet | sans objet |
 | Un défi | `/defis/:slug/` | sans objet | sans objet |
@@ -144,6 +145,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-07 | V3, contenu public : votes pour ou contre sur les listes et défis publics, favoris (cœur) sur films, séries, anime, listes et défis avec une page Mes favoris montrée sur le profil selon sa visibilité ; bouton Signaler sur tout contenu public et page de modération `/admin/signalements/` (compte administrateur : l'humain), raison envoyée à l'auteur (DSA art. 16 et 17) | réponses de l'humain ; obligation de signalement de tout hébergeur de contenu |
 | 2026-12-07 | V3, récap annuel (F19) : suite d'écrans plein cadre façon story (idée de movix.paris/wrapped et de Spotify Wrapped, recodée, aucun code repris), ouvert à partir du 1er décembre, visible selon le profil, image à télécharger | réponse de l'humain |
 | 2026-12-07 | V3, défis (F24) : calendrier de défis de Kinzo réglé dans la configuration, plus défis créés par les membres (privés, entre amis ou publics, votes et favoris comme les listes) ; badges des défis et des listes complétées à 25, 50 et 100 % (F18) | réponse de l'humain |
+| 2026-12-07 | Appli et notifications, choix techniques internes : manifeste servi à `/manifest.json` et service worker à `/sw.js` par PHP (version tirée des fichiers gardés), sans `clients.claim()` ; push sans contenu, l'appareil relit sa notification par son abonnement (pas par la session, qui ne doit pas être prolongée en arrière-plan) ; au plus une notification par jour, entre 18 h et 22 h ; à la déconnexion, `Clear-Site-Data: "cache"`, caches du service worker vidés, service worker désinscrit et abonnement de l'appareil retiré, mais stockage local gardé (thème et préférences, réponse de l'humain : « garde tout à la déconnexion sur le localStorage de l'appareil ») | rule `lecons-securite` (service worker) ; aucun contenu confié aux services de push |
 
 ## Modèle à respecter
 
@@ -190,6 +192,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Accès SMTP de kinzo@kouzia.com (serveur, port, mot de passe d'application), à mettre dans le `.env` du serveur, jamais dans le chat | l'humain | avant l'étape 7 | étape 7 |
 | Création du site kinzo dans KouziaHub (le hub crée le DNS kinzo.kouzia.com), variables saisies dans le hub (noms dans la procédure), bloc nginx (compression, cache des fichiers statiques) ajouté au hub | l'humain | avant l'étape 7 | étape 7 |
 | Sauvegarde planifiée du CT du hub dans Proxmox vers un autre stockage, chaque jour après 3 h 30 | l'humain | avant l'étape 7 | étape 7 |
+| Clés `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (créées par `make vapid`, affichées une fois) saisies dans le hub, jamais dans le chat ; `/sw.js` et `/manifest.json` sans cache long dans le bloc nginx | l'humain | avant la mise en ligne de la V3 | notifications |
 | Vérification de kinzo.kouzia.com dans Google Search Console et Bing Webmaster Tools (par DNS), envoi du sitemap | l'humain | après l'étape 7 | rien |
 
 ## Règles propres au projet

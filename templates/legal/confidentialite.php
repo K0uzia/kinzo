@@ -27,16 +27,16 @@ $email = (string) config('legal.email', '');
       </li>
 <?php endforeach ?>
     </ul>
-    <p>Base légale : le contrat qui te lie à Kinzo quand tu crées ton compte (RGPD, article 6, 1, b), qui couvre aussi ce que tu demandes toi-même (amis, import, récap par e-mail) ; l'intérêt légitime pour les journaux de sécurité (article 6, 1, f).</p>
+    <p>Base légale : le contrat qui te lie à Kinzo quand tu crées ton compte (RGPD, article 6, 1, b), qui couvre aussi ce que tu demandes toi-même (amis, import, récap par e-mail, notifications) ; l'intérêt légitime pour les journaux de sécurité (article 6, 1, f).</p>
   </section>
   <section aria-labelledby="c-cookies">
     <h2 id="c-cookies">Cookies</h2>
     <p>Un seul cookie, technique, qui te garde connecté. Il n'a pas besoin de ton accord et ne sert à rien d'autre. Aucune mesure d'audience, aucun bouton de réseau social, aucune police ni aucun script chargés ailleurs.</p>
-    <p>Si tu passes au thème clair ou si tu coupes les raccourcis clavier, ce choix reste dans ton navigateur (stockage local), sans cookie : il n'est jamais envoyé au serveur ni à personne. Le thème sombre et les raccourcis reviennent si tu effaces les données du site.</p>
+    <p>Si tu passes au thème clair ou si tu coupes les raccourcis clavier, ce choix reste dans ton navigateur (stockage local), sans cookie : il n'est jamais envoyé au serveur ni à personne. Le thème sombre et les raccourcis reviennent si tu effaces les données du site ; ils restent quand tu te déconnectes. La déconnexion efface les fichiers que Kinzo garde dans ton navigateur pour l'usage hors ligne et coupe les notifications de cet appareil.</p>
   </section>
   <section aria-labelledby="c-destinataires">
     <h2 id="c-destinataires">Qui voit tes données</h2>
-    <p>Personne d'autre que l'éditeur de Kinzo. Rien n'est vendu ni partagé. Cloudflare transporte les échanges entre ton navigateur et le serveur. Les affiches sont copiées sur le serveur de Kinzo : ton navigateur ne contacte jamais TMDB.</p>
+    <p>Personne d'autre que l'éditeur de Kinzo. Rien n'est vendu ni partagé. Cloudflare transporte les échanges entre ton navigateur et le serveur. Si tu actives les notifications, le service de notification de ton navigateur (Google, Mozilla, Apple ou Microsoft) reçoit l'adresse d'envoi de ton appareil et un signal vide, sans aucun texte. Les affiches sont copiées sur le serveur de Kinzo : ton navigateur ne contacte jamais TMDB.</p>
   </section>
   <section aria-labelledby="c-droits">
     <h2 id="c-droits">Tes droits</h2>

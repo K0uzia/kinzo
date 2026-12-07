@@ -40,7 +40,7 @@ return [
         'permissions_policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
 
         // Préfixes de chemins privés : noindex et aucune mise en cache (espace client, back-office, panier).
-        'private_prefixes' => ['/admin', '/compte', '/recherche', '/film', '/serie', '/anime', '/liste', '/listes', '/incontournables', '/stats', '/bienvenue', '/reglages', '/amis', '/ce-soir', '/calendrier', '/defis', '/@', '/suivi'],
+        'private_prefixes' => ['/admin', '/compte', '/recherche', '/film', '/serie', '/anime', '/liste', '/listes', '/incontournables', '/stats', '/bienvenue', '/reglages', '/amis', '/ce-soir', '/calendrier', '/defis', '/@', '/suivi', '/notifications', '/favoris', '/explorer'],
     ],
 
     // Module securite-formulaires (cookie de session, anti-robots).
@@ -68,6 +68,8 @@ return [
     'prechargement' => $prechargement,
     'tmdb' => require __DIR__ . '/tmdb.php',
     'sauvegarde' => require __DIR__ . '/sauvegarde.php',
+    'notifications' => require __DIR__ . '/notifications.php',
+    'recap' => require __DIR__ . '/recap.php',
 
     // Mention de crédit du prestataire (source unique : .claude/kouzia.json).
     'credit' => json_decode((string) file_get_contents(dirname(__DIR__) . '/.claude/kouzia.json'), true)['credit'] ?? null,

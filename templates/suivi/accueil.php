@@ -46,6 +46,7 @@ ob_start();
 <h1 id="heros-titre">Pour toi ce soir</h1>
 <p class="heros__intro">Trouvés d'après ce que tu regardes, jamais un titre déjà dans ta liste.</p>
 <p><a class="lien-fleche" href="/ce-soir/">Que regarder ce soir avec tes amis<?= $iconeChevron ?></a></p>
+<?= App\Recap\Recap::raccourci($iconeChevron) ?>
 <?php endif ?>
 <?php
 $accroche = (string) ob_get_clean();

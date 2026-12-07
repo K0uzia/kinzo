@@ -10,6 +10,7 @@
  * jamais en chargement différé.
  * Panneau « Ton suivi » (F6 à F8, F29, F35) : état écrit en toutes lettres, bouton principal Vu (film) ou épisode suivant
  * (série), statut, « Tout cocher » ou « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
+ * Membre (V3) : cœur (favori) et « Ajouter à une liste » sous la note (App\Communaute\Blocs::fiche).
  * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
  * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche. Aucun formulaire, aucune session.
  * @var array<string, mixed> $oeuvre @var list<string> $meta @var list<array{0: string, 1: string}> $etapes fil d'Ariane
@@ -131,6 +132,7 @@ $visiteur = !empty($visiteur);
 ]) ?>
 <?php endif ?>
 <?php if ($suivi['ligne'] !== null) { partial('suivi/note', ['media' => $media, 'tmdb' => $tmdb, 'note' => $suivi['ligne']['note'] ?? null, 'retour' => $retour, 'titre' => $titre]); } ?>
+<?= App\Communaute\Blocs::fiche($oeuvre, $retour) ?>
 <?= App\Suivi\Geste::zone($cleOeuvre) ?>
   </section>
 <?php endif ?>

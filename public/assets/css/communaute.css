@@ -1,0 +1,340 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Contenu des membres (V3) : listes perso, cœur, vote, signalement, Mes favoris, Explorer, modération.
+   Composants de site.css et listes.css repris (cartes de listes, mosaïque, barre, grille d'affiches) ; ajouts en var(--…). */
+
+/* Cœur (favori) : bouton bascule ; plein et ambre une fois posé (forme et état lu, jamais la couleur seule). */
+.coeur { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.coeur__bouton { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1.2 var(--font-ui); color: var(--color-text); background: transparent; transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort); cursor: pointer; }
+.coeur__bouton:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.coeur__bouton:active { transform: scale(0.96); }
+.coeur__bouton:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.coeur__bouton .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
+.coeur__bouton--pose .ico { color: var(--color-marque-sur-fond); transform: scale(1.08); }
+.coeur__message, .vote__message, .ajout-liste__message, .signaler__message { flex-basis: 100%; margin: 0; font-size: var(--step--1); }
+
+/* Vote pour ou contre : deux flèches, score entre les deux ; flèche choisie pleine et ambre. */
+.vote { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-pill); }
+.vote__bouton { display: grid; place-items: center; width: var(--target); height: var(--target); padding: 0; border: 0; border-radius: var(--radius-pill); color: var(--color-text); background: transparent; transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort); cursor: pointer; corner-shape: round; }
+.vote__bouton:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.vote__bouton:active { transform: scale(0.92); }
+.vote__bouton:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.vote__bouton[aria-pressed="true"] { color: var(--color-bg); background: var(--color-marque-sur-fond); }
+.vote__score { min-width: 2.5rem; margin: 0; font: 800 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; text-align: center; }
+.vote__message { padding-inline: var(--space-2); }
+
+/* Signaler : volet discret, formulaire court. */
+.signaler { display: grid; justify-items: start; gap: var(--space-2); }
+.signaler__ouvrir, .signaler__deja { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.signaler__ouvrir { list-style: none; text-decoration: underline; text-underline-offset: 0.25rem; cursor: pointer; }
+.signaler__ouvrir::-webkit-details-marker { display: none; }
+.signaler__ouvrir:hover { color: var(--color-text); }
+.signaler__volet[open] .signaler__ouvrir { color: var(--color-text); }
+.signaler__deja { margin: 0; }
+.signaler__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: var(--measure); padding: var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.signaler__form > * { margin: 0; }
+.signaler__motifs { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.signaler__motifs legend { margin-bottom: var(--space-2); padding: 0; font-weight: 700; }
+.signaler__motif { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); }
+.signaler__suite { font-size: var(--step--1); color: var(--color-text-muted); }
+.signaler__form .bouton-secondaire { justify-self: start; }
+
+/* Champs des formulaires posés hors des pages du compte (fiche, liste d'un autre) : mêmes conventions que .champ
+   d'espace-membre.css (hauteur --target, contour 1 px --color-border, erreur doublée). */
+:is(.signaler, .ajout-liste) .champ { display: grid; gap: var(--space-1); }
+:is(.signaler, .ajout-liste) .champ label { font-weight: 600; }
+:is(.signaler, .ajout-liste) .champ :is(input, textarea) { width: 100%; min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-bg); }
+:is(.signaler, .ajout-liste) .champ textarea { resize: vertical; }
+:is(.signaler, .ajout-liste) .champ :is(input, textarea):focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+:is(.signaler, .ajout-liste) .champ [aria-invalid="true"] { border-width: var(--filet-fort); border-color: var(--color-danger); }
+:is(.signaler, .ajout-liste) :is(.champ-aide, .mbr-facultatif) { margin: 0; font-size: var(--step--1); font-weight: 400; color: var(--color-text-muted); }
+:is(.signaler, .ajout-liste, .liste-form) :is(input[type="radio"], input[type="checkbox"]) { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-marque-sur-fond); }
+
+/* Fiche, panneau « Ton suivi » : cœur et « Ajouter à une liste » sur une rangée, volet sous elle. */
+.fiche-communaute { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
+.ajout-liste { flex: 1 1 12rem; min-width: 0; }
+.ajout-liste__ouvrir { display: inline-flex; align-items: center; gap: var(--space-2); list-style: none; min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1.2 var(--font-ui); transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); cursor: pointer; }
+.ajout-liste__ouvrir::-webkit-details-marker { display: none; }
+.ajout-liste__ouvrir:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.ajout-liste__ouvrir:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.ajout-liste[open] .ajout-liste__ouvrir { border-color: var(--color-marque-sur-fond); }
+.ajout-liste__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface-2); }
+.ajout-liste__form > * { margin: 0; }
+.ajout-liste__choix { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.ajout-liste__choix legend { margin-bottom: var(--space-1); padding: 0; font-weight: 700; }
+.ajout-liste__case { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); overflow-wrap: anywhere; }
+.ajout-liste__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+
+/* Cartes de listes perso : carte des Incontournables (mosaïque, nom), plus auteur, visibilité, score, progression. */
+.mosaique__case--serie { background: color-mix(in srgb, var(--color-type-serie) 30%, var(--color-surface)); }
+.mosaique__case--anime { background: color-mix(in srgb, var(--color-type-anime) 30%, var(--color-surface)); }
+.liste-perso { align-content: start; height: 100%; }
+.liste-perso__texte { gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.liste-perso .liste-carte__nom { margin: 0; overflow-wrap: anywhere; }
+.liste-perso__auteur { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.liste-perso__auteur .avatar { width: 2rem; height: 2rem; }
+.liste-perso .liste-carte__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.liste-perso__score { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0.125rem var(--space-2); border-radius: var(--radius-pill); font: 700 var(--step-0)/1.2 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
+.liste-perso__score .ico { width: 0.9em; height: 0.9em; }
+/* Moins de quatre affiches : celles qui existent, centrées, à la taille d'une case ; aucune : une case en pointillé. */
+.liste-perso__mosaique { justify-content: center; }
+.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3 { justify-self: start; justify-content: start; grid-template-columns: repeat(auto-fit, calc((100% - 3 * var(--space-1)) / 4)); }
+/* Moins de quatre affiches dans une carte de grille : la bande à la largeur de ses affiches, calée à gauche. */
+.liste-perso:not(.liste-perso--grande) :is(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1) { grid-template-columns: minmax(0, 1fr); width: 27%; }
+.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 51%; }
+.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 76%; }
+.liste-perso__case-vide { display: grid; place-items: center; border: 1px dashed var(--color-line-strong); color: var(--color-text-muted); background: transparent; }
+.liste-perso__case-vide .ico { width: 1.75rem; height: 1.75rem; }
+.liste-perso__visibilite { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.liste-perso__visibilite .ico { width: 1.1em; height: 1.1em; }
+.liste-perso__visibilite--masquee { color: var(--color-danger); }
+.liste-perso__progres { font-weight: 600; color: var(--color-text-muted); }
+.liste-perso__chiffre { font: 800 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+.liste-perso .listes-barre { width: 100%; padding-inline: 0; }
+/* Liste seule (ou première d'Explorer) : en largeur, mosaïque à gauche, texte à droite. */
+.liste-perso--grande { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.liste-perso--grande .liste-carte__nom { font-size: var(--step-2); }
+
+/* Pages de listes (listes d'un profil, Mes favoris, Explorer, modération) : tête centrée, grilles de deux colonnes. */
+.listes-perso, .favoris, .explorer, .moderation { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-4) var(--space-5); }
+.listes-perso__tete { display: grid; justify-items: center; gap: var(--space-2); width: min(100%, var(--measure)); margin-inline: auto; text-align: center; }
+.listes-perso__tete > * { max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+.listes-perso__resume { max-width: 55ch; text-wrap: balance; font-size: var(--step-1); color: var(--color-text-muted); }
+.listes-perso__grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--space-5) var(--space-4); list-style: none; margin: 0; padding: 0; }
+.listes-perso__grille--n1 { grid-template-columns: minmax(0, 1fr); }
+/* Deux listes : deux colonnes, jamais deux tiers de rangée vides. */
+.listes-perso__grille--n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* La vedette (première carte) prend toute la rangée ; les suivantes vont en grille régulière. */
+.listes-perso__vedette { grid-column: 1 / -1; }
+.listes-perso__tout { display: flex; justify-content: center; margin: 0; }
+.listes-perso__vide, .profil-communaute__vide { max-width: var(--measure); margin: 0 auto; text-align: center; color: var(--color-text-muted); }
+.profil-communaute__vide { margin: 0; text-align: left; }
+.profil-communaute__listes { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: var(--space-4) 0 0; }
+
+/* Nouvelle liste : volet sous la tête, formulaire centré. */
+.liste-nouvelle { width: min(100%, var(--measure)); margin-inline: auto; }
+.liste-nouvelle__ouvrir, .liste-gestion__ouvrir { display: inline-flex; align-items: center; gap: var(--space-2); list-style: none; min-height: var(--target); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius); font: 700 var(--step-0)/1.2 var(--font-ui); text-decoration: none; color: var(--color-text); transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); cursor: pointer; }
+.liste-nouvelle__ouvrir { justify-content: center; width: 100%; }
+:is(.liste-nouvelle__ouvrir, .liste-gestion__ouvrir)::-webkit-details-marker { display: none; }
+:is(.liste-nouvelle__ouvrir, .liste-gestion__ouvrir):hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+:is(.liste-nouvelle__ouvrir, .liste-gestion__ouvrir):focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.liste-nouvelle[open] .liste-nouvelle__ouvrir, .liste-gestion__volet[open] .liste-gestion__ouvrir { border-color: var(--color-marque-sur-fond); }
+.liste-form { grid-template-columns: minmax(0, 1fr); max-width: none; margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.liste-form > *, .liste-form p { margin: 0; }
+.liste-form .champ :is(input, textarea) { background: var(--color-bg); }
+.liste-form__visibilite { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.liste-form__visibilite legend { margin-bottom: var(--space-1); padding: 0; font-weight: 600; }
+.liste-form__choix { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
+.liste-form__choix:hover { border-color: var(--color-text-muted); }
+.liste-form__choix:has(input:checked) { border-color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
+.liste-form__choix input { margin-top: 0.125rem; }
+.liste-form__choix-texte { display: grid; gap: 0.125rem; min-width: 0; overflow-wrap: anywhere; }
+.liste-form__choix-nom { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 700; }
+.liste-form__choix-phrase { font-size: var(--step--1); color: var(--color-text-muted); }
+.liste-form__case { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); }
+.liste-form__conditions { font-size: var(--step--1); }
+
+/* Page d'une liste : tête des Incontournables, actions sur une rangée, gestion repliée. */
+.liste-perso-page__auteur { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; color: var(--color-text-muted); }
+.liste-perso-page__auteur .avatar { width: 2.5rem; height: 2.5rem; }
+.liste-perso-page__description { white-space: pre-line; overflow-wrap: anywhere; }
+.liste-perso-page__masquee { display: grid; gap: var(--space-2); width: min(100%, var(--measure)); margin-inline: auto; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius-grand); text-align: left; background: var(--color-danger-soft); }
+.liste-perso-page__masquee p { margin: 0; overflow-wrap: anywhere; }
+.liste-perso-page__masquee strong { color: var(--color-danger); }
+.liste-perso-page__masquee-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding-top: var(--space-1); }
+.liste-perso-page__meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--step--1); color: var(--color-text-muted); }
+.liste-perso-page__visibilite { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; }
+.liste-perso-page__visibilite .ico { width: 1.1em; height: 1.1em; }
+.liste-perso-page__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-3) var(--space-4); }
+.liste-perso-page__actions .signaler { justify-items: center; flex-basis: 100%; }
+.liste-perso-page__actions .signaler__form { justify-self: stretch; max-width: var(--measure); margin-inline: auto; text-align: left; }
+.liste-perso-page__score { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); margin: 0; font-weight: 700; }
+.liste-perso-page__score .ico { color: var(--color-marque-sur-fond); }
+.liste-perso-page__titres { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.liste-perso-page__titres > .message { margin: 0 auto; text-align: center; }
+.liste-gestion { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); padding-block: var(--space-3); border-block: 1px solid var(--color-line); }
+.liste-gestion > #ajout { width: min(100%, var(--measure)); }
+.liste-gestion > #ajout > .liste-gestion__ouvrir { justify-content: center; width: 100%; }
+.liste-gestion__outils { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-2) var(--space-3); }
+.liste-gestion__volet[open] { display: grid; flex-basis: 100%; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.liste-gestion__volet[open] > :is(form, .liste-ajout) { width: min(100%, var(--measure)); margin-top: var(--space-3); }
+.liste-gestion__ouvrir { font-size: var(--step--1); }
+.liste-gestion__ouvrir--principal { border-color: var(--color-marque-sur-fond); }
+.liste-gestion__lien[aria-current] { border-color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
+.liste-gestion__volet--danger .liste-gestion__ouvrir { color: var(--color-danger); }
+.liste-gestion__supprimer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-danger); border-radius: var(--radius-grand); background: var(--color-danger-soft); }
+.liste-gestion__supprimer p { margin: 0; }
+:is(.liste-form, .liste-gestion__supprimer, .liste-ajout, .moderation__decision, .signaler__form, .ajout-liste__form) button { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Ajouter des titres : recherche, puis une rangée par résultat. */
+.liste-ajout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); width: min(100%, var(--measure)); margin-inline: auto; }
+.liste-ajout > * { margin: 0; }
+.liste-ajout__recherche { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.liste-ajout__recherche input { flex: 1 1 10rem; min-width: 0; min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-surface); }
+.liste-ajout__recherche input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.liste-ajout__etat { text-align: center; color: var(--color-text-muted); }
+.liste-ajout__resultats { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.liste-ajout__resultat, .liste-rangement__ligne { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2); border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
+.liste-ajout__affiche, .liste-rangement__affiche { width: 3rem; padding: 0; border-radius: var(--radius-small); }
+.liste-ajout__affiche img, .liste-rangement__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.liste-ajout__texte { display: grid; gap: 0.125rem; min-width: 0; }
+.liste-ajout__nom, .liste-rangement__nom { font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.liste-ajout__nom:hover, .liste-rangement__nom:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.liste-ajout__deja { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--step--1); font-weight: 700; color: var(--color-marque-sur-fond); }
+
+/* Rangement : rang, affiche, nom, Monter, Descendre, Retirer. */
+.liste-rangement { display: grid; gap: var(--space-2); list-style: none; width: min(100%, 48rem); margin: 0 auto; padding: 0; }
+.liste-rangement__ligne { grid-template-columns: 2.5rem 3rem minmax(0, 1fr) auto; }
+.liste-rangement__rang { font: 800 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; text-align: center; color: var(--color-marque-sur-fond); }
+.liste-rangement__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.liste-rangement__bouton { border: 1px solid var(--color-line-strong); color: var(--color-text); background: var(--color-surface-2); }
+.liste-rangement__bouton:hover:not(:disabled) { border-color: var(--color-accent); }
+.liste-rangement__bouton:disabled { border-style: dashed; opacity: 0.35; cursor: default; }
+.liste-rangement__retirer { min-height: var(--target); padding: 0 var(--space-2); border: 0; font: 600 var(--step--1)/1.2 var(--font-ui); text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-danger); background: none; cursor: pointer; }
+.liste-rangement :is(button):focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+/* Un seul titre : grande affiche centrée plutôt qu'une case dans une grille vide. */
+.listes-grille--seul { grid-template-columns: minmax(0, 14rem); justify-content: center; }
+
+/* Mes favoris : une grille de titres filtrée, puis les listes. */
+.favoris__groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); scroll-margin-top: calc(var(--entete-h) + var(--space-3)); }
+.favoris__groupe h2 { font-size: var(--step-2); }
+.favoris__affiches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: var(--space-4) var(--space-3); list-style: none; margin: 0; padding: 0; }
+/* Un ou deux titres : affiches agrandies, centrées. */
+.favoris__affiches--peu { grid-template-columns: repeat(auto-fit, minmax(0, 14rem)); justify-content: center; }
+.favoris__vide { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); margin: var(--space-4) auto 0; text-align: center; }
+.favoris__vide > * { margin: 0; }
+.favoris__vide p { color: var(--color-text-muted); }
+.favoris__vide-coeur { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: var(--radius-pill); color: var(--color-marque-sur-fond); background: var(--color-marque-soft); corner-shape: round; }
+.favoris__vide-coeur .ico { width: 3rem; height: 3rem; }
+.favoris__vide-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-5); }
+
+/* Explorer : tris en onglets, première liste en largeur, pages en vrais liens. */
+.explorer__conditions { font-size: var(--step--1); }
+.explorer__synthese { margin: 0; text-align: center; color: var(--color-text-muted); }
+.explorer__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+
+/* Modération : une carte par contenu signalé, décisions côte à côte. */
+.moderation__bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.moderation__bloc h2 { font-size: var(--step-2); }
+.moderation__liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+.moderation__carte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.moderation__carte--masque .liste-genre__type { color: var(--color-danger); }
+.moderation__contenu { display: grid; align-content: start; gap: var(--space-2); }
+.moderation__contenu > * { margin: 0; }
+.moderation__texte { white-space: pre-line; overflow-wrap: anywhere; }
+.moderation__signalements { display: grid; align-content: start; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.moderation__signalements li { display: grid; gap: 0.125rem; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.moderation__precision { white-space: pre-line; overflow-wrap: anywhere; }
+.moderation__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); grid-column: 1 / -1; gap: var(--space-4); }
+.moderation__decision { display: grid; align-content: start; justify-items: start; gap: var(--space-2); }
+.moderation__decision .champ { width: min(100%, 65ch); }
+.moderation__effet { font-size: var(--step--1); color: var(--color-text-muted); }
+.moderation__journal { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.moderation__journal li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.moderation__journal-date { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.moderation__journal .moderation__precision { flex-basis: 100%; }
+.moderation__bloc > p:not(.moderation__vide) { max-width: var(--measure); }
+
+/* Téléphone : trois affiches par rangée dans la page d'une liste (au lieu de deux), comme une liste de Letterboxd. */
+@media (max-width: 29.99rem) {
+  .liste-perso-page .listes-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+  .liste-perso-page .liste-titre__coche { right: var(--space-1); bottom: var(--space-1); }
+  .liste-perso-page .listes-grille--seul { grid-template-columns: minmax(0, 12rem); }
+}
+@media (max-width: 47.99rem) {
+  .listes-perso__grille { grid-template-columns: minmax(0, 1fr); }
+  .liste-perso--grande { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); }
+  .moderation__carte { grid-template-columns: minmax(0, 1fr); }
+  .liste-rangement__ligne { grid-template-columns: 2rem 2.5rem minmax(0, 1fr); }
+  .liste-rangement__affiche { width: 2.5rem; }
+  .liste-rangement__actions { grid-column: 2 / -1; }
+  .liste-ajout__affiche { width: 2.5rem; }
+  .liste-ajout__resultat { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+  .liste-ajout__libelle { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+  .liste-ajout__resultat .bouton-secondaire { width: var(--target); padding: 0; }
+  .liste-form, .liste-gestion__supprimer, .signaler__form, .ajout-liste__form { padding: var(--space-3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coeur__bouton, .coeur__bouton .ico, .vote__bouton, .ajout-liste__ouvrir, .liste-nouvelle__ouvrir, .liste-gestion__ouvrir, .liste-form__choix { transition: none; }
+  .coeur__bouton:active, .vote__bouton:active, .coeur__bouton--pose .ico { transform: none; }
+}
+
+/* Mes listes, sans liste : invitation centrée (icône, titre, exemples), puis le volet de création ouvert. */
+.listes-perso__accueil { display: grid; justify-items: center; gap: var(--space-3); width: min(100%, var(--measure)); margin-inline: auto; text-align: center; }
+.listes-perso__accueil > * { margin: 0; }
+.listes-perso__accueil p { color: var(--color-text-muted); }
+.listes-perso__idees { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.listes-perso__idees li { padding: var(--space-1) var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-weight: 600; }
+.ajout-liste__etat { font-weight: 400; color: var(--color-text-muted); }
+
+/* Deuxième revue : finitions communes. */
+.liste-perso__vus { font-weight: 800; color: var(--color-marque-sur-fond); }
+.liste-perso__ouvrir { justify-self: start; margin-top: var(--space-1); }
+/* Vedette d'une liste de moins de quatre titres : la bande d'affiches à la taille de ses affiches, pas un grand cadre vide. */
+.liste-perso--grande .liste-perso__mosaique--n0, .liste-perso--grande .liste-perso__mosaique--n1 { justify-self: start; grid-template-columns: minmax(0, 1fr); width: min(100%, 11rem); }
+.liste-perso--grande .liste-perso__mosaique--n2 { justify-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 21rem); }
+.liste-perso--grande .liste-perso__mosaique--n3 { justify-self: start; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 31rem); }
+/* Méta d'une liste : un petit point plein entre deux éléments, collé à celui qui suit (jamais seul en bout de ligne). */
+.liste-perso-page__meta > span + span::before { content: ""; display: inline-block; vertical-align: middle; width: 0.3rem; height: 0.3rem; margin-right: var(--space-3); border-radius: var(--radius-pill); background: currentColor; corner-shape: round; }
+/* Barre d'outils de l'auteur : le volet ouvert passe sous les autres boutons, la barre reste entière ; « Supprimer » à part. */
+.liste-gestion__volet[open] { order: 9; }
+.liste-gestion__volet--danger:not([open]) { margin-left: var(--space-4); }
+.listes-perso__tout--telephone { display: none; }
+.explorer__numeros { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+.explorer__numeros a { display: grid; place-items: center; min-width: var(--target); min-height: var(--target); border-radius: var(--radius); font-weight: 700; text-decoration: none; color: var(--color-text-muted); }
+.explorer__numeros a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.explorer__numeros a[aria-current] { color: var(--color-bouton-texte); background: var(--color-bouton); }
+.moderation .listes-perso__tete { justify-items: start; margin-inline: 0; text-align: left; }
+.moderation__vide { padding: var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; color: var(--color-text-muted); }
+.moderation__mosaique { width: min(100%, 16rem); }
+.favoris__filtres ul { justify-content: center; }
+@media (max-width: 47.99rem) {
+  /* Cartes de listes compactes sur téléphone : deux affiches à gauche, le texte à droite (pages trois fois moins longues). */
+  .liste-perso:not(.liste-perso--grande) { grid-template-columns: 4.5rem minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+  .liste-perso:not(.liste-perso--grande) .liste-perso__mosaique { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .liste-perso:not(.liste-perso--grande) .mosaique__case:nth-child(n + 2) { display: none; }
+  .liste-perso:not(.liste-perso--grande) .liste-perso__case-vide { aspect-ratio: 2 / 3; }
+  .liste-perso:not(.liste-perso--grande) .liste-carte__nom { font-size: var(--step-0); }
+  .listes-perso__grille--repli > li:nth-child(n + 9) { display: none; }
+  .listes-perso__tout--telephone { display: flex; }
+  .liste-gestion__outils > * { flex: 1 1 8rem; }
+  .liste-gestion__ouvrir { justify-content: center; width: 100%; }
+  .liste-gestion__volet--danger:not([open]) { margin-left: 0; }
+  .favoris__filtres ul { gap: 0 var(--space-3); }
+  .favoris__filtres .liste-genre__nombre { display: none; }
+  .liste-perso-page__meta > span:last-child { flex-basis: 100%; }
+  .liste-perso-page__meta > span:last-child::before { display: none; }
+
+}.liste-perso-page__vide { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: min(100%, 26rem); margin: var(--space-4) auto; padding: var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; text-decoration: none; color: var(--color-text-muted); }
+.liste-perso-page__vide:hover { border-color: var(--color-accent); color: var(--color-text); }
+.liste-perso-page__vide .liste-perso__case-vide { display: grid; width: 4rem; aspect-ratio: 2 / 3; border-radius: var(--radius-small); }
+.liste-perso__score--neutre { color: var(--color-text-muted); background: var(--color-surface-2); }
+/* Vedette de moins de quatre titres : la bande à sa largeur, le texte juste à côté (aucun vide au milieu). */
+.liste-perso--grande:has(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { grid-template-columns: auto minmax(0, 1fr); }
+.liste-perso--grande .liste-perso__mosaique--n0, .liste-perso--grande .liste-perso__mosaique--n1 { width: min(100%, 11rem); }
+.liste-perso--grande .liste-perso__mosaique--n2 { width: min(100%, 21rem); }
+.liste-perso--grande .liste-perso__mosaique--n3 { width: min(100%, 31rem); }
+@media (max-width: 47.99rem) {
+  .liste-perso--grande:has(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { grid-template-columns: minmax(0, 1fr); }
+  .liste-perso--grande :is(.liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { width: 100%; }
+}
+
+/* Quatrième revue : finitions. */
+.liste-gestion > #ajout { order: 0; }
+/* Bande de moins de quatre affiches : chaque affiche à la largeur d'une case de la bande de quatre (cadres alignés). */
+.liste-perso:not(.liste-perso--grande) :is(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1) { width: calc((100% - 5 * var(--space-1) - 2px) / 4 + 2 * var(--space-1) + 2px); }
+.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n2 { width: calc(2 * (100% - 5 * var(--space-1) - 2px) / 4 + 3 * var(--space-1) + 2px); }
+.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n3 { width: calc(3 * (100% - 5 * var(--space-1) - 2px) / 4 + 4 * var(--space-1) + 2px); }
+.liste-nouvelle:not(div) { text-align: center; }
+.liste-nouvelle > form { text-align: left; }
+.liste-nouvelle__ouvrir { width: auto; }
+.vote { padding: 0.125rem; }
+.vote__bouton { width: 2.5rem; height: 2.5rem; }
+.liste-gestion__volet--danger > .liste-gestion__ouvrir { border-color: transparent; text-decoration: underline; text-underline-offset: 0.25rem; }
+.liste-perso__score--neutre { padding: 0; font: 600 var(--step--1)/1.2 var(--font-ui); background: none; }
+.moderation__journal li > span + span::before { content: ""; display: inline-block; vertical-align: middle; width: 0.3rem; height: 0.3rem; margin-right: var(--space-3); border-radius: var(--radius-pill); background: currentColor; corner-shape: round; }
+.moderation__carte--masque .moderation__actions { grid-column: auto; }
+@media (max-width: 47.99rem) {
+  .liste-perso:not(.liste-perso--grande) :is(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { width: 100%; }
+  .liste-gestion__outils > .liste-gestion__volet--danger { flex-basis: 100%; }
+  .moderation__carte--masque .moderation__actions { grid-column: 1 / -1; }
+}

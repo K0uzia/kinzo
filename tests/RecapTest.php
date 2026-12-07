@@ -1,0 +1,196 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+declare(strict_types=1);
+
+/**
+ * Tests du récap annuel (F19) et des stats absurdes (F18) : ouverture au 1er décembre, écrans sautés faute de donnée,
+ * équivalences sourcées (rien à 0 heure), binge (coche en lot écartée), série la plus longue terminée, pays, année et
+ * acteur seulement d'après le cache, cimetière et pile, ami le plus compatible, visibilité et accès des pages.
+ * Base SQLite temporaire, fiches posées à la main dans le cache. php tests/RecapTest.php (code 1 si un cas échoue).
+ */
+
+ob_start(); // session et en-têtes en ligne de commande
+$base = sys_get_temp_dir() . '/recap-test-' . bin2hex(random_bytes(4)) . '.sqlite';
+$_ENV['APP_ENV'] = 'local';
+$_ENV['APP_KEY'] = str_repeat('cd', 32); // clé de test, jamais une vraie clé
+$_ENV['APP_URL'] = 'https://site.exemple';
+$_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['TMDB_API_READ'] = '';
+$_ENV['TMDB_API_KEY'] = '';
+require dirname(__DIR__) . '/app/bootstrap.php';
+
+use App\Core\Db;
+use App\Core\HttpException;
+use App\Core\Migrator;
+use App\Membre\MembreAuth;
+use App\Recap\Absurdes;
+use App\Recap\Blocs;
+use App\Recap\Recap;
+use App\Recap\RecapController as R;
+use App\Social\Profils;
+
+Migrator::run();
+
+$echecs = 0;
+$ok = static function (bool $vrai, string $cas) use (&$echecs): void {
+    fwrite(STDOUT, ($vrai ? 'ok     ' : 'ÉCHEC  ') . $cas . PHP_EOL);
+    $echecs += $vrai ? 0 : 1;
+};
+/** @return array{0: string, 1: ?HttpException} */
+$appeler = static function (callable $action): array {
+    ob_start();
+    try {
+        $action();
+        return [(string) ob_get_clean(), null];
+    } catch (HttpException $e) {
+        ob_end_clean();
+        return ['', $e];
+    }
+};
+$_SERVER['HTTP_HOST'] = 'site.exemple';
+
+$mdp = 'quatre chats sur le toit';
+foreach (['alex' => 'amis', 'lea' => 'amis', 'zoe' => 'prive'] as $pseudo => $vis) {
+    Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$pseudo . '@exemple.org', $pseudo, now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now(), $vis]);
+}
+[$alex, $lea, $zoe] = [1, 2, 3];
+Db::run('INSERT INTO amities (membre_a, membre_b, demandeur_id, etat, cree_le, maj_le) VALUES (1, 2, 1, ?, ?, ?)', ['acceptee', now(), now()]);
+Db::run('INSERT INTO amities (membre_a, membre_b, demandeur_id, etat, cree_le, maj_le) VALUES (1, 3, 1, ?, ?, ?)', ['acceptee', now(), now()]);
+
+// Cache des fiches : deux films (l'un sans pays ni distribution), une série de 4 épisodes de 50 min, une série de 10
+// épisodes de 30 min (abandonnée), une série sans nombre d'épisodes (à voir).
+$oeuvre = static function (string $media, int $tmdb, string $type, string $titre, ?int $duree, ?int $annee, ?string $pays, ?array $distribution, ?int $nb = null): int {
+    return Db::insert('INSERT INTO oeuvres (media, tmdb_id, type, titre, annee, duree, genres, pays, details, nb_episodes, complet, recupere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+        [$media, $tmdb, $type, $titre, $annee, $duree, json_encode(['Drame']), $pays, $distribution !== null ? json_encode(['distribution' => $distribution]) : null, $nb, now()]);
+};
+$acteur = ['p' => 77, 'nom' => 'Une Actrice', 'role' => 'Elle'];
+$oeuvre('film', 10, 'film', 'Film A', 120, 2014, '["FR"]', [$acteur]);
+$oeuvre('film', 11, 'film', 'Film B', 90, 2014, null, null);
+$s1 = $oeuvre('serie', 20, 'serie', 'Série Longue', null, 2020, '["US"]', [$acteur], 4);
+$s2 = $oeuvre('serie', 21, 'serie', 'Série Abandonnée', null, 2019, '["GB"]', null, 10);
+$oeuvre('serie', 22, 'serie', 'Série Inconnue', null, 2018, null, null, null);
+foreach ([[$s1, 4, 50], [$s2, 10, 30]] as [$o, $n, $min]) {
+    $saison = Db::insert('INSERT INTO saisons (oeuvre_id, numero, nb_episodes, recupere_le) VALUES (?, 1, ?, ?)', [$o, $n, now()]);
+    for ($e = 1; $e <= $n; $e++) {
+        Db::run('INSERT INTO episodes (saison_id, numero, duree) VALUES (?, ?, ?)', [$saison, $e, $min]);
+    }
+}
+$voir = static function (int $m, string $media, int $tmdb, ?int $s, ?int $e, string $le): void {
+    Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le) VALUES (?, ?, ?, ?, ?, 1, ?)', [$m, $media, $tmdb, $s, $e, $le]);
+};
+$suivre = static function (int $m, string $media, int $tmdb, string $statut, int $fois = 0, ?int $note = null): void {
+    Db::run('INSERT INTO suivis (membre_id, media, tmdb_id, statut, passage, fois, maj_le, ajoute_le, note) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)', [$m, $media, $tmdb, $statut, $fois, now(), now(), $note]);
+};
+
+// ---------------------------------------------------------------- ouverture
+$t = static fn (string $d): int => (int) strtotime($d . ' 12:00:00');
+$ok(Recap::etat(2026, $t('2026-11-30')) === 'bientot' && Recap::etat(2026, $t('2026-12-01')) === 'ouvert', 'ouverture : année en cours fermée le 30 novembre, ouverte le 1er décembre');
+$ok(Recap::etat(2025, $t('2026-03-01')) === 'ouvert' && Recap::etat(2027, $t('2026-12-31')) === 'futur', 'ouverture : année passée ouverte, année future inexistante');
+$ok(Recap::ouverture(2026) === '1er décembre 2026', 'ouverture : date écrite « 1er décembre 2026 »');
+
+// ---------------------------------------------------------------- équivalences
+$ok(Absurdes::equivalences(0) === [], 'équivalences : rien à 0 minute');
+$ok(Absurdes::equivalences(20) === [], 'équivalences : rien sous le minimum (20 min)');
+$eq = array_column(Absurdes::equivalences(7062), null, 'cle');
+$ok(($eq['huelgoat']['grand'] ?? '') === '1 fois' && str_contains($eq['huelgoat']['phrase'], 'environ une fois'), 'équivalences : 7 062 min, Paris-Huelgoat à pied environ une fois');
+$eq = array_column(Absurdes::equivalences(3531), null, 'cle');
+$ok(($eq['huelgoat']['grand'] ?? '') === "50\u{00A0}%" && str_contains($eq['huelgoat']['phrase'], 'environ 50'), 'équivalences : moitié du temps, « environ 50 % du chemin »');
+$ok(($eq['harry_potter']['grand'] ?? '') === "12\u{00A0}fois", 'équivalences : 3 531 min, Harry Potter lu 12 fois (296 min par lecture)');
+foreach ((array) config('recap.equivalences') as $cle => $ref) {
+    $ok((int) $ref['minutes'] > 0 && str_contains((string) $ref['fois'], '%s') && str_contains((string) $ref['part'], '%s'), 'équivalences : référence ' . $cle . ' complète');
+}
+$source = (string) file_get_contents(dirname(__DIR__) . '/config/recap.php');
+$ok(substr_count($source, 'https://') >= 3 && substr_count($source, 'lu le 2026-') >= 3, 'équivalences : chaque référence a une adresse et une date de lecture');
+
+// ---------------------------------------------------------------- binge
+$v = static fn (string $media, string $le, int $duree): array => ['media' => $media, 'tmdb_id' => 1, 'vu_le' => $le, 'duree' => $duree];
+$ok(Absurdes::binge([$v('serie', '2026-03-01 10:00:00', 50), $v('serie', '2026-03-01 11:00:00', 50), $v('serie', '2026-03-01 12:00:00', 50)])['minutes'] === 150, 'binge : trois épisodes le même jour, 150 min');
+$ok(Absurdes::binge([$v('film', '2026-03-01 10:00:00', 180)]) === null, 'binge : un seul visionnage, pas de binge');
+$ok(Absurdes::binge([$v('serie', '2026-03-01 10:00:00', 50), $v('serie', '2026-03-01 11:00:00', 50)]) === null, 'binge : moins de 2 h, pas de binge');
+$lot = array_fill(0, 40, $v('serie', '2026-04-01 10:00:00', 45));
+$ok((Absurdes::binge([...$lot, $v('serie', '2026-03-01 10:00:00', 90), $v('film', '2026-03-01 20:00:00', 100)])['jour'] ?? '') === '2026-03-01', 'binge : une journée de plus de 24 h (coche en lot) est écartée');
+
+// ---------------------------------------------------------------- récap d'alex en 2026
+foreach ([1, 2, 3, 4] as $e) {
+    $voir($alex, 'serie', 20, 1, $e, '2026-03-14 ' . (10 + $e) . ':00:00');
+}
+$voir($alex, 'film', 10, null, null, '2026-05-02 21:00:00');
+$voir($alex, 'film', 11, null, null, '2026-06-02 21:00:00');
+$voir($alex, 'serie', 21, 1, 1, '2026-06-03 21:00:00');
+$voir($alex, 'serie', 21, 1, 2, '2026-06-04 21:00:00');
+$suivre($alex, 'serie', 20, 'vu', 1);
+$suivre($alex, 'serie', 21, 'abandon');
+$suivre($alex, 'film', 10, 'vu', 1, 9);
+$suivre($alex, 'film', 11, 'vu', 1);
+$suivre($alex, 'serie', 22, 'a_voir');
+$suivre($alex, 'film', 12, 'a_voir'); // fiche absente du cache : 100 min par défaut
+$voir($lea, 'film', 10, null, null, '2026-02-02 21:00:00');
+$voir($zoe, 'film', 10, null, null, '2026-02-02 21:00:00');
+$voir($zoe, 'film', 11, null, null, '2026-02-02 23:00:00');
+
+$r = Recap::calculer($alex, 2026, true, true, 'alex', $t('2026-12-07'));
+$ecrans = array_column($r['ecrans'], null, 'id');
+$ok($r['minutes'] === 4 * 50 + 120 + 90 + 2 * 30, 'récap : temps de l\'année (4 × 50 + 120 + 90 + 2 × 30 min)');
+$ok(array_key_first($ecrans) === 'ouverture' && ($ecrans['ouverture']['grand'] ?? '') === '2026' && ($ecrans['films']['grand'] ?? '') === '2' && ($ecrans['episodes']['grand'] ?? '') === '6', 'récap : ouverture, 2 films, 6 épisodes');
+$ok(isset($ecrans['binge']) && str_contains($ecrans['binge']['phrase'], '14 mars') && str_contains($ecrans['binge']['phrase'], '4 épisodes'), 'récap : plus gros binge le 14 mars, 4 épisodes');
+$ok(($ecrans['terminee']['affiche']['titre'] ?? '') === 'Série Longue' && str_contains($ecrans['terminee']['phrase'], "4 épisodes, 3\u{00A0}h\u{00A0}20"), 'récap : série la plus longue terminée (statut Vu), 4 épisodes, 3 h 20');
+$ok(($ecrans['pays']['grand'] ?? '') === 'États-Unis', 'récap : pays le plus vu en temps, d\'après le cache (États-Unis, 200 min)');
+$ok(($ecrans['annee']['grand'] ?? '') === '2014', 'récap : année de sortie aux titres les plus nombreux (2014, 2 titres)');
+$ok(($ecrans['acteur']['grand'] ?? '') === 'Une Actrice', 'récap : tête d\'affiche croisée dans 2 titres');
+$ok(($ecrans['note']['affiche']['titre'] ?? '') === 'Film A' && str_contains($ecrans['note']['phrase'], '4,5 sur 5'), 'récap : titre le mieux noté de l\'année, 4,5 sur 5');
+$ok(($ecrans['ami']['avatar']['pseudo'] ?? '') === 'lea' && ($ecrans['ami']['grand'] ?? '') === "25\u{00A0}%", 'récap : ami le plus compatible de l\'année, profil visible (lea, 1 titre commun sur 4) ; zoe, profil privé, écartée');
+$ok(isset($ecrans['cimetiere']) && $ecrans['cimetiere']['grand'] === "4\u{00A0}h" && str_contains($ecrans['cimetiere']['phrase'], 'ta série abandonnée'), 'récap : cimetière, 8 épisodes restants de 30 min (4 h)');
+$ok(isset($ecrans['pile']) && str_contains($ecrans['pile']['phrase'], 'au moins') && str_contains($ecrans['pile']['phrase'], '(2 titres)') && $ecrans['pile']['grand'] === "1\u{00A0}h\u{00A0}40", 'récap : pile de la honte « au moins » 1 h 40 (film sans fiche à 100 min, série sans nombre d\'épisodes non comptée)');
+$ok(($ecrans['genre']['affiches'][0]['titre'] ?? '') !== '' && ($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film A' && count($ecrans['mois']['barres'] ?? []) === 12, 'récap : affiches du genre et des films (le plus regardé d\'abord), barres des 12 mois');
+$ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'elle attendra'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
+$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
+
+$autre = Recap::calculer($alex, 2026, false, false, 'alex', $t('2026-12-07'));
+$ids = array_column($autre['ecrans'], 'id');
+$ok(!in_array('note', $ids, true) && !in_array('ami', $ids, true), 'récap d\'un ami : sans ses notes (non lisibles) ni son binôme');
+$passe = Recap::calculer($alex, 2026, true, true, 'alex', $t('2027-01-15'));
+$ok(!in_array('cimetiere', array_column($passe['ecrans'], 'id'), true), 'récap d\'une année passée : ni cimetière ni pile (état d\'aujourd\'hui)');
+$ok(Recap::calculer($alex, 2025, true, true, 'alex')['ecrans'] === [], 'récap : année sans visionnage, aucun écran');
+$seul = Recap::calculer($lea, 2026, true, true, 'lea', $t('2026-12-07'));
+$ids = array_column($seul['ecrans'], 'id');
+$ok(!in_array('binge', $ids, true) && !in_array('mois', $ids, true) && !in_array('annee', $ids, true) && !in_array('episodes', $ids, true), 'récap avec un seul film : binge, mois, année de sortie et épisodes sautés');
+$ok(Absurdes::pays([['media' => 'film', 'tmdb_id' => 11, 'duree' => 90]]) === null && Absurdes::acteur([['media' => 'film', 'tmdb_id' => 11, 'duree' => 90]]) === null, 'absurdes : pays et acteur masqués quand le cache ne les a pas (jamais estimés)');
+
+// ---------------------------------------------------------------- Mes stats : « Les absurdes »
+$ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
+$bloc = Blocs::stats('tout');
+$ok(str_contains($bloc, 'Les absurdes') && str_contains($bloc, 'Le cimetière') && str_contains($bloc, 'La pile de la honte'), 'Mes stats : bloc « Les absurdes » avec cimetière et pile');
+$ok(str_contains(Blocs::acces($t('2026-12-07')), '/stats/recap/2026/') && !str_contains(Blocs::acces($t('2026-11-07')), '/stats/recap/2026/'), 'Mes stats : lien du récap 2026 en décembre seulement');
+
+// ---------------------------------------------------------------- pages et accès
+$_SERVER['REQUEST_URI'] = '/stats/recap/2026/';
+[$html, $e] = $appeler(static fn () => R::moi('2026'));
+$ok($e === null && str_contains($html, 'data-recap') && str_contains($html, 'Télécharger l\'image') && str_contains($html, 'noindex'), 'page : récap 2026 d\'alex, écrans et bouton d\'image');
+foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
+    [, $e] = $appeler(static fn () => R::moi($mauvais));
+    $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');
+}
+[, $e] = $appeler(static fn () => R::ami('alex', '2026'));
+$ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/', 'page : son propre pseudo renvoie vers /stats/recap/2026/');
+[, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : profil privé, même 404 qu\'un pseudo inconnu');
+[, $e2] = $appeler(static fn () => R::ami('personne', '2026'));
+$ok($e2 !== null && $e2->status === 404 && $e2->getMessage() === $e->getMessage(), 'page : pseudo inconnu, même réponse');
+MembreAuth::deconnexion();
+$ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
+[$html, $e] = $appeler(static fn () => R::ami('alex', '2026'));
+$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'Ton binôme'), 'page : lea voit le récap de son ami alex (profil « amis »), sans le binôme d\'alex');
+MembreAuth::deconnexion();
+[, $e] = $appeler(static fn () => R::moi('2026'));
+$ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/compte/connexion/'), 'accès : sans session, renvoi vers la connexion');
+
+// ---------------------------------------------------------------- nettoyage
+set_error_handler(static fn (): bool => true);
+foreach (glob($base . '*') ?: [] as $f) {
+    unlink($f);
+}
+restore_error_handler();
+ob_end_flush();
+fwrite(STDOUT, ($echecs === 0 ? 'Tous les cas passent.' : "$echecs cas en échec.") . PHP_EOL);
+exit($echecs === 0 ? 0 : 1);

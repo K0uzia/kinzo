@@ -1,0 +1,255 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Récap annuel (F19, docs/maquettes/recap.md) : écrans plein cadre façon story. Sans JavaScript, bandes pleine largeur
+   les unes sous les autres ; avec recap.js (.recap--story), un écran à la fois : plein écran sur téléphone (boutons
+   dans la place réservée au bas de l'écran), écran portrait 9:16 centré sur grand écran, sur un halo de la couleur de
+   l'écran. Chaque écran a sa mise en scène (place haut, centre ou bas ; rangée d'affiches, barres des mois, photo,
+   grande affiche). Signe de la charte : perforations de pellicule sur les deux bords (filet clair, comme le haut de
+   page). La scène reste sombre dans les deux thèmes (comme heros.css). */
+.recap {
+  --r-fond: var(--color-bg);
+  --r-texte: var(--color-text);
+  --r-surface: var(--color-surface);
+  --r-accent: var(--color-marque);
+  --r-halo: var(--color-bg);
+  container: recap / inline-size;
+  margin-bottom: var(--space-6);
+}
+:root[data-theme="light"] .recap { --r-fond: var(--color-text); --r-texte: var(--color-bg); --r-surface: color-mix(in srgb, var(--color-text) 90%, var(--color-bg)); }
+.recap[data-ton="ambre"] { --r-halo: var(--color-marque); }
+.recap[data-ton="rouge"] { --r-halo: var(--color-marque-2); }
+.recap__cadre { display: grid; grid-template-columns: minmax(0, 1fr); }
+
+/* ------------------------------------------------------------ écrans */
+.recap__ecran {
+  --e-fond: var(--r-fond);
+  --e-texte: var(--r-texte);
+  --e-accent: var(--r-accent);
+  position: relative;
+  container: ecran / inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: min(40rem, 85svh);
+  padding: var(--space-6) calc(var(--space-4) + 2rem);
+  text-align: center;
+  color: var(--e-texte);
+  background: var(--e-fond);
+  overflow: hidden;
+}
+.recap__ecran--salle:nth-of-type(even) { --e-fond: var(--r-surface); }
+.recap__ecran--ambre { --e-fond: var(--color-marque); --e-texte: var(--color-marque-texte); --e-accent: var(--color-marque-texte); }
+.recap__ecran--rouge { --e-fond: var(--color-marque-2); --e-texte: var(--color-marque-2-texte); --e-accent: var(--color-marque-2-texte); }
+.recap__ecran--haut { justify-content: flex-start; }
+.recap__ecran--bas { justify-content: flex-end; }
+.recap__ecran :focus-visible { outline-color: var(--e-texte); }
+/* Perforations sur les deux bords : une colonne de trous du motif de la pellicule de chaque côté. */
+.recap__ecran::before, .recap__ecran::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  content: "";
+  width: 1.5rem;
+  background: color-mix(in srgb, var(--e-texte) 26%, transparent);
+  mask: url("/assets/img/perforations-v.svg") 0 0 / 3.5rem 1.5rem repeat-y;
+  z-index: 2;
+  pointer-events: none;
+}
+.recap__ecran::before { left: 0.25rem; }
+.recap__ecran::after { right: 0.25rem; mask-position: 100% 0; }
+.recap__ecran > * { position: relative; max-width: 100%; z-index: 1; }
+
+.recap__sur { font: 700 var(--step-0)/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--e-accent); }
+.recap__ecran--salle .recap__sur { color: var(--r-accent); }
+.recap__grand {
+  margin: 0;
+  font: 700 clamp(4rem, 1rem + 28cqi, 13rem)/0.9 var(--font-titres);
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: var(--e-accent);
+}
+/* Chiffre court (« 15 », « 2026 ») : il remplit la largeur, point focal de l'écran. */
+.recap__ecran--court .recap__grand { font-size: clamp(4.5rem, 1rem + 32cqi, 15rem); line-height: 0.85; white-space: nowrap; letter-spacing: -0.01em; }
+.recap__ecran--long .recap__grand { font-size: clamp(2.75rem, 1rem + 13cqi, 6.5rem); line-height: 0.95; text-transform: uppercase; hyphens: manual; }
+.recap__ecran--salle .recap__grand { color: var(--r-accent); }
+.recap__phrase { max-width: 22ch; margin: 0; font-size: var(--step-2); line-height: 1.2; text-wrap: balance; }
+.recap__aide { margin: 0; font-size: var(--step--1); color: color-mix(in srgb, var(--e-texte) 75%, var(--e-fond)); }
+
+/* Visuels : au-dessus du texte quand il est en bas, dessous quand il est en haut. */
+.recap__ecran--bas > .recap__visuel { order: -1; margin-bottom: auto; }
+.recap__ecran--haut > .recap__visuel { order: 5; margin-top: auto; }
+.recap__affiche { width: min(19rem, 72cqi); border: 0; box-shadow: var(--shadow-levee); }
+.recap__affiche img, .recap__rangee-affiche img, .recap-billet__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+/* Rangée d'affiches en éventail : la plus regardée au milieu, au premier plan. */
+.recap__rangee { display: flex; justify-content: center; align-items: flex-end; width: 100%; padding: var(--space-3) 5cqi 0; }
+.recap__rangee-affiche { flex: 0 0 auto; width: 40cqi; margin-inline: -5cqi; border: 0; box-shadow: var(--shadow-levee); }
+.recap__rangee--2 .recap__rangee-affiche { width: 44cqi; }
+.recap__rangee--1 .recap__rangee-affiche { width: 62cqi; }
+.recap__rangee-affiche:nth-child(1) { order: 2; transform: translateY(-0.75rem); z-index: 3; }
+.recap__rangee-affiche:nth-child(2) { order: 1; transform: rotate(-7deg); z-index: 2; }
+.recap__rangee-affiche:nth-child(3) { order: 3; transform: rotate(7deg); z-index: 2; }
+/* Barres des mois : l'année en colonnes, le mois record en couleur pleine. */
+.recap__mois { display: grid; order: 3; gap: var(--space-1); width: 100%; }
+.recap__barres { display: block; width: 100%; height: clamp(9rem, 52cqi, 16rem); }
+.recap__barres rect { fill: color-mix(in srgb, var(--e-texte) 28%, transparent); }
+.recap__barres .recap__barres-haut { fill: var(--r-accent); }
+.recap__mois-noms { display: flex; justify-content: space-around; font: 700 var(--step-0)/1 var(--font-ui); color: color-mix(in srgb, var(--e-texte) 70%, var(--e-fond)); }
+.recap__mois-haut { color: var(--r-accent); }
+.recap__photo { width: min(18rem, 66cqi); aspect-ratio: 2 / 3; border-radius: var(--radius-grand); background: var(--r-surface); box-shadow: var(--shadow-levee); overflow: hidden; }
+.recap__photo img { width: 100%; height: 100%; object-fit: cover; }
+/* Cimetière : les affiches des séries abandonnées, en noir et blanc. */
+.recap__rangee--gris .recap__rangee-affiche img { filter: grayscale(1) contrast(1.15); }
+/* Binge : la part de la journée, en anneau (24 h = le tour complet). */
+.recap__journee { position: relative; display: grid; place-items: center; order: 3; width: min(13rem, 52cqi); aspect-ratio: 1; }
+.recap__journee svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.recap__journee circle { fill: none; stroke-width: 12; }
+.recap__journee-fond { stroke: color-mix(in srgb, var(--e-texte) 22%, transparent); }
+.recap__journee-part { stroke: var(--e-texte); stroke-linecap: round; }
+.recap__journee-texte { display: grid; font: 700 var(--step-3)/1 var(--font-titres); }
+.recap__journee-texte small { font: 600 var(--step-0)/1.2 var(--font-ui); }
+.recap__avatar { width: clamp(7rem, 42cqi, 11rem); height: clamp(7rem, 42cqi, 11rem); border-radius: var(--radius-grand); }
+
+/* Ouverture : l'image du titre le plus regardé sous un dégradé sombre (décision du 2026-12-04), texte en bas. */
+.recap__fond { position: absolute; inset: 0; max-width: none; z-index: 0; }
+.recap__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.recap__fond::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(to top, var(--e-fond) 0%, color-mix(in srgb, var(--e-fond) 85%, transparent) 35%, color-mix(in srgb, var(--e-fond) 20%, transparent) 70%, color-mix(in srgb, var(--e-fond) 50%, transparent) 100%);
+}
+#ecran-ouverture .recap__phrase { text-shadow: 0 0.0625rem 0.5rem var(--e-fond); }
+
+/* ------------------------------------------------------------ écran de fin : billet récapitulatif */
+.recap__ecran--fin { justify-content: flex-start; gap: var(--space-3); }
+.recap-billet {
+  display: grid;
+  gap: var(--space-3);
+  width: min(26rem, 100%);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--e-texte) 18%, transparent);
+  border-radius: var(--radius-grand);
+  text-align: left;
+  background: var(--r-surface);
+}
+.recap-billet__haut { display: grid; grid-template-columns: clamp(4.5rem, 28cqi, 9rem) minmax(0, 1fr); align-items: end; gap: var(--space-3); }
+@container ecran (max-width: 18rem) { .recap-billet__haut { grid-template-columns: minmax(0, 1fr); } }
+@container ecran (max-width: 22rem) { .recap-billet { gap: var(--space-2); padding: var(--space-3); } .recap__ecran--fin { gap: var(--space-2); } .recap-billet__haut { grid-template-columns: minmax(0, 1fr); } .recap-billet__affiche { display: none; } }
+.recap-billet__affiche { width: 100%; border: 0; }
+.recap-billet__temps { display: grid; gap: var(--space-1); margin: 0; font-family: var(--font-titres); font-weight: 700; line-height: 0.95; color: var(--r-accent); }
+.recap-billet__nombre { font-size: clamp(2.75rem, 1.5rem + 9cqi, 4.75rem); }
+.recap-billet__legende { font: 600 var(--step-0)/1.2 var(--font-ui); color: var(--e-texte); }
+.recap-billet__talon { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding-top: var(--space-3); border-top: var(--filet-fort) dashed color-mix(in srgb, var(--e-texte) 30%, transparent); }
+.recap-billet__talon div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.recap-billet__talon dt { font-weight: 600; color: color-mix(in srgb, var(--e-texte) 75%, var(--e-fond)); }
+.recap-billet__talon dd { margin: 0; font: 700 var(--step-2)/1.1 var(--font-titres); overflow-wrap: anywhere; }
+.recap-billet__genre { grid-column: 1 / -1; }
+.recap-billet__podium { display: grid; gap: var(--space-1); }
+.recap-billet__podium-titre { margin: 0; font-weight: 700; color: var(--r-accent); }
+.recap-billet__podium ol { display: grid; gap: 0.125rem; list-style: decimal; margin: 0; padding-left: 1.75rem; font-weight: 600; }
+.recap-billet__podium li::marker { font-family: var(--font-titres); color: var(--r-accent); }
+.recap__actions { display: grid; justify-items: center; gap: var(--space-2); width: 100%; }
+.recap__actions > *, .recap__liens a { max-width: 100%; text-align: center; }
+.recap__note { max-width: 30ch; margin: 0; font-size: var(--step--1); color: color-mix(in srgb, var(--e-texte) 75%, var(--e-fond)); }
+.recap__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-4); margin: 0; }
+.recap__liens a { display: inline-flex; align-items: center; min-height: var(--target); color: var(--e-texte); }
+.recap__actions .bouton[data-recap-occupe] { opacity: 0.7; cursor: progress; }
+
+/* ------------------------------------------------------------ mode story (recap.js) */
+.recap--story { margin-bottom: var(--space-4); }
+/* Page sans onglets du bas (sansOnglets) : rien à réserver en bas quand un bouton reçoit le focus. */
+html:has(.recap--story) { scroll-padding-bottom: 0; }
+.recap--story .recap__cadre { position: relative; }
+.recap--story .recap__scene {
+  position: relative;
+  height: max(30rem, calc(100svh - var(--entete-h) - 3.5rem));
+  background: var(--r-fond);
+  overflow: hidden;
+  cursor: pointer;
+}
+/* Téléphone : boutons dans la place réservée en bas de l'écran (padding), jamais sur le texte. */
+.recap--story .recap__ecran { position: absolute; inset: 0 0 4.5rem; min-height: 0; padding: 3.25rem 2.5rem var(--space-4); overflow-x: hidden; overflow-y: auto; }
+.recap--story .recap__ecran[hidden] { display: none; }
+.recap--story .recap__ecran::before, .recap--story .recap__ecran::after { top: 3rem; }
+/* Progression : une pastille sombre en haut de l'écran, segments remplis en ambre jusqu'à l'écran courant ; rien de
+   commun avec les perforations (verticales, sur les bords). */
+.recap__progres { position: absolute; top: 0.625rem; right: 0.75rem; left: 0.75rem; display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0.4375rem 0.625rem; border-radius: var(--radius-pill); color: var(--r-texte); background: color-mix(in srgb, var(--r-fond) 65%, transparent); z-index: 3; }
+.recap__progres[hidden] { display: none; }
+.recap__barre { position: relative; flex: 1 1 0; height: 0.3125rem; border-radius: var(--radius-pill); background: color-mix(in srgb, currentColor 30%, transparent); overflow: hidden; }
+.recap__barre::after { position: absolute; inset: 0; content: ""; border-radius: inherit; background: var(--r-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--duration-base) var(--ease); }
+.recap__barre--faite::after { transform: scaleX(1); }
+.recap__fleche {
+  position: absolute;
+  bottom: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font: 700 var(--step-0)/1.2 var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: transform var(--duration-fast) var(--ease-ressort), border-color var(--duration-fast) var(--ease), opacity var(--duration-fast) var(--ease);
+  z-index: 4;
+  cursor: pointer;
+}
+.recap__fleche[hidden] { display: none; }
+.recap__fleche:hover:not(:disabled) { border-color: var(--color-accent); transform: translateY(-0.125rem); }
+.recap__fleche:active:not(:disabled) { transform: scale(0.96); }
+.recap__fleche:disabled { opacity: 0.45; cursor: default; }
+.recap__fleche--prec { left: var(--space-4); }
+.recap__fleche--prec .ico { transform: scaleX(-1); }
+.recap__fleche--suiv { right: var(--space-4); }
+@keyframes recap-entree { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes recap-retour { from { opacity: 0; transform: translateX(-1.5rem); } }
+@keyframes recap-monte { from { opacity: 0; transform: translateY(2rem) scale(0.92); } }
+@keyframes recap-pousse { from { transform: scaleY(0); } }
+.recap--anime .recap__ecran:not([hidden]) > :not(.recap__fond) { animation: recap-entree var(--duration-base) var(--ease) both; }
+.recap--anime.recap--arriere .recap__ecran:not([hidden]) > :not(.recap__fond) { animation-name: recap-retour; }
+.recap--anime .recap__ecran:not([hidden]) > .recap__grand { animation: recap-monte 450ms var(--ease-ressort) 60ms both; }
+.recap--anime .recap__ecran:not([hidden]) > .recap__phrase { animation-delay: 160ms; }
+.recap--anime .recap__ecran:not([hidden]) .recap__barres rect { transform-box: fill-box; transform-origin: bottom; animation: recap-pousse 500ms var(--ease) both; }
+
+@media (max-width: 39.99rem) {
+  .recap--story { padding-inline: 0; }
+}
+@media (min-width: 40rem) {
+  .recap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
+  .recap__ecran { border-radius: var(--radius-grand); }
+  .recap:not(.recap--story) .recap__cadre { gap: var(--space-3); }
+  .recap--story .recap__scene { border-radius: var(--radius-grand); }
+}
+/* Grand écran, seulement si la page mesure assez de rem (requête de conteneur : un texte agrandi à 200 % garde la
+   disposition du téléphone) : écran portrait 9:16 centré sur un halo de la couleur de l'écran, Précédent à gauche et
+   Suivant à droite, contre l'écran. */
+@container recap (min-width: 52rem) {
+  .recap--story .recap__cadre {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "prec scene suiv";
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-radius: var(--radius-grand);
+    background: color-mix(in srgb, var(--r-halo) 16%, var(--color-bg));
+    transition: background-color var(--duration-base) var(--ease);
+  }
+  .recap--story .recap__scene { grid-area: scene; justify-self: center; width: auto; height: min(calc(100svh - var(--entete-h) - 7rem), 56rem); min-height: 34rem; aspect-ratio: 9 / 16; box-shadow: var(--shadow-levee); }
+  .recap--story .recap__ecran { inset: 0; padding-bottom: var(--space-5); border-radius: 0; }
+  .recap--story .recap__fleche { position: static; }
+  .recap--story .recap__fleche--prec { grid-area: prec; justify-self: end; }
+  .recap--story .recap__fleche--suiv { grid-area: suiv; justify-self: start; }
+}
+
+/* ------------------------------------------------------------ récap pas encore ouvert ou vide */
+.recap-vide { display: grid; justify-items: center; gap: var(--space-3); padding-block: var(--space-6); text-align: center; }
+.recap-vide__phrase { max-width: 40ch; margin: 0; font-size: var(--step-1); color: var(--color-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .recap--anime .recap__ecran:not([hidden]) > *, .recap--anime .recap__ecran:not([hidden]) .recap__barres rect { animation: none; }
+  .recap__barre::after, .recap__fleche, .recap--story .recap__cadre { transition: none; }
+}

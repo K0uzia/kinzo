@@ -4,6 +4,7 @@
 
 .stats { container: stats / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-3) var(--space-6); }
 .stats--suite { padding-top: 0; }
+.stats-absurdes + .stats--suite { padding-top: var(--space-6); }
 .stats-note { max-width: var(--measure); font-size: var(--step--1); color: var(--color-text-muted); }
 .stats-unite { margin-bottom: calc(-1 * var(--space-1)); font-size: var(--step--2); font-weight: 600; color: var(--color-text-muted); }
 /* Bloc « binôme de canapé » (social/binome.php), posé dans la page. */
@@ -176,7 +177,7 @@
 .stats-face__phrase { grid-column: 1 / -1; margin: 0; font-size: var(--step-1); font-weight: 600; }
 .stats-duos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
 .stats-duos--seul { grid-template-columns: minmax(0, 1fr); }
-.stats-duo { --rail-fond: var(--color-surface); container: duo / inline-size; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.stats-duo { --rail-fond: var(--color-surface); container: duo / inline-size; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-bg); }
 .stats-duo p { margin: 0; }
 .stats-duo__ami { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-2); min-height: var(--target); font-weight: 700; text-decoration: none; color: var(--color-text); }
 .stats-duo__ami:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
@@ -230,4 +231,75 @@
   .stats-notes__nom { grid-area: nom; }
   .stats-notes__ligne .stats-rail { grid-area: rail; }
   .stats-notes__valeur { grid-area: valeur; }
+}
+
+/* ------------------------------------------------------------ V3 : récap annuel (F19) et « Les absurdes » (F18) */
+/* Contremarque du récap en décembre : le talon du billet (même surface, même perforation), compacte, lien secondaire. */
+/* Accrochée sous le billet : même largeur, perforation en haut avec ses deux encoches. */
+.stats > .stats-recap { margin-top: calc(-1 * var(--space-6)); }
+.stats-billet:has(+ .stats-recap) { border-bottom-right-radius: 0; border-bottom-left-radius: 0; }
+.stats-recap { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) clamp(1.5rem, 1rem + 2vw, 2.5rem); border-top: var(--filet-fort) dashed var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface-2); }
+.stats-recap { border-top-left-radius: 0; border-top-right-radius: 0; }
+.stats-recap::before, .stats-recap::after { position: absolute; top: calc(-0.875rem - var(--filet-fort) / 2); content: ""; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--color-bg); corner-shape: round; }
+.stats-recap::before { left: -0.875rem; }
+.stats-recap::after { right: -0.875rem; }
+.stats-recap__texte { display: grid; gap: 0.125rem; }
+.stats-recap__titre { font-size: var(--step-1); color: var(--color-accent); }
+.stats-recap__phrase { margin: 0; color: var(--color-text-muted); }
+.stats-recap__actions { display: grid; justify-items: end; gap: var(--space-1); }
+.stats-recap__passees-lien { font-size: var(--step--1); color: var(--color-text-muted); }
+.stats-recap__passees { margin: calc(var(--space-3) - var(--space-6)) 0 0; color: var(--color-text-muted); }
+
+/* « Les absurdes » : bande pleine largeur au fond ambre atténué, cinq cartes de formes différentes. */
+.stats-bande:has(+ .stats-absurdes) { margin-bottom: 0; }
+/* Fond neutre du thème Salle (décision du 2026-12-05 : noir neutre, aucun brun) : une marche de surface plus claire
+   que la bande « Quand tu regardes », cartes sur le fond de la page. */
+.stats-absurdes { padding-block: var(--space-6); background: var(--color-surface-2); }
+.stats-absurdes__dedans { container: absurdes / inline-size; display: grid; gap: var(--space-4); }
+.stats-absurdes__tete { display: grid; gap: var(--space-2); }
+.stats-absurdes__intro { max-width: var(--measure); margin: 0; color: var(--color-text-muted); }
+.stats-absurdes__grille { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.stats-absurde { display: grid; align-content: start; gap: var(--space-2); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.stats-absurde__sur { font: 700 var(--step-0)/1.2 var(--font-ui); color: var(--color-accent); }
+.stats-absurde__grand { margin: 0; font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.stats-absurde__phrase { max-width: 40ch; margin: 0; }
+/* Billet des équivalences : aplat ambre, deux parties séparées par une perforation. */
+.stats-absurde--billet { grid-template-columns: minmax(0, 1fr); border-color: transparent; color: var(--color-bouton-texte); background: var(--color-bouton); }
+.stats-absurde--billet .stats-absurde__sur { color: inherit; }
+.stats-absurde--billet .stats-absurde__grand { font-size: clamp(3rem, 2rem + 4vw, 5.5rem); }
+.stats-absurde__partie { display: grid; align-content: start; gap: var(--space-1); }
+.stats-absurde__partie + .stats-absurde__partie { padding-top: var(--space-3); border-top: var(--filet-fort) dashed color-mix(in srgb, var(--color-bouton-texte) 35%, transparent); }
+/* Série terminée : son affiche à gauche. */
+.stats-absurde--affiche { grid-template-columns: 6rem minmax(0, 1fr); align-items: start; column-gap: var(--space-3); }
+.stats-absurde--affiche .stats-absurde__sur { min-height: 2.4em; }
+.stats-absurde__affiche { width: 6rem; border: 0; }
+.stats-absurde__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.stats-absurde__texte { display: grid; gap: var(--space-2); }
+@container absurdes (max-width: 20rem) { .stats-absurde--affiche { grid-template-columns: minmax(0, 1fr); } }
+/* Listes (habitudes, remords) : libellé, valeur en Oswald, détail. */
+.stats-absurde__liste { display: grid; gap: var(--space-3); margin: 0; }
+.stats-absurde__liste div + div { padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
+.stats-absurde__liste dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.stats-absurde__liste dd { margin: 0; }
+.stats-absurde__valeur { display: block; font: 700 var(--step-2)/1.1 var(--font-titres); text-wrap: balance; }
+.stats-absurde__liste dd { overflow-wrap: break-word; }
+.stats-absurde__detail { color: var(--color-text-muted); }
+@container absurdes (min-width: 44rem) {
+  .stats-absurdes__grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-absurde--billet { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
+  .stats-absurde--billet .stats-absurde__sur { grid-column: 1 / -1; }
+  .stats-absurde__partie + .stats-absurde__partie { padding: 0 0 0 var(--space-5); border-top: 0; border-left: var(--filet-fort) dashed color-mix(in srgb, var(--color-bouton-texte) 35%, transparent); }
+}
+@container absurdes (min-width: 66rem) {
+  .stats-absurdes__grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats-absurde--billet { grid-column: span 2; }
+  /* Trois colonnes : l'affiche passe au-dessus du texte, plus grande, la carte prend la hauteur de ses voisines. */
+  .stats-absurde--haute { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-3); }
+  .stats-absurde--haute .stats-absurde__affiche { width: 8rem; }
+  .stats-absurde--haute .stats-absurde__sur { min-height: 0; }
+}
+.graphe--attente > .stats-absurde { opacity: 0; transform: translateY(1rem); }
+.graphe--joue > .stats-absurde { transition: opacity var(--duration-base) var(--ease) var(--delai, 0ms), transform var(--duration-base) var(--ease) var(--delai, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .graphe--attente > .stats-absurde { opacity: 1; transform: none; }
 }

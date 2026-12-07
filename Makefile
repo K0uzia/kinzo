@@ -2,10 +2,12 @@
 #   make dev        site sur http://127.0.0.1:8080 (crée la base de dev au premier lancement)
 #   make db         recrée la base de dev (data/dev.sqlite)
 #   make migrate    applique les migrations sur la base du .env (production, préproduction)
+#   make admin PSEUDO=<pseudo>  pose le rôle administrateur (modération des signalements) sur ce compte, base du .env
 #   make open       ouvre l'adresse locale dans le navigateur
 #   make info       vérifie PHP et ses extensions
 #   make lint       vérifie la syntaxe de tous les fichiers PHP
 #   make alleger    refait les copies servies des CSS et JS, sans commentaires (public/assets/min, non versionné)
+#   make vapid      crée la paire de clés des notifications (VAPID), affichée une fois, pour le .env du serveur
 #   make correspondances-anime  télécharge la table AnimeAPI (MyAnimeList vers TMDB) dans la base du .env
 #   make polices    refait les polices servies (sous-ensembles) depuis docs/source/polices (Python et fontTools)
 #   make deps       installe toutes les dépendances (kit .claude : paquets, extensions PHP, boîte à outils ; bash requis)
@@ -34,7 +36,7 @@ BASH_EXE := bash
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help dev db migrate open info lint alleger correspondances-anime polices deps outils verify
+.PHONY: help dev db migrate admin open info lint alleger correspondances-anime vapid polices deps outils verify
 
 help: ## Affiche cette aide
 # Code PHP sans variable : sous sh, « $$x » entre guillemets doubles est développé par le shell (aide vide, erreur de syntaxe).
@@ -49,6 +51,9 @@ db: ## Recrée la base de dev
 migrate: ## Applique les migrations sur la base du .env
 	$(PHP) scripts/migrate.php
 
+admin: ## Pose le rôle administrateur (modération) sur un compte : make admin PSEUDO=<pseudo> (RETIRER=1 pour le retirer)
+	$(PHP) scripts/admin.php "$(PSEUDO)" $(if $(RETIRER),--retirer)
+
 open: ## Ouvre http://HOST:PORT dans le navigateur
 	$(OPEN) http://$(HOST):$(PORT)/
 
@@ -60,6 +65,9 @@ lint: ## Vérifie la syntaxe des fichiers PHP
 
 correspondances-anime: ## Télécharge la table AnimeAPI (MyAnimeList vers TMDB) dans la base du .env, pour l'import MyAnimeList
 	$(PHP) scripts/correspondances-anime.php
+
+vapid: ## Crée la paire de clés VAPID des notifications (affichée une fois, rien n'est écrit) : à copier dans le .env du serveur
+	$(PHP) scripts/vapid.php
 
 alleger: ## Refait les copies servies des CSS et JS sans commentaires (public/assets/min, généré, non versionné)
 	$(PHP) scripts/alleger.php

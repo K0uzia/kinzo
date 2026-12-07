@@ -27,10 +27,16 @@ try {
 }
 $chemin = current_path();
 $courant = static fn (string $href): bool => $href === '/' ? $chemin === '/' : str_starts_with($chemin, $href);
-$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/ce-soir/' => ['Ce soir', 'lecture'], '/incontournables/' => ['Incontournables', 'listes'], '/amis/' => ['Amis', 'amis'], '/calendrier/' => ['Calendrier', 'calendrier'], '/stats/' => ['Stats', 'stats']] : [];
+// Contenu des membres (V3) : Explorer dans le menu, Mes listes, Mes favoris et, pour l'administrateur, Signalements dans le
+// menu du compte ; absents tant que la migration 490 n'est pas appliquée.
+$communaute = $compte && class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
+$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/ce-soir/' => ['Ce soir', 'lecture'], '/incontournables/' => ['Incontournables', 'listes']] + ($communaute ? ['/explorer/' => ['Explorer', 'listes']] : []) + ['/amis/' => ['Amis', 'amis'], '/calendrier/' => ['Calendrier', 'calendrier'], '/stats/' => ['Stats', 'stats']] : [];
 $onglets = $compte && empty($sansOnglets) ? ['/' => ['Accueil', 'accueil'], '/recherche/' => ['Recherche', 'recherche'], '/liste/' => ['Ma liste', 'liste'], '/incontournables/' => ['Incontournables', 'listes'], '/stats/' => ['Stats', 'stats']] : [];
 $pages = $compte
-    ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/ce-soir/' => 'Ce soir', '/incontournables/' => 'Incontournables', '/amis/' => 'Amis', '/calendrier/' => 'Calendrier', '/stats/' => 'Stats', '/recherche/' => 'Recherche', '/@' . rawurlencode((string) $compte['pseudo']) . '/' => 'Mon profil', \App\Membre\MembreMails::page() => 'Réglages']
+    ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/ce-soir/' => 'Ce soir', '/incontournables/' => 'Incontournables'] + ($communaute ? ['/explorer/' => 'Explorer'] : [])
+        + ['/amis/' => 'Amis', '/calendrier/' => 'Calendrier', '/stats/' => 'Stats', '/recherche/' => 'Recherche', '/@' . rawurlencode((string) $compte['pseudo']) . '/' => 'Mon profil']
+        + ($communaute ? ['/@' . rawurlencode((string) $compte['pseudo']) . '/listes/' => 'Mes listes'] + \App\Communaute\Blocs::pages($compte) : [])
+        + [\App\Membre\MembreMails::page() => 'Réglages']
     : ['/' => 'Accueil', '/recherche/' => 'Recherche', '/compte/inscription/' => 'Créer mon compte', '/compte/connexion/' => 'Se connecter'];
 $credit = config('credit');
 // Trait de la page courante (menu du haut, onglets du bas) : élément à part pour glisser d'un lien à l'autre pendant la
@@ -110,6 +116,12 @@ if ($flashes !== []) {
 <?php endif ?>
 <meta name="theme-color" content="#0e0d0c">
 <link rel="icon" href="/assets/kinzo-mark.svg" type="image/svg+xml">
+<?php // Appli installable (App\Notifications\Appli) : manifeste servi depuis la racine, icône de l'écran d'accueil d'iOS. ?>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="<?= e(asset('/assets/img/appli/icone-apple-180.png')) ?>">
+<?php if (class_exists('App\Notifications\Appli') && \App\Notifications\Appli::retirerServiceWorker()): // page qui suit la déconnexion : site.js retire service worker, abonnement et Cache Storage ?>
+<meta name="kinzo-appli" content="retirer">
+<?php endif ?>
 <link rel="stylesheet" href="<?= e(asset('/assets/css/charte.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('/assets/css/site.css')) ?>">
 <?php foreach ($styles as $href): ?>
