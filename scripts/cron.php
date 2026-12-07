@@ -56,7 +56,9 @@ $tasks = [
     'fiches TMDB rafraîchies' => static fn (): string => App\Oeuvres\Catalogue::rafraichir() . ' relue(s)',
     'fiches TMDB trop anciennes' => static fn (): string => App\Oeuvres\Catalogue::purger() . ' supprimée(s)',
     'actions du suivi' => static fn (): string => App\Suivi\Suivi::purger() . ' purgée(s)',
-    // Import de l'historique (F16) : imports en cours avancés par lots, abandonnés arrêtés, anciens supprimés.
+    // Table de correspondance des anime (AnimeAPI, import MyAnimeList, F17) : relue une fois par semaine, ancienne gardée en cas d'échec.
+    'correspondances des anime' => static fn (): string => App\Import\AnimeApi::entretenir(),
+    // Import de l'historique (F16, F17) : imports en cours avancés par lots, abandonnés arrêtés, anciens supprimés.
     'imports d\'historique' => static fn (): string => App\Import\Import::tache(),
     'listes par genre' => static fn (): string => App\Listes\Listes::entretenir(),
     'tendances TMDB' => static fn (): string => (count(App\Oeuvres\Catalogue::tendances('film')) + count(App\Oeuvres\Catalogue::tendances('serie'))) . ' affiche(s) prête(s)',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Import;
 
 use App\Core\Db;
+use App\Oeuvres\Catalogue;
 use App\Oeuvres\SourceIndisponible;
 use App\Suivi\Suivi;
 
@@ -23,11 +24,26 @@ use App\Suivi\Suivi;
  * - Un film déjà vu dans Kinzo n'est pas recompté par une ligne d'export qui n'est pas un revisionnage ; un épisode déjà
  *   coché dans le passage en cours non plus. Un titre déjà dans la liste n'est pas remis « À voir » ; une note déjà
  *   posée dans Kinzo est gardée.
- * - Une ligne sans date de visionnage lisible n'est pas importée (jamais de date inventée).
+ * - TV Time et Letterboxd : une ligne sans date de visionnage lisible n'est pas importée (jamais de date inventée).
+ *   MyAnimeList (décision du 2026-12-07) : un épisode vu sans date complète dans l'export est daté du jour où la ligne
+ *   est appliquée (heure de Paris), et le compte rendu le dit.
+ * - Ordre d'application : les visionnages d'abord, puis les statuts et les titres à voir, puis les notes (une note ne
+ *   se pose que sur un titre déjà dans la liste).
+ *
+ * MyAnimeList (F17) : chaque entrée est rapprochée par la table AnimeAPI (App\Import\AnimeApi, téléchargée au besoin),
+ * sans appel à TMDB ; à défaut, par TheTVDB, puis par son titre (TV et films seulement, comme TV Time). Les épisodes
+ * d'une entrée sont placés dans la série TMDB par App\Import\Parties, une fois toutes les entrées rapprochées ; place
+ * impossible à établir : épisodes non importés, raison écrite. Statut d'une série tirée de plusieurs entrées : celui de
+ * l'entrée En cours, sinon En pause, sinon Abandonné, sinon À voir ; jamais posé sur un titre déjà dans la liste avant
+ * l'import. Notes différentes d'une entrée à l'autre de la même série : aucune n'est reprise.
  */
 final class Import
 {
     public const ETATS_LIGNE = ['importe' => 'Importés', 'deja' => 'Déjà dans ton suivi', 'non_importe' => 'Non importés', 'attente' => 'En attente'];
+    /** Statuts de MyAnimeList repris dans le suivi, du plus fort au plus faible quand une série en reçoit plusieurs. */
+    private const STATUTS_MAL = ['en_cours', 'pause', 'abandon', 'a_voir'];
+    /** Début de la raison des épisodes en trop d'une partie MyAnimeList dont la saison TMDB est cochée en entier (pas un échec). */
+    public const ECART = 'MyAnimeList compte ';
 
     /** Source des rapprochements (TMDB par défaut ; les tests posent une fausse source). */
     public static ?Correspondances $source = null;
@@ -60,7 +76,7 @@ final class Import
         if (self::enCours($membre) !== null) {
             throw new ErreurImport('Un import est déjà en cours : termine-le ou arrête-le avant d\'en envoyer un autre.');
         }
-        $lu = Formats::lire($fichiers, ['archive' => (array) self::reglage('archive'), 'csv' => (array) self::reglage('csv')]);
+        $lu = Formats::lire($fichiers, ['archive' => (array) self::reglage('archive'), 'csv' => (array) self::reglage('csv'), 'mal' => (array) self::reglage('mal')]);
         $entrees = $lu['entrees'];
         if (count($entrees) > (int) self::reglage('lignes_max')) {
             throw new ErreurImport('Cet export compte trop de lignes pour un seul import (' . number_format((int) self::reglage('lignes_max'), 0, ',', "\u{202F}") . ' au plus).');
@@ -90,12 +106,12 @@ final class Import
             ]);
             $ids = [];
             foreach ($titres as $cle => $e) {
-                $ids[$cle] = Db::insert('INSERT INTO import_titres (import_id, media, titre, annee, ext_source, ext_id, etat) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                    [$id, $e['media'], $e['titre'], $e['annee'], $e['ext_source'], $e['ext_id'], 'a_chercher']);
+                $ids[$cle] = Db::insert('INSERT INTO import_titres (import_id, media, titre, annee, ext_source, ext_id, etat, mal_type, nb_episodes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$id, $e['media'], $e['titre'], $e['annee'], $e['ext_source'], $e['ext_id'], 'a_chercher', $e['mal_type'], $e['nb_episodes']]);
             }
-            $st = Db::pdo()->prepare('INSERT INTO import_lignes (import_id, titre_id, rang, sorte, saison, episode, vu_le, note, revu, empreinte, etat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $st = Db::pdo()->prepare('INSERT INTO import_lignes (import_id, titre_id, rang, sorte, saison, episode, partie, vu_le, note, revu, empreinte, etat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
             foreach ($nouvelles as $rang => $e) {
-                $st->execute([$id, $ids[self::cleTitre($e)], $rang, $e['sorte'], $e['saison'], $e['episode'], $e['date'], $e['note'], $e['revu'] ? 1 : 0, $e['empreinte'], 'attente']);
+                $st->execute([$id, $ids[self::cleTitre($e)], $rang, $e['sorte'], $e['saison'], $e['episode'], $e['partie'], $e['date'], $e['note'], $e['revu'] ? 1 : 0, $e['empreinte'], 'attente']);
             }
             return $id;
         });
@@ -138,6 +154,17 @@ final class Import
         $debut = microtime(true);
         $tempsEcoule = static fn (): bool => microtime(true) - $debut > (float) $lot['secondes'];
         try {
+            if ($import['source'] === 'mal') {
+                // Table AnimeAPI : téléchargée ici si elle n'a jamais été remplie ; entrées qu'elle relie à TMDB rapprochées
+                // d'un coup, sans appel réseau (seules les autres comptent dans le lot de titres).
+                AnimeApi::pret();
+                foreach (Db::run('SELECT * FROM import_titres WHERE import_id = ? AND etat = ? AND ext_source = ? ORDER BY id', [$id, 'a_chercher', 'mal'])->fetchAll() as $t) {
+                    if ($tempsEcoule()) {
+                        break;
+                    }
+                    self::rapprocherMal($t, false);
+                }
+            }
             $titres = Db::run('SELECT * FROM import_titres WHERE import_id = ? AND etat = ? ORDER BY id LIMIT ' . max(0, (int) $lot['titres']), [$id, 'a_chercher'])->fetchAll();
             foreach ($titres as $t) {
                 if ($tempsEcoule()) {
@@ -146,19 +173,33 @@ final class Import
                 self::rapprocher($t);
                 $compte['titres']++;
             }
-            if (!$tempsEcoule()) {
+            if ($import['source'] === 'mal' && !$tempsEcoule()) {
+                self::placerParties($id, $tempsEcoule);
+            }
+            // Visionnages d'abord ; statuts, titres à voir et notes ensuite, quand plus aucun visionnage n'attend.
+            $reste = max(0, (int) $lot['lignes']);
+            foreach (['vu', 'autres'] as $phase) {
+                if ($tempsEcoule() || $reste === 0) {
+                    break;
+                }
+                if ($phase === 'autres' && (int) Db::run('SELECT COUNT(*) FROM import_lignes l JOIN import_titres t ON t.id = l.titre_id WHERE l.import_id = ? AND l.etat = ? AND l.sorte = ? AND t.etat IN (?, ?)',
+                    [$id, 'attente', 'vu', 'a_chercher', 'trouve'])->fetchColumn() > 0) {
+                    break;
+                }
                 $lignes = Db::run('SELECT l.*, t.media, t.tmdb_id, t.titre FROM import_lignes l JOIN import_titres t ON t.id = l.titre_id'
-                    . ' WHERE l.import_id = ? AND l.etat = ? AND t.etat = ? ORDER BY l.titre_id, l.rang LIMIT ' . max(0, (int) $lot['lignes']), [$id, 'attente', 'trouve'])->fetchAll();
+                    . ' WHERE l.import_id = ? AND l.etat = ? AND t.etat = ? AND ' . ($phase === 'vu' ? "l.sorte = 'vu' AND NOT (l.partie IS NOT NULL AND l.saison IS NULL)" : "l.sorte <> 'vu'")
+                    . ' ORDER BY ' . ($phase === 'vu' ? '' : "CASE WHEN l.sorte = 'note' THEN 1 ELSE 0 END, ") . 'l.titre_id, l.rang LIMIT ' . $reste, [$id, 'attente', 'trouve'])->fetchAll();
                 foreach ($lignes as $l) {
                     if ($tempsEcoule()) {
                         break;
                     }
-                    self::appliquer($membre, $l);
+                    self::appliquer($membre, $l, $import);
                     $compte['lignes']++;
+                    $reste--;
                 }
             }
         } catch (SourceIndisponible $e) {
-            error_log('Import ' . $id . ', TMDB : ' . $e->getMessage());
+            error_log('Import ' . $id . ', source indisponible : ' . $e->getMessage());
             $compte['panne'] = true;
         } finally {
             self::terminerSiFini($id);
@@ -268,6 +309,11 @@ final class Import
             $etats[(string) $r['etat']] = (int) $r['n'];
         }
         $etats['deja'] += (int) $import['nb_deja'];
+        // Épisodes en trop d'une saison TMDB cochée en entier : rangés à part (« À savoir »), pas parmi les non importés.
+        $ecart = self::ECART . '%';
+        $ecarts = Db::run('SELECT t.titre, t.annee, l.raison FROM import_lignes l JOIN import_titres t ON t.id = l.titre_id WHERE l.import_id = ? AND l.etat = ? AND l.raison LIKE ?'
+            . ' GROUP BY t.id, t.titre, t.annee, l.raison ORDER BY t.titre LIMIT ' . $maxListe, [$id, 'non_importe', $ecart])->fetchAll();
+        $etats['non_importe'] -= (int) Db::run('SELECT COUNT(*) FROM import_lignes WHERE import_id = ? AND etat = ? AND raison LIKE ?', [$id, 'non_importe', $ecart])->fetchColumn();
         $titresEtat = [];
         foreach (Db::run('SELECT etat, COUNT(*) AS n FROM import_titres WHERE import_id = ? GROUP BY etat', [$id])->fetchAll() as $r) {
             $titresEtat[(string) $r['etat']] = (int) $r['n'];
@@ -275,8 +321,8 @@ final class Import
         $aVerifier = array_map(static fn (array $t): array => $t + ['choix' => self::candidats($t)],
             Db::run('SELECT * FROM import_titres WHERE import_id = ? AND etat = ? ORDER BY id LIMIT ' . $maxListe, [$id, 'a_verifier'])->fetchAll());
         $nonImportes = Db::run('SELECT t.titre, t.annee, t.media, l.raison, COUNT(*) AS n, MIN(l.saison) AS saison, MIN(l.episode) AS episode FROM import_lignes l JOIN import_titres t ON t.id = l.titre_id'
-            . ' WHERE l.import_id = ? AND l.etat = ? GROUP BY t.id, t.titre, t.annee, t.media, l.raison ORDER BY t.titre LIMIT ' . $maxListe, [$id, 'non_importe'])->fetchAll();
-        $nbNonImportes = (int) Db::run('SELECT COUNT(*) FROM (SELECT 1 FROM import_lignes WHERE import_id = ? AND etat = ? GROUP BY titre_id, raison) x', [$id, 'non_importe'])->fetchColumn();
+            . ' WHERE l.import_id = ? AND l.etat = ? AND l.raison NOT LIKE ? GROUP BY t.id, t.titre, t.annee, t.media, l.raison ORDER BY t.titre LIMIT ' . $maxListe, [$id, 'non_importe', $ecart])->fetchAll();
+        $nbNonImportes = (int) Db::run('SELECT COUNT(*) FROM (SELECT 1 FROM import_lignes WHERE import_id = ? AND etat = ? AND raison NOT LIKE ? GROUP BY titre_id, raison) x', [$id, 'non_importe', $ecart])->fetchColumn();
         $total = (int) $import['nb_lignes'];
         $faites = $total - $etats['attente'];
         // Travail que « Continuer » peut faire : titres à rapprocher, lignes de titres reconnus (pas celles des titres à vérifier).
@@ -288,10 +334,13 @@ final class Import
             'a_verifier' => $aVerifier,
             'nb_a_verifier' => $titresEtat['a_verifier'] ?? 0,
             'non_importes' => $nonImportes,
+            'ecarts' => $ecarts,
             'nb_non_importes' => $nbNonImportes,
             'part' => $total > 0 ? (int) floor(100 * $faites / $total) : 100,
             'faites' => $faites,
             'reste' => $reste,
+            // MyAnimeList : visionnages importés sans date dans l'export, datés du jour de l'import.
+            'sans_date' => $import['source'] === 'mal' ? (int) Db::run('SELECT COUNT(*) FROM import_lignes WHERE import_id = ? AND sorte = ? AND etat = ? AND vu_le IS NULL', [$id, 'vu', 'importe'])->fetchColumn() : 0,
         ];
     }
 
@@ -366,6 +415,10 @@ final class Import
     /** @param array<string, mixed> $t ligne de import_titres */
     private static function rapprocher(array $t): void
     {
+        if ($t['ext_source'] === 'mal') {
+            self::rapprocherMal($t, true);
+            return;
+        }
         $media = (string) $t['media'];
         $titre = (string) $t['titre'];
         $annee = $t['annee'] !== null ? (int) $t['annee'] : null;
@@ -383,13 +436,140 @@ final class Import
             }
             $decision = self::decider($titre, $annee, (array) $resultats, (int) self::reglage('ecart_annee'), (int) self::reglage('candidats'));
         }
+        self::poserDecision($t, $decision);
+    }
+
+    /** @param array<string, mixed> $t @param array<string, mixed> $decision résultat de decider() */
+    private static function poserDecision(array $t, array $decision): void
+    {
         if ($decision['etat'] === 'introuvable') {
-            self::ecarter((int) $t['id'], 'introuvable', $media === 'film' ? 'Film introuvable chez TMDB.' : 'Série introuvable chez TMDB.');
+            self::ecarter((int) $t['id'], 'introuvable', $t['media'] === 'film' ? 'Film introuvable chez TMDB.' : 'Série introuvable chez TMDB.');
             return;
         }
         Db::run('UPDATE import_titres SET etat = ?, tmdb_id = ?, candidats = ? WHERE id = ? AND etat = ?', [
             $decision['etat'], $decision['id'] ?? null, isset($decision['candidats']) ? json_encode($decision['candidats'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) : null, $t['id'], 'a_chercher',
         ]);
+    }
+
+    /**
+     * Entrée MyAnimeList : table AnimeAPI (série ou film TMDB, saison donnée en indice), sinon TheTVDB, sinon titre (TV et
+     * films seulement). $reseau faux : seule la table est lue, l'entrée reste à chercher si elle demande un appel à TMDB.
+     * @param array<string, mixed> $t ligne de import_titres
+     */
+    private static function rapprocherMal(array $t, bool $reseau): void
+    {
+        $c = preg_match('/^[1-9][0-9]{0,9}$/', (string) $t['ext_id']) === 1 ? AnimeApi::trouver((int) $t['ext_id']) : null;
+        $media = (string) $t['media'];
+        if ($c !== null && $c['tmdb_id'] !== null && $c['tmdb_type'] !== null) {
+            $chezTmdb = $c['tmdb_type'] === 'movie' ? 'film' : 'serie';
+            if ($chezTmdb !== $media) {
+                // Entrée d'un épisode rangée comme film chez TMDB (OVA, épisode spécial) : reprise comme un film.
+                if ($media === 'serie' && (int) $t['nb_episodes'] <= 1) {
+                    Db::transaction(static function () use ($t, $c): void {
+                        Db::run('UPDATE import_titres SET media = ?, etat = ?, tmdb_id = ? WHERE id = ? AND etat = ?', ['film', 'trouve', $c['tmdb_id'], $t['id'], 'a_chercher']);
+                        Db::run('UPDATE import_lignes SET partie = NULL WHERE titre_id = ? AND sorte = ? AND partie = 1', [$t['id'], 'vu']);
+                        Db::run('UPDATE import_lignes SET etat = ?, raison = ? WHERE titre_id = ? AND sorte = ? AND partie IS NOT NULL AND etat = ?', ['non_importe', 'Épisode absent chez TMDB.', $t['id'], 'vu', 'attente']);
+                    });
+                    return;
+                }
+                self::ecarter((int) $t['id'], 'introuvable', $media === 'film' ? 'Rangé comme série chez TMDB : impossible de savoir quel épisode cocher.' : 'Rangé comme film chez TMDB, alors que MyAnimeList compte plusieurs épisodes.');
+                return;
+            }
+            Db::run('UPDATE import_titres SET etat = ?, tmdb_id = ?, tmdb_saison = ? WHERE id = ? AND etat = ?', ['trouve', $c['tmdb_id'], $c['tmdb_saison'], $t['id'], 'a_chercher']);
+            return;
+        }
+        if (!$reseau) {
+            return;
+        }
+        if ($c !== null && $c['tvdb_id'] !== null && $media === 'serie') {
+            $id = self::enCache(['trouver', 'serie', 'tvdb', (string) $c['tvdb_id']], static fn (): ?int => self::source()->trouver('serie', 'tvdb', (string) $c['tvdb_id']));
+            if (is_int($id)) {
+                Db::run('UPDATE import_titres SET etat = ?, tmdb_id = ? WHERE id = ? AND etat = ?', ['trouve', $id, $t['id'], 'a_chercher']);
+                return;
+            }
+        }
+        if (!in_array(strtolower((string) $t['mal_type']), ['tv', 'movie'], true)) {
+            self::ecarter((int) $t['id'], 'introuvable', 'Épisode spécial ou court métrage que Kinzo ne sait pas retrouver chez TMDB.');
+            return;
+        }
+        $titre = (string) $t['titre'];
+        $resultats = self::enCache(['chercher', $media, $titre, null], static fn (): array => self::source()->chercher($media, $titre, null));
+        self::poserDecision($t, self::decider($titre, null, (array) $resultats, (int) self::reglage('ecart_annee'), (int) self::reglage('candidats')));
+    }
+
+    /**
+     * Place des entrées MyAnimeList dans leur série TMDB (App\Import\Parties), une fois toutes les entrées de l'import
+     * rapprochées. Placés : saison et épisode écrits sur chaque ligne (au-delà de la saison quand MyAnimeList compte un
+     * ou deux épisodes de plus : non importés, l'écart écrit) ; sinon, lignes non importées avec la raison.
+     */
+    private static function placerParties(int $id, callable $tempsEcoule): void
+    {
+        if ((int) Db::run('SELECT COUNT(*) FROM import_titres WHERE import_id = ? AND etat = ?', [$id, 'a_chercher'])->fetchColumn() > 0) {
+            return; // une entrée pas encore rapprochée peut appartenir à la même série
+        }
+        $series = Db::run('SELECT DISTINCT t.tmdb_id FROM import_titres t JOIN import_lignes l ON l.titre_id = t.id WHERE t.import_id = ? AND t.etat = ? AND t.media = ? AND t.ext_source = ?'
+            . ' AND l.etat = ? AND l.sorte = ? AND l.partie IS NOT NULL AND l.saison IS NULL ORDER BY t.tmdb_id', [$id, 'trouve', 'serie', 'mal', 'attente', 'vu'])->fetchAll(\PDO::FETCH_COLUMN);
+        foreach ($series as $tmdb) {
+            if ($tempsEcoule()) {
+                return;
+            }
+            self::placerSerie($id, (int) $tmdb);
+        }
+    }
+
+    private static function placerSerie(int $id, int $tmdb): void
+    {
+        $titres = Db::run('SELECT * FROM import_titres WHERE import_id = ? AND etat = ? AND media = ? AND ext_source = ? AND tmdb_id = ? ORDER BY id', [$id, 'trouve', 'serie', 'mal', $tmdb])->fetchAll();
+        $oeuvre = Catalogue::serie($tmdb);
+        $saisons = [];
+        if ($oeuvre !== null) {
+            foreach (Suivi::saisonsNumerotees($oeuvre) as $s) {
+                $lue = Catalogue::saison($oeuvre, (int) $s['numero']);
+                if ($lue !== null) {
+                    $saisons[] = ['numero' => (int) $s['numero'], 'episodes' => array_map(static fn (array $ep): array => ['numero' => (int) $ep['numero'], 'date' => $ep['date_diffusion']], $lue['episodes'])];
+                }
+            }
+        }
+        $numeros = [];
+        if (array_filter($titres, static fn (array $t): bool => $t['tmdb_saison'] !== null) !== []) {
+            foreach ((array) self::enCache(['saisons', $tmdb], static fn (): array => self::source()->saisons($tmdb)) as $s) {
+                if (is_array($s) && is_int($s['id'] ?? null) && is_int($s['numero'] ?? null)) {
+                    $numeros[$s['id']] = $s['numero'];
+                }
+            }
+        }
+        $entrees = [];
+        foreach ($titres as $t) {
+            $vus = (int) Db::run('SELECT COALESCE(MAX(partie), 0) FROM import_lignes WHERE titre_id = ? AND sorte = ?', [$t['id'], 'vu'])->fetchColumn();
+            $entrees[] = [
+                'id' => (int) $t['id'], 'type' => $t['mal_type'] !== null ? (string) $t['mal_type'] : null, 'n' => (int) $t['nb_episodes'], 'vus' => $vus,
+                'saison' => $t['tmdb_saison'] !== null ? ($numeros[(int) $t['tmdb_saison']] ?? null) : null,
+                'place' => $t['debut'] !== null ? [(int) $t['debut'], (int) $t['longueur']] : null,
+            ];
+        }
+        $places = $oeuvre === null ? array_fill_keys(array_column($entrees, 'id'), ['raison' => 'Série introuvable chez TMDB.'])
+            : Parties::placer($saisons, $entrees, (int) ((array) self::reglage('mal'))['ecart_cours_jours']);
+        foreach ($places as $titreId => $p) {
+            $lignes = Db::run('SELECT id, partie FROM import_lignes WHERE titre_id = ? AND etat = ? AND sorte = ? AND partie IS NOT NULL AND saison IS NULL', [$titreId, 'attente', 'vu'])->fetchAll();
+            Db::transaction(static function () use ($titreId, $p, $lignes, $saisons): void {
+                if (!isset($p['debut'])) {
+                    Db::run('UPDATE import_lignes SET etat = ?, raison = ? WHERE titre_id = ? AND etat = ? AND sorte = ? AND partie IS NOT NULL AND saison IS NULL', ['non_importe', $p['raison'], $titreId, 'attente', 'vu']);
+                    return;
+                }
+                Db::run('UPDATE import_titres SET debut = ?, longueur = ? WHERE id = ?', [$p['debut'], $p['longueur'], $titreId]);
+                foreach ($lignes as $l) {
+                    $ep = (int) $l['partie'] <= $p['longueur'] ? Parties::episode($saisons, $p['debut'] + (int) $l['partie'] - 1) : null;
+                    if ($ep === null) {
+                        $raison = isset($p['ecart']) && (int) $l['partie'] > $p['longueur']
+                            ? self::ECART . $p['ecart'] . ($p['ecart'] > 1 ? ' épisodes' : ' épisode') . ' de plus que la saison TMDB, cochée en entier.'
+                            : 'Épisode absent chez TMDB.';
+                        Db::run('UPDATE import_lignes SET etat = ?, raison = ? WHERE id = ?', ['non_importe', $raison, $l['id']]);
+                    } else {
+                        Db::run('UPDATE import_lignes SET saison = ?, episode = ? WHERE id = ?', [$ep[0], $ep[1], $l['id']]);
+                    }
+                }
+            });
+        }
     }
 
     /**
@@ -431,8 +611,11 @@ final class Import
 
     // ---------------------------------------------------------------- application au suivi
 
-    /** @param array<string, mixed> $l ligne de import_lignes avec media, tmdb_id et titre de son titre */
-    private static function appliquer(int $membre, array $l): void
+    /**
+     * @param array<string, mixed> $l ligne de import_lignes avec media, tmdb_id et titre de son titre
+     * @param array<string, mixed> $import ligne de imports
+     */
+    private static function appliquer(int $membre, array $l, array $import): void
     {
         $empreinte = (string) $l['empreinte'];
         if (Db::run('SELECT 1 FROM import_faits WHERE membre_id = ? AND empreinte = ?', [$membre, $empreinte])->fetchColumn() !== false) {
@@ -444,12 +627,15 @@ final class Import
         // Clé d'idempotence du suivi tirée de l'empreinte : une ligne rejouée après un arrêt brutal ne fait qu'un effet.
         $cle = substr(hash('sha256', 'import|' . $membre . '|' . $empreinte), 0, 32);
         $date = is_string($l['vu_le']) ? $l['vu_le'] : null;
+        if ($date === null && $import['source'] === 'mal') {
+            $date = date('Y-m-d'); // MyAnimeList sans date : jour de l'import (décision du 2026-12-07)
+        }
         [$etat, $raison] = match ((string) $l['sorte']) {
             'vu' => $date === null ? ['non_importe', 'Date de visionnage absente du fichier.'] : ($media === 'film'
                 ? self::filmVu($membre, $tmdb, (bool) $l['revu'], $date, $cle)
                 : self::episodeVu($membre, $tmdb, (int) $l['saison'], (int) $l['episode'], (bool) $l['revu'], $date, $cle)),
-            'a_voir' => self::aVoir($membre, $media, $tmdb, $cle),
-            'note' => self::note($membre, $media, $tmdb, (int) $l['note']),
+            'a_voir', 'en_cours', 'pause', 'abandon' => $import['source'] === 'mal' ? self::statutMal($membre, $import, $l, $cle) : self::aVoir($membre, $media, $tmdb, $cle),
+            'note' => $import['source'] === 'mal' && ($conflit = self::notesDifferentes($l)) !== null ? ['non_importe', $conflit] : self::note($membre, $media, $tmdb, (int) $l['note']),
             default => ['non_importe', 'Ligne non reconnue.'],
         };
         self::marquer($membre, $l, $etat, $raison);
@@ -483,6 +669,58 @@ final class Import
             return ['deja', null];
         }
         return self::resultat(Suivi::changerStatut($membre, $media, $tmdb, 'a_voir', $cle), 'Titre introuvable chez TMDB.');
+    }
+
+    /**
+     * Statut d'une entrée MyAnimeList. Une série reçoit le plus fort des statuts de ses entrées dans cet import (En
+     * cours, En pause, Abandonné, À voir) ; les autres lignes sont « déjà dans ton suivi ». Jamais posé sur un titre déjà
+     * dans la liste avant l'import, ni sur un titre vu en entier ; À voir seulement sur un titre absent de la liste.
+     * @param array<string, mixed> $import @param array<string, mixed> $l
+     * @return array{0: string, 1: ?string}
+     */
+    private static function statutMal(int $membre, array $import, array $l, string $cle): array
+    {
+        $media = (string) $l['media'];
+        $tmdb = (int) $l['tmdb_id'];
+        $statut = (string) $l['sorte'];
+        if ($media === 'film' && !in_array($statut, Suivi::STATUTS_FILM, true)) {
+            return ['non_importe', '« ' . Suivi::STATUTS[$statut] . ' » n\'existe pas pour un film dans Kinzo.'];
+        }
+        $freres = Db::run('SELECT DISTINCT l.sorte FROM import_lignes l JOIN import_titres t ON t.id = l.titre_id WHERE t.import_id = ? AND t.etat = ? AND t.media = ? AND t.tmdb_id = ? AND l.sorte IN (?, ?, ?, ?)',
+            [$import['id'], 'trouve', $media, $tmdb, ...self::STATUTS_MAL])->fetchAll(\PDO::FETCH_COLUMN);
+        $cible = null;
+        foreach (self::STATUTS_MAL as $s) {
+            if (in_array($s, $freres, true) && ($media === 'serie' || in_array($s, Suivi::STATUTS_FILM, true))) {
+                $cible = $s;
+                break;
+            }
+        }
+        if ($cible !== $statut) {
+            return ['deja', null]; // la série prend le statut d'une autre de ses entrées
+        }
+        $avant = Db::run('SELECT statut, ajoute_le FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$membre, $media, $tmdb])->fetch();
+        if ($avant) {
+            $parImport = $avant['ajoute_le'] !== null && (string) $avant['ajoute_le'] >= (string) $import['cree_le'];
+            if (!$parImport || $statut === 'a_voir' || in_array($avant['statut'], ['vu', $statut], true)) {
+                return ['deja', null];
+            }
+        }
+        return self::resultat(Suivi::changerStatut($membre, $media, $tmdb, $statut, $cle), 'Titre introuvable chez TMDB.');
+    }
+
+    /**
+     * Notes des entrées MyAnimeList d'une même série : différentes, aucune n'est reprise (raison écrite), sinon null.
+     * @param array<string, mixed> $l
+     */
+    private static function notesDifferentes(array $l): ?string
+    {
+        $notes = Db::run('SELECT DISTINCT l.note FROM import_lignes l JOIN import_titres t ON t.id = l.titre_id WHERE l.import_id = ? AND l.sorte = ? AND t.etat = ? AND t.media = ? AND t.tmdb_id = ? ORDER BY l.note',
+            [$l['import_id'], 'note', 'trouve', $l['media'], $l['tmdb_id']])->fetchAll(\PDO::FETCH_COLUMN);
+        if (count($notes) < 2) {
+            return null;
+        }
+        $textes = array_map(static fn (mixed $n): string => Suivi::noteTexte((int) $n), $notes);
+        return mb_substr('Notes différentes selon les parties sur MyAnimeList (' . implode(', ', array_slice($textes, 0, -1)) . ' et ' . end($textes) . ' sur 5) : note la série à la main.', 0, 160);
     }
 
     /** @return array{0: string, 1: ?string} */

@@ -5,7 +5,7 @@
 - type: espace-client
 - metier: culture
 - statut: validé le 2026-12-03
-- mise à jour: 2026-12-06
+- mise à jour: 2026-12-07
 
 Les règles `web-*` et `00-organisation` s'appliquent. Ce fichier ne contient que ce qui est propre au projet.
 
@@ -130,6 +130,8 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-06 | Listes par genre (F14) renommées « Incontournables » (`/incontournables/`, anciennes adresses `/listes/` en 301) : « Ma liste » et « Listes » se confondaient | réponse de l'humain |
 | 2026-12-07 | Haut de l'accueil connecté gardé en grand (image plein cadre), même quand une série est en cours ; la carte « Reprendre » reste juste dessous | réponse de l'humain (« c'était très bien d'avoir l'image en grand, là ça fait un bandeau écrasé ») ; prime sur « en un écran » de l'action principale |
 | 2026-12-06 | Fenêtre du compte : refus et confirmations (mauvais mot de passe, « Regarde tes e-mails », champs en erreur) affichés dans la fenêtre, sans changer de page ; pages gardées sans JavaScript | demande de l'humain (« ça change de page au lieu de rester dans la modale ») |
+| 2026-12-07 | V2 sans AniList : ses conditions d'utilisation (point 5, depuis le 2026-08-18) interdisent les services de suivi d'anime, données des œuvres comprises. Fiches des anime gardées sur TMDB ; import de l'historique MyAnimeList (F17) rapproché de TMDB par la table de correspondance animeApi (données sous ODbL 1.0 : citée sur `/credits/` et dans NOTICE, extraction faite par un script du dépôt), décalage d'épisodes calculé par Kinzo | réponse de l'humain (« Sans AniList, animeApi ») ; conditions d'AniList relues le 2026-12-07 (https://docs.anilist.co/guide/terms-of-use) |
+| 2026-12-07 | Import MyAnimeList : épisode vu sans date dans l'export coché à la date du jour de l'import (phrase dans le bilan) ; anime terminé qui compte 1 ou 2 épisodes de plus que la saison TMDB : toute la saison cochée, écart noté ; liens « Importer depuis TV Time » renommés « Importer mon historique » | réponses de l'humain (les exports MyAnimeList n'ont souvent aucune date) |
 
 ## Modèle à respecter
 
@@ -167,7 +169,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 6 | Recette de la V0 | PV de recette | validation 4 | validé le 2026-12-06 (v3) |
 | 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | reportée (2026-12-06), procédure prête |
 | 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | reporté avec l'étape 7 |
-| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 en cours en local (2026-12-06) |
+| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 en cours (2026-12-07) |
 
 ## À fournir
 

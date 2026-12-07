@@ -7,7 +7,7 @@ declare(strict_types=1);
  * php tests/FinitionsV1Test.php (code de sortie 1 si un cas échoue).
  * Couvre : choix du thème (F36) et des raccourcis clavier (F32) dans Réglages, absents sans JavaScript (attribut hidden
  * dans le HTML servi) ; raccourcis annoncés sur la page Accessibilité ; règles du script des raccourcis (jamais dans un
- * champ, jamais avec Ctrl, Alt ou Cmd, désactivables, aucune construction de HTML) ; lien « Importer depuis TV Time » des
+ * champ, jamais avec Ctrl, Alt ou Cmd, désactivables, aucune construction de HTML) ; lien « Importer mon historique » des
  * états vides de Ma liste (F31) ; politique de confidentialité à jour des traitements de la V1 (amis, import, récap),
  * durées lues dans la configuration réelle.
  */
@@ -84,11 +84,11 @@ $ok(str_contains($html, '<h2 id="a-raccourcis">Raccourcis clavier</h2>') && str_
 // ---------------------------------------------------------------- États vides (F31)
 $_SERVER['REQUEST_URI'] = '/liste/';
 [$html] = $appeler([PagesController::class, 'liste']);
-$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/reglages/import/">Importer depuis TV Time</a>') && substr_count($html, 'class="bouton"') === 1, 'Ma liste vide : « Remplir en 2 minutes » seul bouton principal, lien « Importer depuis TV Time »');
+$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/reglages/import/">Importer mon historique</a>') && substr_count($html, 'class="bouton"') === 1, 'Ma liste vide : « Remplir en 2 minutes » seul bouton principal, lien « Importer mon historique »');
 $ok(\App\Import\ImportController::page() === '/reglages/import/', 'import : adresse de la page d\'import');
 $accueil = App\Core\View::capture('suivi/accueil', ['pseudo' => 'alex', 'retour' => '/', 'pourToi' => [], 'encours' => [], 'avoir' => [],
     'semaine' => ['minutes' => 0, 'episodes' => 0, 'films' => 0], 'statuts' => []]);
-$ok(str_contains($accueil, 'Ta liste est vide') && str_contains($accueil, 'href="/reglages/import/">Importer depuis TV Time</a>') && !str_contains($accueil, 't-sorties'), 'accueil vide : lien « Importer depuis TV Time », pas de sorties de la semaine');
+$ok(str_contains($accueil, 'Ta liste est vide') && str_contains($accueil, 'href="/reglages/import/">Importer mon historique</a>') && !str_contains($accueil, 't-sorties'), 'accueil vide : lien « Importer mon historique », pas de sorties de la semaine');
 
 // ---------------------------------------------------------------- Politique de confidentialité
 [$html] = $appeler([LegalController::class, 'privacy']);

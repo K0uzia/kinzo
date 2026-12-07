@@ -124,6 +124,11 @@ final class CorrespondancesImport implements Correspondances
         $this->appels++;
         return $media === 'serie' && $source === 'tvdb' && $id === '121361' ? 100 : null;
     }
+
+    public function saisons(int $serie): array
+    {
+        return [];
+    }
 }
 
 $echecs = 0;

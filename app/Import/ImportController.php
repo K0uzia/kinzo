@@ -44,7 +44,7 @@ final class ImportController
         ], (string) config('app.layout', 'layout'));
     }
 
-    /** POST /reglages/import/ : envoi des fichiers d'export (ZIP ou CSV). */
+    /** POST /reglages/import/ : envoi des fichiers d'export (ZIP, CSV, ou XML de MyAnimeList, gzip ou non). */
     public static function envoyer(): void
     {
         Csrf::checkOrigin();
@@ -66,9 +66,11 @@ final class ImportController
         unset($fichiers);
         // Premier lot tout de suite : le membre voit déjà des titres reconnus en revenant sur la page.
         $r = Import::avancer($id, self::lotPage());
+        $enCours = Import::enCours($membre);
         self::retour(match (true) {
-            $r['panne'] => 'Fichier reçu. TMDB ne répond pas pour le moment : l\'import reprendra tout seul.',
-            Import::enCours($membre) === null => 'Fichier reçu et importé.',
+            $r['panne'] => 'Fichier reçu. ' . self::panne($membre),
+            $enCours === null => 'Fichier reçu et importé.',
+            Import::bilan($enCours, 1)['reste'] === 0 => 'Fichier reçu : il ne reste que tes choix pour les titres à vérifier.',
             default => 'Fichier reçu : l\'import a commencé.',
         }, 'success');
     }
@@ -87,7 +89,7 @@ final class ImportController
         }
         $r = Import::avancer((int) $import['id'], self::lotPage());
         $message = match (true) {
-            $r['panne'] => 'TMDB ne répond pas pour le moment : l\'import reprendra tout seul.',
+            $r['panne'] => self::panne($membre),
             $r['occupe'] => 'L\'import est déjà en train d\'avancer. Recharge la page dans un moment.',
             default => 'L\'import a avancé.',
         };
@@ -153,6 +155,13 @@ final class ImportController
             throw new ErreurImport('Choisis le fichier d\'export à envoyer.');
         }
         return $sortie;
+    }
+
+    /** Phrase d'une panne : TMDB, ou aussi la table des anime pour un import de MyAnimeList. */
+    private static function panne(int $membre): string
+    {
+        return ((Import::enCours($membre)['source'] ?? '') === 'mal' ? 'TMDB, ou la liste qui relie les anime de MyAnimeList à TMDB, ne répond pas' : 'TMDB ne répond pas')
+            . ' pour le moment : l\'import reprendra tout seul.';
     }
 
     public static function mo(int $octets): string

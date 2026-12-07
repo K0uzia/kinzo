@@ -6,7 +6,8 @@
 .imp-nombre { font-weight: 600; color: var(--color-text-muted); }
 
 /* Avancement : grand pourcentage, barre, compte des lignes. */
-.imp-avance__chiffre { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: baseline; }
+.imp-avance__chiffre { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: baseline; }
+.imp-avance__chiffre .chiffre { line-height: 1; }
 .imp-avance__detail { color: var(--color-text-muted); }
 .imp-avance .barre-suivi { width: 100%; }
 .imp-compte { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; padding: 0; color: var(--color-text-muted); }
@@ -20,16 +21,42 @@
 .imp-candidat label { font-weight: 400; }
 .mbr a.imp-candidat__fiche { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--step--1); white-space: nowrap; }
 
-/* Marche à suivre : deux colonnes sur grand écran, empilées sur téléphone. */
-.imp-sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-4); }
-.imp-source { display: grid; align-content: start; gap: var(--space-2); }
-.imp-source > * { margin: 0; }
+/* Marche à suivre : un volet par service, fermé au départ (details, sans script) ; le champ d'envoi reste en vue.
+   Le volet entier est le cadre : résumé et contenu ouvert dans le même bloc. */
+.imp-sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); }
+.imp-source { border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); transition: border-color var(--duration-fast) var(--ease); }
+.imp-source:hover { border-color: var(--color-text-muted); }
+.imp-source[open] { border-color: var(--color-accent-line); background: var(--color-surface-2); }
+.imp-source[open] summary { color: var(--color-accent); }
+.imp-source summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
+  min-height: var(--target);
+  padding: 0.5rem 1rem 0.5rem 1.25rem;
+  border-radius: var(--radius-grand);
+  font: 700 var(--step-0)/1.2 var(--font-titres);
+  cursor: pointer;
+}
+.imp-source summary::-webkit-details-marker { display: none; }
+.imp-source summary:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.imp-source summary .ico { transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease); }
+.imp-source[open] summary .ico { transform: rotate(-90deg); }
+.imp-source__resume { margin-left: var(--space-2); font: 400 var(--step--1)/1.3 var(--font-ui); color: var(--color-text-muted); }
+.imp-source__contenu { display: grid; gap: var(--space-3); padding: 0 1.25rem 1.25rem; }
+.imp-source__contenu > * { margin: 0; }
+.imp-fichier { font-weight: 600; white-space: nowrap; color: var(--color-text); }
 .imp .mbr-etapes { list-style: decimal; }
 .imp .champ input[type="file"] { padding: var(--space-2); cursor: pointer; }
 
 /* Titres non importés : une ligne par titre, raison en texte discret. */
+.imp-savoir { display: grid; gap: var(--space-1); list-style: none; padding: 0; color: var(--color-text-muted); }
 .imp-liste { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .imp-liste li { display: grid; gap: 0.125rem; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); }
-.imp-liste__titre { font-weight: 600; overflow-wrap: anywhere; }
-.imp-liste__raison { font-size: var(--step--1); color: var(--color-text-muted); }
+.imp-liste__tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.imp-liste__raison { font-weight: 600; }
+.imp-liste__compte { flex: none; padding: 0.125rem 0.5rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.imp-liste__titre { overflow-wrap: anywhere; color: var(--color-text-muted); }
 .imp-retour { margin: 0; text-align: center; }

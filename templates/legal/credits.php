@@ -1,8 +1,9 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Crédits : TMDB (API Terms §3), polices, conception. @var string $page_titre @var list<array<string, mixed>> $polices */
+/** Crédits : TMDB (API Terms §3), bases de données de tiers (AnimeAPI, ODbL), polices, conception. @var string $page_titre @var list<array<string, mixed>> $polices */
 $credit = config('credit');
 $original = (string) config('legal.credits.tmdb_texte_original', '');
+$donnees = array_values(array_filter((array) config('legal.credits.donnees', []), 'is_array'));
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/credits/', $page_titre]]]) ?>
 <article class="legal conteneur">
@@ -16,6 +17,16 @@ $original = (string) config('legal.credits.tmdb_texte_original', '');
     <p>Texte d'origine : <span lang="en"><?= e($original) ?></span></p>
 <?php endif ?>
   </section>
+<?php if ($donnees !== []): ?>
+  <section aria-labelledby="cr-donnees">
+    <h2 id="cr-donnees">Correspondances des anime</h2>
+    <ul class="legal__liste">
+<?php foreach ($donnees as $d): ?>
+      <li><a href="<?= e((string) ($d['url'] ?? '')) ?>"><?= e((string) ($d['nom'] ?? '')) ?></a>, par <?= e((string) ($d['auteur'] ?? '')) ?>, sous <a href="<?= e((string) ($d['licence_url'] ?? '')) ?>"><?= e((string) ($d['licence'] ?? '')) ?></a>&nbsp;: <?= e((string) ($d['usage'] ?? '')) ?>.</li>
+<?php endforeach ?>
+    </ul>
+  </section>
+<?php endif ?>
   <section aria-labelledby="cr-polices">
     <h2 id="cr-polices">Polices</h2>
     <ul class="legal__liste">

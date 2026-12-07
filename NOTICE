@@ -29,3 +29,9 @@ pas couverts par la GPL.
 - Logo de TMDB (public/assets/img/tmdb.svg) : marque de The Movie Database, fichier officiel non modifié, utilisé
   pour l'attribution demandée par ses conditions d'utilisation de l'API ; hors licence de ce dépôt.
 - Polices Oswald et Source Sans 3 : SIL Open Font License 1.1, de leurs auteurs respectifs.
+- Table de correspondance des anime : AnimeAPI (https://github.com/nattadasu/animeApi), par nattadasu, compilée
+  notamment à partir d'Anime Offline Database (manami-project) ; données sous Open Database License 1.0
+  (https://opendatacommons.org/licenses/odbl/1-0/) et Database Contents License 1.0. Elle n'est pas stockée dans ce
+  dépôt : le serveur la télécharge (scripts/correspondances-anime.php) et n'en garde que les identifiants MyAnimeList,
+  TMDB et TheTVDB. Ce qui est gardé et comment est décrit dans app/Import/AnimeApi.php (ODbL, article 4.6) ; la base
+  ainsi extraite reste sous Open Database License 1.0.

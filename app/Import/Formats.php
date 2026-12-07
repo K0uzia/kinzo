@@ -25,12 +25,23 @@ namespace App\Import;
  * Non lus : critiques, listes, likes (hors F16), notes de séries de TV Time (échelle non établie), et tout autre fichier
  * (jetons, adresses IP… de l'export RGPD).
  *
- * Une entrée : media (film, serie), titre, annee, ext_source et ext_id (tvdb), sorte (vu, a_voir, note), saison,
- * episode, date (AAAA-MM-JJ), note (demi-points 1 à 10), revu, empreinte (stable d'un envoi à l'autre), ordre.
+ * MyAnimeList (F17, fichier .xml.gz ou .xml, lu par MyAnimeList) : un titre par entrée de la liste (identifiant
+ * MyAnimeList, rapproché de TMDB par la table AnimeAPI). Lignes tirées du statut :
+ *   Completed            un « vu » par épisode de l'entrée (partie 1 à N), daté de my_finish_date si elle est complète,
+ *                        sans date sinon (daté alors du jour de l'import par Import) ; film : un « vu ».
+ *   Watching, On-Hold,   un « vu » sans date par épisode vu (my_watched_episodes premiers épisodes de l'entrée), puis
+ *   Dropped              le statut (en_cours, pause, abandon).
+ *   Plan to Watch        « à voir ».
+ *   my_score 1 à 10      note en demi-points (même échelle : 7 sur 10 = 3,5 sur 5).
+ * my_times_watched (revisionnages, sans aucune date) et my_start_date ne sont pas repris.
+ *
+ * Une entrée : media (film, serie), titre, annee, ext_source et ext_id (tvdb, mal), sorte (vu, a_voir, note, en_cours,
+ * pause, abandon), saison, episode, partie (rang de l'épisode dans l'entrée MyAnimeList), date (AAAA-MM-JJ), note
+ * (demi-points 1 à 10), revu, mal_type et nb_episodes (MyAnimeList), empreinte (stable d'un envoi à l'autre), ordre.
  */
 final class Formats
 {
-    public const SOURCES = ['letterboxd' => 'Letterboxd', 'tvtime' => 'TV Time'];
+    public const SOURCES = ['letterboxd' => 'Letterboxd', 'tvtime' => 'TV Time', 'mal' => 'MyAnimeList'];
 
     /** Fichiers lus dans une archive, par source ; ordre d'application : visionnages, puis vus, notes, à voir. */
     public const ATTENDUS = [
@@ -39,16 +50,25 @@ final class Formats
     ];
 
     private const ORDRE = ['lb_journal' => 1, 'lb_vus' => 2, 'lb_notes' => 3, 'lb_a_voir' => 4, 'tt_episodes' => 1, 'tt_episodes_ancien' => 1, 'tt_films' => 2];
+    /** MyAnimeList : visionnages, puis statuts, puis notes. */
+    private const ORDRE_MAL = ['vu' => 1, 'a_voir' => 2, 'en_cours' => 2, 'pause' => 2, 'abandon' => 2, 'note' => 3];
+    /** Épisodes d'une entrée MyAnimeList au plus (One Piece en compte un peu plus de 1 100). */
+    private const EPISODES_MAX = 5000;
 
     /**
      * @param list<array{nom: string, octets: string}> $fichiers fichiers envoyés (ZIP ou CSV)
-     * @param array<string, mixed> $limites config import (archive, csv)
+     * @param array<string, mixed> $limites config import (archive, csv, mal)
      * @return array{source: string, fichiers: list<string>, entrees: list<array<string, mixed>>}
      */
     public static function lire(array $fichiers, array $limites): array
     {
         $csv = []; // [nom affiché, octets]
+        $mal = [];
         foreach ($fichiers as $f) {
+            if (MyAnimeList::reconnu($f['octets'])) {
+                $mal[] = $f;
+                continue;
+            }
             if (str_starts_with($f['octets'], "PK\x03\x04")) {
                 $tous = array_merge(...array_values(self::ATTENDUS));
                 foreach (Archive::lire($f['octets'], $tous, $limites['archive']) as $nom => $contenu) {
@@ -58,8 +78,18 @@ final class Formats
             }
             $csv[] = [$f['nom'], $f['octets']];
         }
+        if ($mal !== []) {
+            if ($csv !== []) {
+                throw new ErreurImport('Envoie les fichiers d\'un seul service à la fois : MyAnimeList d\'abord, TV Time ou Letterboxd ensuite (ou l\'inverse).');
+            }
+            if (count($mal) > 1) {
+                throw new ErreurImport('Envoie un seul export de MyAnimeList à la fois.');
+            }
+            $lus = MyAnimeList::lire($mal[0]['octets'], (array) ($limites['mal'] ?? []));
+            return ['source' => 'mal', 'fichiers' => [self::nomAffiche($mal[0]['nom'])], 'entrees' => self::empreintes('mal', self::entreesMal($lus))];
+        }
         if ($csv === []) {
-            throw new ErreurImport('Aucun fichier d\'historique reconnu dans cet envoi. Vérifie que c\'est bien l\'export de TV Time ou de Letterboxd.');
+            throw new ErreurImport('Aucun fichier d\'historique reconnu dans cet envoi. Vérifie que c\'est bien l\'export de TV Time, de Letterboxd ou de MyAnimeList.');
         }
         $source = null;
         $sortes = [];
@@ -68,7 +98,7 @@ final class Formats
             $table = Csv::lire($octets, $limites['csv']);
             $sorte = self::sorte($table['entetes'], $nom);
             if ($sorte === null) {
-                throw new ErreurImport('Le fichier « ' . self::nomAffiche($nom) . ' » n\'est pas un export reconnu de TV Time ou de Letterboxd.');
+                throw new ErreurImport('Le fichier « ' . self::nomAffiche($nom) . ' » n\'est pas un export reconnu de TV Time, de Letterboxd ou de MyAnimeList.');
             }
             $s = str_starts_with($sorte, 'lb_') ? 'letterboxd' : 'tvtime';
             if ($source !== null && $source !== $s) {
@@ -218,9 +248,64 @@ final class Formats
     {
         return [
             'media' => $media, 'titre' => mb_substr($titre, 0, 300), 'annee' => $annee, 'ext_source' => $extSource, 'ext_id' => $extId,
-            'sorte' => $sorte, 'saison' => $saison, 'episode' => $episode, 'date' => $date, 'note' => $note, 'revu' => $revu,
+            'sorte' => $sorte, 'saison' => $saison, 'episode' => $episode, 'partie' => null, 'date' => $date, 'note' => $note, 'revu' => $revu,
+            'mal_type' => null, 'nb_episodes' => null,
             'naturel' => [$media, $titre, $annee, $extId, $sorte, $saison, $episode, $date, $note, $revu, ...$naturel],
         ];
+    }
+
+    /**
+     * Lignes tirées des entrées de l'export de MyAnimeList (voir l'en-tête). Empreinte : identifiant MyAnimeList, sorte,
+     * rang de l'épisode et note, jamais la date ni le statut : un export plus récent (date de fin ajoutée, Watching
+     * devenu Completed) ne redonne pas les épisodes déjà importés.
+     * @param list<array<string, string>> $anime @return list<array<string, mixed>>
+     */
+    private static function entreesMal(array $anime): array
+    {
+        $sortie = [];
+        $i = 0;
+        foreach ($anime as $a) {
+            $mal = preg_match('/^[1-9][0-9]{0,9}$/', $a['series_animedb_id']) === 1 ? $a['series_animedb_id'] : null;
+            $statut = $a['my_status'];
+            if ($mal === null || $statut === '') {
+                continue;
+            }
+            $type = mb_substr((string) preg_replace('/[^\p{L}\p{N} ]/u', '', $a['series_type']), 0, 12);
+            $media = strtolower($type) === 'movie' ? 'film' : 'serie';
+            $titre = $a['series_title'] !== '' ? $a['series_title'] : 'Anime ' . $mal;
+            $nb = self::entier($a['series_episodes']) ?? 0;
+            $vus = self::entier($a['my_watched_episodes']) ?? 0;
+            $etat = match ($statut) { 'watching' => 'en_cours', 'onhold' => 'pause', default => 'abandon' };
+            $lignes = []; // [sorte, partie, date, note]
+            if ($statut === 'plantowatch') {
+                $lignes[] = ['a_voir', null, null, null];
+            } elseif ($media === 'film') {
+                $lignes[] = $statut === 'completed' ? ['vu', null, self::date($a['my_finish_date']), null] : [$etat, null, null, null];
+            } else {
+                $date = $statut === 'completed' ? self::date($a['my_finish_date']) : null;
+                $combien = min(self::EPISODES_MAX, $statut === 'completed' ? ($nb > 0 ? $nb : $vus) : ($nb > 0 ? min($vus, $nb) : $vus));
+                for ($k = 1; $k <= $combien; $k++) {
+                    $lignes[] = ['vu', $k, $date, null];
+                }
+                if ($statut !== 'completed') {
+                    $lignes[] = [$etat, null, null, null];
+                }
+            }
+            $score = self::entier($a['my_score']);
+            if ($score !== null && $score >= 1 && $score <= 10) {
+                $lignes[] = ['note', null, null, $score];
+            }
+            foreach ($lignes as [$sorte, $partie, $date, $note]) {
+                $sortie[] = [
+                    'media' => $media, 'titre' => mb_substr($titre, 0, 300), 'annee' => null, 'ext_source' => 'mal', 'ext_id' => $mal,
+                    'sorte' => $sorte, 'saison' => null, 'episode' => null, 'partie' => $partie, 'date' => $date, 'note' => $note, 'revu' => false,
+                    'mal_type' => $type !== '' ? $type : null, 'nb_episodes' => $nb,
+                    'ordre' => self::ORDRE_MAL[$sorte] * 1000000 + $i++, 'fichier' => 'mal',
+                    'naturel' => ['mal', $mal, $sorte, $partie, $note],
+                ];
+            }
+        }
+        return $sortie;
     }
 
     /**

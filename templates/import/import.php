@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Importer mon historique (F16, P5) : sous Réglages. Trois états : aucun import (formulaire d'envoi et marche à suivre),
+ * Importer mon historique (F16, F17, P5) : sous Réglages. Sources : Letterboxd, TV Time, MyAnimeList. Trois états : aucun import (formulaire d'envoi et marche à suivre),
  * import en cours (avancement, Continuer, titres à vérifier, Arrêter), import fini (compte rendu et titres non importés,
  * puis formulaire d'envoi). Sans JavaScript ; un seul bouton principal par écran.
  * @var ?array<string, mixed> $import dernier import du membre @var ?array<string, mixed> $bilan Import::bilan()
@@ -21,6 +21,18 @@ $source = $import !== null ? (Formats::SOURCES[$import['source']] ?? '') : '';
 $aVerifier = $bilan['a_verifier'] ?? [];
 // Bouton principal : Continuer tant qu'il reste du travail automatique ; sinon Enregistrer mes choix.
 $continuer = $enCours && ($bilan['reste'] ?? 0) > 0;
+// Titres non importés regroupés par raison : la raison en tête, puis les titres qu'elle touche et le nombre de lignes.
+$nonImportes = [];
+foreach ($bilan['non_importes'] ?? [] as $n) {
+    $r = (string) $n['raison'];
+    $nonImportes[$r] ??= ['raison' => $r, 'titres' => [], 'lignes' => 0];
+    $nonImportes[$r]['titres'][] = (string) $n['titre'] . ($n['annee'] !== null ? ' (' . (int) $n['annee'] . ')' : '');
+    $nonImportes[$r]['lignes'] += (int) $n['n'];
+}
+uasort($nonImportes, static fn (array $a, array $b): int => $b['lignes'] <=> $a['lignes']);
+ob_start();
+partial('icone', ['nom' => 'chevron']);
+$chevron = (string) ob_get_clean();
 ?>
 <div class="mbr mbr--compte imp">
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [M::page(), 'Réglages'], [$page, 'Importer']]]) ?>
@@ -28,14 +40,14 @@ $continuer = $enCours && ($bilan['reste'] ?? 0) > 0;
     <div class="mbr-entete__textes">
       <p class="mbr-carte__surtitre">Ton historique</p>
       <h1 class="mbr-entete__titre">Importer mon historique</h1>
-      <p class="mbr-entete__intro">Tu viens de TV Time ou de Letterboxd&nbsp;? Envoie ton export&nbsp;: Kinzo retrouve tes titres et remplit ta liste, sans rien ressaisir.</p>
+      <p class="mbr-entete__intro">Tu viens de TV Time, de Letterboxd ou de MyAnimeList&nbsp;? Envoie ton export, Kinzo remplit ta liste.</p>
     </div>
   </header>
   <div class="imp-sections">
 
 <?php if ($enCours): ?>
     <section class="mbr-section imp-avance" aria-labelledby="t-avance">
-      <h2 class="mbr-section__titre" id="t-avance">Import <?= $source !== '' ? 'depuis ' . e($source) . ' ' : '' ?>en cours</h2>
+      <h2 class="mbr-section__titre" id="t-avance"><?= $continuer || $aVerifier === [] ? 'Import ' . ($source !== '' ? 'depuis ' . e($source) . ' ' : '') . 'en cours' : 'Il ne reste que tes choix' ?></h2>
       <p class="imp-avance__chiffre"><span class="chiffre"><?= (int) $bilan['part'] ?>&nbsp;%</span> <span class="imp-avance__detail"><?= $nombre((int) $bilan['faites']) ?> lignes traitées sur <?= $nombre((int) $import['nb_lignes']) ?></span></p>
       <?php partial('suivi/barre', ['part' => (int) $bilan['part'], 'oeuvre' => 'import']) ?>
       <ul class="imp-compte">
@@ -100,18 +112,30 @@ $continuer = $enCours && ($bilan['reste'] ?? 0) > 0;
 <?php if ($import !== null && $bilan !== null): ?>
     <section class="mbr-section imp-bilan" aria-labelledby="t-bilan">
       <h2 class="mbr-section__titre" id="t-bilan"><?= $import['etat'] === 'arrete' ? 'Import arrêté' : 'Import terminé' ?><?= $source !== '' ? ' (' . e($source) . ')' : '' ?></h2>
+      <p class="imp-avance__chiffre"><span class="chiffre"><?= $nombre($bilan['lignes']['importe']) ?></span> <span class="imp-avance__detail"><?= $bilan['lignes']['importe'] > 1 ? 'lignes importées' : 'ligne importée' ?></span></p>
       <ul class="imp-compte">
-        <li><strong><?= $nombre($bilan['lignes']['importe']) ?></strong> importées</li>
         <li><strong><?= $nombre($bilan['lignes']['deja']) ?></strong> déjà dans ton suivi</li>
         <li><strong><?= $nombre($bilan['lignes']['non_importe']) ?></strong> non importées</li>
       </ul>
-      <p class="mbr-section__intro">Une ligne, c'est un visionnage, une note ou un titre à voir. Un nouvel envoi du même fichier ne double rien.</p>
+      <p class="mbr-section__intro">Une ligne, c'est un visionnage, une note, un statut ou un titre à voir. Un nouvel envoi du même fichier ne double rien.</p>
+<?php if (($bilan['sans_date'] ?? 0) > 0 || ($bilan['ecarts'] ?? []) !== []): ?>
+      <h3 class="imp-sous-titre">À savoir</h3>
+      <ul class="imp-savoir">
+<?php if (($bilan['sans_date'] ?? 0) > 0): ?>
+        <li>Sans date dans ton export&nbsp;: <?= e($pluriel((int) $bilan['sans_date'], 'épisode daté', 'épisodes datés')) ?> du jour de l'import.</li>
+<?php endif ?>
+<?php foreach ($bilan['ecarts'] ?? [] as $x): ?>
+        <li><?= e((string) $x['titre']) ?><?php if ($x['annee'] !== null): ?> (<?= (int) $x['annee'] ?>)<?php endif ?>&nbsp;: <?= e((string) $x['raison']) ?></li>
+<?php endforeach ?>
+      </ul>
+<?php endif ?>
 <?php if ($bilan['non_importes'] !== []): ?>
       <h3 class="imp-sous-titre">Titres non importés</h3>
       <p class="champ-aide">Ajoute-les à la main depuis la recherche si tu les retrouves.<?= $bilan['nb_non_importes'] > count($bilan['non_importes']) ? ' Voici les ' . count($bilan['non_importes']) . ' premiers sur ' . $nombre((int) $bilan['nb_non_importes']) . '.' : '' ?></p>
       <ul class="imp-liste">
-<?php foreach ($bilan['non_importes'] as $n): ?>
-        <li><span class="imp-liste__titre"><?= e((string) $n['titre']) ?><?php if ($n['annee'] !== null): ?> (<?= (int) $n['annee'] ?>)<?php endif ?></span> <span class="imp-liste__raison"><?= e((string) $n['raison']) ?><?= (int) $n['n'] > 1 ? ' ' . $pluriel((int) $n['n'], 'ligne', 'lignes') . '.' : '' ?></span></li>
+<?php foreach ($nonImportes as $g): ?>
+        <li><span class="imp-liste__tete"><span class="imp-liste__raison"><?= e($g['raison']) ?></span> <span class="imp-liste__compte"><?= e($pluriel($g['lignes'], 'ligne', 'lignes')) ?></span></span>
+          <span class="imp-liste__titre"><?= e(implode(', ', array_unique($g['titres']))) ?></span></li>
 <?php endforeach ?>
       </ul>
 <?php endif ?>
@@ -121,30 +145,45 @@ $continuer = $enCours && ($bilan['reste'] ?? 0) > 0;
 
     <section class="mbr-section" id="envoyer" aria-labelledby="t-envoyer">
       <h2 class="mbr-section__titre" id="t-envoyer"><?= $import !== null ? 'Envoyer un autre export' : 'Envoyer mon export' ?></h2>
+      <p class="mbr-section__intro">Où trouver ton export&nbsp;? Ouvre ton service&nbsp;:</p>
       <div class="imp-sources">
-        <div class="imp-source">
-          <h3 class="imp-sous-titre">Depuis Letterboxd</h3>
+        <details class="imp-source">
+          <summary><span>Letterboxd <span class="imp-source__resume">archive ZIP, films</span></span><?= $chevron ?></summary>
+          <div class="imp-source__contenu">
           <ol class="mbr-etapes">
             <li>Sur letterboxd.com, ouvre Settings, puis Data, puis Export your data.</li>
             <li>Envoie ici l'archive ZIP reçue, telle quelle.</li>
           </ol>
           <p class="champ-aide">Repris&nbsp;: films vus (avec leurs dates et tes revisionnages), notes, liste à voir.</p>
-        </div>
-        <div class="imp-source">
-          <h3 class="imp-sous-titre">Depuis TV Time</h3>
+          </div>
+        </details>
+        <details class="imp-source">
+          <summary><span>TV Time <span class="imp-source__resume">fichiers CSV, séries et films</span></span><?= $chevron ?></summary>
+          <div class="imp-source__contenu">
           <ol class="mbr-etapes">
             <li>Ouvre l'archive de tes données reçue de TV Time, avec son mot de passe.</li>
-            <li>Envoie ici tracking-prod-records-v2.csv (tes épisodes) et tracking-prod-records.csv (tes films), ou seen_episode.csv pour un export ancien.</li>
+            <li>Envoie ici <span class="imp-fichier">tracking-prod-records-v2.csv</span> (tes épisodes) et <span class="imp-fichier">tracking-prod-records.csv</span> (tes films), ou <span class="imp-fichier">seen_episode.csv</span> pour un export ancien.</li>
           </ol>
           <p class="champ-aide">Repris&nbsp;: épisodes vus, films vus et films à voir. Les autres fichiers de l'archive ne sont jamais lus.</p>
-        </div>
+          </div>
+        </details>
+        <details class="imp-source">
+          <summary><span>MyAnimeList <span class="imp-source__resume">fichier .xml.gz, anime</span></span><?= $chevron ?></summary>
+          <div class="imp-source__contenu">
+          <ol class="mbr-etapes">
+            <li>Connecté à MyAnimeList, ouvre la <a href="https://myanimelist.net/panel.php?go=export">page d'export</a>, choisis Anime List, puis Export My List.</li>
+            <li>Envoie ici le fichier <span class="imp-fichier">.xml.gz</span> reçu, tel quel, sans l'ouvrir.</li>
+          </ol>
+          <p class="champ-aide">Repris&nbsp;: épisodes vus, statut, notes et anime à voir. Un épisode sans date dans ton export est daté du jour de l'import.</p>
+          </div>
+        </details>
       </div>
       <form class="mbr-form" method="post" action="<?= e($page) ?>" enctype="multipart/form-data">
         <?= Csrf::field() ?>
         <div class="champ">
           <label for="i-fichiers">Fichiers d'export</label>
-          <input type="file" id="i-fichiers" name="fichiers[]" accept=".zip,.csv,application/zip,text/csv" multiple required aria-describedby="i-fichiers-aide">
-          <p class="champ-aide" id="i-fichiers-aide">Archive ZIP ou fichiers CSV d'un seul service, <?= e(ImportController::mo($octets)) ?> au plus en tout.</p>
+          <input type="file" id="i-fichiers" name="fichiers[]" accept=".zip,.csv,.xml,.gz,application/zip,text/csv,application/gzip,application/xml,text/xml" multiple required aria-describedby="i-fichiers-aide">
+          <p class="champ-aide" id="i-fichiers-aide">Archive ZIP, fichiers CSV ou fichier .xml.gz d'un seul service, <?= e(ImportController::mo($octets)) ?> au plus en tout.</p>
         </div>
         <div class="mbr-actions"><button class="bouton" type="submit">Envoyer</button></div>
       </form>

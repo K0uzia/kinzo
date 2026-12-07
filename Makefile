@@ -6,6 +6,7 @@
 #   make info       vérifie PHP et ses extensions
 #   make lint       vérifie la syntaxe de tous les fichiers PHP
 #   make alleger    refait les copies servies des CSS et JS, sans commentaires (public/assets/min, non versionné)
+#   make correspondances-anime  télécharge la table AnimeAPI (MyAnimeList vers TMDB) dans la base du .env
 #   make polices    refait les polices servies (sous-ensembles) depuis docs/source/polices (Python et fontTools)
 #   make deps       installe toutes les dépendances (kit .claude : paquets, extensions PHP, boîte à outils ; bash requis)
 #   make outils     état des outils, sans rien installer
@@ -33,7 +34,7 @@ BASH_EXE := bash
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help dev db migrate open info lint alleger polices deps outils verify
+.PHONY: help dev db migrate open info lint alleger correspondances-anime polices deps outils verify
 
 help: ## Affiche cette aide
 # Code PHP sans variable : sous sh, « $$x » entre guillemets doubles est développé par le shell (aide vide, erreur de syntaxe).
@@ -56,6 +57,9 @@ info: ## Vérifie PHP et les extensions nécessaires
 
 lint: ## Vérifie la syntaxe des fichiers PHP
 	$(DEV) lint
+
+correspondances-anime: ## Télécharge la table AnimeAPI (MyAnimeList vers TMDB) dans la base du .env, pour l'import MyAnimeList
+	$(PHP) scripts/correspondances-anime.php
 
 alleger: ## Refait les copies servies des CSS et JS sans commentaires (public/assets/min, généré, non versionné)
 	$(PHP) scripts/alleger.php

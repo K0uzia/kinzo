@@ -62,7 +62,7 @@ $accroche = (string) ob_get_clean();
     <p class="actions">
       <a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a>
       <a class="lien" href="/recherche/">Chercher un titre</a>
-      <a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer depuis TV Time</a>
+      <a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer mon historique</a>
     </p>
   </div>
   <div class="banniere__decor"><?php partial('couverture') ?></div>

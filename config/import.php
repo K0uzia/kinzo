@@ -3,17 +3,34 @@
 declare(strict_types=1);
 
 /*
- * Import de l'historique (F16) : exports de TV Time et de Letterboxd. Lu par App\Import\Import::reglage(), sans entrée
- * dans config/app.php. Aucun secret ici.
+ * Import de l'historique (F16, F17) : exports de TV Time, de Letterboxd et de MyAnimeList. Lu par
+ * App\Import\Import::reglage(), sans entrée dans config/app.php. Aucun secret ici.
  */
 return [
-    // Fichier envoyé (ZIP ou CSV), en octets. upload_max_filesize (16M) et post_max_size (20M) de public/.user.ini doivent rester au moins égaux.
+    // Fichier envoyé (ZIP, CSV, ou XML de MyAnimeList gzip ou non), en octets. upload_max_filesize (16M) et post_max_size (20M) de public/.user.ini doivent rester au moins égaux.
     'octets' => 16 * 1024 * 1024,
     // Archive : entrées au plus (lues dans le répertoire avant toute décompression), octets réellement décompressés par
     // fichier lu et pour toute l'archive (seuls les fichiers attendus sont décompressés).
     'archive' => ['fichiers' => 2000, 'octets_fichier' => 60 * 1024 * 1024, 'octets_total' => 120 * 1024 * 1024],
     // CSV : lignes par fichier, colonnes, caractères gardés par cellule.
     'csv' => ['lignes' => 100000, 'colonnes' => 60, 'cellule' => 500],
+    // Export de MyAnimeList (XML, gzip ou non) : octets une fois décompressé, entrées <anime> lues, caractères gardés
+    // par champ. Un export de 5 000 anime pèse environ 5 Mo décompressé.
+    'mal' => ['octets_xml' => 64 * 1024 * 1024, 'entrees' => 20000, 'champ' => 500,
+        // Deux épisodes d'une saison TMDB diffusés à plus de ce nombre de jours d'écart : deux parties (cours) distinctes.
+        'ecart_cours_jours' => 42],
+    // Table de correspondance AnimeAPI (MyAnimeList vers TMDB), téléchargée par le serveur seul (App\Import\AnimeApi) :
+    // adresse, octets lus au plus (décompressés), lignes MyAnimeList utiles au moins (sinon fichier refusé, ancienne
+    // table gardée), relue après ce nombre de jours, nouvel essai après un échec au plus tôt après ce nombre de minutes,
+    // délai d'attente de la connexion en secondes.
+    'animeapi' => [
+        'url' => 'https://raw.githubusercontent.com/nattadasu/animeApi/v3/database/animeapi.tsv',
+        'octets' => 40 * 1024 * 1024,
+        'lignes_min' => 5000,
+        'jours' => 7,
+        'reessai_minutes' => 360,
+        'delai' => 30,
+    ],
     // Lignes retenues pour un import (tous fichiers confondus) et titres différents.
     'lignes_max' => 100000,
     'titres_max' => 20000,

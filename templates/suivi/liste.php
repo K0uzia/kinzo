@@ -4,7 +4,7 @@
  * Ma liste (F9, F33, F35 ; maquette docs/maquettes/liste.md, « Refonte 2026-12-06 ») : statuts en onglets-tuiles avec
  * leur nombre, réglages en commandes segmentées (type avec son nombre, tri, grille ou liste), grille ou liste.
  * Chaque filtre est un vrai lien (aucun JavaScript requis). Liste vide : état vide, « Remplir en 2 minutes », liens
- * « Chercher un titre » et « Importer depuis TV Time » (F31).
+ * « Chercher un titre » et « Importer mon historique » (F31).
  * Grille : 1 à 4 titres en cartes larges ; 5 à 7, affiches étirées sur la rangée ; au-delà, grille de remplissage.
  * Série en cours avec un épisode suivant : « Vu » dans la carte ou la ligne (suivi.js coche sans recharger ; la
  * confirmation est en CSS, suivi.css). Zone « liste » (data-zone-json, zones.js) : tenue à jour par le JSON de la coche,
@@ -68,7 +68,7 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
   <h1 id="t-liste">Ta liste est vide</h1>
   <p class="suivi-vide__texte">Deux minutes suffisent pour la remplir : dis Vu ou Pas vu sur les titres les plus connus.</p>
   <a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a>
-  <p class="actions"><a class="lien" href="/recherche/">Chercher un titre</a><a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer depuis TV Time</a></p>
+  <p class="actions"><a class="lien" href="/recherche/">Chercher un titre</a><a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer mon historique</a></p>
 </section>
 <?php else: ?>
 <div class="conteneur ma-liste" data-zone="liste" data-zone-json>

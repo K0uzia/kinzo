@@ -158,7 +158,7 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
           <a class="bouton-secondaire" href="<?= e(M::chemin('mes-donnees.csv')) ?>" download><?= $ico('M12 4v11M7 10l5 5 5-5M4 20h16') ?>Mon historique (CSV)</a>
           <a class="bouton-secondaire bouton--danger" href="<?= e(M::chemin('suppression/')) ?>"><?= $ico('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3') ?>Supprimer mon compte</a>
         </div>
-        <p class="mbr-section__intro">Tu viens de TV Time ou de Letterboxd&nbsp;? <a href="<?= e(rtrim(M::page(), '/') . '/import/') ?>">Importe ton historique</a> sans rien ressaisir.</p>
+        <p class="mbr-section__intro">Tu viens de TV Time, de Letterboxd ou de MyAnimeList&nbsp;? <a href="<?= e(rtrim(M::page(), '/') . '/import/') ?>">Importe ton historique</a> sans rien ressaisir.</p>
       </section>
     </div>
   </div>

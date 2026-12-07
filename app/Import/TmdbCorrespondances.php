@@ -8,7 +8,7 @@ use App\Oeuvres\SourceIndisponible;
 
 /**
  * Rapprochement par l'API v3 de TMDB, côté serveur : /search/movie et /search/tv avec l'année, /find pour un
- * identifiant TheTVDB ou IMDb. Mêmes réglages et mêmes garde-fous que App\Oeuvres\Tmdb (jeton v4 en en-tête sinon clé v3,
+ * identifiant TheTVDB ou IMDb, /tv/{id} pour les identifiants des saisons (F17). Mêmes réglages et mêmes garde-fous que App\Oeuvres\Tmdb (jeton v4 en en-tête sinon clé v3,
  * délai court, taille lue plafonnée, redirection refusée, adresse jamais journalisée) ; ces deux appels n'existent pas
  * dans App\Oeuvres\Source, partagée par d'autres domaines et leurs fausses sources de test.
  */
@@ -67,6 +67,18 @@ final class TmdbCorrespondances implements Correspondances
         $brut = $this->json('/find/' . $id, ['external_source' => $source . '_id']) ?? [];
         $r = ((array) ($brut[$media === 'film' ? 'movie_results' : 'tv_results'] ?? []))[0] ?? null;
         return is_array($r) && is_int($r['id'] ?? null) ? $r['id'] : null;
+    }
+
+    public function saisons(int $serie): array
+    {
+        $brut = $this->json('/tv/' . $serie, []) ?? [];
+        $sortie = [];
+        foreach ((array) ($brut['seasons'] ?? []) as $s) {
+            if (is_array($s) && is_int($s['id'] ?? null) && is_int($s['season_number'] ?? null)) {
+                $sortie[] = ['id' => $s['id'], 'numero' => $s['season_number'], 'episodes' => is_int($s['episode_count'] ?? null) ? $s['episode_count'] : null];
+            }
+        }
+        return $sortie;
     }
 
     /** @param array<string, string> $params @return ?array<string, mixed> */
