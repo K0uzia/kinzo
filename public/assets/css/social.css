@@ -1,0 +1,215 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Social, V1 (F11, F23, F40 ; piste 10) : page Amis, « Vu avec… », binôme de canapé de Mes stats. Anneau de
+   compatibilité, menu « … » de carte et famille du profil : profil.css (chargée aussi par la page Amis).
+   Ajouts en var(--…) seulement, sur les composants du site (avatar, boutons, affiches). */
+
+/* ---------------------------------------------------------------- Amis */
+/* Avatars des amis, repris par Ce soir et Vu avec. */
+.amis__avatar { flex: none; width: 3rem; height: 3rem; }
+.amis-vide__avatars { display: flex; align-items: end; gap: var(--space-2); margin: 0; }
+.amis-vide__avatars .avatar { width: clamp(3.5rem, 3rem + 2vw, 4.5rem); height: clamp(3.5rem, 3rem + 2vw, 4.5rem); }
+.amis-vide__avatars .avatar:nth-child(2) { width: clamp(5rem, 4rem + 3vw, 6.5rem); height: clamp(5rem, 4rem + 3vw, 6.5rem); }
+
+/* Page Amis (refonte du 2026-12-06) : une colonne sur téléphone (tête, demandes, ajout, amis) ; sur grand écran,
+   demandes et amis à gauche, ajout et membres bloqués dans une colonne à droite. */
+.amis { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
+.amis-tete { display: grid; gap: var(--space-2); }
+.amis-tete__resume { margin: 0; font-size: var(--step-1); color: var(--color-text-muted); }
+.amis-tete__attente { color: var(--color-marque-sur-fond); }
+.amis-tete__ajout { justify-self: start; min-height: var(--target); }
+
+/* Demandes reçues : le panneau à filet ambre qui attire l'œil en premier, une rangée par demande. */
+.amis-demandes { container: demandes / inline-size; display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-2); border: 1px solid var(--color-accent-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.amis-demandes h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--step-1); }
+.amis-demandes__point { flex: none; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--color-accent); }
+.amis-demandes__nombre { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); font: 700 var(--step--1)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--color-bouton-texte); background: var(--color-bouton); }
+.demande { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); padding-block: var(--space-3); }
+.demande + .demande { border-top: 1px solid var(--color-line); }
+.demande__avatar { flex: none; width: 3.5rem; height: 3.5rem; }
+.demande__texte { min-width: 0; }
+.demande__phrase { margin: 0; }
+.demande__pseudo { font: 700 var(--step-1)/1.1 var(--font-titres); overflow-wrap: anywhere; color: inherit; }
+a.demande__pseudo { text-decoration-color: var(--color-line-strong); text-decoration-thickness: 1px; text-underline-offset: 0.3rem; transition: text-decoration-color var(--duration-fast) var(--ease); }
+a.demande__pseudo:hover { text-decoration-color: currentColor; }
+.demande__detail { margin: var(--space-1) 0 0; }
+.demande__commun { font-weight: 700; color: var(--color-marque-sur-fond); }
+.demande__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.demande__accepter { min-height: var(--target); padding-block: var(--space-2); }
+.bouton-secondaire.demande__accepter { border-color: var(--color-accent); font-weight: 700; color: var(--color-marque-sur-fond); }
+
+/* Colonne d'ajout : carte avec le champ préfixé « @ », puis ton pseudo à partager sous un pointillé de billet. */
+.amis-cote { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); }
+.amis-ajout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.amis-ajout h2 { font-size: var(--step-1); }
+.amis-ajout__formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.amis-ajout__formulaire > button { width: 100%; }
+.amis-champ__saisie { position: relative; }
+.amis-champ__arobase { position: absolute; top: 50%; left: var(--space-3); font-weight: 700; color: var(--color-text-muted); translate: 0 -50%; pointer-events: none; }
+.champ .amis-champ__saisie input { padding-left: 2rem; background: var(--color-bg); }
+.amis-partage { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--color-line-strong); }
+.amis-partage__texte { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.amis-partage__pseudo { color: var(--color-marque-sur-fond); }
+.amis-partage__copier[hidden] { display: none; }
+.amis-partage__aide { flex-basis: 100%; margin: 0; }
+
+/* Membres bloqués : repliés sous l'ajout, ouverts au besoin. */
+.amis-bloques { padding-inline: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); }
+.amis-bloques__titre { display: flex; align-items: center; gap: var(--space-2); list-style: none; min-height: var(--target); font-weight: 700; cursor: pointer; }
+.amis-bloques__titre::-webkit-details-marker { display: none; }
+.amis-bloques__titre .ico { margin-left: auto; rotate: 90deg; transition: rotate var(--duration-fast) var(--ease); }
+.amis-bloques[open] .amis-bloques__titre .ico { rotate: -90deg; }
+.amis-bloques__nombre { font-weight: 600; color: var(--color-text-muted); }
+.amis-bloques > .p10-sous { margin: 0 0 var(--space-3); }
+.amis-bloques__liste { display: grid; gap: var(--space-2); padding-bottom: var(--space-3); }
+.amis-bloques__liste li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-3); }
+.amis-bloques__pseudo { font-weight: 700; overflow-wrap: anywhere; }
+
+/* Mes amis : titre, tri en boutons segmentés, recherche, grille de cartes. */
+.amis-mes { display: grid; gap: var(--space-3); }
+.amis-mes__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.amis-mes h2 { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--step-1); }
+.amis-mes__nombre { font: 600 var(--step-0)/1 var(--font-ui); color: var(--color-text-muted); }
+.amis-mes__aide { max-width: var(--measure); margin: 0; }
+.amis-mes__rien { margin: 0; padding: var(--space-5) var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; color: var(--color-text-muted); }
+.amis-tri { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-pill); }
+.amis-tri__choix { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
+.amis-tri__choix:hover { color: var(--color-text); }
+.amis-tri__choix[aria-current] { font-weight: 700; color: var(--color-text); background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.amis-filtre { display: grid; grid-template-columns: minmax(0, 24rem); gap: var(--space-1); }
+.amis-filtre[hidden] { display: none; }
+.amis-filtre__libelle { font-weight: 600; }
+.amis-filtre__champ { min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-surface); }
+.amis-filtre__compte { min-height: 1.5em; margin: 0; }
+.amis-grille { container: amis / inline-size; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--space-3); }
+.amis-grille--seul { grid-template-columns: minmax(0, 1fr); }
+.amis-tout { display: flex; justify-content: center; margin: 0; }
+.amis-tout[hidden] { display: none; }
+
+/* Carte d'ami : qui, anneau de compatibilité (pourcentage écrit au centre), titres en commun, dernier vu, pied
+   d'actions ; les actions rares dans le menu « … ». */
+.ami-carte { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "qui" "corps" "pied"; align-content: start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.ami-carte[hidden] { display: none; }
+.ami-carte, .ami-carte > * { min-width: 0; }
+.ami-carte:hover, .ami-carte:focus-within { border-color: var(--color-line-strong); transform: translateY(-0.125rem); }
+.ami-carte:has(.ami-menu[open]) { z-index: 2; }
+.ami-carte__qui { display: flex; grid-area: qui; align-items: center; gap: var(--space-3); min-width: 0; }
+.ami-carte__avatar { flex: none; width: 3.5rem; height: 3.5rem; }
+.ami-carte__nom { display: grid; gap: 0.125rem; min-width: 0; }
+.ami-carte__pseudo { font-size: var(--step-1); overflow-wrap: anywhere; }
+.ami-carte__pseudo a { text-decoration: underline; text-decoration-color: var(--color-line-strong); text-decoration-thickness: 1px; text-underline-offset: 0.3rem; color: inherit; transition: text-decoration-color var(--duration-fast) var(--ease); }
+.ami-carte__pseudo a:hover { text-decoration-color: currentColor; }
+.ami-carte__depuis { margin: 0; }
+.ami-carte__corps { display: grid; grid-area: corps; align-content: start; gap: var(--space-2); }
+.ami-carte__stats { display: flex; align-items: center; gap: var(--space-4); }
+.ami-carte__communs { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
+.ami-carte__affiches { display: flex; flex: none; }
+.ami-carte__affiche { width: 3.25rem; padding: 0; border-radius: var(--radius-small); box-shadow: 0 0 0 0.125rem var(--color-surface); overflow: hidden; }
+.ami-carte__affiche + .ami-carte__affiche { margin-left: -1rem; }
+.ami-carte__affiche img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ami-carte__nombre, .ami-carte__rien, .ami-carte__dernier, .ami-carte__prive { margin: 0; }
+.ami-carte__chiffre { font: 700 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.ami-carte__rien, .ami-carte__prive { color: var(--color-text-muted); }
+.ami-carte__etiquette { margin-right: var(--space-1); font-size: var(--step--2); font-weight: 700; letter-spacing: var(--etiquette-espacement); text-transform: uppercase; color: var(--color-text-muted); }
+.ami-carte__dernier a { font-weight: 600; text-underline-offset: 0.25rem; color: inherit; }
+.ami-carte__pastille { display: inline-flex; align-items: center; gap: var(--space-1); margin-right: var(--space-1); padding: 0.125rem 0.625rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 600; color: var(--color-text); }
+.ami-carte__pied { display: flex; grid-area: pied; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.ami-carte__prive-texte { display: block; margin-top: var(--space-2); }
+
+
+/* Envoi sans rechargement (amis.js) : entrée du menu en cours grisée (les boutons ont l'anneau d'envoi du site). */
+.amis form[aria-busy="true"] .ami-menu__entree { opacity: 0.6; cursor: progress; }
+
+/* Aucun ami ni demande : accueil centré, carte d'ajout, puis ce que les amis ouvrent. */
+.amis--vide { justify-items: center; text-align: center; }
+.amis-accueil { display: grid; justify-items: center; gap: var(--space-3); width: min(100%, var(--measure)); padding-top: var(--space-4); }
+.amis-accueil__avatars { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: var(--space-2); margin: 0; }
+.amis-accueil__avatars .avatar { width: clamp(3.5rem, 3rem + 2vw, 4.5rem); height: clamp(3.5rem, 3rem + 2vw, 4.5rem); }
+.amis-accueil__avatars .avatar:nth-child(2) { width: clamp(5rem, 4rem + 3vw, 6.5rem); height: clamp(5rem, 4rem + 3vw, 6.5rem); }
+.amis-accueil__texte { max-width: 40ch; margin: 0; }
+.amis--vide .amis-ajout, .amis--vide .amis-bloques { width: min(100%, 30rem); text-align: left; }
+.amis-promesses { display: grid; gap: var(--space-3); width: min(100%, 60rem); }
+.amis-promesses h2 { font-size: var(--step-1); }
+.amis-promesses__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }
+.amis-promesses__liste li { display: grid; align-content: start; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px dashed var(--color-line-strong); text-align: left; }
+.amis-promesses__liste strong { font: 700 var(--step-1)/1.15 var(--font-titres); }
+.amis-promesses__liste span { color: var(--color-text-muted); }
+
+@media (min-width: 64rem) {
+  .amis:not(.amis--vide) { grid-template-columns: minmax(0, 1fr) clamp(19rem, 24vw, 24rem); grid-template-areas: "tete tete" "mes cote"; align-items: start; column-gap: clamp(2rem, 4vw, 4rem); }
+  .amis.amis--demandes { grid-template-rows: auto auto 1fr; grid-template-areas: "tete tete" "demandes cote" "mes cote"; }
+  .amis-tete { grid-area: tete; }
+  .amis-demandes { grid-area: demandes; }
+  .amis-cote { position: sticky; top: calc(var(--entete-h) + var(--space-3)); grid-area: cote; }
+  .amis-tete__ajout { display: none; }
+  .amis-mes { grid-area: mes; }
+}
+/* Demande dans une colonne étroite : actions sous la phrase. */
+@container demandes (max-width: 34rem) {
+  .demande { grid-template-columns: auto minmax(0, 1fr); }
+  .demande__actions { grid-column: 1 / -1; }
+}
+@container demandes (max-width: 16rem) {
+  .demande { grid-template-columns: minmax(0, 1fr); }
+}
+/* Carte seule sur sa rangée (un seul ami, ou la dernière d'un nombre impair sur deux colonnes) : en largeur, sur une
+   rangée, affiches plus grandes, actions groupées à droite. */
+@container amis (min-width: 39rem) {
+  .amis-grille--seul .ami-carte { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "qui pied" "corps corps"; align-items: center; column-gap: var(--space-5); padding: var(--space-4) var(--space-5); }
+  .amis-grille--seul .ami-carte__corps { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+  .amis-grille--seul .ami-carte__affiche { width: 4rem; }
+}
+@container amis (min-width: 39rem) and (max-width: 58.99rem) {
+  .amis-grille > .ami-carte:last-child:nth-child(odd):not(:only-child) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "qui pied" "corps corps"; grid-column: 1 / -1; align-items: center; column-gap: var(--space-5); padding: var(--space-4) var(--space-5); }
+  .amis-grille > .ami-carte:last-child:nth-child(odd):not(:only-child) .ami-carte__corps { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+  .amis-grille > .ami-carte:last-child:nth-child(odd):not(:only-child) .ami-carte__affiche { width: 4rem; }
+}
+/* Colonne très étroite (texte agrandi à 200 % sur téléphone) : carte empilée. */
+@container amis (max-width: 17rem) {
+  .ami-carte__stats { flex-wrap: wrap; }
+  .ami-carte__depuis .insecable { white-space: normal; }
+  .ami-carte__avatar { width: 2.75rem; height: 2.75rem; }
+  .ami-carte { padding: var(--space-3); }
+  .ami-carte__affiches { display: none; }
+  .ami-carte__pied { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ami-carte, .ami-carte__pseudo a, a.demande__pseudo, .amis-tri__choix, .ami-menu__bouton, .ami-menu__entree, .amis-bloques__titre .ico { transition: none; }
+  .ami-carte:hover, .ami-carte:focus-within { transform: none; }
+  .ami-menu__panneau { animation: none; }
+}
+
+/* ---------------------------------------------------------------- Vu avec (F23) */
+.vu-avec { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); padding-block: var(--space-5) var(--space-6); text-align: center; }
+.vu-avec__intro { max-width: 46ch; margin: 0; }
+.vu-avec__formulaire { display: grid; gap: var(--space-4); width: min(100%, 28rem); margin-top: var(--space-2); text-align: left; }
+.vu-avec fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.vu-avec__amis { display: grid; gap: var(--space-2); }
+.vu-avec__amis li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); }
+.vu-avec__amis li:hover { border-color: var(--color-line-strong); }
+.vu-avec__amis li:has(input:checked) { border-color: var(--color-marque-sur-fond); }
+.vu-avec__amis input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--color-accent); }
+.vu-avec__amis label { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-3); min-height: var(--target); font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
+.vu-avec__amis .avatar { width: 2.75rem; height: 2.75rem; }
+.vu-avec__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }
+
+/* Binôme de canapé (Mes stats) : bande rouge fauteuil, comme la comparaison de la piste 10. */
+.binome__suivant-texte { display: grid; }
+.binome__nom { font-weight: 700; text-underline-offset: 0.25rem; }
+.binome__rangee { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; gap: var(--space-3); }
+.binome__carte { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.binome__suivants { display: grid; align-content: start; gap: var(--space-3); }
+.binome__suivant { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.binome__seul { align-self: center; margin: 0; }
+.binome__aide { margin: 0; }
+.binome .titre-ligne { margin-bottom: 0; }
+/* Binôme de canapé (Mes stats) : titre au gabarit des autres sections de la page. */
+.binome h2 { font-size: var(--step-2); }
+.binome__avatar { width: clamp(4rem, 3rem + 3vw, 5.5rem); height: clamp(4rem, 3rem + 3vw, 5.5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.binome__texte { display: grid; gap: var(--space-2); min-width: 0; margin: 0; }
+.binome__pseudo { font: 700 var(--step-2)/1.1 var(--font-titres); text-underline-offset: 0.25rem; overflow-wrap: anywhere; color: inherit; }
+.binome__heures { font-size: var(--step-2); }
+.binome__petit { flex: none; width: 2.5rem; height: 2.5rem; }
+
+@media (max-width: 47.99rem) {
+  .binome__rangee { grid-template-columns: minmax(0, 1fr); }
+}

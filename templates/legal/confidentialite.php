@@ -1,6 +1,9 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Politique de confidentialité (RGPD art. 13). @var string $page_titre @var list<array<string, mixed>> $traitements */
+/**
+ * Politique de confidentialité (RGPD art. 13), traitements lus dans config/legal.php (nom, données, finalité, base si
+ * elle diffère du contrat, durée). @var string $page_titre @var list<array<string, mixed>> $traitements
+ */
 $email = (string) config('legal.email', '');
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/confidentialite/', $page_titre]]]) ?>
@@ -16,17 +19,20 @@ $email = (string) config('legal.email', '');
         <dl>
           <div><dt>Quoi</dt><dd><?= e((string) ($t['donnees'] ?? '')) ?></dd></div>
           <div><dt>Pourquoi</dt><dd><?= e((string) ($t['finalite'] ?? '')) ?></dd></div>
+<?php if (is_string($t['base'] ?? null)): ?>
+          <div><dt>Sur quelle base</dt><dd><?= e($t['base']) ?></dd></div>
+<?php endif ?>
           <div><dt>Combien de temps</dt><dd><?= e((string) ($t['duree'] ?? '')) ?></dd></div>
         </dl>
       </li>
 <?php endforeach ?>
     </ul>
-    <p>Base légale : le contrat qui te lie à Kinzo quand tu crées ton compte (RGPD, article 6, 1, b) ; l'intérêt légitime pour les journaux de sécurité (article 6, 1, f).</p>
+    <p>Base légale : le contrat qui te lie à Kinzo quand tu crées ton compte (RGPD, article 6, 1, b), qui couvre aussi ce que tu demandes toi-même (amis, import, récap par e-mail) ; l'intérêt légitime pour les journaux de sécurité (article 6, 1, f).</p>
   </section>
   <section aria-labelledby="c-cookies">
     <h2 id="c-cookies">Cookies</h2>
     <p>Un seul cookie, technique, qui te garde connecté. Il n'a pas besoin de ton accord et ne sert à rien d'autre. Aucune mesure d'audience, aucun bouton de réseau social, aucune police ni aucun script chargés ailleurs.</p>
-    <p>Si tu passes au thème clair, ce choix reste dans ton navigateur (stockage local), sans cookie : il n'est jamais envoyé au serveur ni à personne. Le thème sombre revient si tu effaces les données du site.</p>
+    <p>Si tu passes au thème clair ou si tu coupes les raccourcis clavier, ce choix reste dans ton navigateur (stockage local), sans cookie : il n'est jamais envoyé au serveur ni à personne. Le thème sombre et les raccourcis reviennent si tu effaces les données du site.</p>
   </section>
   <section aria-labelledby="c-destinataires">
     <h2 id="c-destinataires">Qui voit tes données</h2>

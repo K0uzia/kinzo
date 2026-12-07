@@ -27,18 +27,25 @@ try {
 }
 $chemin = current_path();
 $courant = static fn (string $href): bool => $href === '/' ? $chemin === '/' : str_starts_with($chemin, $href);
-$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/stats/' => ['Stats', 'stats']] : [];
-$onglets = $compte && empty($sansOnglets) ? ['/' => ['Accueil', 'accueil'], '/recherche/' => ['Recherche', 'recherche'], '/liste/' => ['Ma liste', 'liste'], '/stats/' => ['Stats', 'stats']] : [];
+$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/ce-soir/' => ['Ce soir', 'lecture'], '/incontournables/' => ['Incontournables', 'listes'], '/amis/' => ['Amis', 'amis'], '/calendrier/' => ['Calendrier', 'calendrier'], '/stats/' => ['Stats', 'stats']] : [];
+$onglets = $compte && empty($sansOnglets) ? ['/' => ['Accueil', 'accueil'], '/recherche/' => ['Recherche', 'recherche'], '/liste/' => ['Ma liste', 'liste'], '/incontournables/' => ['Incontournables', 'listes'], '/stats/' => ['Stats', 'stats']] : [];
 $pages = $compte
-    ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/stats/' => 'Stats', '/recherche/' => 'Recherche', \App\Membre\MembreMails::page() => 'Réglages']
+    ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/ce-soir/' => 'Ce soir', '/incontournables/' => 'Incontournables', '/amis/' => 'Amis', '/calendrier/' => 'Calendrier', '/stats/' => 'Stats', '/recherche/' => 'Recherche', '/@' . rawurlencode((string) $compte['pseudo']) . '/' => 'Mon profil', \App\Membre\MembreMails::page() => 'Réglages']
     : ['/' => 'Accueil', '/recherche/' => 'Recherche', '/compte/inscription/' => 'Créer mon compte', '/compte/connexion/' => 'Se connecter'];
 $credit = config('credit');
+// Trait de la page courante (menu du haut, onglets du bas) : élément à part pour glisser d'un lien à l'autre pendant la
+// transition entre pages (view-transition-name dans site.css) ; décor seul.
+$trait = '<span class="trait" aria-hidden="true"></span>';
 // Patron unique du titre d'onglet : le nom du site à la fin s'il n'y est pas déjà.
 $titre = str_contains((string) $title, 'Kinzo') ? (string) $title : $title . ' · Kinzo';
 $flashes = \App\Core\Session::takeFlashes();
+// Feuilles du suivi, demandées par les seules pages qui portent un formulaire de suivi (fiches, accueil, Ma liste,
+// recherche, listes…) : posées après les feuilles propres à la page, à leur place d'origine dans la cascade.
+$suivi = array_values(array_intersect(['/assets/css/suivi.css', '/assets/css/accueil-compte.css'], $styles));
+$styles = [...array_values(array_diff($styles, $suivi)), ...$suivi];
 if ($compte) {
-    $styles[] = '/assets/css/suivi.css';
     $scripts[] = '/assets/js/suivi.js';
+    $scripts[] = '/assets/js/raccourcis.js';
 }
 $heros = !empty($heros);
 // Fenêtre du compte : visiteur, hors des pages du compte (leurs formulaires sont déjà dans la page).
@@ -47,6 +54,7 @@ $retourPage = \App\Membre\MembreController::retour(\App\Suivi\SuiviController::r
 if ($fenetreCompte) {
     $styles[] = '/assets/css/espace-membre.css';
     $scripts[] = '/assets/js/mot-de-passe.js';
+    $scripts[] = '/assets/js/fenetre-compte.js';
 }
 $styles[] = '/assets/css/fenetres.css';
 $scripts[] = '/assets/js/site.js';
@@ -110,6 +118,8 @@ if ($flashes !== []) {
 <?php foreach ($scripts as $src): $module = is_array($src) && !empty($src['module']); $src = is_array($src) ? (string) $src['src'] : (string) $src; ?>
 <script src="<?= e(asset($src)) ?>"<?= $module ? ' type="module"' : ' defer' ?>></script>
 <?php endforeach ?>
+<?php // Préchargement à l'intention : config/prechargement.php (texte autorisé par son empreinte dans la CSP). ?>
+<script type="speculationrules"><?= (string) config('prechargement') ?></script>
 </head>
 <body<?= $heros ? ' class="avec-heros"' : '' ?>>
 <div class="defile">
@@ -121,7 +131,7 @@ if ($flashes !== []) {
     <nav class="menu" aria-label="Menu principal">
       <ul>
 <?php foreach ($menu as $href => [$libelle]): ?>
-        <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+        <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= e($libelle) ?><?= $courant($href) ? $trait : '' ?></a></li>
 <?php endforeach ?>
       </ul>
     </nav>
@@ -130,9 +140,20 @@ if ($flashes !== []) {
       <button class="icone-bouton" type="button" data-theme-bascule aria-pressed="false" aria-label="Thème clair" title="Thème clair" hidden><?php partial('icone', ['nom' => 'theme']) ?></button>
       <a class="icone-bouton" href="/recherche/" aria-label="Rechercher" data-recherche-ouvrir<?= str_starts_with($chemin, '/recherche/') ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'recherche']) ?></a>
 <?php if ($compte): ?>
+<?php // Téléphone : le menu du haut est masqué et les onglets du bas n'ont que 5 places ; ce bouton ouvre toutes les pages (sans JavaScript : details). ?>
+      <details class="menu-mobile" data-menu-mobile>
+        <summary class="icone-bouton" aria-label="Menu"><?php partial('icone', ['nom' => 'menu']) ?></summary>
+        <nav class="menu-mobile__panneau" aria-label="Toutes mes pages">
+          <ul>
+<?php foreach ($pages as $href => $libelle): if ($href === '/recherche/') { continue; } ?>
+            <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+<?php endforeach ?>
+          </ul>
+        </nav>
+      </details>
       <a class="avatar" href="<?= e(App\Membre\MembreMails::page()) ?>" aria-label="Mon compte"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></a>
 <?php else: ?>
-      <a class="lien-connexion" href="<?= e(\App\Membre\MembreMails::chemin('connexion/') . ($retourPage !== null && $retourPage !== '/' ? '?retour=' . rawurlencode($retourPage) : '')) ?>">Se connecter</a>
+      <a class="lien-connexion" href="<?= e(\App\Membre\MembreMails::chemin('connexion/') . ($retourPage !== null && $retourPage !== '/' ? '?retour=' . rawurlencode($retourPage) : '')) ?>"><span class="lien-connexion__texte">Se connecter</span><span class="lien-connexion__court"><span class="lien-connexion__lie"> à ton </span>compte</span></a>
 <?php endif ?>
     </div>
   </div>
@@ -182,7 +203,7 @@ if ($flashes !== []) {
 <nav class="onglets" aria-label="Navigation rapide">
   <ul>
 <?php foreach ($onglets as $href => [$libelle, $icone]): ?>
-    <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => $icone]) ?><span><?= e($libelle) ?></span></a></li>
+    <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= $courant($href) ? $trait : '' ?><?php partial('icone', ['nom' => $icone]) ?><span><?= e($libelle) ?></span></a></li>
 <?php endforeach ?>
   </ul>
 </nav>

@@ -47,6 +47,8 @@ $tasks = [
         }
         return $compte === [] ? 'rien à faire' : implode(', ', $compte);
     },
+    // Calendrier (F25) : dates des séries suivies, récap de la semaine mis en file avant l'envoi ci-dessous.
+    'calendrier et récap' => static fn (): string => App\Calendrier\Calendrier::tache(),
     'e-mails différés' => static fn (): string => App\Core\Outbox::flush() . ' envoyé(s)',
     'comptes et liens membres' => static fn (): string => App\Membre\MembreAuth::purger() . ' purgé(s)',
     'limites de débit' => static fn (): string => App\Core\FormGuard::purge() . ' trace(s) purgée(s)',
@@ -54,6 +56,9 @@ $tasks = [
     'fiches TMDB rafraîchies' => static fn (): string => App\Oeuvres\Catalogue::rafraichir() . ' relue(s)',
     'fiches TMDB trop anciennes' => static fn (): string => App\Oeuvres\Catalogue::purger() . ' supprimée(s)',
     'actions du suivi' => static fn (): string => App\Suivi\Suivi::purger() . ' purgée(s)',
+    // Import de l'historique (F16) : imports en cours avancés par lots, abandonnés arrêtés, anciens supprimés.
+    'imports d\'historique' => static fn (): string => App\Import\Import::tache(),
+    'listes par genre' => static fn (): string => App\Listes\Listes::entretenir(),
     'tendances TMDB' => static fn (): string => (count(App\Oeuvres\Catalogue::tendances('film')) + count(App\Oeuvres\Catalogue::tendances('serie'))) . ' affiche(s) prête(s)',
     'journal PHP' => static function (): string {
         // Journal d'erreurs gardé sous 5 Mo : l'ancien est renommé (une seule génération conservée).

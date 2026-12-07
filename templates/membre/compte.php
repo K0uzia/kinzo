@@ -1,7 +1,8 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Réglages (/reglages/, maquette docs/maquettes/reglages.md) : profil (pseudo, avatar, visibilité), adresse e-mail (reconfirmée), mot de passe, données (export,
+ * Réglages (/reglages/, maquette docs/maquettes/reglages.md) : profil (pseudo, avatar, visibilité), adresse e-mail (reconfirmée), mot de passe,
+ * préférences (thème F36 et raccourcis clavier F32, avec JavaScript seulement ; lien vers le récap du calendrier), données (export,
  * suppression), liens des autres modules.
  * @var array{id: int, email: string, pseudo: string, avatar: string, visibilite: string, cree_le: string, derniere_connexion: ?string} $membre
  * @var array<string, mixed> $profil @var array<string, mixed> $adresse @var array<string, mixed> $motDePasse saisies et erreurs rendues
@@ -48,6 +49,7 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
         <li><a class="mbr-sommaire__lien" href="#profil">Profil</a></li>
         <li><a class="mbr-sommaire__lien" href="#adresse">Adresse e-mail</a></li>
         <li><a class="mbr-sommaire__lien" href="#mot-de-passe">Mot de passe</a></li>
+        <li><a class="mbr-sommaire__lien" href="#preferences">Préférences</a></li>
         <li><a class="mbr-sommaire__lien" href="#donnees">Mes données</a></li>
       </ul>
     </nav>
@@ -119,6 +121,35 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
         </form>
       </section>
 
+      <section class="mbr-section" id="preferences" aria-labelledby="t-preferences">
+        <h2 class="mbr-section__titre" id="t-preferences">Préférences</h2>
+        <?php // Thème et raccourcis : choix gardés dans ce navigateur (sans cookie), montrés seulement avec JavaScript (theme.js, raccourcis.js). ?>
+        <div data-theme-choix hidden>
+          <fieldset class="mbr-choix" aria-describedby="pref-theme-aide">
+            <legend class="mbr-choix__titre">Thème</legend>
+            <p class="champ-aide" id="pref-theme-aide">Gardé dans ce navigateur, sans cookie. Le bouton de l'en-tête fait la même chose.</p>
+            <div class="mbr-avatars">
+              <?php foreach (['dark' => ['salle', 'Salle (sombre)'], 'light' => ['jour', 'Jour (clair)']] as $valeur => [$image, $libelle]): ?>
+              <label class="mbr-avatar">
+                <input class="mbr-avatar__radio" type="radio" name="theme" value="<?= e($valeur) ?>"<?= $valeur === 'dark' ? ' checked' : '' ?>>
+                <img src="/assets/img/theme-<?= e($image) ?>.svg" width="96" height="64" alt="">
+                <span class="mbr-avatar__nom"><?= e($libelle) ?></span>
+                <span class="mbr-avatar__coche"><?php partial('icone', ['nom' => 'coche']) ?></span>
+              </label>
+              <?php endforeach ?>
+            </div>
+          </fieldset>
+        </div>
+        <div data-raccourcis-reglage hidden>
+          <div class="mbr-case">
+            <input type="checkbox" id="pref-raccourcis" aria-describedby="pref-raccourcis-aide" checked>
+            <label for="pref-raccourcis">Raccourcis clavier</label>
+            <p class="champ-aide mbr-case__aide" id="pref-raccourcis-aide">Sur ordinateur : <kbd>/</kbd> pour chercher, <kbd>V</kbd> pour cocher Vu sur une fiche, <kbd>←</kbd> et <kbd>→</kbd> pour passer d'un épisode à l'autre sur la page d'une saison. Jamais pendant que tu écris. Décoche pour les couper dans ce navigateur.</p>
+          </div>
+        </div>
+        <p class="mbr-section__intro">Le récap des sorties de tes séries par e-mail, chaque lundi, se règle sur la page <a href="/calendrier/#recap">Calendrier</a>.</p>
+      </section>
+
       <section class="mbr-section" id="donnees" aria-labelledby="t-donnees">
         <h2 class="mbr-section__titre" id="t-donnees">Mes données</h2>
         <p class="mbr-section__intro">Télécharge tout ce que Kinzo garde sur toi : en JSON, lisible et réutilisable, ou en CSV pour un tableur (ta liste et chaque visionnage).</p>
@@ -127,6 +158,7 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
           <a class="bouton-secondaire" href="<?= e(M::chemin('mes-donnees.csv')) ?>" download><?= $ico('M12 4v11M7 10l5 5 5-5M4 20h16') ?>Mon historique (CSV)</a>
           <a class="bouton-secondaire bouton--danger" href="<?= e(M::chemin('suppression/')) ?>"><?= $ico('M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3') ?>Supprimer mon compte</a>
         </div>
+        <p class="mbr-section__intro">Tu viens de TV Time ou de Letterboxd&nbsp;? <a href="<?= e(rtrim(M::page(), '/') . '/import/') ?>">Importe ton historique</a> sans rien ressaisir.</p>
       </section>
     </div>
   </div>

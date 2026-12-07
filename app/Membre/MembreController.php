@@ -362,10 +362,14 @@ final class MembreController
         return $valeur;
     }
 
-    /** Page ouverte par un lien à jeton : le jeton ne part jamais vers un autre site par le Referer, rien en cache. */
+    /**
+     * Page ouverte par un lien à jeton : le jeton ne part jamais vers un autre site par le Referer, rien en cache.
+     * « same-origin » et non « no-referrer » : avec no-referrer, le navigateur envoie « Origin: null » avec le formulaire
+     * de la page et Csrf::checkOrigin le refuse (constaté dans Chromium le 2026-12-06).
+     */
     private static function pageAJeton(): void
     {
-        header('Referrer-Policy: no-referrer');
+        header('Referrer-Policy: same-origin');
         header('Cache-Control: no-store');
     }
 

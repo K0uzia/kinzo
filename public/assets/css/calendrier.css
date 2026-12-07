@@ -1,0 +1,97 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Calendrier (F25 ; maquette docs/maquettes/calendrier.md ; piste 10 « Soirée ») : jours en ambre, sorties en lignes
+   pleine largeur (affiche, titre, type, épisode), « Plus tard » et « Récap par e-mail » en colonne à droite sur grand
+   écran, dessous sur téléphone. Jour inspiré de sections/prochains-rendez-vous (date lue comme sur une affiche). Tokens de
+   charte.css et site.css seulement. */
+
+.calendrier { display: grid; gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
+.calendrier--seul { max-width: var(--measure); padding-top: 0; }
+.calendrier__tete { display: grid; gap: var(--space-2); }
+.calendrier__intro { max-width: var(--measure); font-size: var(--step-1); color: var(--color-text-muted); }
+.calendrier__intro .lien { color: var(--color-marque-sur-fond); }
+.calendrier__corps { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-5) var(--space-6); }
+.calendrier__principal { display: grid; gap: var(--space-5); min-width: 0; }
+.calendrier__semaine { display: grid; gap: var(--space-3); min-width: 0; }
+.calendrier__semaine .titre-ligne { margin-bottom: 0; }
+/* Semaine vide : même carte que le récap (fond de surface), « Plus tard » juste dessous dans la même colonne. */
+.calendrier__vide { display: grid; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); font-size: var(--step-1); text-align: center; color: var(--color-text-muted); background: var(--color-surface); }
+.calendrier__attente { margin-top: var(--space-2); }
+.calendrier__jours { display: grid; gap: var(--space-3); }
+.calendrier__cote { display: grid; gap: var(--space-5); min-width: 0; }
+
+/* Un jour : la date à gauche (Aujourd'hui en grand et en ambre, point focal ; les autres jours en texte clair), ses
+   sorties à droite en rangées séparées d'un filet, comme Ma liste. */
+.cal-jour { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: var(--space-1) var(--space-4); padding-top: var(--space-2); border-top: 1px solid var(--color-line); }
+.cal-jour__titre { font-size: var(--step-0); }
+.cal-jour__titre time { display: grid; gap: 0.125rem; }
+.cal-jour__nom { font-family: var(--font-titres); font-size: var(--step-1); line-height: 1.1; color: var(--color-text); }
+.cal-jour--aujourdhui .cal-jour__nom { font-size: var(--step-2); color: var(--color-marque-sur-fond); }
+.cal-jour__date { font-family: var(--font-ui); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.cal-jour__sorties { display: grid; }
+.cal-jour--vide { padding-bottom: var(--space-1); }
+.cal-jour--vide .cal-jour__nom { font-size: var(--step-0); color: var(--color-text-muted); }
+.cal-jour__rien { align-self: center; font-size: var(--step--1); color: var(--color-text-muted); }
+
+/* Une sortie : toute la rangée mène à la fiche (lien du titre étiré), contour de focus sur la rangée. */
+.cal-sortie { position: relative; display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: var(--space-3); padding-block: 0.375rem; border-bottom: 1px solid var(--color-line); }
+.cal-sortie:last-child { border-bottom: 0; }
+.cal-sortie:has(.cal-sortie__nom:focus-visible) { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.cal-sortie__affiche { position: relative; padding: 0; border-radius: var(--radius-small); transition: transform var(--duration-fast) var(--ease); overflow: hidden; }
+.cal-sortie:hover .cal-sortie__affiche { transform: scale(1.04); }
+.cal-sortie__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cal-sortie__texte { display: grid; gap: 0.125rem; min-width: 0; }
+.cal-sortie__nom { font-size: var(--step-0); font-weight: 700; text-decoration: none; overflow-wrap: break-word; color: var(--color-text); }
+.cal-sortie__nom::after { position: absolute; inset: 0; content: ""; }
+/* lint-ok : le contour de focus est reporté sur toute la rangée (.cal-sortie:has(…:focus-visible)). */
+.cal-sortie__nom:focus-visible { outline: none; }
+.cal-sortie:hover .cal-sortie__nom { text-decoration: underline; text-underline-offset: 0.2em; }
+.cal-sortie__infos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.cal-sortie__infos .pastille { align-self: center; }
+.cal-sortie__code { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-text-muted); }
+.cal-sortie__note { font-size: var(--step--1); font-weight: 600; color: var(--color-marque-sur-fond); }
+
+/* Plus tard : liste compacte, date ou « date pas encore annoncée » en toutes lettres. */
+.calendrier__ensuite { display: grid; gap: var(--space-2); }
+.calendrier__ensuite h2, .calendrier__recap h2 { font-size: var(--step-1); }
+.cal-ensuite { display: grid; margin-bottom: var(--space-2); }
+.cal-ensuite__ligne { display: grid; gap: 0.125rem; padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.cal-ensuite__nom { font-weight: 700; text-decoration: none; overflow-wrap: break-word; color: var(--color-text); }
+.cal-ensuite__nom:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.cal-ensuite__quand { font-size: var(--step--1); color: var(--color-text-muted); }
+.cal-ensuite__inconnue { font-style: italic; }
+
+/* Récap par e-mail : carte calme, case non pré-cochée, un bouton secondaire (le seul principal de l'écran reste absent). */
+.calendrier__recap { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); scroll-margin-top: calc(var(--entete-h) + var(--space-3)); }
+.calendrier__recap .message { margin: 0; }
+.calendrier__formulaire { display: grid; justify-items: start; gap: var(--space-2); }
+.cal-case { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-2) var(--space-3); }
+.cal-case input { width: 1.5rem; height: 1.5rem; margin: calc((var(--target) - 1.5rem) / 2) 0; accent-color: var(--color-accent); cursor: pointer; }
+.cal-case input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.cal-case label { font-weight: 600; cursor: pointer; }
+
+.calendrier-desinscription form { display: grid; justify-items: center; }
+
+/* Grand écran : « Plus tard » et le récap restent à côté de la semaine pendant le défilement, dans leur colonne. */
+@media (min-width: 64rem) {
+  .calendrier__corps { grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); }
+  .calendrier__cote { position: sticky; top: calc(var(--entete-h) + var(--space-3)); }
+}
+
+/* Grand écran : titre à gauche, épisode à droite de la rangée (comme Ma liste), pas de moitié droite vide. */
+@media (min-width: 48rem) {
+  .cal-sortie__texte { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-4); }
+  .cal-sortie__infos { justify-content: flex-end; text-align: right; }
+}
+
+@media (max-width: 47.99rem) {
+  .cal-jour { grid-template-columns: minmax(0, 1fr); }
+  .cal-jour__titre time { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-sortie__affiche { transition: none; }
+  .cal-sortie:hover .cal-sortie__affiche { transform: none; }
+}
+
+/* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */
+.cal-sortie__nom { display: -webkit-box; -webkit-box-orient: vertical; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }

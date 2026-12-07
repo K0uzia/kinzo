@@ -1,13 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Suivi sans rechargement (amélioration progressive, brique composants/envoi-sans-rechargement adaptée) :
-   chaque form[data-suivi] reste un vrai POST ; avec JavaScript il part par fetch (Accept: application/json).
-   - Coche d'un épisode ou d'un film : la page se met à jour (textes seulement, jamais de HTML) ; la phrase
-     « S01 É03 coché. » et « Annuler » se posent juste après le bouton utilisé, sans délai, jusqu'à l'action suivante
-     (aucune bulle flottante). Le focus reste sur le bouton ; la phrase est lue par la région polie [data-suivi-annonce].
-   - Autres actions (saison, série, statut, note) : la page se recharge, le serveur pose « Annuler » au même endroit.
-   - « Tu l'as revu ? » et « Tout cocher… ? » : fenêtre dialog native ; Non par défaut, focus rendu au bouton.
-   - Réponse illisible (coupure, page d'erreur) : envoi classique du même formulaire, même clé (aucun double effet).
-   Délégation sur le document, un seul écouteur ; un second clic pendant l'envoi est ignoré. */
+/* Suivi sans rechargement (brique envoi-sans-rechargement) : chaque form[data-suivi] reste un vrai POST, envoyé par
+   fetch avec JavaScript. Coche : textes mis à jour tout de suite (jamais de HTML), « Annuler » posé après le bouton
+   utilisé, sans délai ; puis, sur une page à zones (zones.js), les blocs qui dépendent du nouvel état sont relus au
+   serveur (fiches) ou seulement quand le JSON ne suffit pas (accueil, Ma liste). Autres actions : zones relues, sinon
+   rechargement. Réponse illisible : envoi classique, même clé (aucun double effet). */
 (() => {
   'use strict';
   if (!window.fetch || !window.FormData || !window.CSS || !CSS.escape) return;
@@ -21,15 +17,26 @@
   };
   const tous = (selecteur) => document.querySelectorAll(selecteur);
   const attribut = (nom, valeur) => `[${nom}="${CSS.escape(valeur)}"]`;
+  /** Formulaires de suivi d'une œuvre (« film:27205 », « serie:1399 »), lus dans leurs champs cachés. */
+  const formsDe = (selecteur, oeuvre) => [...tous(selecteur)].filter((f) => f.elements.id
+    && `${f.elements.media ? f.elements.media.value : 'serie'}:${f.elements.id.value}` === oeuvre);
 
   function texte(oeuvre, champ, valeur) {
     if (valeur === undefined || valeur === null) return;
     tous(`[data-suivi-champ="${champ}"]${attribut('data-suivi-oeuvre', oeuvre)}`).forEach((el) => { el.textContent = String(valeur); });
   }
 
-  /** Page mise à jour après une coche, depuis l'état renvoyé par le serveur. */
-  function appliquer(etat) {
+  /** Page mise à jour après une coche, depuis l'état renvoyé par le serveur ; false si le JSON ne suffit pas.
+      relire : la zone sera relue (le titre caché de l'épisode coché n'est pas ouvert en attendant). */
+  function appliquer(etat, relire) {
     const oeuvre = etat.oeuvre;
+    let complet = true;
+    const sem = etat.semaine;
+    if (sem) {
+      const champs = tous('[data-suivi-semaine]');
+      champs.forEach((el) => { if (typeof sem[el.dataset.suiviSemaine] === 'string') el.textContent = sem[el.dataset.suiviSemaine]; });
+      if (!champs.length && sem.actif && document.querySelector('[data-zone="semaine"]')) complet = false;
+    }
     if (typeof etat.libelle === 'string') tous(attribut('data-suivi-libelle', oeuvre)).forEach((el) => { el.textContent = etat.libelle; });
     if (typeof etat.vus === 'number') {
       texte(oeuvre, 'vus', etat.vus);
@@ -41,7 +48,9 @@
     if (liste && etat.coche) {
       const li = liste.querySelector(attribut('data-episode', etat.coche));
       if (li) {
+        if (!li.classList.contains('episode--vu')) saisonCochee(oeuvre, etat.coche, li);
         li.classList.add('episode--vu');
+        li.classList.remove('episode--avenir');
         li.classList.remove('episode--suivant');
         const caseVu = li.querySelector('.case');
         if (caseVu) {
@@ -49,11 +58,12 @@
           caseVu.setAttribute('aria-label', `Épisode ${etat.coche.split(':')[1]} vu. Le marquer revu`);
         }
         const cache = li.querySelector('details.episode__cache');
-        if (cache) cache.open = true;
+        if (cache && !relire) cache.open = true;
       }
     }
     const s = etat.suivant;
-    if (!s) return;
+    // Série finie : sa carte et son bouton « Vu » changent de forme, la page doit être relue.
+    if (!s) return complet && !formsDe('form[data-suivi-suivant]', oeuvre).length;
     texte(oeuvre, 'code', s.code);
     texte(oeuvre, 'titre', s.titre);
     texte(oeuvre, 'duree', s.duree);
@@ -64,9 +74,38 @@
       f.elements.episode.value = String(s.episode);
     });
     if (liste) {
+      liste.querySelectorAll('.episode--suivant').forEach((el) => el.classList.remove('episode--suivant'));
       const prochain = liste.querySelector(attribut('data-episode', s.cle));
       if (prochain) prochain.classList.add('episode--suivant');
     }
+    return complet;
+  }
+
+  /** « 3 h 05 », « 45 min » (comme App\Oeuvres\Format::duree), espaces insécables. */
+  function duree(minutes) {
+    if (minutes < 60) return `${minutes} min`;
+    const reste = minutes % 60;
+    return `${Math.floor(minutes / 60)} h${reste ? ` ${String(reste).padStart(2, '0')}` : ''}`;
+  }
+
+  /** Progression de la saison après la coche d'un épisode pas encore vu : un de plus, son temps en moins. */
+  function saisonCochee(oeuvre, coche, li) {
+    const cle = `${oeuvre}:${coche.split(':')[0]}`;
+    let vus = null;
+    tous(attribut('data-saison-vus', cle)).forEach((el) => {
+      vus = (parseInt(el.textContent, 10) || 0) + 1;
+      el.textContent = String(vus);
+    });
+    if (vus === null) return;
+    tous(attribut('data-saison-barre', cle)).forEach((r) => {
+      const total = parseInt(r.dataset.total, 10) || 0;
+      if (total > 0) r.setAttribute('width', String(Math.min(100, Math.round((100 * vus) / total))));
+    });
+    tous(attribut('data-saison-reste', cle)).forEach((el) => {
+      const minutes = Math.max(0, (parseInt(el.dataset.minutes, 10) || 0) - (parseInt(li.dataset.duree, 10) || 0));
+      el.dataset.minutes = String(minutes);
+      el.textContent = minutes > 0 ? ` · reste ${duree(minutes)}` : '';
+    });
   }
 
   /** Phrase lue par les lecteurs d'écran (région polie, texte masqué) : vidée puis remplie pour être relue. */
@@ -113,6 +152,7 @@
     }
     form.after(bloc);
     annoncer(message);
+    return bloc;
   }
 
   /** Question en fenêtre native ; résout true sur « Oui ». Sans dialog : null (le serveur posera la question). */
@@ -163,12 +203,23 @@
     });
   }
 
-  async function envoyer(form, revu) {
+  /** Champ caché qui porte la valeur du bouton utilisé, pour un envoi classique (form.submit() ne l'envoie pas). */
+  function porterBouton(form, bouton) {
+    if (!bouton || !bouton.name) return;
+    const champ = document.createElement('input');
+    champ.type = 'hidden';
+    champ.name = bouton.name;
+    champ.value = bouton.value;
+    form.append(champ);
+  }
+
+  async function envoyer(form, revu, bouton, haut) {
     if (form.dataset.suiviEnvoi) return;
     form.dataset.suiviEnvoi = '1';
     form.setAttribute('aria-busy', 'true');
     form.elements.cle.value = nouvelleCle();
     const donnees = new FormData(form);
+    if (bouton && bouton.name) donnees.set(bouton.name, bouton.value);
     if (revu) donnees.set('revu', '1');
     let reponse = null;
     try {
@@ -188,25 +239,40 @@
         champ.value = '1';
         form.append(champ);
       }
+      porterBouton(form, bouton);
       form.submit();
       return;
     }
     if (reponse.confirmer) {
       const ok = await demander(reponse.confirmer.question, reponse.confirmer.texte, reponse.confirmer.bouton);
-      if (ok === null) { form.submit(); return; }
-      if (ok) envoyer(form, true);
+      if (ok === null) { porterBouton(form, bouton); form.submit(); return; }
+      if (ok) envoyer(form, true, bouton, haut);
       return;
     }
     if (!reponse.ok) {
       poserGeste(form, reponse.message || 'Ça n\'a pas marché. Recharge la page.', null, '');
       return;
     }
+    const zones = window.kinzoZones;
     if (reponse.recharger || !reponse.etat) {
-      window.location.reload();
+      // Note, « Je la revois », titre déjà coché : la page relue porte l'état et la phrase du geste (gardée par le serveur).
+      const phrase = zones && zones.aRelire(false) ? await zones.rafraichir({ form, haut }) : null;
+      if (!phrase) { window.location.reload(); return; }
+      if (phrase !== true && phrase.matches('[data-geste]')) annoncer(phrase.textContent.trim().replace(/\s+Annuler$/, ''));
       return;
     }
-    appliquer(reponse.etat);
-    poserGeste(form, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '');
+    const complet = appliquer(reponse.etat, !!(zones && zones.aRelire(true))) && !reponse.relire;
+    const geste = poserGeste(form, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '');
+    // Titre maintenant dans la liste : « Ajouter » (recherche) n'a plus lieu d'être ; le focus passe à la phrase.
+    const absents = reponse.etat.libelle ? formsDe('form[data-suivi-si-absent]', reponse.etat.oeuvre) : [];
+    const perdu = absents.some((f) => f.contains(document.activeElement));
+    absents.forEach((f) => f.remove());
+    if (zones && zones.aRelire(complet)) {
+      if (await zones.rafraichir({ form, geste, haut }) === null) window.location.reload();
+    } else if (perdu && geste.isConnected) {
+      geste.tabIndex = -1;
+      geste.focus();
+    }
   }
 
   document.addEventListener('submit', async (e) => {
@@ -214,12 +280,15 @@
     if (!form) return;
     e.preventDefault();
     if (form.dataset.suiviEnvoi) return;
+    const bouton = e.submitter instanceof HTMLButtonElement ? e.submitter : null;
     oublierGestes();
+    // Hauteur à l'écran du bouton utilisé : la page relue la garde (zones.js).
+    const haut = (bouton || form).getBoundingClientRect().top;
     const question = form.dataset.suiviConfirmer;
     if (question) {
       const ok = await demander(question, 'Tous les épisodes pas encore cochés le seront. Tu pourras annuler.', 'Oui, tout cocher');
       if (ok === false) return;
     }
-    envoyer(form, false);
+    envoyer(form, false, bouton, haut);
   });
 })();

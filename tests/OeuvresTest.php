@@ -286,6 +286,16 @@ if ($gd) {
     $source->origineTropLourde = false;
     $ok($source->tailles === ['original', 'w1280'] && is_file(Affiches::fichier('oeuvre', $id, 'f1920')),
         'fond : image d\'origine trop lourde chez TMDB, repli sur w1280 au lieu d\'une erreur');
+    $source->tailles = [];
+    $appeler(static fn () => O::image('oeuvre', (string) $id, 'a1280'));
+    $info = getimagesize(Affiches::fichier('oeuvre', $id, 'a1280'));
+    $ok($source->tailles === ['original'] && $info !== false && $info[0] === 400, 'affiche plein écran : tirée de l\'image d\'origine, jamais agrandie (400 px)');
+    @unlink(Affiches::fichier('oeuvre', $id, 'a1280'));
+    $source->tailles = [];
+    $source->origineTropLourde = true;
+    $appeler(static fn () => O::image('oeuvre', (string) $id, 'a1280'));
+    $source->origineTropLourde = false;
+    $ok($source->tailles === ['original', 'w780'] && is_file(Affiches::fichier('oeuvre', $id, 'a1280')), 'affiche plein écran : origine trop lourde, repli sur w780 (plus grande affiche nommée de TMDB)');
     $ancien = $images . '/oeuvre/a185/' . $id . '.webp';
     $autreVersion = $images . '/v1/oeuvre/a185/' . $id . '.webp';
     foreach ([$ancien, $autreVersion] as $f) {

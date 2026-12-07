@@ -1,63 +1,233 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Mes stats (F10), piste 10 : ticket perforé des chiffres clés, barres avec leur valeur écrite. Ajouts en var(--…) seulement. */
+/* Mes stats (F10, F38), refonte du 2026-12-06 (docs/maquettes/stats.md) : billet de cinéma héros, sections rythmées,
+   bande pleine largeur, graphiques en SVG décoratifs avec valeurs écrites. Valeurs en var(--…) seulement. */
 
-.mes-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
-.mes-stats__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
-.mes-stats__periode { display: grid; gap: var(--space-1); width: min(100%, 20rem); }
-.mes-stats__periode label { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.mes-stats__periode select { min-height: 3rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
-.mes-stats__periode select:hover { border-color: var(--color-accent); }
+.stats { container: stats / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-3) var(--space-6); }
+.stats--suite { padding-top: 0; }
+.stats-note { max-width: var(--measure); font-size: var(--step--1); color: var(--color-text-muted); }
+.stats-unite { margin-bottom: calc(-1 * var(--space-1)); font-size: var(--step--2); font-weight: 600; color: var(--color-text-muted); }
+/* Bloc « binôme de canapé » (social/binome.php), posé dans la page. */
 .mes-stats__bloc { display: grid; gap: var(--space-3); padding-block: 0; }
 
-/* Ticket perforé : surface surélevée, encoches rondes aux deux bords (dégradés radiaux du fond de page). */
-.ticket { position: relative; padding: var(--space-5) clamp(1.5rem, 4vw, 3.5rem); border-radius: var(--radius-grand); background: radial-gradient(circle at 0 50%, var(--color-bg) 0 1.125rem, transparent 1.1875rem), radial-gradient(circle at 100% 50%, var(--color-bg) 0 1.125rem, transparent 1.1875rem), var(--color-surface); }
-.ticket__chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
-.ticket__chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
-.ticket__chiffres div + div { padding-left: var(--space-4); border-left: 1px dashed var(--color-line-strong); }
-.ticket__chiffres dt { font-weight: 600; color: var(--color-text-muted); }
-.ticket__chiffres dd { margin: 0; }
-.ticket__chiffres .chiffre { font-size: clamp(2.25rem, 1.75rem + 2vw, 3.25rem); }
-.ticket__detail { order: -1; font-size: var(--step--1); color: var(--color-text-muted); }
+/* ------------------------------------------------------------ tête et période */
+.stats-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
+.stats-periodes { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.stats-periode { display: inline-flex; flex: 1 1 auto; justify-content: center; align-items: center; min-height: var(--target); padding: 0 var(--space-3); border-radius: var(--radius); font-weight: 600; text-decoration: none; text-align: center; color: var(--color-text); transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
+.stats-periode:hover { background: var(--color-surface-2); }
+.stats-periode[aria-current] { color: var(--color-bouton-texte); background: var(--color-bouton); }
+.stats > .stats-billet { margin-top: calc(var(--space-5) - var(--space-6)); }
 
-/* Barres : une ligne de tableau par valeur, nom, barre et durée écrite au bout. */
-.barres { table-layout: fixed; width: 100%; border-collapse: collapse; }
-.barres th { vertical-align: middle; width: 11rem; padding: var(--space-2) var(--space-3) var(--space-2) 0; font-weight: 600; text-align: left; }
-/* Légende et en-tête lus par les lecteurs d'écran seulement, mais gardés dans le tableau (une légende ou un en-tête
-   en position absolue fait ignorer les largeurs de colonnes) : la première ligne fixe les largeurs, noms seuls à 11rem. */
-.barres thead th { padding: 0; }
-.barres thead th + th { width: auto; }
-.barres td { padding-block: var(--space-2); }
-.barres__ligne { display: flex; align-items: center; gap: var(--space-3); }
-.barres__barre { flex: 1 1 auto; height: 1rem; }
-/* Trait de même couleur autour de la barre, en pixels d'écran (vector-effect) : une petite valeur reste visible. */
-.barres__part { color: var(--color-accent); fill: currentColor; stroke: currentColor; stroke-width: 0.75rem; vector-effect: non-scaling-stroke; }
-.barres__part--film { color: var(--color-type-film); }
-.barres__part--serie { color: var(--color-type-serie); }
-.barres__part--anime { color: var(--color-type-anime); }
-/* Thème clair : couleurs des types assombries par le texte, 3:1 au moins sur le fond crème (composant d'interface). */
-:root[data-theme="light"] .barres__part--film { color: color-mix(in srgb, var(--color-type-film) 60%, var(--color-text)); }
-:root[data-theme="light"] .barres__part--serie { color: color-mix(in srgb, var(--color-type-serie) 60%, var(--color-text)); }
-:root[data-theme="light"] .barres__part--anime { color: color-mix(in srgb, var(--color-type-anime) 60%, var(--color-text)); }
-.barres__valeur { min-width: 4.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* ------------------------------------------------------------ billet héros */
+/* Partie principale et talon séparés par une perforation : filet pointillé et deux encoches rondes du fond de page. */
+.stats-billet { display: grid; grid-template-columns: minmax(0, 1fr) auto; border-radius: var(--radius-grand); background: var(--color-surface); overflow: hidden; }
+.stats-billet__principal { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; gap: var(--space-2); padding: clamp(1.5rem, 1rem + 3vw, 3.5rem); }
+.stats-billet__sur { font: 700 var(--step-0)/1.2 var(--font-ui); color: var(--color-accent); }
+.stats-billet__temps { display: flex; flex-wrap: wrap; align-items: baseline; margin: 0; font-family: var(--font-titres); font-weight: 700; line-height: 0.9; color: var(--color-accent); }
+.stats-billet__nombre { font-size: clamp(4.5rem, 2.5rem + 8vw, 9rem); font-variant-numeric: tabular-nums; }
+.stats-billet__unite, .stats-billet__nombre--minutes { font-size: clamp(2.25rem, 1.5rem + 3vw, 4rem); }
+.stats-billet__legende { flex-basis: 100%; margin-top: var(--space-2); font-size: var(--step-2); line-height: 1.1; color: var(--color-text); }
+.stats-billet__contexte { max-width: 38ch; margin: 0; font-size: var(--step-1); color: var(--color-text-muted); }
+.stats-billet__contexte strong { color: var(--color-text); }
+.stats-billet__suite > .bouton, .stats-billet__suite > .lien { margin-top: var(--space-2); }
+.stats-billet--vide .stats-billet__temps { color: var(--color-text-muted); }
+.stats-billet__talon { position: relative; display: grid; align-content: center; gap: var(--space-4); min-width: 14rem; margin: 0; padding: clamp(1.5rem, 1rem + 3vw, 3.5rem) clamp(1.5rem, 1rem + 2vw, 3rem); border-left: var(--filet-fort) dashed var(--color-line-strong); background: var(--color-surface-2); }
+.stats-billet__talon::before, .stats-billet__talon::after { position: absolute; left: calc(-0.875rem - var(--filet-fort) / 2); content: ""; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--color-bg); corner-shape: round; }
+.stats-billet__talon::before { top: -0.875rem; }
+.stats-billet__talon::after { bottom: -0.875rem; }
+.stats-billet__talon div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.stats-billet__talon dt { font-weight: 600; color: var(--color-text-muted); }
+.stats-billet__compte { margin: 0; font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.stats-billet--vide .stats-billet__compte { color: var(--color-text-muted); }
 
-@media (max-width: 63.99rem) {
-  .ticket__chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ticket__chiffres div + div { padding-left: 0; border-left: 0; }
+/* Billet sur grand écran : le chiffre à gauche, les phrases à droite (aucun vide avant la perforation). */
+.stats-billet__chiffre, .stats-billet__suite { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2); }
+@container stats (min-width: 56rem) {
+  .stats-billet__principal { grid-template-columns: auto minmax(0, 24rem); justify-content: space-between; align-items: end; column-gap: var(--space-5); }
+  .stats-billet__suite { padding-bottom: var(--space-2); }
 }
-@media (max-width: 47.99rem) {
-  .ticket { padding-inline: var(--space-4); }
-  .barres th { width: 7.5rem; font-size: var(--step--1); }
+.stats-face__echelle { display: grid; gap: var(--space-1); }
+.stats-face__echelle .stats-regle--libre { margin-inline: 0; }
+
+/* ------------------------------------------------------------ sections */
+.stats-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.stats-section__titre { font-size: var(--step-2); }
+.stats-carte { --rail-fond: var(--color-surface-2); container: carte / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); border-radius: var(--radius-grand); background: var(--color-surface-2); }
+.stats-carte__titre { font-size: var(--step-1); }
+.stats-carte__phrase { margin: 0; }
+.stats-carte__phrase strong { color: var(--color-accent); }
+
+/* Types : une barre coupée en trois, légende écrite avec une forme par type (rond, carré, losange). */
+.stats-types { display: grid; gap: var(--space-3); }
+.stats-types__barre { display: block; height: 1.75rem; }
+.stats-types__part { transform-box: fill-box; transform-origin: left; }
+.stats-types__part--film, .stats-type--film { color: var(--color-type-film); fill: currentColor; }
+.stats-types__part--serie, .stats-type--serie { color: var(--color-type-serie); fill: currentColor; }
+.stats-types__part--anime, .stats-type--anime { color: var(--color-type-anime); fill: currentColor; }
+:root[data-theme="light"] :is(.stats-types__part--film, .stats-type--film) { color: color-mix(in srgb, var(--color-type-film) 60%, var(--color-text)); }
+:root[data-theme="light"] :is(.stats-types__part--serie, .stats-type--serie) { color: color-mix(in srgb, var(--color-type-serie) 60%, var(--color-text)); }
+:root[data-theme="light"] :is(.stats-types__part--anime, .stats-type--anime) { color: color-mix(in srgb, var(--color-type-anime) 60%, var(--color-text)); }
+.stats-types__legende { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-3) var(--space-5); }
+.stats-type { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: var(--space-2); }
+.stats-type__forme { width: 0.875rem; height: 0.875rem; border-radius: 50%; background: currentColor; corner-shape: round; }
+.stats-type--serie .stats-type__forme { border-radius: var(--radius-small); }
+.stats-type--anime .stats-type__forme { border-radius: 0; transform: rotate(45deg) scale(0.85); }
+.stats-type__nom { font-weight: 600; color: var(--color-text); }
+.stats-type__duree { grid-column: 1 / -1; font: 700 var(--step-2)/1.1 var(--font-titres); color: var(--color-text); }
+.stats-type__part { grid-column: 1 / -1; font-size: var(--step--1); color: var(--color-text-muted); }
+.stats-type--vide .stats-type__duree { color: var(--color-text-muted); }
+
+/* Genres : le premier en grand, la suite classée. */
+.stats-genres { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: start; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
+.stats-genres__titre, .stats-genres .stats-note { grid-column: 1 / -1; }
+.stats-genres--seul { grid-template-columns: minmax(0, 1fr); }
+.stats-champion { display: grid; gap: var(--space-1); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); border-radius: var(--radius-grand); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.stats-champion p { margin: 0; }
+.stats-champion__sur { font-weight: 700; }
+.stats-champion__nom { font: 700 var(--step-3)/1.05 var(--font-titres); overflow-wrap: break-word; }
+.stats-champion__duree { font: 700 var(--step-2)/1.1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.stats-classement { display: grid; }
+.stats-classement__ligne { display: grid; grid-template-columns: 2ch minmax(7rem, 11rem) minmax(0, 1fr) 4.75rem; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.stats-classement__rang { font: 700 var(--step-0) var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.stats-classement__nom { font-weight: 600; overflow-wrap: break-word; }
+.stats-classement__barre { display: block; height: 0.75rem; }
+.stats-classement__barre rect { fill: var(--color-accent); transform-box: fill-box; transform-origin: left; }
+.stats-classement__duree { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* ------------------------------------------------------------ bande « Quand tu regardes » */
+.stats-bande { margin-bottom: var(--space-6); padding-block: var(--space-6); background: var(--color-surface); }
+:root[data-theme="light"] .stats-bande { background: var(--color-surface-2); }
+:root[data-theme="light"] .stats-bande .stats-carte { --rail-fond: var(--color-surface); background: var(--color-surface); }
+.stats-bande__dedans { container: stats / inline-size; display: grid; gap: var(--space-4); }
+.stats-quand { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); }
+/* Peu de données : une seule carte, bande resserrée. */
+.stats-bande--calme { padding-block: var(--space-5); }
+/* Pas de courbe (un seul mois ou une seule semaine) : une carte, celle des jours, pleine largeur. */
+.stats-bande--une .stats-quand { grid-template-columns: minmax(0, 1fr); }
+
+/* Colonnes : lignes (nom, barre, valeur) en colonne étroite ; colonnes verticales quand la carte est assez large. */
+.stats-colonnes { display: grid; gap: var(--space-1); }
+.stats-colonnes__point { display: grid; grid-template-columns: minmax(3.25rem, auto) minmax(0, 1fr) minmax(2.5rem, auto); grid-template-areas: "nom dessin valeur"; align-items: center; gap: var(--space-2); }
+.stats-colonnes__nom { grid-area: nom; font-size: var(--step--1); color: var(--color-text-muted); }
+.stats-colonnes__valeur { grid-area: valeur; font-size: var(--step--1); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.stats-colonnes__dessin { grid-area: dessin; display: block; height: 0.75rem; }
+.stats-colonnes__dessin rect { fill: color-mix(in srgb, var(--color-accent) 50%, var(--rail-fond, var(--color-surface-2))); transform-box: fill-box; }
+.stats-colonnes__point--haut .stats-colonnes__dessin rect { fill: var(--color-accent); }
+.stats-colonnes__v { display: none; transform-origin: bottom; }
+.stats-colonnes__h { transform-origin: left; }
+@container carte (min-width: 16rem) {
+  .stats-colonnes--jours { grid-auto-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; height: 14rem; }
+  .stats-colonnes--jours .stats-colonnes__point { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "valeur" "dessin" "nom"; justify-items: center; gap: var(--space-1); height: 100%; }
+  .stats-colonnes--jours .stats-colonnes__dessin { width: 100%; height: 100%; }
+  .stats-colonnes--jours .stats-colonnes__v { display: inline; }
+  .stats-colonnes--jours .stats-colonnes__h { display: none; }
+  .stats-colonnes--jours .stats-colonnes__point--vide .stats-colonnes__dessin { border-bottom: var(--filet-fort) solid var(--color-line-strong); }
 }
-/* Après le bloc pour téléphone (même spécificité). Colonne étroite en rem : texte agrandi à 200 % sur téléphone, jamais à
-   taille normale (bloc de 18rem et ticket de 15rem dès 320 px). Chiffres du ticket sur une colonne ; barres : nom sur 45 %
-   de la ligne, barre puis durée l'une sous l'autre. */
-.ticket, .mes-stats__bloc { container-type: inline-size; }
-@container (max-width: 12rem) {
-  .ticket__chiffres { grid-template-columns: minmax(0, 1fr); }
+@container carte (min-width: 22rem) {
+  .stats-colonnes--notes { grid-auto-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; height: 9rem; }
+  .stats-colonnes--notes .stats-colonnes__point { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "valeur" "dessin" "nom"; justify-items: center; gap: var(--space-1); height: 100%; }
+  .stats-colonnes--notes .stats-colonnes__dessin { width: 100%; height: 100%; }
+  .stats-colonnes--notes .stats-colonnes__v { display: inline; }
+  .stats-colonnes--notes .stats-colonnes__h { display: none; }
+  .stats-colonnes--notes .stats-colonnes__point--vide .stats-colonnes__valeur { visibility: hidden; }
+  .stats-colonnes--notes .stats-colonnes__point--vide .stats-colonnes__dessin { border-bottom: var(--filet-fort) solid var(--color-line-strong); }
 }
-@container (max-width: 16rem) {
-  .barres th { width: 45%; overflow-wrap: break-word; }
-  .barres thead th + th { width: auto; }
-  .barres__ligne { flex-wrap: wrap; gap: var(--space-1); }
-  .barres__barre { flex-basis: 100%; }
+@container carte (min-width: 28rem) {
+  .stats-colonnes--chrono { grid-auto-rows: minmax(0, 1fr); grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; height: 14rem; }
+  .stats-colonnes--chrono .stats-colonnes__point { grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "valeur" "dessin" "nom"; justify-items: center; gap: var(--space-1); height: 100%; }
+  .stats-colonnes--chrono .stats-colonnes__dessin { width: 100%; height: 100%; }
+  .stats-colonnes--chrono .stats-colonnes__v { display: inline; }
+  .stats-colonnes--chrono .stats-colonnes__h { display: none; }
+  .stats-colonnes--chrono .stats-colonnes__point--vide .stats-colonnes__dessin { border-bottom: var(--filet-fort) solid var(--color-line-strong); }
+}
+
+/* ------------------------------------------------------------ notes */
+.stats-notes__grille { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: start; gap: var(--space-5); }
+.stats-notes__genres { container: notes / inline-size; display: grid; gap: var(--space-3); }
+.stats-grand { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0; }
+.stats-grand__nombre { font: 700 clamp(3rem, 2rem + 4vw, 5rem)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-accent); }
+.stats-grand__unite { font-size: var(--step-1); font-weight: 600; color: var(--color-text-muted); }
+/* Règle commune (1 à 5) alignée sur les rails des lignes : même largeur de nom (10rem) et de valeur (3rem). */
+.stats-regle { margin-inline: 11rem 4rem; }
+.stats-regle__dessin { display: block; overflow: visible; }
+.stats-regle__chiffre { font: 600 var(--step--1) var(--font-ui); fill: var(--color-text-muted); }
+.stats-regle__moyenne { font: 700 var(--step--1) var(--font-ui); fill: var(--color-accent); }
+.stats-notes__liste { display: grid; }
+.stats-notes__ligne { display: grid; grid-template-columns: 10rem minmax(0, 1fr) 3rem; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.stats-notes__nom { font-weight: 600; overflow-wrap: break-word; }
+.stats-notes__nombre { display: block; font-size: var(--step--2); font-weight: 400; color: var(--color-text-muted); }
+.stats-notes__valeur { font: 700 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Rail de 1 à 5 : axe, crans, trait pointillé de ta moyenne, points (plein : toi ; rond vide : l'ami). */
+.stats-rail { display: block; overflow: visible; }
+.stats-rail__axe, .stats-rail__cran { stroke: var(--color-line-strong); stroke-width: 2; }
+.stats-rail__moyenne { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 3 3; }
+.stats-rail__point--moi { fill: var(--color-accent); }
+.stats-rail__point--ami { stroke: var(--color-text); stroke-width: 2.5; fill: var(--rail-fond, var(--color-bg)); }
+.stats-pastille { display: inline-block; flex: none; width: 0.875rem; height: 0.875rem; border-radius: 50%; background: var(--color-accent); corner-shape: round; }
+.stats-pastille--ami { border: 0.15625rem solid var(--color-text); background: transparent; }
+
+/* Toi vs tes amis */
+.stats-face { grid-template-columns: max-content minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+.stats-face__chiffres { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); margin: 0; }
+.stats-face__qui { display: grid; gap: var(--space-1); }
+.stats-face__qui dt { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
+.stats-face__qui dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0; }
+.stats-face__nb { font-size: var(--step--1); color: var(--color-text-muted); }
+.stats-face__phrase { grid-column: 1 / -1; margin: 0; font-size: var(--step-1); font-weight: 600; }
+.stats-duos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
+.stats-duos--seul { grid-template-columns: minmax(0, 1fr); }
+.stats-duo { --rail-fond: var(--color-surface); container: duo / inline-size; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.stats-duo p { margin: 0; }
+.stats-duo__ami { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-2); min-height: var(--target); font-weight: 700; text-decoration: none; color: var(--color-text); }
+.stats-duo__ami:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
+.stats-duo__ecart { font-weight: 600; }
+.stats-duo__chiffres { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--step--1); }
+.stats-duo__note { display: inline-flex; align-items: center; gap: var(--space-2); }
+.stats-duo__note strong { font: 700 var(--step-1) var(--font-titres); }
+.stats-duo__pied { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-line); }
+.stats-duo__communs { font-size: var(--step--1); color: var(--color-text-muted); }
+.stats-duos-suite { display: grid; gap: var(--space-3); }
+.stats-duos-suite > summary { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; cursor: pointer; }
+
+/* ------------------------------------------------------------ entrées des graphiques (stats.js, une fois) */
+.graphe--attente :is(.stats-colonnes__h, .stats-classement__barre rect), .graphe--attente.stats-types__barre rect { transform: scaleX(0); }
+.graphe--attente .stats-colonnes__v { transform: scaleY(0); }
+.graphe--attente .stats-colonnes__valeur { opacity: 0; }
+.graphe--joue :is(.stats-colonnes__v, .stats-colonnes__h, .stats-classement__barre rect), .graphe--joue.stats-types__barre rect { transition: transform var(--duration-base) var(--ease) var(--delai, 0ms); }
+.graphe--joue .stats-colonnes__valeur { transition: opacity var(--duration-base) var(--ease) var(--delai, 0ms); }
+@media (prefers-reduced-motion: reduce) {
+  .graphe--attente :is(rect, .stats-colonnes__valeur) { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------ largeurs (conteneur en rem : suit le texte agrandi) */
+@container stats (max-width: 52rem) {
+  .stats-genres, .stats-notes__grille, .stats-quand, .stats-face { grid-template-columns: minmax(0, 1fr); }
+}
+@container stats (max-width: 40rem) {
+  .stats-billet { grid-template-columns: minmax(0, 1fr); }
+  .stats-billet__talon { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; border-top: var(--filet-fort) dashed var(--color-line-strong); border-left: 0; }
+  .stats-billet__talon::before { top: calc(-0.875rem - var(--filet-fort) / 2); left: -0.875rem; }
+  .stats-billet__talon::after { top: calc(-0.875rem - var(--filet-fort) / 2); right: -0.875rem; bottom: auto; left: auto; }
+  .stats-billet__compte { font-size: var(--step-2); }
+  .stats-tete { align-items: start; flex-direction: column; }
+  .stats-periodes { width: 100%; }
+  .stats-periode { padding: 0 var(--space-2); font-size: var(--step--1); }
+  .stats-classement__ligne { grid-template-columns: 2ch minmax(0, 1fr) auto; grid-template-areas: "rang nom duree" ". barre barre"; row-gap: var(--space-1); }
+  .stats-classement__rang { grid-area: rang; }
+  .stats-classement__nom { grid-area: nom; }
+  .stats-classement__barre { grid-area: barre; }
+  .stats-classement__duree { grid-area: duree; }
+}
+@container stats (max-width: 17rem) {
+  .stats-billet__principal, .stats-billet__talon { padding: var(--space-4) var(--space-2); }
+  .stats-billet__suite > .bouton { max-width: 100%; padding-inline: var(--space-2); white-space: normal; }
+  .stats-billet__nombre { font-size: var(--step-3); }
+  .stats-billet__talon { grid-template-columns: minmax(0, 1fr); }
+}
+@container notes (max-width: 26rem) {
+  .stats-regle { margin-inline: 0 4rem; }
+  .stats-notes__ligne { grid-template-columns: minmax(0, 1fr) 3rem; grid-template-areas: "nom nom" "rail valeur"; row-gap: var(--space-1); }
+  .stats-notes__nom { grid-area: nom; }
+  .stats-notes__ligne .stats-rail { grid-area: rail; }
+  .stats-notes__valeur { grid-area: valeur; }
 }

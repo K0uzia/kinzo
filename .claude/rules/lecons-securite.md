@@ -30,6 +30,7 @@ Chaque ligne est un défaut constaté puis corrigé dans un projet réel, devenu
 | Code court envoyé par e-mail (6 chiffres) : plafond par compte et par jour en plus des limites par IP, blocage puis alerte. | test | E O |
 | Le verrouillage d'un compte après échecs ne doit pas être déclenchable à volonté par un tiers : délai croissant par IP plutôt que blocage dur du compte, ou blocage court et alerte. | relecture | A B E O |
 | Une session ouverte sans second facteur (réseau local) n'est jamais acceptée par l'accès Internet : l'état « second facteur vérifié » est porté par la session. | test | O |
+| Page ouverte par un lien à jeton qui porte un formulaire : `Referrer-Policy: same-origin`, jamais `no-referrer` (le navigateur envoie alors `Origin: null` et la garde d'origine refuse l'envoi). Les parcours à jeton se jouent dans un vrai navigateur à la recette, pas seulement par des requêtes qui posent `Origin` à la main. | essai du formulaire ouvert par le lien, dans un vrai navigateur | A B E O |
 
 ## E-mails
 

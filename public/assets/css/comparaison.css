@@ -1,0 +1,177 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Comparaison /@pseudo/vs/ (F12, F13, F30) et « Ce soir » (F22), piste 10. Ajouts en var(--…) seulement, sur les
+   composants du site (avatar, boutons, affiches, billet et rail d'affiches du profil, cases d'amis du social). */
+
+/* ---------------------------------------------------------------- Comparaison */
+.vs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
+
+/* Bande rouge fauteuil (comme la comparaison de l'accueil de la piste 10) : avatars, titre, pourcentage en point focal. */
+.vs-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4) var(--space-5); padding: var(--space-5) clamp(1.5rem, 4vw, 3rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.vs-tete__duo { display: flex; align-items: start; gap: var(--space-3); margin: 0; }
+.vs-tete__qui { display: grid; justify-items: center; gap: var(--space-2); max-width: 8rem; }
+.vs-tete__nom { font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.vs-tete__avatar { width: clamp(4.5rem, 3.5rem + 3vw, 6rem); height: clamp(4.5rem, 3.5rem + 3vw, 6rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+/* Sous chaque avatar, son nom précédé de la couleur de son camp, celle de ses barres dans le duel par genre (toi en
+   ambre, l'ami en couleur du texte), dans une pastille crème qui la rend lisible sur le rouge. */
+.vs-tete__nom { display: inline-flex; align-items: center; gap: var(--space-2); }
+.vs-tete__qui .vs-tete__nom::before { display: inline-block; flex: none; content: ""; width: 0.875rem; height: 0.875rem; border: 2px solid var(--color-marque-2-texte); border-radius: var(--radius-small); background: var(--color-accent); }
+.vs-tete__qui--ami .vs-tete__nom::before { background: var(--color-text); }
+/* Onglets du profil sous la bande, dans la colonne de la page. */
+.vs > .profil-onglets { width: auto; margin: calc(var(--space-3) - var(--space-5)) 0 0; }
+.vs-tete__texte { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
+.vs-tete h1 { overflow-wrap: anywhere; }
+.vs-tete__phrase { max-width: 46ch; margin: 0; font-size: var(--step-0); line-height: 1.45; }
+.vs-tete__liens { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; }
+.vs-tete__lien { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3rem; color: inherit; transition: text-decoration-thickness var(--duration-fast) var(--ease); }
+.vs-tete__lien:hover { text-decoration-thickness: 2px; }
+.vs-tete__pourcent { display: grid; justify-items: end; margin: 0; font-weight: 700; text-align: right; }
+.vs-tete__pourcent .chiffre { font-size: clamp(3.25rem, 2rem + 4vw, 5.5rem); line-height: 1; white-space: nowrap; }
+/* Messages de la page (Session::flash) posés sous le titre : texte de la bande. */
+.vs-tete .message { color: inherit; }
+
+/* Billet des trois nombres : le nombre du milieu (vus tous les deux) en ambre et plus grand que ses voisins. */
+.vs-chiffres .vs-chiffres__commun .chiffre { font-size: clamp(3rem, 2.25rem + 3vw, 4.75rem); color: var(--color-marque-sur-fond); }
+/* Tous les chiffres dans une case de la hauteur du plus grand : libellés alignés dessous. */
+.vs-chiffres .profil-billet__chiffres .chiffre { display: flex; align-items: flex-end; min-height: clamp(3rem, 2.25rem + 3vw, 4.75rem); line-height: 1; }
+.vs-bloc { display: grid; gap: var(--space-3); }
+.vs-bloc .titre-ligne { margin-bottom: 0; }
+.vs-bloc h2 { font-size: var(--step-1); }
+/* Un des deux sans titre : une phrase centrée à la place du duel. */
+.vs-rien { justify-items: center; padding-block: var(--space-4); text-align: center; }
+.vs-rien p { max-width: 46ch; margin: 0; }
+.vs-rien__liens { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }
+.vs-bloc__aide, .vs-bloc__nombre { margin: 0; }
+.vs-calcul p { max-width: var(--measure); margin: 0; }
+
+/* Duel par genre : mes barres (ambre) poussent vers la gauche, les siennes (couleur du texte) vers la droite, le
+   genre au milieu ; nombres toujours écrits. */
+.duel__legende { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; font-weight: 600; }
+.duel__cle { display: inline-flex; align-items: center; gap: var(--space-2); }
+.duel__cle::before { display: inline-block; content: ""; width: 0.875rem; height: 0.875rem; border-radius: var(--radius-small); background: currentColor; }
+.duel__cle--toi { color: var(--color-accent); }
+.duel__cle--ami { color: var(--color-text); }
+.duel { table-layout: fixed; width: 100%; border-collapse: collapse; }
+.duel th { width: 9.5rem; padding: var(--space-2) var(--space-3); font-weight: 600; text-align: center; }
+.duel thead th { padding: 0; }
+.duel td { padding-block: var(--space-2); }
+.duel__ligne { display: flex; align-items: center; gap: var(--space-2); }
+/* Mes barres poussent vers le genre, depuis la droite de leur cellule ; le nombre au bout de chaque barre. */
+.duel__toi .duel__ligne { justify-content: flex-end; }
+.duel__barre { flex: none; height: 1rem; }
+/* Trait de même couleur autour de la barre, en pixels d'écran : une petite valeur reste visible. */
+.duel__part { fill: currentColor; stroke: currentColor; stroke-width: 0.75rem; vector-effect: non-scaling-stroke; }
+.duel__part--toi { color: var(--color-accent); }
+.duel__part--ami { color: var(--color-text); }
+.duel__nombre { min-width: 2ch; font-weight: 700; font-variant-numeric: tabular-nums; }
+.duel__toi .duel__nombre { text-align: right; }
+
+/* ---------------------------------------------------------------- Ce soir */
+.ce-soir { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
+.ce-soir--envoye { gap: var(--space-4); }
+/* Formulaire seul centré, ses libellés alignés à gauche. */
+.ce-soir__tete { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.ce-soir__intro { max-width: 46ch; margin: 0; }
+.ce-soir__formulaire { display: grid; justify-items: start; gap: var(--space-4); width: min(100%, 42rem); margin-top: var(--space-2); text-align: left; }
+.ce-soir__groupe { display: grid; gap: var(--space-2); width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ce-soir__groupe legend { margin-bottom: var(--space-2); padding: 0; font: 700 var(--step-1)/1.2 var(--font-titres); }
+.ce-soir__aide { margin: 0; }
+.ce-soir__amis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+/* Pseudo jamais coupé au milieu du mot : avatar plus petit, retour à la ligne seulement s'il ne tient pas seul. */
+.ce-soir__amis label { overflow-wrap: break-word; }
+.ce-soir__amis .avatar { width: 2.25rem; height: 2.25rem; }
+/* Durées : boutons radio redessinés en squircles, cible de 44 px ; choix courant en contour ambre dans les deux thèmes
+   (le seul aplat ambre reste « Trouver »). 4 sur une ligne, 2 x 2 sur téléphone. */
+.ce-soir__temps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: var(--space-2); }
+.ce-soir__duree { position: relative; }
+.ce-soir__duree input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.ce-soir__duree label { display: flex; justify-content: center; align-items: center; gap: var(--space-1); min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius); font-weight: 700; text-align: center; color: var(--color-text); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); cursor: pointer; }
+.ce-soir__duree:hover label { border-color: var(--color-accent); transform: translateY(-1px); }
+.ce-soir__duree input:checked + label { border-color: var(--color-accent); color: var(--color-marque-sur-fond); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.ce-soir__coche { display: none; }
+.ce-soir__coche .ico { width: 1em; height: 1em; }
+/* Choix courant : coche en plus de la couleur (WCAG 1.4.1). */
+.ce-soir__duree input:checked + label .ce-soir__coche { display: inline-flex; }
+.ce-soir__duree input:focus-visible + label { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.ce-soir__trouver { justify-self: center; min-width: 10rem; }
+
+/* Après l'envoi : le formulaire replié en une ligne de résumé, « Modifier » le rouvre (details, sans script). */
+.ce-soir__reglage { display: grid; justify-items: center; width: min(100%, 42rem); }
+.ce-soir__reglage summary { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-3); min-height: var(--target); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); cursor: pointer; }
+.ce-soir__reglage summary::-webkit-details-marker { display: none; }
+.ce-soir__reglage summary:hover { border-color: var(--color-accent); }
+.ce-soir__resume-choix { font-weight: 700; }
+.ce-soir__modifier { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-marque-sur-fond); }
+.ce-soir__modifier .ico { rotate: 90deg; transition: rotate var(--duration-fast) var(--ease); }
+.ce-soir__reglage[open] .ce-soir__modifier .ico { rotate: -90deg; }
+
+/* Propositions : une vedette pleine largeur, puis les autres en grille ; tout sur l'axe gauche du conteneur. */
+.ce-soir__idees { display: grid; gap: var(--space-4); scroll-margin-top: var(--space-6); }
+.ce-soir__resume, .ce-soir__note { margin: 0; }
+.ce-soir__resume { text-align: center; }
+.ce-soir__vedette { display: grid; grid-template-columns: clamp(8rem, 6rem + 6vw, 12rem) minmax(0, 1fr); align-items: center; gap: var(--space-4) var(--space-5); padding: var(--space-4); border: 1px solid var(--color-accent-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.ce-soir__vedette .ce-soir__texte { gap: var(--space-2); }
+.ce-soir__vedette .ce-soir__titre { font-size: var(--step-3); }
+.ce-soir__vedette .ce-soir__duree-texte strong { font-size: var(--step-1); }
+.ce-soir__sur-titre { margin: 0; letter-spacing: 0; text-transform: none; }
+/* Vedette avec grande image 16:9, comme le haut des fiches. */
+.ce-soir__vedette--paysage { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.ce-soir__paysage { display: block; }
+.ce-soir__paysage .image169 { padding: 0; transition: transform var(--duration-fast) var(--ease); }
+.ce-soir__paysage .image169 img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.ce-soir__paysage:hover .image169 { transform: translateY(-2px); }
+.ce-soir__vedette .ce-soir__note { max-width: 40ch; }
+.ce-soir__autres-titre { margin-top: var(--space-3); font-size: var(--step-1); }
+.ce-soir__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: var(--space-3); }
+.ce-soir__idee { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); }
+.ce-soir__idee:hover, .ce-soir__idee:focus-within { border-color: var(--color-line-strong); }
+.ce-soir__affiche { display: block; }
+.ce-soir__affiche .affiche { padding: 0; transition: transform var(--duration-fast) var(--ease); }
+.ce-soir__affiche .affiche__titre { padding: var(--space-2); font-size: var(--step-0); }
+.ce-soir__affiche:hover .affiche { transform: translateY(-2px); }
+.ce-soir__texte { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.ce-soir__titre { font-size: var(--step-1); }
+.ce-soir__titre a { text-decoration: none; color: inherit; }
+.ce-soir__titre a:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
+.ce-soir__duree-texte { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; }
+.ce-soir__duree-texte strong { white-space: nowrap; color: var(--color-marque-sur-fond); }
+.ce-soir__duree-texte span:not(.pastille) { font-size: var(--step--1); color: var(--color-text-muted); }
+.ce-soir__qui { margin: 0; overflow-wrap: anywhere; }
+.ce-soir__lancer { margin-top: var(--space-2); }
+.ce-soir__vide { display: grid; justify-items: center; gap: var(--space-3); padding-block: var(--space-4); text-align: center; }
+.ce-soir__vide p { max-width: 46ch; margin: 0; }
+
+@media (max-width: 63.99rem) {
+  .vs-tete { grid-template-columns: auto minmax(0, 1fr); }
+  .vs-tete__pourcent { grid-column: 1 / -1; justify-items: start; text-align: left; }
+}
+@media (max-width: 47.99rem) {
+  .vs-chiffres .profil-billet__chiffres dt { font-size: var(--step--1); line-height: 1.25; }
+  .ce-soir__vedette, .ce-soir__vedette--paysage { grid-template-columns: minmax(0, 1fr); padding: var(--space-3); }
+  .ce-soir__vedette:not(.ce-soir__vedette--paysage) { grid-template-columns: 7rem minmax(0, 1fr); }
+  .ce-soir__vedette .ce-soir__titre { font-size: var(--step-2); }
+  .ce-soir__idee { grid-template-columns: 4rem minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-2); }
+  .ce-soir__lancer { margin-top: var(--space-1); }
+  .vs-tete { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4); }
+  .vs-tete__pourcent { grid-row: 2; }
+  .duel th { width: 6.5rem; padding-inline: var(--space-2); font-size: var(--step--1); }
+}
+/* Colonne étroite (texte agrandi à 200 % sur téléphone) : nombre puis barre l'un sous l'autre ; billet sur une
+   colonne. */
+.vs-bloc, .vs-chiffres { container-type: inline-size; }
+@container (max-width: 20rem) {
+  .duel th { width: 34%; overflow-wrap: anywhere; }
+}
+@container (max-width: 18rem) {
+  .vs-chiffres .profil-billet__chiffres { grid-template-columns: minmax(0, 1fr); }
+  .vs-chiffres .profil-billet__chiffres div + div { padding-left: 0; border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vs-tete__lien, .ce-soir__duree label, .ce-soir__idee, .ce-soir__affiche .affiche, .ce-soir__modifier .ico, .ce-soir__paysage .image169 { transition: none; }
+  .ce-soir__duree:hover label, .ce-soir__affiche:hover .affiche, .ce-soir__paysage:hover .image169 { transform: none; }
+}
+
+/* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */
+.ce-soir__liste .ce-soir__titre { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.ce-soir__liste .ce-soir__texte { grid-template-rows: auto auto minmax(0, 1fr); align-self: stretch; }
+.ce-soir__liste .ce-soir__duree-texte { flex-wrap: nowrap; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.ce-soir__liste .ce-soir__lancer { align-self: end; }

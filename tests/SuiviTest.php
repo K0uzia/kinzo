@@ -350,6 +350,23 @@ $ok(str_contains($html, 'data-suivi-libelle="serie:100">En cours</span>') && str
 $ok(str_contains($html, 'Ajouter<span class="sr"> Le Film à ta liste À voir</span>') && str_contains($html, 'name="portee" value="film"'), 'recherche : « Vu » et « Ajouter » sur un film absent de la liste');
 $lignes = Suivi::lignes($alex, [['media' => 'film', 'tmdb_id' => 500], ['media' => 'serie', 'tmdb_id' => 100]]);
 $ok(Suivi::libelle($lignes['film:500'] ?? null) === 'Vu 3×' && Suivi::libelle($lignes['serie:100'] ?? null) === 'En cours', 'recherche : « Vu 3× » pour un film revu');
+$ok(preg_match('#<form class="resultat__ajout"[^>]* data-suivi-si-absent>#', $html) === 1, 'recherche : « Ajouter » marqué pour être retiré après une action sur le titre (suivi.js)');
+
+// ---------------------------------------------------------------- zones relues après une action sans rechargement (zones.js)
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_GET = [];
+$_SERVER['REQUEST_URI'] = '/film/500/';
+[$html] = $appeler(static fn () => O::film('500'));
+$ok(str_contains($html, '<div data-zone="haut">') && str_contains($html, 'data-zone="avis"') && str_contains($html, 'zones.js?v='),
+    'fiche film : zones du haut et des avis, zones.js chargé pour un membre');
+$_SERVER['REQUEST_URI'] = '/serie/100/';
+[$html] = $appeler(static fn () => O::serie('100'));
+$ok(str_contains($html, '<div data-zone="haut">') && str_contains($html, 'data-zone="episodes"') && str_contains($html, 'data-zone="prochain"') && substr_count($html, 'data-zone="haut"') === 1,
+    'fiche série : zones du haut, des épisodes et de la barre du prochain épisode, chacune une fois');
+$_SERVER['REQUEST_URI'] = '/serie/100/saison/1/';
+[$html] = $appeler(static fn () => O::saison('100', '1'));
+$ok(str_contains($html, 'data-zone="progression"') && str_contains($html, 'data-zone="episodes"') && str_contains($html, 'data-zone="avis"'), 'page de saison : zones de la progression, des épisodes et des avis');
+$_SERVER['REQUEST_METHOD'] = 'POST';
 
 // ---------------------------------------------------------------- « Tu l'as revu ? » sans session : retour gardé
 $_SERVER['REQUEST_METHOD'] = 'GET';

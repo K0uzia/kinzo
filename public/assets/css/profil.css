@@ -1,0 +1,301 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Famille du profil (/@pseudo/, stats, top 10, comparaison ; maquette docs/maquettes/profil.md, refonte du 2026-12-06)
+   et composants sociaux partagés avec la page Amis (anneau de compatibilité, menu « … » de carte). Séparée de social.css
+   pour que les pages du profil ne chargent pas les règles de la page Amis (moins de 100 Ko par page). Valeurs en
+   var(--…) seulement. */
+
+/* Anneau de compatibilité (pourcentage écrit au centre, jamais la couleur seule). */
+.anneau { display: grid; flex: none; justify-items: center; gap: var(--space-1); margin: 0; }
+.anneau__rond { position: relative; display: grid; place-items: center; width: 5.25rem; height: 5.25rem; }
+.anneau__dessin { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
+.anneau__fond, .anneau__part { fill: none; stroke-width: 3.5; }
+.anneau__fond { stroke: var(--color-line-strong); }
+.anneau__part { stroke: var(--color-accent); }
+.anneau__chiffre { font: 700 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-marque-sur-fond); }
+.anneau__libelle { font-size: var(--step--2); font-weight: 600; color: var(--color-text-muted); }
+
+/* Menu « … » d'une carte (details) : panneau posé sous le bouton, au-dessus des cartes voisines tant qu'il est ouvert. */
+.ami-menu { position: relative; margin-left: auto; }
+.ami-menu__bouton { display: grid; place-items: center; list-style: none; width: var(--target); height: var(--target); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
+.ami-menu__bouton::-webkit-details-marker { display: none; }
+.ami-menu__bouton:hover, .ami-menu[open] > .ami-menu__bouton { border-color: var(--color-accent); }
+.ami-menu__panneau { position: absolute; top: calc(100% + var(--space-2)); right: 0; display: grid; width: min(17rem, 80vw); padding: var(--space-2); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); text-align: left; background: var(--color-surface-2); box-shadow: var(--shadow); animation: amis-menu var(--duration-fast) var(--ease); z-index: 3; }
+.ami-menu__entree { display: flex; align-items: center; width: 100%; min-height: var(--target); padding: 0 var(--space-3); border: 0; border-radius: var(--radius); font: 600 var(--step-0)/1.2 var(--font-ui); text-align: left; text-decoration: none; color: var(--color-text); background: transparent; transition: background-color var(--duration-fast) var(--ease); cursor: pointer; }
+.ami-menu__entree:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.ami-menu__entree--danger { color: var(--color-danger); }
+.ami-menu__aide { margin: var(--space-1) 0 0; padding: var(--space-2) var(--space-3) var(--space-1); border-top: 1px solid var(--color-line); font-size: var(--step--1); line-height: 1.4; color: var(--color-text-muted); }
+@keyframes amis-menu {
+  from { opacity: 0; transform: translateY(-0.25rem); }
+}
+
+/* ---------------------------------------------------------------- Profil (refonte du 2026-12-06) */
+/* Famille du profil (/@pseudo/, stats, top, vs ; maquette docs/maquettes/profil.md) : bandeau rouge fauteuil du profil
+   (comme la comparaison et le binôme de canapé), onglets qui sont de vrais liens, tête compacte des sous-pages, rail
+   d'affiches commun à toutes les galeries, top 10 en vitrine, stats en bref, avis en liste sans cadre. */
+
+/* Bandeau : avatar crème en grand, pseudo en très grand, chiffres en une ligne, lien avec le lecteur à droite. */
+.profil-scene { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4) clamp(1.5rem, 3vw, 3rem); margin-top: var(--space-2); padding: clamp(1.5rem, 1rem + 2vw, 3rem) clamp(1.5rem, 1rem + 3vw, 3.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.profil-scene :focus-visible { outline-color: var(--color-marque-2-texte); }
+.profil-scene__avatar { width: clamp(6.5rem, 4rem + 6vw, 11rem); height: clamp(6.5rem, 4rem + 6vw, 11rem); border-radius: var(--radius-grand); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.profil-scene__texte { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
+.profil-scene h1 { font-size: clamp(2.5rem, 1.5rem + 4vw, 4rem); line-height: 0.95; overflow-wrap: anywhere; }
+.profil-scene__visibilite { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; padding: 0.125rem 0.75rem; border: 1px solid var(--color-marque-2-texte); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; }
+.profil-scene__lien, .profil-scene__commun { margin: 0; font-weight: 600; }
+.profil-scene .message { color: inherit; }
+.profil-scene__chiffres { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-2) 0 0; }
+.profil-scene__chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.125rem; }
+.profil-scene__chiffres dt { font-size: var(--step--1); font-weight: 600; }
+.profil-scene__chiffres dd { margin: 0; font: 700 clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.profil-scene__relation { position: relative; display: grid; justify-items: center; gap: var(--space-3); }
+.profil-scene__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
+.profil-scene__actions form { margin: 0; }
+/* Boutons sur l'aplat rouge : le principal en crème, le secondaire en contour crème. */
+.profil-scene .bouton { color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.profil-scene .bouton:hover { color: var(--color-marque-2); background: color-mix(in srgb, var(--color-marque-2-texte) 85%, var(--color-marque-2)); }
+.profil-scene .bouton-secondaire, .profil-scene .ami-menu__bouton { border-color: color-mix(in srgb, var(--color-marque-2-texte) 70%, transparent); color: var(--color-marque-2-texte); background: transparent; }
+.profil-scene .bouton-secondaire:hover, .profil-scene .ami-menu__bouton:hover, .profil-scene .ami-menu[open] > .ami-menu__bouton { border-color: var(--color-marque-2-texte); background: color-mix(in srgb, var(--color-marque-2-texte) 12%, transparent); }
+/* Menu « … » : panneau posé sous le bloc du lien (jamais hors de l'écran sur téléphone). */
+.profil-scene__menu { position: static; margin-left: 0; }
+.profil-scene__menu .ami-menu__panneau { color: var(--color-text); }
+.profil-scene__etat { margin: 0; padding: 0.5rem 1rem; border: 1px dashed currentColor; border-radius: var(--radius); font-weight: 700; }
+/* Anneau de la page Amis, redessiné en crème sur le rouge. */
+.anneau--scene .anneau__rond { width: 6.5rem; height: 6.5rem; }
+.anneau--scene .anneau__fond { stroke: color-mix(in srgb, var(--color-marque-2-texte) 30%, transparent); }
+.anneau--scene .anneau__part { stroke: var(--color-marque-2-texte); }
+.anneau--scene .anneau__chiffre { font-size: var(--step-2); color: inherit; }
+.anneau--scene .anneau__libelle { font-size: var(--step--1); color: inherit; }
+
+/* Onglets du profil : vrais liens, page courante soulignée en ambre (jamais de fond derrière le lien). */
+.profil-onglets { margin-top: var(--space-3); }
+.profil-onglets ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--color-line); }
+.profil-onglets a { position: relative; display: inline-flex; align-items: center; min-height: var(--target); padding: var(--space-2) var(--space-1); font-weight: 700; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease); }
+.profil-onglets a:not([aria-current]):hover { text-decoration: underline var(--filet-fort) var(--color-line-strong); text-underline-offset: 0.5em; color: var(--color-text); }
+.profil-onglets a[aria-current] { color: var(--color-text); }
+.profil-onglets .trait { position: absolute; right: 0; bottom: -1px; left: 0; height: 0.1875rem; border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); }
+
+/* Ton profil privé : une phrase dans la page, sous les onglets. */
+.profil-note { display: flex; align-items: baseline; gap: var(--space-2); margin-top: var(--space-5); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.profil-note .ico { flex: none; translate: 0 0.125em; }
+
+/* Sections du profil. */
+.profil-section { padding-top: clamp(2.5rem, 2rem + 2vw, 4rem); }
+.profil-section h2 { font-size: var(--step-2); }
+.profil-section .titre-ligne { margin-bottom: var(--space-3); }
+.profil-section:last-child { padding-bottom: var(--space-5); }
+
+/* Rien de coché : état vide centré. */
+.profil-vide { display: grid; justify-items: center; gap: var(--space-3); margin-top: var(--space-5); padding: var(--space-5) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); text-align: center; background: var(--color-surface); }
+.profil-vide h2 { font-size: var(--step-2); }
+.profil-vide p { max-width: 46ch; margin: 0; }
+.profil-vide__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }
+.profil-vide--stats { margin-top: 0; }
+
+/* Rail d'affiches (activité, titres en commun, comparaison) : rangée de six ; moins de six, les affiches gardent leur
+   taille sur l'axe du titre de section (jamais étirées ni dans une grille aux cases vides) ; le même dessin à tout
+   volume. */
+.profil-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); list-style: none; margin: 0; padding: 0; }
+/* Un à trois titres : cartes en largeur (affiche à gauche, titre, date et note à droite). */
+.profil-rail--n1, .profil-rail--n2, .profil-rail--n3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.profil-rail--n1 .profil-titre, .profil-rail--n2 .profil-titre, .profil-rail--n3 .profil-titre { grid-template-columns: clamp(6rem, 4rem + 6vw, 9rem) minmax(0, 1fr); align-items: center; gap: var(--space-4); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.profil-rail--n1 .profil-titre .carte-affiche__nom, .profil-rail--n2 .profil-titre .carte-affiche__nom, .profil-rail--n3 .profil-titre .carte-affiche__nom { font: 700 var(--step-1)/1.15 var(--font-titres); }
+.profil-titre { display: grid; align-content: start; gap: var(--space-2); color: inherit; }
+.profil-titre__affiche { padding: 0; }
+.profil-titre__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profil-titre__texte { display: grid; gap: 0.125rem; min-width: 0; }
+.profil-titre .carte-affiche__nom { margin-top: 0; font-size: var(--step--1); font-weight: 700; overflow-wrap: anywhere; }
+.profil-titre__date { font-size: var(--step--1); color: var(--color-text-muted); }
+/* Note d'un titre : une étoile ambre et le chiffre sur 5 (la note est toujours écrite). */
+.profil-eval { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+.profil-eval .ico { color: var(--color-marque-sur-fond); }
+.profil-eval strong { font: 700 var(--step-0)/1 var(--font-titres); }
+.profil-eval__sur { color: var(--color-text-muted); }
+
+/* Top 10 en vitrine : le numéro 1 en vedette (grande affiche, chiffre plein, phrase), 2 à 5 en affiches à rang. */
+.profil-top__liste { font: 600 var(--step-0)/1 var(--font-ui); color: var(--color-text-muted); }
+.profil-top__autres { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: calc(-1 * var(--space-2)) 0 var(--space-4); color: var(--color-text-muted); }
+.profil-top__autre { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding: 0 var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-weight: 700; text-decoration: none; color: var(--color-text); transition: border-color var(--duration-fast) var(--ease); }
+.profil-top__autre:hover { border-color: var(--color-accent); }
+.profil-top__autre > span { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.profil-top__grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: var(--space-4) var(--space-3); list-style: none; margin: 0; padding: 0; }
+.profil-top__titre--premier { grid-column: 1 / -1; }
+.profil-top__lien { display: grid; align-content: start; gap: var(--space-2); color: inherit; }
+.profil-top__titre--premier .profil-top__lien { grid-template-columns: clamp(8.5rem, 5rem + 10vw, 14rem) minmax(0, 1fr); align-items: start; gap: var(--space-4); }
+.profil-top__affiche { padding: 0; }
+.profil-top__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profil-top__rang { position: absolute; bottom: var(--space-2); left: var(--space-2); display: grid; place-items: center; min-width: 2.25rem; height: 2.25rem; padding: 0 var(--space-1); border-radius: var(--radius-small); font: 700 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-bouton-texte); background: var(--color-bouton); }
+.profil-top__texte { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-top__un { font: 700 clamp(4rem, 3rem + 3vw, 6.5rem)/0.8 var(--font-titres); color: var(--color-marque-sur-fond); }
+.profil-top__nom { font-size: var(--step--1); font-weight: 700; overflow-wrap: anywhere; }
+.profil-top__titre--premier .profil-top__nom { font: 700 var(--step-2)/1.1 var(--font-titres); }
+.profil-top__meta { font-size: var(--step--1); color: var(--color-text-muted); }
+.profil-top__phrase { max-width: 40ch; margin-top: var(--space-1); font-size: var(--step-0); line-height: 1.45; color: var(--color-text); }
+.profil-top__suite { margin: var(--space-4) 0 0; }
+.profil-top__vide { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); }
+.profil-top__vide p { max-width: 56ch; margin: 0; }
+
+/* Stats en bref : genres en barres, types en une barre partagée ; chaque valeur écrite. */
+.profil-bref__grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4); }
+.profil-bref__bloc { container-type: inline-size; display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.profil-bref__bloc h3 { font-size: var(--step-1); }
+.profil-genres { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.profil-genres li { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-1) var(--space-3); }
+.profil-genres__nom { font-weight: 600; overflow-wrap: anywhere; }
+.profil-genres__barre { display: block; width: 100%; height: 0.75rem; fill: var(--color-accent); }
+.profil-genres__valeur { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.profil-types { display: block; width: 100%; height: 1rem; border-radius: var(--radius-pill); overflow: hidden; }
+.profil-types__film { fill: var(--color-type-film); }
+.profil-types__serie { fill: var(--color-type-serie); }
+.profil-types__anime { fill: var(--color-type-anime); }
+.profil-types__legende { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.profil-types__legende li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+.profil-types__legende strong + span { color: var(--color-text-muted); }
+.profil-types__point { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--color-type-film); }
+.profil-types__point--serie { background: var(--color-type-serie); }
+.profil-types__point--anime { background: var(--color-type-anime); }
+
+/* Derniers avis : liste sans cadre (un avis peut dépasser trois lignes), petite affiche, filet au-dessus de chacun. */
+.profil-avis__portee { margin: var(--space-1) 0 0; }
+.profil-avis__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4) var(--space-5); list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.profil-avis__avis { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: start; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-line-strong); }
+.profil-avis__affiche { padding: 0; }
+.profil-avis__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.profil-avis__corps { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-avis__tete { margin: 0; }
+.profil-avis__titre { font: 700 var(--step-1)/1.15 var(--font-titres); text-decoration: none; overflow-wrap: anywhere; color: inherit; }
+.profil-avis__titre:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
+.profil-avis__texte { max-width: var(--measure); margin: var(--space-1) 0 0; overflow-wrap: anywhere; white-space: pre-line; }
+.profil-avis__spoiler summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); list-style: none; width: fit-content; min-height: var(--target); cursor: pointer; }
+.profil-avis__spoiler summary::-webkit-details-marker { display: none; }
+.profil-avis__alerte { padding: 0.125rem var(--space-2); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; color: var(--color-text-muted); }
+.profil-avis__bascule { font-size: var(--step--1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2rem; }
+.profil-avis__masquer, .profil-avis__spoiler[open] .profil-avis__afficher { display: none; }
+.profil-avis__spoiler[open] .profil-avis__masquer { display: inline; }
+
+/* Tête compacte des sous-pages (stats, top) : le bandeau rouge du profil en version basse. */
+.profil-entete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); padding: var(--space-4) clamp(1.25rem, 1rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.profil-entete :focus-visible { outline-color: var(--color-marque-2-texte); }
+.profil-entete__avatar { width: clamp(3.5rem, 3rem + 2vw, 5rem); height: clamp(3.5rem, 3rem + 2vw, 5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.profil-entete__texte { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-entete h1 { overflow-wrap: anywhere; }
+.profil-entete .message { color: inherit; }
+.profil-entete__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; font-weight: 600; }
+.profil-entete__pourcent { font: 700 var(--step-1)/1 var(--font-titres); }
+.profil-entete__action form { margin: 0; }
+.profil-entete .bouton-secondaire { border-color: color-mix(in srgb, var(--color-marque-2-texte) 70%, transparent); color: var(--color-marque-2-texte); background: transparent; }
+.profil-entete .bouton-secondaire:hover { border-color: var(--color-marque-2-texte); background: color-mix(in srgb, var(--color-marque-2-texte) 12%, transparent); }
+.profil-stats__portee { margin: 0; }
+/* Nombre écrit après un titre de section. */
+.profil-compte { margin-left: var(--space-1); font: 600 var(--step-0)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.profil-types__phrase { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: 0; font-weight: 600; }
+.profil-types__phrase > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Top 10 : le numéro 1 nettement plus grand ; vu d'un autre (sans outils), lignes plus basses et affiches réduites. */
+.top-ligne--premier .top-ligne__affiche { width: clamp(6.5rem, 2rem + 12vw, 12rem); }
+.top--lecture .top-ligne:not(.top-ligne--premier) { padding-block: var(--space-2); }
+.top-choix ul { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-pill); }
+.top-choix a { min-height: var(--target); margin-bottom: 0; padding-inline: var(--space-3); border-bottom: 0; border-radius: var(--radius-pill); font-size: var(--step--1); transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
+.top-choix a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.top-choix a[aria-current="page"] { color: var(--color-text); background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+.top--lecture .top-ligne:not(.top-ligne--premier) .top-ligne__affiche { width: clamp(4.5rem, 3rem + 3vw, 6.5rem); }
+.top--lecture .top-ligne:not(.top-ligne--premier) .top-ligne__rang { font-size: clamp(2.5rem, 2rem + 1.5vw, 3.5rem); }
+/* Billet perforé des chiffres (stats d'un profil, comparaison) : encoches rondes du fond de page sur les côtés, colonnes
+   séparées d'un pointillé. */
+.profil-billet { position: relative; container-type: inline-size; padding: var(--space-5) clamp(1.5rem, 4vw, 3.5rem); border-radius: var(--radius-grand); background: radial-gradient(circle at 0 50%, var(--color-bg) 0 1.125rem, transparent 1.1875rem), radial-gradient(circle at 100% 50%, var(--color-bg) 0 1.125rem, transparent 1.1875rem), var(--color-surface); }
+.profil-billet__chiffres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.profil-billet--trois .profil-billet__chiffres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profil-billet__chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
+.profil-billet__chiffres div + div { padding-left: var(--space-4); border-left: 1px dashed var(--color-line-strong); }
+.profil-billet__chiffres dt { font-weight: 600; color: var(--color-text-muted); }
+.profil-billet__chiffres dd { margin: 0; }
+.profil-billet__chiffres .chiffre { font-size: clamp(2.25rem, 1.75rem + 2vw, 3.25rem); }
+.profil-billet__detail { order: -1; font-size: var(--step--1); color: var(--color-text-muted); }
+.profil-genres__barre--film { fill: var(--color-type-film); }
+.profil-genres__barre--serie { fill: var(--color-type-serie); }
+.profil-genres__barre--anime { fill: var(--color-type-anime); }
+.profil-stats { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-4) var(--space-5); }
+.profil-stats .profil-bref__bloc h2 { font-size: var(--step-1); }
+.profil-stats__communs .titre-ligne { margin-bottom: var(--space-3); }
+.profil-stats__communs h2 { font-size: var(--step-2); }
+
+@media (max-width: 47.99rem) {
+  .profil-rail--n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Téléphone : 2 à 5 en petites affiches à rang sous la vedette (leur titre reste lu, et visible dès 40 rem). */
+@media (max-width: 39.99rem) {
+  .profil-top__titre:not(.profil-top__titre--premier) .profil-top__nom { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+  .profil-top__grille { gap: var(--space-4) var(--space-2); }
+  .profil-top__rang { bottom: var(--space-1); left: var(--space-1); min-width: 1.75rem; height: 1.75rem; font-size: var(--step-0); }
+}
+@media (min-width: 48rem) {
+  .profil-rail { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* Quatre ou cinq titres : affiches agrandies, rangée pleine (jamais une grille de six aux cases vides). */
+  .profil-rail--n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .profil-rail--n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .profil-rail--n1 { grid-template-columns: minmax(0, 26rem); }
+  .profil-rail--n2 { grid-template-columns: repeat(2, minmax(0, 26rem)); }
+  .profil-rail--n3 { grid-template-columns: repeat(3, minmax(0, 26rem)); }
+}
+@media (min-width: 64rem) {
+  .top-cote { position: sticky; top: calc(var(--entete-h) + var(--space-3)); }
+}
+/* Grand écran : le numéro 1 et sa phrase à gauche, les quatre suivants sur la même rangée. */
+@media (min-width: 80rem) {
+  .profil-top__grille { grid-template-columns: minmax(0, 1fr); grid-auto-columns: minmax(0, 9.5rem); grid-auto-flow: column; column-gap: var(--space-4); }
+  .profil-top__titre--premier { grid-column: auto; }
+}
+@media (max-width: 63.99rem) {
+  .profil-scene { grid-template-columns: auto minmax(0, 1fr); }
+  .profil-scene__relation { display: flex; flex-wrap: wrap; grid-column: 1 / -1; justify-self: start; justify-content: flex-start; align-items: center; gap: var(--space-3) var(--space-4); }
+}
+@media (max-width: 47.99rem) {
+  .profil-scene { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .profil-scene__texte { justify-items: center; }
+  .profil-scene__chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
+  .profil-scene__relation { justify-self: center; justify-content: center; }
+  .profil-scene { gap: var(--space-3); padding: var(--space-4) var(--space-3); }
+  .profil-scene__actions { flex-wrap: nowrap; }
+  .profil-scene__avatar { width: 4rem; height: 4rem; }
+  .profil-scene__chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+  .profil-scene__chiffres dt { font-size: var(--step--2); line-height: 1.2; }
+  .profil-scene__chiffres dd { font-size: var(--step-2); }
+  .anneau--scene { grid-auto-flow: column; align-items: center; gap: var(--space-2); text-align: left; }
+  .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
+  .anneau--scene .anneau__chiffre { font-size: var(--step-0); }
+  .anneau--scene .anneau__libelle { max-width: 6rem; line-height: 1.2; }
+  .top-choix ul { flex-wrap: nowrap; }
+  .top-choix a { padding-inline: var(--space-2); }
+  .profil-entete { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-3) var(--space-4); }
+  .profil-entete__action { grid-column: 1 / -1; }
+  .profil-top__titre--premier .profil-top__lien { align-items: center; }
+}
+@media (max-width: 22rem) {
+  .profil-scene__chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Colonne étroite (texte agrandi à 200 % sur téléphone) : deux affiches par rangée, barres sous leur genre. */
+.profil-section, .profil-stats { container-type: inline-size; }
+@container (max-width: 20rem) {
+  .profil-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profil-top__titre--premier .profil-top__lien { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 22rem) {
+  .profil-genres li { grid-template-columns: minmax(0, 1fr) auto; }
+  .profil-genres__barre { grid-column: 1 / -1; grid-row: 2; }
+}
+@container (max-width: 40rem) {
+  .profil-billet:not(.profil-billet--trois) .profil-billet__chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profil-billet:not(.profil-billet--trois) .profil-billet__chiffres div + div { padding-left: 0; border-left: 0; }
+}
+@container (max-width: 18rem) {
+  .profil-billet .profil-billet__chiffres { grid-template-columns: minmax(0, 1fr); }
+  .profil-billet .profil-billet__chiffres div + div { padding-left: 0; border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profil-onglets a, .profil-top__autre, .ami-menu__bouton, .ami-menu__entree { transition: none; }
+  .ami-menu__panneau { animation: none; }
+}
+
+/* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */
+.profil-top__grille { align-items: stretch; }
+.profil-top__titre { display: grid; }
+.profil-top__titre:not(.profil-top__titre--premier) :is(.profil-top__nom, .profil-top__phrase) { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.profil-top__meta, .profil-titre__date { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }

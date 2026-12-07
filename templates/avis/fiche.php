@@ -1,0 +1,217 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * « Notes et avis » d'une fiche ou d'une saison (F37 à F40 ; maquettes film-fiche, serie-fiche, anime-fiche, saison :
+ * « Notes et critiques des amis ») : posé par App\Avis\Blocs::fiche, pour un compte connecté seulement.
+ * En tête, les moyennes en grand chiffre (tes amis à partir de deux notes ; saison : Kinzo à partir de trois, décision du
+ * 2026-12-05, jamais qui a noté ; une seule note d'ami : la sienne, nommée). Une seule grille dans tous les états :
+ * avis des amis (ou invitation à en ajouter) à gauche, ta carte et ton top à droite ; sur téléphone, toujours ta carte,
+ * puis les amis, puis ton top. Formulaire replié derrière « Écrire ton avis » tant qu'il est vide (colonnes équilibrées).
+ * Ta carte : ta note (celle du titre se donne dans « Ton suivi » ; celle d'une saison ici, en demi-étoiles, dans le même
+ * formulaire que l'avis : un seul envoi), ton avis de 500 caractères avec la case « contient des spoilers », et sur une
+ * fiche ton top 10 (un bouton par top où le titre peut entrer).
+ * Zone « avis » (data-zone, zones.js) : relue après une action sans rechargement (coche, statut, note) ; ses formulaires
+ * partent aussi sans rechargement avec JavaScript (zones.js), en vrais POST sans lui.
+ * @var array<string, mixed> $oeuvre @var int $saison 0 : le titre @var string $retour
+ * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $moi @var bool $dansListe @var ?int $noteTitre
+ * @var ?array{id: int, note: ?int, texte: ?string, spoiler: bool, ecrit_le: ?string} $mien
+ * @var list<array{ami: array{id: int, pseudo: string, avatar: string}, note: ?int, avis: ?array<string, mixed>}> $amis
+ * @var int $nbAmis @var array<int, array<string, mixed>> $reactions @var bool $toutVu @var ?array{nombre: int, moyenne: ?float} $kinzo
+ * @var list<string> $listes @var array<string, int> $positions @var array<string, int> $comptes
+ * @var ?array{message: string, type: string, cible: string} $message
+ * @var ?array{texte: string, spoiler: bool, erreur: string, note?: ?string} $saisieAvis @var array<string, array<string, mixed>> $saisiesReponses
+ */
+use App\Avis\Avis;
+use App\Avis\AvisController;
+use App\Avis\Top;
+use App\Core\Csrf;
+use App\Core\View;
+use App\Oeuvres\Catalogue;
+use App\Oeuvres\OeuvresController;
+use App\Suivi\Notes;
+
+$media = (string) $oeuvre['media'];
+$tmdb = (int) $oeuvre['tmdb_id'];
+$type = (string) $oeuvre['type'];
+$titre = (string) $oeuvre['titre'];
+$nomSaison = $saison > 0 ? OeuvresController::nomSaison($saison) : '';
+$laSaison = $saison > 0 ? 'la ' . mb_strtolower($nomSaison) : '';
+$ceci = $saison > 0 ? 'cette saison' : match ($type) { 'film' => 'ce film', 'anime' => 'cet anime', default => 'cette série' };
+$moyenne = Avis::moyenne(array_column($amis, 'note'));
+$nbNotes = count(array_filter(array_column($amis, 'note'), 'is_int'));
+$seul = $nbAmis === 0;
+$seuleNote = $moyenne === null && $nbNotes === 1 ? array_values(array_filter($amis, static fn (array $a): bool => is_int($a['note'])))[0] : null;
+$cle = AvisController::cleCible($media, $tmdb, $saison);
+$idTexte = 'avis-texte-' . str_replace(':', '-', $cle);
+$msg = static fn (string $cible): ?array => $message !== null && $message['cible'] === $cible ? $message : null;
+$aUnAvis = $mien !== null && $mien['texte'] !== null;
+// Un message se pose à côté de ce qu'il confirme ; si cet endroit n'est plus dans la page, en tête du bloc.
+$ancres = ['avis-moi', ...($listes !== [] ? ['avis-top'] : []), ...($aUnAvis ? ['avis-' . $mien['id']] : []),
+    ...array_map(static fn (array $a): string => 'avis-' . $a['avis']['id'], array_filter($amis, static fn (array $a): bool => $a['avis'] !== null))];
+$messageLibre = $message !== null && !in_array($message['cible'], $ancres, true) ? $message : null;
+$entree = static fn (array $v): string => View::capture('avis/entree', $v + ['retour' => $retour, 'toutVu' => $toutVu]);
+$champsCible = Csrf::field() . '<input type="hidden" name="media" value="' . e($media) . '"><input type="hidden" name="id" value="' . $tmdb . '">'
+    . '<input type="hidden" name="saison" value="' . $saison . '"><input type="hidden" name="retour" value="' . e($retour) . '">';
+$texteSaisi = $saisieAvis['texte'] ?? ($mien['texte'] ?? '');
+$spoilerSaisi = $saisieAvis !== null ? (bool) $saisieAvis['spoiler'] : (bool) ($mien['spoiler'] ?? false);
+$erreurAvis = $saisieAvis['erreur'] ?? null;
+$noteSaisie = isset($saisieAvis['note']) ? ($saisieAvis['note'] === '' ? null : (int) $saisieAvis['note']) : ($mien['note'] ?? null);
+$etoiles = static fn (int $demiPoints): string => '<span class="avis-etoiles avis-etoiles--' . max(1, min(10, $demiPoints)) . '" aria-hidden="true"></span>';
+/**
+ * Saison : note en demi-étoiles et avis dans un seul formulaire, avis replié tant qu'il est vide (bouton dehors : la note
+ * seule s'envoie). Titre : formulaire entier replié tant qu'il est vide (bouton dedans).
+ */
+$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis, $saison, $laSaison, $noteSaisie, $cle): void {
+    $replie = !$aUnAvis && $erreurAvis === null && $texteSaisi === '';
+    $boutonDedans = $replie && $saison === 0;
+?>
+      <form class="avis-form" method="post" action="/suivi/avis/ecrire/">
+<?= $champsCible ?>
+<?php if ($saison > 0): ?>
+<?= View::capture('avis/etoiles', ['id' => 'avis-note-' . str_replace(':', '-', $cle), 'valeur' => $noteSaisie, 'legende' => 'Ta note sur ' . $laSaison]) ?>
+<?php endif ?>
+<?php if ($replie): ?>
+        <details class="avis-ecrire">
+          <summary><?= $saison > 0 ? 'Ajouter un avis écrit' : 'Écrire ton avis' ?></summary>
+<?php endif ?>
+        <label class="avis-form__libelle" for="<?= e($idTexte) ?>"><?= $aUnAvis ? 'Ton avis' : 'Écris ton avis' ?></label>
+        <p class="avis-form__aide" id="<?= e($idTexte) ?>-aide">Court : <?= Avis::TEXTE_MAX ?> caractères au plus.</p>
+<?php if ($erreurAvis !== null): ?>
+        <p class="avis__erreur" id="<?= e($idTexte) ?>-erreur"><?= e((string) $erreurAvis) ?></p>
+<?php endif ?>
+        <textarea class="avis__champ" id="<?= e($idTexte) ?>" name="texte" rows="4" maxlength="<?= Avis::TEXTE_MAX ?>" aria-describedby="<?= e($idTexte) ?>-aide<?= $erreurAvis !== null ? ' ' . e($idTexte) . '-erreur' : '' ?>"<?= $erreurAvis !== null ? ' aria-invalid="true"' . autofocus_erreur(true) : '' ?>><?= e((string) $texteSaisi) ?></textarea>
+        <label class="avis-case"><input type="checkbox" name="spoiler" value="1"<?= $spoilerSaisi ? ' checked' : '' ?>> Contient des spoilers <span class="avis-form__aide">(replié pour qui n'a pas tout vu)</span></label>
+<?php if ($boutonDedans): ?>
+        <button class="bouton avis-form__envoi" type="submit">Publier</button>
+<?php endif ?>
+<?php if ($replie): ?>
+        </details>
+<?php endif ?>
+<?php if (!$boutonDedans): ?>
+        <button class="bouton avis-form__envoi" type="submit"><?= $aUnAvis ? 'Enregistrer' : 'Publier' ?></button>
+<?php endif ?>
+      </form>
+<?php
+};
+?>
+<section class="p10-bloc avis-bloc" id="avis" aria-labelledby="t-avis" data-zone="avis">
+  <div class="conteneur">
+    <h2 id="t-avis"><?= $saison > 0 ? 'Notes et avis sur ' . e($laSaison) : 'Notes et avis de tes amis' ?></h2>
+<?php if ($moyenne !== null || $seuleNote !== null || $kinzo !== null): ?>
+    <div class="avis-moyennes">
+<?php if ($moyenne !== null): ?>
+      <p class="avis-moyenne"><strong class="avis-moyenne__chiffre"><?= e(Avis::moyenneTexte($moyenne)) ?></strong><span class="avis-moyenne__detail"><?= $etoiles((int) round($moyenne * 2)) ?><span>sur 5 pour tes <?= $nbNotes ?> amis</span></span></p>
+<?php endif ?>
+<?php if ($seuleNote !== null): ?>
+      <p class="avis-moyenne"><strong class="avis-moyenne__chiffre"><?= e(Avis::chiffre($seuleNote['note'])) ?></strong><span class="avis-moyenne__detail"><?= $etoiles($seuleNote['note']) ?><span>sur 5, seule note de tes amis (<?= e($seuleNote['ami']['pseudo']) ?>)</span></span></p>
+<?php endif ?>
+<?php if ($kinzo !== null): ?>
+<?php if ($kinzo['moyenne'] !== null): ?>
+      <p class="avis-moyenne"><strong class="avis-moyenne__chiffre"><?= e(Notes::chiffre($kinzo['moyenne'])) ?></strong><span class="avis-moyenne__detail"><?= $etoiles((int) round($kinzo['moyenne'] * 2)) ?><span>sur 5 pour <?= e(Notes::nombre($kinzo['nombre'])) ?> membres de Kinzo</span></span></p>
+<?php else: ?>
+      <p class="avis-moyenne avis-moyenne--vide"><?= $kinzo['nombre'] > 0 ? 'Pas encore assez de notes sur Kinzo pour une moyenne.' : 'Pas encore de note sur Kinzo.' ?></p>
+<?php endif ?>
+<?php endif ?>
+    </div>
+<?php endif ?>
+<?php if ($messageLibre !== null): ?>
+<?php partial('messages', ['messages' => [$messageLibre]]) ?>
+<?php endif ?>
+    <div class="avis-grille">
+<?php ob_start() ?>
+      <div class="avis-amis">
+<?php if ($seul): ?>
+        <p class="avis-rien">Pas encore d'ami ici : <a class="lien" href="/amis/">ajoute tes amis</a> pour lire leurs notes et leurs avis, et leur montrer les tiens.</p>
+<?php elseif ($amis === []): ?>
+        <p class="avis-rien">Aucun de tes amis n'a encore noté <?= e($ceci) ?> ni écrit d'avis.</p>
+<?php else: ?>
+        <ul class="avis-liste" aria-label="Notes et avis de tes amis">
+<?php foreach ($amis as $x): $avisId = $x['avis']['id'] ?? null; ?>
+<?= $entree([
+    'auteur' => $x['ami'], 'lienProfil' => true, 'note' => $x['note'], 'avis' => $x['avis'], 'mien' => false,
+    'reactions' => $avisId !== null ? $reactions[$avisId] : ['jaime' => 0, 'moi' => false, 'reponses' => []],
+    'saisie' => $avisId !== null ? ($saisiesReponses[(string) $avisId] ?? null) : null,
+    'message' => $avisId !== null ? $msg('avis-' . $avisId) : null,
+]) ?>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+      </div>
+<?php $blocAmis = (string) ob_get_clean(); ?>
+      <aside class="p10-carte avis-moi" id="avis-moi" aria-labelledby="t-mon-avis">
+        <h3 id="t-mon-avis">Ton avis<?php if ($saison > 0): ?><span class="sr"> sur <?= e($laSaison) ?></span><?php endif ?></h3>
+<?php if (($m = $msg('avis-moi')) !== null): ?>
+<?php partial('messages', ['messages' => [$m]]) ?>
+<?php endif ?>
+<?php if (!$dansListe): ?>
+        <p class="avis-moi__texte"><?php if ($saison > 0): ?>Ajoute <a class="lien" href="<?= e(Catalogue::lien($type, $tmdb)) ?>"><?= e($titre) ?></a> à ta liste, depuis sa fiche, pour noter ses saisons et écrire un avis.<?php else: ?>Ajoute <?= e($ceci) ?> à ta liste (statut dans <a class="lien" href="#t-suivi">« Ton suivi »</a>) pour le noter et écrire un avis.<?php endif ?></p>
+<?php else: ?>
+<?php if ($saison === 0 || $aUnAvis): $note = $saison === 0 ? $noteTitre : ($mien['note'] ?? null); ?>
+<?php if ($note !== null): ?>
+        <div class="avis-moi__note">
+          <p class="avis-moi__libelle">Ta note</p>
+          <p class="avis-moi__valeur"><?= $etoiles((int) $note) ?><span><strong><?= e(Avis::chiffre((int) $note)) ?></strong> sur 5</span><?php if ($saison === 0): ?> <a class="lien avis-moi__changer" href="#t-suivi">La changer<span class="sr"> dans « Ton suivi »</span></a><?php endif ?></p>
+        </div>
+<?php elseif ($saison === 0): ?>
+        <p class="avis-moi__note">Pas encore de note : <a class="lien" href="#t-suivi">note <?= e($ceci) ?> dans « Ton suivi »</a>.</p>
+<?php else: ?>
+        <p class="avis-moi__note">Pas encore de note sur <?= e($laSaison) ?>.</p>
+<?php endif ?>
+<?php endif ?>
+<?php if ($aUnAvis): ?>
+        <ul class="avis-liste avis-liste--mien" aria-label="Ton avis tel que tes amis le voient">
+<?= $entree([
+    'auteur' => ['id' => $moi['id'], 'pseudo' => $moi['pseudo'], 'avatar' => $moi['avatar']], 'lienProfil' => false,
+    'note' => null, 'avis' => $mien, 'mien' => true,
+    'reactions' => $reactions[$mien['id']], 'saisie' => $saisiesReponses[(string) $mien['id']] ?? null, 'message' => $msg('avis-' . $mien['id']),
+]) ?>
+        </ul>
+        <div class="avis-moi__pied">
+          <details class="avis-modifier"<?= $erreurAvis !== null ? ' open' : '' ?>>
+            <summary><?= $saison > 0 ? 'Modifier ma note ou mon avis' : 'Modifier ou supprimer mon avis' ?></summary>
+<?php $formulaire() ?>
+            <form class="avis-supprimer" method="post" action="/suivi/avis/supprimer/">
+<?= $champsCible ?>
+              <button class="avis__lien-bouton avis__lien-bouton--danger" type="submit">Supprimer mon avis<span class="sr"> et ses réactions</span></button>
+            </form>
+          </details>
+          <p class="avis-moi__portee"><?= e(Avis::portee($moi['visibilite'])) ?></p>
+        </div>
+<?php else: ?>
+<?php $formulaire() ?>
+        <p class="avis-moi__portee"><?= e(Avis::portee($moi['visibilite'])) ?></p>
+<?php endif ?>
+<?php endif ?>
+      </aside>
+<?= $blocAmis ?>
+<?php if ($listes !== []): $libres = array_values(array_filter($listes, static fn (string $l): bool => !isset($positions[$l]) && ($comptes[$l] ?? 0) < Top::TAILLE)); ?>
+      <section class="p10-carte avis-top" id="avis-top" aria-labelledby="t-avis-top">
+        <h3 id="t-avis-top">Ton top 10</h3>
+<?php if (($m = $msg('avis-top')) !== null): ?>
+<?php partial('messages', ['messages' => [$m]]) ?>
+<?php endif ?>
+<?php if ($positions !== []): ?>
+          <ul class="avis-top__places">
+<?php foreach ($positions as $l => $rang): ?>
+            <li><a class="lien" href="<?= e(AvisController::adresseTop($moi['pseudo'], $l)) ?>"><?= $rang ?><?= $rang === 1 ? 're' : 'e' ?> de ton top <?= e(mb_strtolower(Top::LISTES[$l])) ?></a></li>
+<?php endforeach ?>
+          </ul>
+<?php endif ?>
+<?php if ($libres !== []): ?>
+          <form class="avis-top__ajout" method="post" action="/suivi/top/ajouter/">
+<?= Csrf::field() ?>
+            <input type="hidden" name="media" value="<?= e($media) ?>">
+            <input type="hidden" name="id" value="<?= $tmdb ?>">
+            <input type="hidden" name="retour" value="<?= e($retour) ?>">
+<?php foreach ($libres as $l): ?>
+            <button class="bouton-secondaire" type="submit" name="liste" value="<?= e($l) ?>">Ajouter à mon top <?= e(mb_strtolower(Top::LISTES[$l])) ?></button>
+<?php endforeach ?>
+          </form>
+<?php elseif ($positions === []): ?>
+          <p class="p10-sous">Tes tops sont pleins. <a class="lien" href="<?= e(AvisController::adresseTop($moi['pseudo'], $listes[0])) ?>">Fais de la place</a></p>
+<?php endif ?>
+      </section>
+<?php endif ?>
+    </div>
+  </div>
+</section>

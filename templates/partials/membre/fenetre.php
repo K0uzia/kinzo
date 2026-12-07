@@ -5,7 +5,7 @@
  * site.js depuis tout lien vers ces trois pages. Mêmes formulaires que les pages (mêmes adresses d'envoi, pot de miel,
  * délai, origine, case 15 ans), champs aux identifiants préfixés « f » pour rester uniques dans la page.
  * Une vue à la fois (attribut hidden) ; le dialog est nommé par le titre de la vue affichée. Réponse du serveur
- * (erreur, « Regarde tes e-mails ») : la vraie page, où le message et le focus sur le champ en erreur existent déjà.
+ * (erreur, « Regarde tes e-mails ») : reprise dans la fenêtre par site.js ; sans JavaScript, la vraie page.
  * Croix hors du corps qui défile : toujours visible sur téléphone. Sans JavaScript, ce dialog n'est jamais ouvert.
  * @var ?string $retour page affichée (chemin local déjà validé par MembreController::retour), rendue après la connexion
  */

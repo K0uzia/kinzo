@@ -4,8 +4,9 @@
  * Haut de page plein écran (accueils) : carrousel de titres sur leur grande image, motif APG Carousel, sans défilement
  * automatique (brique sections/carrousel de la boîte à outils, variante héros adaptée à Kinzo).
  * Sans JavaScript : piste de vrais liens qui défile au doigt ou à la barre (scroll-snap) ; carrousel.js ajoute
- * « Précédent », « Suivant » (en boucle : de la dernière à la première) et « 2 sur 5 », annoncé après chaque clic. Les commandes sont posées sur la bande de pellicule ambre de la charte
- * (composant Cover : bande percée, coins en squircle), à droite sur grand écran, en bas sur téléphone.
+ * « Précédent », « Suivant » (en boucle : de la dernière à la première) et « 2 sur 5 », annoncé après chaque clic. Les commandes sont posées sur la bande de pellicule de la charte
+ * (composant Cover : perforations en squircle), fine et dessinée en filet clair sur l'image, dans un photogramme sombre ;
+ * à droite sur grand écran, en bas sur téléphone.
  * Image : fond de l'œuvre en paysage, affiche en portrait (téléphone) ; la première en fetchpriority="high" (élément LCP) ;
  * les suivantes dans un template, posées par carrousel.js à l'approche (rien de lourd hors de la première vue), en
  * noscript sans JavaScript. Texte posé sur un dégradé (décision du 2026-12-04) ; la scène reste sombre dans les deux thèmes.
@@ -65,7 +66,7 @@ $phrase = static function (?string $resume): string {
     // Largeur réelle de l'image (object-fit: cover sur toute la scène) : la largeur de l'écran en paysage ; en portrait,
     // l'affiche 2:3 couvre la hauteur de la scène (écran moins l'en-tête de 4 rem au téléphone).
     $paysage = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::FOND, $fond, '100vw');
-    $portrait = Affiches::sources('oeuvre', (int) $o['id'], Affiches::AFFICHE, $affiche, 'calc((100vh - 4rem) * 0.667)');
+    $portrait = Affiches::sources('oeuvre', (int) $o['id'], Affiches::AFFICHE_GRANDE, $affiche, 'calc((100vh - 4rem) * 0.667)');
     $meta = array_filter([$o['annee'] !== null ? (string) $o['annee'] : '', implode(', ', array_slice($o['genres'], 0, 2))]);
     $texte = $phrase(is_string($o['resume']) ? $o['resume'] : null);
     $image = $paysage === null ? '' : '<picture class="heros__image">'

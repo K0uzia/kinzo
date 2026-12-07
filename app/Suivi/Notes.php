@@ -8,8 +8,8 @@ use App\Core\Db;
 
 /**
  * Notes d'une œuvre montrées sur sa fiche, à tous : moyenne des notes des membres de Kinzo (suivis.note, demi-points)
- * et note de TMDB (en cache dans la fiche). Jamais qui a noté. La note d'un membre reste privée (cahier des charges,
- * F8) : la moyenne n'apparaît qu'à partir de SEUIL notes, pour qu'aucune note seule ne se lise à travers elle.
+ * et note de TMDB (en cache dans la fiche). Jamais qui a noté. La note d'un membre ne se lit que de ses amis
+ * (F38, app/Avis/) : la moyenne n'apparaît qu'à partir de SEUIL notes, pour qu'aucune note seule ne se lise à travers elle.
  */
 final class Notes
 {

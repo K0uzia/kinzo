@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Thème : sombre par défaut. Le choix du thème clair reste dans ce navigateur (préférence légère, aucun cookie).
-   Chargé dans le head sans defer, pour poser le thème avant le premier affichage. */
+   Chargé dans le head sans defer, pour poser le thème avant le premier affichage.
+   Deux commandes, même état : le bouton de l'en-tête (aria-pressed) et le choix « Thème » des Réglages (F36, radios
+   [data-theme-choix]) ; sans JavaScript, ni l'un ni l'autre n'apparaît.
+   Aussi, parce qu'il faut les poser avant le premier affichage : images qui arrivent et transitions entre pages. */
 (function () {
   var racine = document.documentElement;
   var CLE = 'kinzo-theme';
@@ -9,19 +12,86 @@
   } catch (e) { /* stockage indisponible : thème sombre */ }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (racine.dataset.themePret) return;
+    racine.dataset.themePret = '1';
     var bouton = document.querySelector('[data-theme-bascule]');
-    if (!bouton || bouton.dataset.pret) return;
-    bouton.dataset.pret = '1';
+    var choix = document.querySelector('[data-theme-choix]');
+    var actuel = function () { return racine.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; };
     var afficher = function () {
-      bouton.setAttribute('aria-pressed', String(racine.getAttribute('data-theme') === 'light'));
+      var theme = actuel();
+      if (bouton) bouton.setAttribute('aria-pressed', String(theme === 'light'));
+      if (choix) {
+        choix.querySelectorAll('input[name="theme"]').forEach(function (radio) { radio.checked = radio.value === theme; });
+      }
+    };
+    var poser = function (theme) {
+      racine.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+      try { localStorage.setItem(CLE, theme === 'light' ? 'light' : 'dark'); } catch (e) { /* choix gardé pour cette page seulement */ }
+      afficher();
     };
     afficher();
-    bouton.hidden = false;
-    bouton.addEventListener('click', function () {
-      var theme = racine.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      racine.setAttribute('data-theme', theme);
-      try { localStorage.setItem(CLE, theme); } catch (e) { /* choix gardé pour cette page seulement */ }
-      afficher();
-    });
+    if (bouton) {
+      bouton.hidden = false;
+      bouton.addEventListener('click', function () { poser(actuel() === 'light' ? 'dark' : 'light'); });
+    }
+    if (choix) {
+      choix.hidden = false;
+      choix.addEventListener('change', function (e) {
+        if (e.target instanceof HTMLInputElement && e.target.name === 'theme') poser(e.target.value);
+      });
+    }
+  });
+
+  /* Images qui arrivent : transparentes jusqu'à leur chargement, puis fondu (site.css). Écoute posée avant la
+     première image ; erreur : le fond du cadre reste. Sans JavaScript : rien de masqué. */
+  var arrivee = function (e) { if (e.target instanceof HTMLImageElement) e.target.setAttribute('data-charge', ''); };
+  document.addEventListener('load', arrivee, true);
+  document.addEventListener('error', arrivee, true);
+  racine.classList.add('js-images');
+
+  /* Transitions entre pages : l'affiche cliquée devient le haut de la fiche (image, voile et titre : aucun saut à la fin),
+     et inversement au retour ; le panneau de suivi passe au-dessus. Pas de transition pour une page rechargée sur
+     elle-même. pagereveal s'écoute avant le premier affichage (head). */
+  if (!('onpagereveal' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var lien = null;
+  var nommes = [];
+  var adresse = function (u) { try { var x = new URL(u, location.href); return x.pathname + x.search; } catch (err) { return ''; } };
+  var nommer = function (el, nom) {
+    var r = el && el.getBoundingClientRect();
+    if (!r || r.width === 0 || r.bottom < 0 || r.top > window.innerHeight) return false;
+    el.style.viewTransitionName = nom || 'affiche';
+    nommes.push(el);
+    return true;
+  };
+  // Promesses rejetées quand une transition est sautée ou annulée : attrapées, jamais d'erreur en console.
+  var taire = function (vt) { vt.ready.catch(effacer); vt.updateCallbackDone.catch(effacer); vt.finished.then(effacer, effacer); };
+  var effacer = function () { nommes.splice(0).forEach(function (el) { el.style.viewTransitionName = ''; }); };
+  var fiche = function () {
+    var oui = nommer(document.querySelector('.fiche-heros:not(.fiche-heros--sans-image) .fiche-heros__scene'));
+    if (oui) nommer(document.querySelector('.fiche-heros__panneau'), 'panneau');
+    return oui;
+  };
+  document.addEventListener('click', function (e) { lien = e.target.closest ? e.target.closest('a[href]') : null; }, true);
+  window.addEventListener('pageswap', function (e) {
+    effacer();
+    if (!e.viewTransition) return;
+    taire(e.viewTransition);
+    if (!e.activation || !e.activation.entry) return;
+    if (lien && adresse(lien.href) === adresse(e.activation.entry.url)) nommer(lien.querySelector('img'));
+    else if (e.activation.navigationType === 'traverse') fiche();
+  });
+  window.addEventListener('pagereveal', function (e) {
+    effacer();
+    var vt = e.viewTransition;
+    if (!vt) return;
+    taire(vt);
+    var venu = window.navigation && navigation.activation && navigation.activation.from;
+    if (!venu) return;
+    var de = adresse(venu.url);
+    if (de === location.pathname + location.search) { vt.skipTransition(); return; }
+    if (!fiche()) {
+      var carte = Array.prototype.find.call(document.querySelectorAll('main a[href]'), function (a) { return adresse(a.href) === de && a.querySelector('img'); });
+      if (carte) nommer(carte.querySelector('img'));
+    }
   });
 })();

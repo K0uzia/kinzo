@@ -14,7 +14,7 @@ final class Env
     private const KEYS = [
         'APP_ENV', 'APP_URL', 'APP_KEY', 'DB_DSN', 'DB_USER', 'DB_PASSWORD',
         'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'MAIL_FROM_NAME', 'MAIL_CATCHER',
-        'TMDB_API_READ', 'TMDB_API_KEY', 'BACKUP_KEY', 'BACKUP_REMOTE',
+        'TMDB_API_READ', 'TMDB_API_KEY', 'BACKUP_KEY', 'BACKUP_REMOTE', 'IMAGES_DIR',
     ];
 
     public static function load(string $file): void

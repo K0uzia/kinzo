@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Suivi (piste 10) : panneau « Ton suivi », coches, barre « Prochain épisode », accueil connecté, recherche, geste confirmé sur place.
-   Composants de site.css repris ; valeurs en var(--…) seulement. Chargé pour un compte connecté. */
+/* Suivi (piste 10) : panneau « Ton suivi », coches, barre « Prochain épisode », recherche, geste confirmé sur place.
+   Composants de site.css repris ; valeurs en var(--…) seulement. Chargé par les pages qui portent un formulaire de suivi (templates/layout.php). */
 
 /* Geste confirmé sur place (décision du 2026-12-05, aucune bulle) : phrase et « Annuler » juste après le bouton utilisé,
    dans le style du texte ; gardés jusqu'à l'action suivante ou au changement de page, sans délai. */
@@ -35,13 +35,6 @@
 .episodes--suivi .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
 .resultats__ligne > .geste, .ligne-titre > .geste { grid-column: 1 / -1; margin: 0; }
 .p10-actions > .geste { flex-basis: 100%; order: 1; margin: 0; }
-.p10-vignettes--1 .p10-vignette > .geste { grid-column: 1 / -1; }
-
-/* Barre de progression : SVG, largeur en attribut (aucun style en ligne). */
-.barre-suivi { display: block; width: min(100%, 22rem); height: var(--space-2); border-radius: var(--radius-pill); overflow: hidden; }
-.barre-suivi__fond { fill: color-mix(in srgb, var(--color-text) 20%, transparent); }
-.barre-suivi__part { fill: var(--p10-rouge, var(--color-accent)); }
-.p10-vignette .barre-suivi { width: 100%; height: var(--space-1); margin-top: 0.125rem; }
 
 /* Panneau « Ton suivi » : état écrit, bouton Vu, statut, tout cocher. */
 .suivi-etat { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
@@ -86,23 +79,32 @@
 .recherche__filtres ul { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; width: min(100%, 32rem); }
 .recherche__filtres a { justify-content: center; width: 100%; padding-inline: var(--space-2); }
 
-/* Accueil connecté. */
-.suivi-une { margin-bottom: var(--space-3); }
-.suivi-une .p10-scene__image img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.suivi-une .p10-scene__image { position: relative; }
-.suivi-une .vedette__ep { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
-.suivi-une .vedette__ep strong, .suivi-une .vedette__duree { margin: 0; }
-.suivi-salut { display: grid; gap: var(--space-2); padding-top: var(--space-5); }
-.suivi-semaine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
-.suivi-semaine div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
-.suivi-semaine dt { color: var(--color-text-muted); }
-.suivi-semaine dd { margin: 0; }
+/* Coche confirmée sur le bouton (décision du 2026-12-05, aucune bulle) : la phrase du geste suit le formulaire (suivi.js
+   sans rechargement, Geste côté serveur sans JavaScript). La coche se pose, un anneau ambre part du bouton et s'efface,
+   l'épisode suivant entre en glissant, la barre s'allonge. Une fois, et seulement pour la phrase qui porte « Annuler » (form.geste : ni refus ni « Annulé. »). */
+@keyframes reprise-anneau {
+  from { box-shadow: 0 0 0 0 var(--color-accent-line); }
+  to { box-shadow: 0 0 0 0.875rem transparent; }
+}
+@keyframes reprise-coche {
+  0% { opacity: 0; scale: 0.4; }
+  60% { opacity: 1; scale: 1.3; }
+  100% { scale: 1; }
+}
+@keyframes reprise-entre {
+  from { opacity: 0; translate: 0 0.5rem; }
+}
+:is(.reprise, .ma-liste) .barre-suivi__part { transition: width var(--duration-base) var(--ease); }
+:is(.reprise, .ma-liste) form[data-suivi-suivant]:has(+ form.geste) [type="submit"] { animation: reprise-anneau calc(2 * var(--duration-base)) var(--ease) both; }
+:is(.reprise, .ma-liste) form[data-suivi-suivant]:has(+ form.geste) [type="submit"] .ico { animation: reprise-coche calc(var(--duration-base) + var(--duration-fast)) var(--ease-ressort) both; }
+.reprise__corps:has(> form.geste) .reprise__suivant { animation: reprise-entre var(--duration-base) var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Mouvement réduit : rien ne bouge ; le bouton utilisé garde un contour ambre tant que la phrase du geste est là. */
+  :is(.reprise, .ma-liste) form[data-suivi-suivant]:has(+ form.geste) [type="submit"] { box-shadow: 0 0 0 var(--filet-fort) var(--color-accent); }
+}
 .suivi-affiche { position: relative; padding: 0; overflow: hidden; }
 .suivi-affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.suivi-vide { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); padding-block: var(--space-6); text-align: center; }
-.suivi-vide__logo { width: clamp(7rem, 20vw, 10rem); height: auto; }
-.suivi-vide__salut { font-weight: 700; color: var(--color-text-muted); }
-.suivi-vide__texte { max-width: 36ch; }
 
 /* « Tu l'as revu ? » : page sans JavaScript et fenêtre avec JavaScript. */
 .suivi-revu { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); padding-block: var(--space-6); text-align: center; }
@@ -121,9 +123,6 @@
 .suivi-dialogue p { color: var(--color-text-muted); }
 .suivi-dialogue__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
 
-@media (max-width: 63.99rem) {
-  .suivi-semaine { gap: var(--space-3); }
-}
 /* Colonne étroite en rem (texte agrandi à 200 % sur téléphone ; jamais à taille normale, 18rem dès 320 px) : case et numéro
    sur la première ligne, titre, résumé et date dessous sur toute la largeur. */
 .episodes--suivi { container-type: inline-size; }
@@ -145,7 +144,7 @@
     background: var(--color-surface);
   }
   .prochain-barre__texte { display: grid; min-width: 0; font-size: var(--step--1); }
-  .prochain-barre__libelle { font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+  .prochain-barre__libelle { font-weight: 600; color: var(--color-text-muted); }
   .prochain-barre__texte strong { font-size: var(--step-0); }
   .prochain-barre__titre { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .prochain-barre > .geste { flex-basis: 100%; margin: 0; }
@@ -160,7 +159,6 @@
   .resultats__ligne { grid-template-columns: minmax(0, 1fr); margin-inline: -0.75rem; }
   .resultat__actions { flex-direction: row; padding: 0 0.75rem; }
   .resultat__actions form { flex: 1; }
-  .suivi-semaine .chiffre { font-size: var(--step-2); }
 }
 
 /* Statut écrit en toutes lettres avec sa couleur (un point devant le mot, jamais la couleur seule). */
@@ -171,31 +169,8 @@
 .statut-titre--vu { --statut: var(--color-statut-vu); }
 .statut-titre--abandon { --statut: var(--color-statut-abandonne); }
 
-/* Un ou deux titres : cartes en largeur, mises en avant, au lieu d'une grille aux deux tiers vide (F31). */
-.insecable { white-space: nowrap; }
-.titres-peu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4); }
-.titres-peu .carte-affiche { grid-template-columns: clamp(6rem, 12vw, 9rem) minmax(0, 1fr); align-items: center; gap: var(--space-4); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); transition: border-color var(--duration-fast) ease-out; }
-.titres-peu .carte-affiche:hover, .titres-peu .carte-affiche:focus-visible { border-color: var(--color-text); }
-.titres-peu .carte-affiche:hover .affiche, .titres-peu .carte-affiche:focus-visible .affiche { transform: none; }
-.titres-peu .carte-affiche__nom { font-size: var(--step-1); }
 /* Colonne bornée et mots longs coupés : rien ne sort de la carte avec le texte à 200 %. */
 .carte-titre__texte { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-1); overflow-wrap: anywhere; }
-.p10-vignettes--1 { grid-template-columns: minmax(0, 1fr); }
-.p10-vignettes--1 .p10-vignette { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-4); }
-.p10-vignettes--1 .p10-vignette a { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); grid-template-rows: 1fr auto auto auto 1fr; column-gap: var(--space-4); }
-.p10-vignettes--1 .p10-vignette__image { grid-row: 1 / -1; }
-.p10-vignettes--1 .p10-vignette a > :not(.p10-vignette__image) { grid-column: 2; }
-.p10-vignettes--1 .p10-vignette a > :nth-child(2) { grid-row: 2; }
-.p10-vignettes--1 .p10-vignette a > :nth-child(3) { grid-row: 3; }
-.p10-vignettes--1 .p10-vignette a > :nth-child(4) { grid-row: 4; }
-.p10-vignettes--1 .p10-vignette__case { position: static; }
-.p10-vignettes--1 .p10-vignette__nom, .p10-vignettes--1 .p10-vignette .p10-sous { padding-right: 0; }
-.p10-vignettes--1 .p10-vignette__nom { font-size: var(--step-1); }
-.p10-vignettes--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* Sur deux colonnes, un nombre impair de séries met la première sur toute la largeur : jamais une vignette seule en bas. */
-@media (max-width: 63.99rem) {
-  .p10-vignettes > .p10-vignette:first-child:nth-last-child(2n+3) { grid-column: 1 / -1; }
-}
 
 /* Jour du visionnage (F8) et note sur 5 (F8). */
 .suivi-date { width: 100%; font-size: var(--step--1); }
@@ -207,10 +182,3 @@
 .suivi-tout .suivi-date { margin-top: var(--space-1); }
 .suivi-note label .p10-sous { font-weight: 400; }
 
-@media (max-width: 47.99rem) {
-  .p10-vignettes--1 .p10-vignette { grid-template-columns: minmax(0, 1fr); }
-  .p10-vignettes--1 .p10-vignette a { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .p10-vignettes--1 .p10-vignette__image, .p10-vignettes--1 .p10-vignette a > :nth-child(n) { grid-row: auto; }
-  .p10-vignettes--1 .p10-vignette a > :not(.p10-vignette__image) { grid-column: 1; }
-}
-@media (prefers-reduced-motion: reduce) { .titres-peu .carte-affiche { transition: none; } }

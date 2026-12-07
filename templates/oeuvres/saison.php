@@ -1,19 +1,21 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Page d'une saison : haut de page plein cadre (fond de la série, comme la fiche), affiche de la saison (au-dessus du
- * titre sur téléphone), invitation courte pour le visiteur, résumé (replié sur téléphone, « Lire tout le résumé »),
- * progression de la saison, épisodes à cocher (anti-spoiler),
- * « Tout cocher la saison », saisons voisines (épisodes spéciaux en dernier).
+ * Page d'une saison, refonte du 2026-12-06 (docs/maquettes/fiches.md, points 3 et 10) : haut de page plein cadre (fond
+ * de la série, comme la fiche), affiche de la saison (au-dessus du titre sur téléphone), invitation courte pour le
+ * visiteur, résumé (replié sur téléphone, « Lire tout le résumé »), progression de la saison (mise à jour par suivi.js),
+ * puis les épisodes à cocher (anti-spoiler) avec les pastilles des saisons, « Tout cocher la saison », notes et avis,
+ * saisons voisines (épisodes spéciaux en dernier).
+ * Zones (data-zone, zones.js) : progression du haut, épisodes, notes et avis ; relues après une action sans
+ * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action »).
  * @var array<string, mixed> $oeuvre @var array<string, mixed> $saison @var ?int $precedente @var ?int $suivante
  * @var array<string, mixed> $suivi état de Suivi::etatSerie() @var string $retour
  * @var bool $visiteur visiteur sans compte (aucune progression, cases en liens vers la création de compte) @var array{inscription: string, connexion: string} $entrees
  */
+use App\Core\View;
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
-use App\Oeuvres\Format;
 use App\Oeuvres\OeuvresController;
-use App\Suivi\Suivi;
 use App\Suivi\SuiviController;
 
 $id = (int) $oeuvre['tmdb_id'];
@@ -22,26 +24,18 @@ $nom = OeuvresController::nomSaison($numero);
 $lienOeuvre = Catalogue::lien((string) $oeuvre['type'], $id);
 // Haut de page plein cadre (même scène que la fiche) : fond de la série, son affiche en portrait ; élément principal.
 $fond = Affiches::attributs('oeuvre', (int) $oeuvre['id'], Affiches::FOND, is_string($oeuvre['fond']) ? $oeuvre['fond'] : null, '100vw');
-$portrait = Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE, is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null, '100vw');
+$portrait = Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE_GRANDE, is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null, '100vw');
 // Affiche de la saison, sinon celle de l'œuvre, en petit à côté du titre.
 $affiche = is_string($saison['affiche']) && $saison['affiche'] !== ''
-    ? Affiches::attributs('saison', (int) $saison['id'], Affiches::AFFICHE, $saison['affiche'], '(min-width: 48rem) 10rem, 7rem')
-    : Affiches::attributs('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE, is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null, '(min-width: 48rem) 10rem, 7rem');
+    ? Affiches::attributs('saison', (int) $saison['id'], Affiches::AFFICHE, $saison['affiche'], '(min-width: 48rem) 10rem, 5rem')
+    : Affiches::attributs('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE, is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null, '(min-width: 48rem) 10rem, 5rem');
 $nbEpisodes = count($saison['episodes']);
 $meta = array_values(array_filter([
     is_string($saison['date_diffusion']) ? substr($saison['date_diffusion'], 0, 4) : '',
     $nbEpisodes > 0 ? $nbEpisodes . ($nbEpisodes > 1 ? ' épisodes' : ' épisode') : '',
 ]));
 $resume = is_string($saison['resume']) ? $saison['resume'] : '';
-// Progression de la saison dans le passage en cours : épisodes diffusés cochés, temps restant (F35).
-$diffuses = array_values(array_filter($saison['episodes'], static fn (array $ep): bool => !is_string($ep['date_diffusion']) || $ep['date_diffusion'] <= date('Y-m-d')));
-$vusIci = count(array_filter($diffuses, static fn (array $ep): bool => isset($suivi['vusPassage'][$numero . ':' . (int) $ep['numero']])));
-$resteIci = 0;
-foreach ($diffuses as $ep) {
-    if (!isset($suivi['vusPassage'][$numero . ':' . (int) $ep['numero']])) {
-        $resteIci += $ep['duree'] !== null ? (int) $ep['duree'] : (int) ($oeuvre['duree'] ?? 45);
-    }
-}
+$dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie/' . $id . '/saison/' . $n . '/', 'titre' => OeuvresController::nomSaison($n)];
 ?>
 <section class="fiche-heros fiche-heros--saison<?= $fond === null ? ' fiche-heros--sans-image' : '' ?>" aria-labelledby="t-saison">
@@ -67,10 +61,7 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
 <?php if ($meta !== []): ?>
         <p class="meta"><?= e(implode(' · ', $meta)) ?></p>
 <?php endif ?>
-<?php if ($diffuses !== [] && !$visiteur): ?>
-        <p class="suivi-saison"><strong><?= $vusIci ?> / <?= count($diffuses) ?></strong> vus<?= $resteIci > 0 && $vusIci > 0 ? ', ' . e(Suivi::reste($resteIci)) : '' ?></p>
-<?php partial('suivi/barre', ['part' => (int) round(100 * $vusIci / count($diffuses)), 'oeuvre' => 'saison:' . $id . ':' . $numero]) ?>
-<?php endif ?>
+<?= View::capture('oeuvres/morceaux/progression', ['oeuvre' => $oeuvre, 'saison' => $saison, 'suivi' => $suivi, 'visiteur' => $visiteur, 'dureeDefaut' => $dureeDefaut, 'sansMeta' => true]) ?>
 <?php if ($visiteur): ?>
         <p class="fiche-heros__invite">Kinzo ne diffuse rien : tu regardes où tu veux, puis tu coches ici. <a href="<?= e($entrees['inscription']) ?>">Crée ton compte gratuit</a> pour cocher tes épisodes et garder tes heures. Déjà un compte ? <a href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
 <?php endif ?>
@@ -84,13 +75,16 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
     </div>
   </div>
 </section>
-<section class="p10-bloc" aria-labelledby="t-episodes">
+<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes">
   <div class="conteneur">
-    <h2 class="oeuvre-saison__titre-episodes" id="t-episodes">Épisodes</h2>
+    <div class="fiche-tete" data-apparition>
+      <h2 class="oeuvre-saison__titre-episodes" id="t-episodes">Épisodes</h2>
+    </div>
+<?= View::capture('oeuvres/morceaux/saisons', ['oeuvre' => $oeuvre, 'ouverte' => $numero, 'suivi' => $suivi, 'visiteur' => $visiteur]) ?>
 <?php if ($saison['episodes'] !== []): ?>
-<?php partial('oeuvres/episodes', ['episodes' => $saison['episodes'], 'suivi' => $suivi, 'tmdb' => $id, 'saison' => $numero, 'retour' => $retour, 'inscription' => $visiteur ? $entrees['inscription'] : null]) ?>
+<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $saison['episodes'], 'suivi' => $suivi, 'tmdb' => $id, 'saison' => $numero, 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null]) ?>
 <?php if (!$visiteur): ?>
-    <div class="p10-tout">
+    <div class="fiche-episodes__pied">
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'suivi-tout',
     'champs' => ['media' => 'serie', 'id' => $id, 'portee' => 'saison', 'saison' => $numero],
@@ -104,4 +98,10 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
 <?php endif ?>
   </div>
 </section>
+<?= $numero > 0 ? App\Avis\Blocs::fiche($oeuvre, $numero, $retour) : '' ?>
+<div class="fiche-voisines">
 <?php partial('oeuvres/voisines', ['precedent' => $voisine($precedente), 'suivant' => $voisine($suivante), 'nom' => 'Autres saisons']) ?>
+</div>
+<?php if (!$visiteur): ?>
+<script src="<?= e(asset('/assets/js/zones.js')) ?>" defer></script>
+<?php endif ?>

@@ -1,27 +1,32 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Accueil du membre connecté (maquette docs/maquettes/accueil.md, blocs 5 à 7 et 11 ; piste 10 « Soirée » ; proposition
- * du 2026-12-05) : haut de page plein écran « Pour toi » (partials/oeuvres/heros, titres choisis par App\Suivi\PourToi
- * d'après ce que le membre regarde, chacun avec sa raison et « Ajouter »), raccourci pour laisser voir « À cocher » dessous ;
- * « À cocher » : l'épisode suivant de chaque série en cours avec sa case (les presque finies d'abord, la plus récente en
- * tête) ; chiffres des 7 derniers jours ; titres À voir.
- * Aucun titre suivi : tendances de la semaine en haut, puis l'état vide (F31) en bannière de la charte (couverture), une
- * seule action (remplir sa liste en 2 minutes, Bienvenue). Des titres vus (ou en pause) mais rien en cours : « Rien en cours ».
- * « Tout voir » seulement s'il reste des titres non montrés.
- * Un ou deux éléments dans « À cocher » ou « À voir » : disposition en largeur (pas de grille aux deux tiers vide).
+ * Accueil du membre connecté (maquette docs/maquettes/accueil.md, « Refonte 2026-12-06 ») : haut de page plein écran
+ * « Pour toi » (partials/oeuvres/heros, socle), puis :
+ * - « À cocher » : une carte de reprise par série en cours (épisode suivant, progression, bouton « Vu ») ; la plus récente
+ *   en carte large en tête, les autres en grille dont le nombre de colonnes laisse la dernière rangée pleine ou presque ;
+ *   lignes compactes sur téléphone (suivi.css, « Accueil connecté »). Après une coche, suivi.js met la carte à jour
+ *   (data-suivi-champ) et pose la phrase du geste après le formulaire : la carte le confirme en CSS (:has(> .geste)).
+ * - « Cette semaine » : chiffres des 7 derniers jours et sorties des 7 prochains jours, côte à côte ; une seule des deux
+ *   prend toute la largeur ; aucune, bande masquée.
+ * - « À voir » : 6 affiches au plus ; en dessous de 6, une tuile « Ajoute ce qui te tente » remplit la rangée.
+ * - Raccourcis : Ce soir, Calendrier, Listes.
+ * Aucun titre suivi : tendances en haut, puis l'état vide (F31) en bannière, une seule action (Bienvenue).
+ * Des titres vus (ou en pause) mais rien en cours : « Rien en cours ».
+ * Zones (data-zone-json, zones.js) : « À cocher » et « Cette semaine », tenues à jour par le JSON d'une coche (cartes,
+ * data-suivi-semaine) ; relues au serveur seulement quand il ne suffit pas (série finie, bilan qui apparaît).
  * @var string $pseudo @var string $retour
  * @var list<array{oeuvre: array<string, mixed>, raison: string}> $pourToi
  * @var list<array{oeuvre: array<string, mixed>, etat: array<string, mixed>}> $encours
  * @var list<array<string, mixed>> $avoir @var array{minutes: int, episodes: int, films: int} $semaine
  * @var array<string, int> $statuts nombre de titres suivis par statut
  */
+use App\Calendrier\Calendrier;
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 use App\Suivi\Suivi;
 
-$autres = $encours;
 ob_start();
 partial('icone', ['nom' => 'coche']);
 $iconeCoche = (string) ob_get_clean();
@@ -30,6 +35,7 @@ partial('icone', ['nom' => 'chevron']);
 $iconeChevron = (string) ob_get_clean();
 $suivis = array_sum($statuts);
 $vide = $encours === [] && $avoir === [] && $suivis === 0;
+$langue = static fn (array $o): string => ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '';
 ob_start();
 ?>
 <p class="p10-pastille">Salut <?= e($pseudo) ?></p>
@@ -39,6 +45,7 @@ ob_start();
 <?php else: ?>
 <h1 id="heros-titre">Pour toi ce soir</h1>
 <p class="heros__intro">Trouvés d'après ce que tu regardes, jamais un titre déjà dans ta liste.</p>
+<p><a class="lien-fleche" href="/ce-soir/">Que regarder ce soir avec tes amis<?= $iconeChevron ?></a></p>
 <?php endif ?>
 <?php
 $accroche = (string) ob_get_clean();
@@ -55,13 +62,14 @@ $accroche = (string) ob_get_clean();
     <p class="actions">
       <a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a>
       <a class="lien" href="/recherche/">Chercher un titre</a>
+      <a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer depuis TV Time</a>
     </p>
   </div>
   <div class="banniere__decor"><?php partial('couverture') ?></div>
 </section>
 <?php else: ?>
 <?php if ($encours === []): ?>
-<section class="conteneur suivi-salut p10-bloc" aria-labelledby="t-salut">
+<section class="conteneur suivi-salut" aria-labelledby="t-salut" data-zone="a-cocher" data-zone-json>
   <h2 id="t-salut">Rien en cours</h2>
 <?php if ($avoir !== []): ?>
   <p class="p10-sous">Coche un premier épisode ou un film de ta liste, ou <a class="lien" href="/recherche/">cherche un titre</a>.</p>
@@ -73,92 +81,166 @@ $accroche = (string) ob_get_clean();
   </div>
 <?php endif ?>
 </section>
-<?php endif ?>
-<?php if ($autres !== []): ?>
-<section class="p10-bloc a-cocher" aria-labelledby="t-reprendre">
-  <div class="conteneur">
-    <div class="titre-ligne"><h2 id="t-reprendre">À cocher</h2><?php if (($statuts['en_cours'] ?? 0) > count($encours)): ?><a class="lien-fleche" href="/liste/?statut=en_cours">Tout voir<span class="sr"> : séries en cours</span><?= $iconeChevron ?></a><?php endif ?></div>
-    <ul class="p10-vignettes<?= count($autres) <= 2 ? ' p10-vignettes--' . count($autres) : '' ?>">
-<?php
-// Largeur réelle d'une vignette (site.css et suivi.css, .p10-vignettes) : une seule, deux ou trois colonnes.
-$tailleVignette = match (true) {
-    count($autres) === 1 => '(min-width: 48rem) 26rem, calc(100vw - 2rem)',
-    count($autres) === 2 => Affiches::sizesGrille([[0, 2, 0.75], [48, 2, 1.25]]),
-    default => Affiches::sizesGrille([[0, 2, 0.75], [48, 2, 1.25], [64, 3, 1.25]]),
-};
-// Nombre impair de séries (3 ou plus) : la première prend toute la largeur sur deux colonnes (suivi.css), image plus grande.
-$enAvant = count($autres) >= 3 && count($autres) % 2 === 1 ? Affiches::sizesGrille([[0, 1, 0], [64, 3, 1.25]]) : null;
-foreach ($autres as $i => $a):
+<?php else:
+    $n = count($encours);
+    // Disposition (suivi.css) : 1 et 2 séries en cartes larges ; 3 et plus, la première en tête puis les autres en grille.
+    // Colonnes du reste sur grand écran : 3 ou 4, celle qui laisse le moins de places vides sur la dernière rangée
+    // (à égalité, 4) ; deux séries derrière la première : 2 colonnes.
+    $autres = $n - 1;
+    $colonnes = match (true) {
+        $n <= 2 => $n,
+        $autres === 2 => 2,
+        ((3 - $autres % 3) % 3) < ((4 - $autres % 4) % 4) => 3,
+        default => 4,
+    };
+    $disposition = $n === 1 ? 'reprise--une' : ($n === 2 ? 'reprise--deux' : 'reprise--grille reprise--c' . $colonnes);
+    $tailleUne = '(min-width: 48rem) 52vw, 7rem';
+    $tailleCarte = $n === 2 ? '(min-width: 80rem) 26vw, (min-width: 48rem) 52vw, 7rem' : '(min-width: 64rem) ' . (int) floor(86 / $colonnes) . 'vw, (min-width: 48rem) 45vw, 7rem';
+?>
+<section class="conteneur reprise-bloc" aria-labelledby="t-reprendre" data-zone="a-cocher" data-zone-json>
+  <div class="titre-ligne"><h2 id="t-reprendre">À cocher</h2><?php if (($statuts['en_cours'] ?? 0) > $n): ?><a class="lien-fleche" href="/liste/?statut=en_cours">Tout voir<span class="sr"> : séries en cours</span><?= $iconeChevron ?></a><?php endif ?></div>
+  <ul class="reprise <?= e($disposition) ?>">
+<?php foreach ($encours as $i => $a):
     $o = $a['oeuvre'];
     $et = $a['etat'];
     $s = $et['suivant'];
     $cleOeuvre = 'serie:' . (int) $o['tmdb_id'];
-    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::FOND, is_string($o['fond']) ? $o['fond'] : null, $i === 0 && $enAvant !== null ? $enAvant : $tailleVignette);
+    $une = $i === 0 && $n !== 2;
+    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::FOND, is_string($o['fond']) ? $o['fond'] : null, $une ? $tailleUne : $tailleCarte);
+    $champ = static fn (string $nom): string => ' data-suivi-champ="' . $nom . '" data-suivi-oeuvre="' . e($cleOeuvre) . '"';
 ?>
-      <li class="p10-vignette" data-suivi-carte="<?= e($cleOeuvre) ?>">
-        <a href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>">
-          <span class="image169 image169--<?= e((string) $o['type']) ?> p10-vignette__image oeuvre__image">
+    <li class="reprise__carte<?= $une ? ' reprise__carte--une' : '' ?>" data-suivi-carte="<?= e($cleOeuvre) ?>" data-apparition>
+      <div class="reprise__corps">
+        <a class="reprise__lien" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>">
+          <span class="image169 image169--<?= e((string) $o['type']) ?> reprise__image">
 <?php if ($image !== null): ?>
-            <img <?= $image ?> alt="" width="780" height="439" loading="lazy" decoding="async">
+            <img <?= $image ?> alt="" width="780" height="439"<?= $une ? '' : ' loading="lazy"' ?> decoding="async">
 <?php else: ?>
             <span class="image169__titre" aria-hidden="true"><?= e((string) $o['titre']) ?></span>
 <?php endif ?>
           </span>
 <?php partial('suivi/barre', ['part' => $et['total'] > 0 ? (int) round(100 * $et['vus'] / $et['total']) : 0, 'oeuvre' => $cleOeuvre]) ?>
-          <span class="p10-vignette__nom"<?= ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '' ?>><?= e((string) $o['titre']) ?></span>
-          <span class="p10-sous"><span data-suivi-champ="code" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($s['code']) ?></span> à cocher, <span data-suivi-champ="reste" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Suivi::reste((int) $et['reste'])) ?></span></span>
+          <span class="reprise__texte">
+<?php if ($une): ?>
+            <span class="reprise__surtitre">Reprendre</span>
+<?php endif ?>
+            <span class="reprise__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?></span>
+            <span class="reprise__suivant"><span class="reprise__code"<?= $champ('code') ?>><?= e($s['code']) ?></span><?php if (($duree = Format::duree($s['duree'] ?? null)) !== ''): ?><span class="reprise__duree"<?= $champ('duree') ?>><?= e($duree) ?></span><?php endif ?></span>
+            <span class="reprise__meta"><span class="insecable"><span<?= $champ('vus') ?>><?= (int) $et['vus'] ?></span> / <span<?= $champ('total') ?>><?= (int) $et['total'] ?></span> épisodes</span><?php if ((int) $et['reste'] > 0): ?> · <span class="insecable"<?= $champ('reste') ?>><?= e(Suivi::reste((int) $et['reste'])) ?></span><?php endif ?></span>
+          </span>
         </a>
 <?php partial('suivi/formulaire', [
-    'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true, 'classe' => 'p10-vignette__case',
+    'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true, 'classe' => 'reprise__coche',
     'champs' => ['media' => 'serie', 'id' => (int) $o['tmdb_id'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
-    'bouton' => 'case', 'contenu' => $iconeCoche . '<span class="sr">Vu<span data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e((string) $o['titre'] . ' ' . $s['code']) . '</span></span>',
+    'bouton' => ($i === 0 ? 'bouton-vu' : 'bouton-secondaire') . ' reprise__vu',
+    'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e((string) $o['titre'] . ' ' . $s['code']) . '</span>',
 ]) ?>
-      </li>
+      </div>
+    </li>
 <?php endforeach ?>
-    </ul>
-  </div>
+  </ul>
 </section>
 <?php endif ?>
-<?php if ($semaine['minutes'] > 0): ?>
-<section class="p10-bloc" aria-labelledby="t-semaine">
-  <div class="conteneur">
-    <div class="titre-ligne"><h2 id="t-semaine">Tes 7 derniers jours</h2></div>
-    <dl class="suivi-semaine">
-      <div><dt>regardées</dt><dd class="chiffre"><?= e(Format::duree($semaine['minutes'])) ?></dd></div>
-      <div><dt><?= $semaine['episodes'] > 1 ? 'épisodes cochés' : 'épisode coché' ?></dt><dd class="chiffre"><?= $semaine['episodes'] ?></dd></div>
-      <div><dt><?= $semaine['films'] > 1 ? 'films vus' : 'film vu' ?></dt><dd class="chiffre"><?= $semaine['films'] ?></dd></div>
-    </dl>
-  </div>
-</section>
+<?php
+// Sorties des 7 prochains jours (maquette, bloc 3) : une ligne par série, jour en ambre ; lien vers le calendrier.
+$compte = \App\Membre\MembreAuth::current();
+$sorties = $compte !== null ? Calendrier::apercu((int) $compte['id']) : [];
+$bilan = $semaine['minutes'] > 0;
+?>
+<?php if ($bilan || $sorties !== []): ?>
+<div class="semaine" data-zone="semaine" data-zone-json>
+  <div class="conteneur semaine__grille<?= $bilan && $sorties !== [] ? '' : ' semaine__grille--seule' ?>">
+<?php if ($bilan): ?>
+    <section class="semaine__bilan" aria-labelledby="t-semaine">
+      <div class="titre-ligne"><h2 id="t-semaine">Tes 7 derniers jours</h2><a class="lien-fleche" href="/stats/">Mes stats<?= $iconeChevron ?></a></div>
+      <dl class="suivi-semaine">
+        <div><dt>regardées</dt><dd class="chiffre" data-suivi-semaine="regardees"><?= e(Format::duree($semaine['minutes'])) ?></dd></div>
+        <div><dt data-suivi-semaine="episodesLibelle"><?= $semaine['episodes'] > 1 ? 'épisodes cochés' : 'épisode coché' ?></dt><dd class="chiffre" data-suivi-semaine="episodes"><?= $semaine['episodes'] ?></dd></div>
+        <div><dt data-suivi-semaine="filmsLibelle"><?= $semaine['films'] > 1 ? 'films vus' : 'film vu' ?></dt><dd class="chiffre" data-suivi-semaine="films"><?= $semaine['films'] ?></dd></div>
+      </dl>
+    </section>
 <?php endif ?>
-<?php if ($avoir !== []): ?>
-<section class="p10-bloc" aria-labelledby="t-avoir">
-  <div class="conteneur">
-    <div class="titre-ligne"><h2 id="t-avoir">Dans ta liste À voir</h2><?php if (($statuts['a_voir'] ?? 0) > count($avoir)): ?><a class="lien-fleche" href="/liste/?statut=a_voir">Tout voir<span class="sr"> : titres à voir</span><?= $iconeChevron ?></a><?php endif ?></div>
-    <ul class="p10-grille<?= count($avoir) <= 2 ? ' titres-peu' : '' ?>">
+<?php if ($sorties !== []): ?>
+    <section class="semaine__sorties" aria-labelledby="t-sorties">
+      <div class="titre-ligne"><h2 id="t-sorties">Sorties de la semaine</h2><a class="lien-fleche" href="/calendrier/">Calendrier<span class="sr"> : toutes les sorties de tes séries</span><?= $iconeChevron ?></a></div>
+      <ul class="agenda">
+<?php foreach ($sorties as $s):
+    $o = $s['oeuvre'];
+    $type = (string) $o['type'];
+    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE_PETITE, is_string($o['affiche']) ? $o['affiche'] : null, '4rem');
+    $jour = Calendrier::libelleJour((string) $s['date']);
+?>
+        <li data-apparition>
+          <a class="agenda__lien" href="<?= e(Catalogue::lien($type, (int) $o['tmdb_id'])) ?>">
+            <span class="affiche affiche--<?= e($type) ?> suivi-affiche agenda__affiche">
+<?php if ($image !== null): ?>
+              <img <?= $image ?> alt="" width="92" height="138" loading="lazy" decoding="async">
+<?php endif ?>
+            </span>
+            <span class="agenda__texte">
+              <span class="agenda__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?><?= $type === 'anime' ? ' <span class="pastille pastille--anime">Anime</span>' : '' ?></span>
+              <span class="p10-sous"><time class="encours__ep" datetime="<?= e((string) $s['date']) ?>"><?= e(mb_strtoupper(mb_substr($jour, 0, 1)) . mb_substr($jour, 1)) ?></time> · <span class="insecable"><?= e(Calendrier::code((int) $s['saison'], $s['debut'], $s['fin'])) ?></span></span>
+            </span>
+          </a>
+        </li>
+<?php endforeach ?>
+      </ul>
+    </section>
+<?php endif ?>
+  </div>
+</div>
+<?php endif ?>
+<?php if ($avoir !== []):
+    $nAvoir = count($avoir);
+    // Tuile qui remplit la rangée : colonnes restantes sur 6 (grand écran) et sur 3 (téléphone, 0 : masquée).
+    $tuile = $nAvoir < 6 ? ' avoir__tuile--g' . (6 - $nAvoir) . ' avoir__tuile--t' . ((3 - $nAvoir % 3) % 3) : null;
+?>
+<section class="conteneur avoir-bloc" aria-labelledby="t-avoir">
+  <div class="titre-ligne"><h2 id="t-avoir">Dans ta liste À voir</h2><?php if (($statuts['a_voir'] ?? 0) > $nAvoir): ?><a class="lien-fleche" href="/liste/?statut=a_voir">Tout voir<span class="sr"> : titres à voir</span><?= $iconeChevron ?></a><?php endif ?></div>
+  <ul class="avoir">
 <?php foreach ($avoir as $o):
     $type = (string) $o['type'];
-    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE, is_string($o['affiche']) ? $o['affiche'] : null, count($avoir) <= 2 ? '(min-width: 75rem) 9rem, (min-width: 50rem) 12vw, 6rem' : Affiches::sizesGrille([[0, 3, 0.75], [48, 3, 1.25], [64, 6, 1.25]]));
+    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE, is_string($o['affiche']) ? $o['affiche'] : null, Affiches::sizesGrille([[0, 3, 0.75], [48, 3, 1.25], [64, 6, 1.25]]));
 ?>
-      <li>
-        <a class="carte-affiche" href="<?= e(Catalogue::lien($type, (int) $o['tmdb_id'])) ?>">
-          <span class="affiche affiche--<?= e($type) ?> suivi-affiche">
+    <li data-apparition>
+      <a class="carte-affiche" href="<?= e(Catalogue::lien($type, (int) $o['tmdb_id'])) ?>">
+        <span class="affiche affiche--<?= e($type) ?> suivi-affiche">
 <?php if ($image !== null): ?>
-            <img <?= $image ?> alt="" width="342" height="513" loading="lazy" decoding="async">
+          <img <?= $image ?> alt="" width="342" height="513" loading="lazy" decoding="async">
+<?php else: ?>
+          <span class="affiche__titre" aria-hidden="true"><?= e((string) $o['titre']) ?></span>
+<?php if ($o['annee'] !== null): ?>
+          <span class="affiche__annee" aria-hidden="true"><?= (int) $o['annee'] ?></span>
 <?php endif ?>
-            <span class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></span>
-          </span>
-          <span class="carte-titre__texte">
-            <span class="carte-affiche__nom"<?= ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '' ?>><?= e((string) $o['titre']) ?></span>
-<?php if (count($avoir) <= 2): ?>
-            <span class="p10-sous"><?= e(implode(' · ', array_filter([Format::type($type), $o['annee'] !== null ? (string) $o['annee'] : '']))) ?></span>
 <?php endif ?>
-          </span>
-        </a>
-      </li>
+          <span class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></span>
+        </span>
+        <span class="carte-titre__texte">
+          <span class="carte-affiche__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?></span>
+<?php if ($o['annee'] !== null): ?>
+          <span class="p10-sous"><?= (int) $o['annee'] ?></span>
+<?php endif ?>
+        </span>
+      </a>
+    </li>
 <?php endforeach ?>
-    </ul>
-  </div>
+<?php if ($tuile !== null): ?>
+    <li class="avoir__tuile<?= e($tuile) ?>" data-apparition>
+      <p class="avoir__tuile-titre">Ajoute ce qui te tente</p>
+      <p class="p10-sous">Un titre ajouté arrive ici, prêt pour ce soir.</p>
+      <p class="avoir__tuile-liens"><a class="lien-fleche" href="/recherche/">Chercher un titre<?= $iconeChevron ?></a><a class="lien-fleche" href="/incontournables/">Les incontournables<?= $iconeChevron ?></a></p>
+    </li>
+<?php endif ?>
+  </ul>
 </section>
 <?php endif ?>
+<section class="conteneur raccourcis" aria-labelledby="t-raccourcis">
+  <h2 id="t-raccourcis">Et aussi</h2>
+  <ul class="raccourcis__grille">
+    <li><a class="raccourci" href="/ce-soir/"><span class="raccourci__titre">Ce soir</span><span class="raccourci__texte">Dis qui est là et combien de temps tu as : Kinzo croise les listes de chacun.</span><?= $iconeChevron ?></a></li>
+    <li><a class="raccourci" href="/calendrier/"><span class="raccourci__titre">Calendrier</span><span class="raccourci__texte">Les prochains épisodes de tes séries, jour par jour.</span><?= $iconeChevron ?></a></li>
+    <li><a class="raccourci" href="/incontournables/"><span class="raccourci__titre">Incontournables</span><span class="raccourci__texte">Les classiques par genre, et ce qu'il te reste à voir.</span><?= $iconeChevron ?></a></li>
+  </ul>
+</section>
 <?php endif ?>
+<script src="<?= e(asset('/assets/js/zones.js')) ?>" defer></script>

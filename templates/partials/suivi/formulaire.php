@@ -12,6 +12,8 @@
  * ?string $date (identifiant du champ « Vu un autre jour ? », F8 : jour du visionnage, aujourd'hui si vide),
  * bool $js (false : envoi classique même avec JavaScript, la page suivante est l'adresse de retour),
  * string $lieu (deux boutons de l'épisode suivant sur la même page : « barre » pour celui du bas d'écran).
+ * bool $siAbsent (bouton qui n'a de sens que hors de la liste, « Ajouter » : suivi.js le retire après une action réussie
+ * sur le titre, comme le serveur ne l'afficherait plus).
  * Après une action rechargée, « Annuler » s'affiche juste après le formulaire du bouton utilisé (App\Suivi\Geste).
  */
 use App\Core\Csrf;
@@ -24,9 +26,10 @@ $confirmer = isset($confirmer) && is_string($confirmer) ? $confirmer : null;
 $date = isset($date) && is_string($date) ? $date : null;
 $js = !isset($js) || $js !== false;
 $lieu = isset($lieu) && is_string($lieu) ? $lieu : '';
+$siAbsent = !empty($siAbsent);
 $cible = Geste::cible($action, $champs, !empty($suivant), $lieu);
 ?>
-<form<?= $classe !== '' ? ' class="' . e($classe) . '"' : '' ?> method="post" action="<?= e($action) ?>"<?= $js ? ' data-suivi' : '' ?><?= $confirmer !== null ? ' data-suivi-confirmer="' . e($confirmer) . '"' : '' ?><?= !empty($suivant) ? ' data-suivi-suivant' : '' ?>>
+<form<?= $classe !== '' ? ' class="' . e($classe) . '"' : '' ?> method="post" action="<?= e($action) ?>"<?= $js ? ' data-suivi' : '' ?><?= $confirmer !== null ? ' data-suivi-confirmer="' . e($confirmer) . '"' : '' ?><?= !empty($suivant) ? ' data-suivi-suivant' : '' ?><?= $siAbsent ? ' data-suivi-si-absent' : '' ?>>
 <?= Csrf::field() ?>
 <input type="hidden" name="cle" value="<?= e(Suivi::cle()) ?>">
 <input type="hidden" name="retour" value="<?= e($retour) ?>">

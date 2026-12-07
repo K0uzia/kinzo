@@ -1,4 +1,14 @@
 /* Kinzo, piste 10 « Soirée » (livrable 04, validée le 2026-12-04) : composants et sections en var(--…) seulement, valeurs dans charte.css. */
+/* Oswald, reste du latin (ñ, í, ß, ø…) : la charte charge le fichier du français ; celui-ci, déclaré après elle, n'est
+   téléchargé que si un titre affiché en contient un caractère (unicode-range). Fichiers refaits par make polices. */
+@font-face {
+  font-family: "Oswald";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/assets/polices/oswald/oswald-400-700-latin-ext.woff2") format("woff2");
+  unicode-range: U+00A1-00A8, U+00AA, U+00AC, U+00AE-00AF, U+00B1-00B6, U+00B8-00BA, U+00BC-00BF, U+00C1, U+00C3-00C5, U+00CC-00CD, U+00D0-00D3, U+00D5-00D6, U+00D8, U+00DA, U+00DD-00DF, U+00E1, U+00E3-00E5, U+00EC-00ED, U+00F0-00F3, U+00F5-00F8, U+00FA, U+00FD-00FE, U+0102, U+0131, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+201A, U+201E, U+2032-2033, U+2044, U+2215;
+}
 /* Tokens structurels (N0) absents de la charte générée : espaces, mesures, focus, durées ; couleurs dérivées de la charte. */
 :root {
   --space-1: 0.25rem;
@@ -19,9 +29,20 @@
   --color-danger-soft: color-mix(in srgb, var(--color-danger) 10%, transparent);
   --color-success-soft: color-mix(in srgb, var(--color-success) 10%, transparent);
   --shadow: 0 1.5rem 3rem -1rem color-mix(in srgb, var(--color-bg) 80%, transparent);
+  /* Ombre noire dans les deux thèmes (la couleur du fond se perdait sur le fond sombre). */
+  --color-ombre: #000;
+  --shadow-levee: 0 0.875rem 1.75rem -0.75rem color-mix(in srgb, var(--color-ombre) 85%, transparent);
+  --shadow-entete: 0 0.5rem 1.5rem -0.75rem color-mix(in srgb, var(--color-ombre) 90%, transparent);
+  /* Mouvement : retour d'un geste, sortie, entrée ; ressort (linear() plus bas) pour l'appui et le soulèvement. */
   --duration-fast: 150ms;
+  --duration-sortie: 200ms;
   --duration-base: 300ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sortie: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ease-ressort: cubic-bezier(0.34, 1.3, 0.64, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --ease-ressort: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22%, 1.087 24.6%, 1.085 27.5%, 1.048 33.8%, 1.011 41.3%, 0.997 49.8%, 1); }
 }
 /* Charte : tous les coins en squircle ; repli prévu, un arrondi classique là où corner-shape n'existe pas. */
 *, *::before, *::after { corner-shape: squircle; }
@@ -38,10 +59,10 @@ body {
 img, svg { display: block; max-width: 100%; }
 a { color: inherit; }
 /* Un mot plus long que la colonne (texte agrandi à 200 % sur téléphone) passe à la ligne au lieu de faire défiler la page. */
-h1, h2, h3 { margin: 0; font-family: var(--font-titres); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; }
+h1, h2, h3 { margin: 0; font-family: var(--font-titres); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; text-wrap: balance; }
 h2 { font-size: var(--step-2); }
 h3 { font-size: var(--step-1); font-weight: 700; }
-p { margin: 0; }
+p { margin: 0; text-wrap: pretty; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
 small { font-size: 0.45em; font-weight: 600; }
 .ico { flex: none; }
@@ -61,23 +82,53 @@ small { font-size: 0.45em; font-weight: 600; }
 /* Au-dessus de l'en-tête collant (z-index 20) et de tout le haut de page : entièrement visible au premier Tab. */
 .evitement:focus { top: 1rem; }
 
-/* En-tête : une ligne, page courante soulignée */
-.entete { border-bottom: 1px solid var(--color-line); color: var(--color-entete-texte); background: var(--color-entete-fond); }
+/* En-tête collant, une ligne. site.js : ombre dès qu'on a défilé (data-defile) ; haut plein cadre : transparent tant
+   qu'on n'a pas défilé (data-transparent). Nommé : immobile pendant une transition entre pages. */
+.entete {
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-base) var(--ease);
+  z-index: 20;
+  view-transition-name: entete;
+}
+/* Haut plein cadre : en-tête transparent d'un côté, plein de l'autre ; fondu avec la page plutôt qu'immobile. */
+.avec-heros .entete { view-transition-name: none; }
+.entete[data-defile] { box-shadow: var(--shadow-entete); }
 /* flex-wrap : la ligne tient à toutes les largeurs ; seul un texte agrandi à 200 % envoie les actions à la ligne (WCAG 1.4.4). */
-.entete__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 2rem; min-height: 4.5rem; }
+.entete__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1rem, 4vw - 1rem, 2rem); min-height: 4.5rem; }
 .logo { display: inline-flex; align-items: center; gap: 0.5rem; font: 800 var(--step-1)/1 var(--font-titres); text-decoration: none; }
 .logo img { width: 2.5rem; height: 2.5rem; }
 .menu { flex: 1; }
-.menu ul { display: flex; gap: 1.5rem; }
-.menu a { display: block; padding: 0.5rem 0; font-weight: 600; text-decoration: none; text-underline-offset: 0.5rem; }
-.menu a:hover, .menu a[aria-current="page"] { text-decoration: underline 2px; color: var(--color-entete-accent); }
+.menu ul { display: flex; gap: clamp(0.75rem, 3vw - 0.75rem, 1.5rem); }
+.menu a { position: relative; display: block; padding: 0.5rem 0; font-weight: 600; text-decoration: none; text-underline-offset: 0.4em; white-space: nowrap; }
+/* Page courante : .trait, qui glisse d'un lien à l'autre pendant une transition entre pages. */
+/* Survol : trait qui se déploie depuis le centre (même place que celui de la page courante). */
+.menu a:not([aria-current="page"])::after { position: absolute; right: 0; bottom: 0.0625rem; left: 0; content: ""; height: var(--filet-fort); border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease); }
+.menu a:not([aria-current="page"]):hover::after { opacity: 0.55; transform: none; }
+.menu a[aria-current="page"] { color: var(--color-text); }
+.menu .trait {
+  position: absolute;
+  right: 0;
+  bottom: 0.0625rem;
+  left: 0;
+  height: var(--filet-fort);
+  border-radius: var(--radius-pill);
+  background: var(--color-marque-sur-fond);
+  view-transition-name: trait-menu;
+}
 /* flex-wrap : avec le texte à 200 % sur téléphone, « Se connecter » passe sous les icônes au lieu de sortir de l'écran. */
 .entete__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 1rem; margin-left: auto; }
 .icone-bouton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); }
 button.icone-bouton { padding: 0; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .icone-bouton[hidden] { display: none; }
-.icone-bouton:hover { background: color-mix(in srgb, var(--color-entete-texte) 12%, transparent); }
+.icone-bouton:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.icone-bouton .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
+.icone-bouton:hover .ico { transform: scale(1.12); }
 .lien-connexion { font-weight: 700; text-underline-offset: 0.25rem; }
+.lien-connexion__court { display: none; }
 .avatar {
   display: grid;
   place-items: center;
@@ -106,10 +157,15 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   text-decoration: none;
   color: var(--color-bouton-texte);
   background: var(--color-bouton);
-  transition: transform 150ms ease-out, background-color 150ms ease-out;
+  transition: transform var(--duration-fast) var(--ease-ressort), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease), opacity var(--duration-fast) var(--ease);
   cursor: pointer;
 }
-.bouton:hover, .bouton-vu:hover { background: var(--color-accent-strong); transform: translateY(-1px); }
+/* Survol du bouton principal : il monte et s'éclaire d'un halo de sa couleur. Écran tactile : rien (le survol y reste
+   collé après l'appui) ; après un clic de souris (bouton focalisé sans focus clavier) : ni halo ni montée. */
+@media (hover: hover) {
+  .bouton:hover, .bouton-vu:hover { color: var(--color-bouton-texte); background: color-mix(in srgb, var(--color-bouton) 85%, var(--color-text)); box-shadow: 0 0.625rem 1.5rem -0.625rem color-mix(in srgb, var(--color-bouton) 75%, transparent); transform: translateY(-0.125rem); }
+  :is(.bouton, .bouton-vu):hover:focus:not(:focus-visible) { box-shadow: none; transform: none; }
+}
 .bouton-vu { min-height: 2.75rem; padding: 0.5rem 1rem; }
 .bouton-secondaire {
   display: inline-flex;
@@ -124,15 +180,16 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   text-decoration: none;
   color: var(--color-text);
   background: transparent;
+  transition: transform var(--duration-fast) var(--ease-ressort), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), opacity var(--duration-fast) var(--ease);
   cursor: pointer;
 }
-.bouton-secondaire:hover { border-color: var(--color-accent); }
+.bouton-secondaire:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .bouton--plein { width: 100%; }
 .bouton.bouton--danger { color: var(--color-bg); background: var(--color-danger); }
 .bouton-secondaire.bouton--danger { border-color: var(--color-danger); color: var(--color-danger); }
 .bouton--danger:hover { border-color: var(--color-danger); }
 .lien { font-weight: 600; text-underline-offset: 0.25rem; }
-.lien-fleche { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; text-decoration: none; color: var(--color-marque-sur-fond); }
+.lien-fleche { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; text-decoration: none; color: var(--color-text); }
 .lien-fleche:hover { text-decoration: underline; }
 .titre-ligne { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
 
@@ -154,7 +211,25 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .affiche--film { --affiche: var(--color-type-film); }
 .affiche--serie { --affiche: var(--color-type-serie); }
 .affiche--anime { --affiche: var(--color-type-anime); }
-.affiche__titre { font: 800 var(--step-1)/1.1 var(--font-titres); }
+.affiche__titre { font: 700 var(--step-0)/1.1 var(--font-titres); }
+/* Affiche de repli (titre sans affiche chez TMDB) : cadre 2:3 aux couleurs du type, bande de pellicule perforée (signe de
+   la charte) sur le bord gauche, titre en capitales. Jamais quand une image est là ou arrive (template, noscript). */
+.affiche:not(:has(img, template, noscript)) {
+  background: color-mix(in srgb, var(--affiche, var(--color-type-film)) 22%, var(--color-surface));
+  &::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    content: "";
+    width: 18%;
+    background: color-mix(in srgb, var(--affiche, var(--color-type-film)) 55%, var(--color-bg));
+    mask: url("/assets/img/pellicule-v.svg") 0 0 / 280% 12.5% repeat-y;
+  }
+  & .affiche__titre { margin-left: calc(18% + 0.375rem); font-size: var(--step-1); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; text-wrap: balance; }
+  & .affiche__annee { margin-left: calc(18% + 0.375rem); font-size: var(--step--2); font-weight: 600; color: var(--color-text-muted); }
+  & .pastille { left: calc(18% + 0.5rem); }
+}
 .pastille {
   align-self: flex-start;
   padding: 0.125rem 0.5rem;
@@ -169,17 +244,13 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 
 /* Carte « en cours » */
 .encours { display: grid; gap: 0.75rem; align-content: start; }
-.encours__titre { font-size: var(--step-0); }
 .encours__ep { font-weight: 700; color: var(--color-marque-sur-fond); }
-.encours__reste { font-size: var(--step--1); color: var(--color-text-muted); }
 .encours .bouton-vu { justify-self: start; }
 
 /* Chiffres héros : unité en petit */
 .chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
-.chiffre small { margin-left: 0.125em; font-family: var(--font-ui); font-size: 0.4em; font-weight: 600; color: var(--color-text-muted); }
-.chiffre__libelle { display: block; margin-top: 0.25rem; color: var(--color-text-muted); }
+.chiffre small { margin-left: 0.125em; font-family: inherit; font-size: 0.4em; font-weight: 600; color: var(--color-text-muted); }
 
-.etape__num { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-grand); font: 800 var(--step-1)/1 var(--font-titres); color: var(--color-bouton-texte); background: var(--color-bouton); }
 .etapes h3 { margin: 0.5rem 0 0.25rem; }
 .etapes p, .engagements p { color: var(--color-text-muted); }
 .engagements h3 { margin-bottom: 0.25rem; }
@@ -188,8 +259,8 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .resume { max-width: 65ch; }
 
 /* Progression, statut, saisons, épisodes */
-.barre { height: 0.5rem; border-radius: var(--radius-pill); background: var(--color-line); overflow: hidden; }
-.barre span { display: block; width: var(--part); height: 100%; background: var(--color-accent); }
+.barre { height: 0.5rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-text) 20%, transparent); overflow: hidden; }
+.barre span { display: block; width: var(--part); height: 100%; background: var(--p10-rouge); }
 .statut { display: grid; gap: 0.25rem; }
 .statut label { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
 .statut select {
@@ -218,8 +289,8 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .episode__titre { font-weight: 600; }
 .episode__meta { font-size: var(--step--1); text-align: right; color: var(--color-text-muted); }
 .episode__cache summary { width: fit-content; font-size: var(--step--1); text-decoration: underline dotted; color: var(--color-text-muted); cursor: pointer; }
-.episode--suivant { padding-inline: 0.75rem; border-radius: var(--radius-small); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
-.episode--suivant .episode__num { color: var(--color-marque-sur-fond); }
+.episode--suivant { padding-inline: 0.75rem; border-radius: var(--radius-small); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.episode--suivant .episode__num { color: var(--p10-rouge); }
 .case {
   display: grid;
   place-items: center;
@@ -235,10 +306,16 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .case:hover { border-color: var(--color-accent); transform: scale(1.05); }
 .case--faite { border-color: var(--color-accent); background: var(--color-accent); }
 .episode--suivant .case { border-color: var(--color-accent); }
+/* Case à cocher : squircle de la charte là où corner-shape existe ; ailleurs (Firefox) un carré aux coins très
+   arrondis de même allure, jamais un rond (qui se lirait comme un bouton radio). */
+@supports not (corner-shape: squircle) {
+  .case { border-radius: 32%; }
+}
+/* Points de statut (devant le mot, jamais seuls) : ronds partout, même là où la charte pose des squircles. */
+.statut-titre::before, .statut-choix__bouton::before { corner-shape: round; }
 .prochain { display: none; }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
 .notes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
-.notes__nom { font-weight: 700; }
 
 /* Message de la page (Session::flash) : une phrase dans le style du texte, sous le titre ; ni carte, ni icône, ni bulle. */
 .message { max-width: var(--measure); margin: var(--space-2) 0 0; font-weight: 600; line-height: 1.45; }
@@ -266,6 +343,15 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .pied__tmdb-logo { display: inline-flex; align-items: center; vertical-align: middle; min-height: 1.5rem; }
 .pied__credit { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
 
+/* Menu du téléphone : bouton « Menu » dans l'en-tête, toutes les pages dans un panneau (le menu du haut y est masqué). */
+.menu-mobile { position: relative; display: none; }
+.menu-mobile > summary { list-style: none; cursor: pointer; }
+.menu-mobile > summary::-webkit-details-marker { display: none; }
+.menu-mobile[open] > summary { color: var(--color-marque-sur-fond); }
+.menu-mobile__panneau { position: absolute; top: calc(100% + 0.5rem); right: 0; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
+.menu-mobile__panneau a { display: flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; border-radius: var(--radius-small); font-weight: 600; text-decoration: none; color: inherit; }
+.menu-mobile__panneau a:hover, .menu-mobile__panneau a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
+
 /* Barre d'onglets du bas : téléphone seulement */
 .onglets { display: none; }
 
@@ -273,6 +359,7 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   :root { --header-h: 4rem; }
   html { scroll-padding-bottom: 5rem; }
   .menu { display: none; }
+  .menu-mobile { display: block; }
   .entete__ligne { gap: 1rem; min-height: 4rem; }
   .pied__colonnes { grid-template-columns: 1fr; gap: 1.5rem; }
   .onglets {
@@ -283,8 +370,22 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
     background: var(--color-surface);
     z-index: 5;
   }
-  .onglets ul { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; }
-  .onglets a { display: grid; justify-items: center; gap: 0.125rem; min-height: 4rem; padding-top: 0.625rem; font-size: var(--step--2); text-decoration: none; color: var(--color-text-muted); }
+  /* Colonnes égales, sauf celle d'un libellé plus long (« Incontournables »), à sa largeur : tout tient sur une ligne
+     dès 352 px (barre de 22 fois la taille du texte) ; moins de place (320 px) : colonnes à la largeur de leur libellé,
+     qui passe à la ligne dans sa colonne (césure, sinon coupure), jamais sur le voisin. */
+  .onglets ul { display: grid; grid-auto-columns: minmax(2.75rem, auto); grid-auto-flow: column; }
+  @container onglets (min-width: 22em) {
+    .onglets ul { grid-auto-columns: minmax(max-content, 1fr); }
+  }
+  .onglets a { display: grid; justify-items: center; gap: 0.125rem; min-height: 4rem; padding-top: 0.625rem; font-size: var(--step--2); text-align: center; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; color: var(--color-text-muted); }
+  .onglets a > span { justify-self: stretch; min-width: 0; line-height: 1.15; }
+  /* Texte très agrandi (barre de moins de 18 fois la taille du texte : jamais à taille normale, 18,8 dès 320 px) : trois
+     onglets au lieu de cinq, chacun à la largeur de son libellé ; Listes et Stats restent dans le menu de l'en-tête. */
+  .onglets { container: onglets / inline-size; }
+  @container onglets (max-width: 18em) {
+    .onglets ul { grid-auto-columns: auto; }
+    .onglets li:nth-child(n + 4) { display: none; }
+  }
   .onglets a[aria-current="page"] { font-weight: 700; color: var(--color-marque-sur-fond); }
   /* Compte connecté : la page défile dans .defile, les barres du bas sont dessous dans le flux, jamais sur un contenu. */
   body:has(> .onglets) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
@@ -310,47 +411,67 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 @media (max-width: 22.49rem) {
   .entete .logo span { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
 }
+/* Compte connecté, de 48 à 58 rem : les sept liens du menu ne tiennent pas sur la ligne avec leurs écarts (mesuré :
+   57,6 rem, logo et actions compris, Chromium et Firefox) ; le bouton « Menu » les remplace sur la même ligne. En rem :
+   suit aussi le texte agrandi. */
+@media (min-width: 48rem) and (max-width: 57.99rem) {
+  .menu { display: none; }
+  .menu-mobile { display: block; }
+}
+/* Texte très agrandi sur un écran étroit (ligne de moins de 20 fois la taille du texte : jamais à taille normale, 20
+   dès 320 px) : les contrôles de l'en-tête gardent 44 px au lieu de grandir avec le texte, marges et écarts se
+   resserrent, « Se connecter » devient « Compte » (nom du lien : « Se connecter à ton compte », qui contient le mot
+   affiché) ; tout tient sur une ligne. */
+.entete { container: entete / inline-size; }
+@container entete (max-width: 19.99em) {
+  .entete__ligne { gap: min(1rem, 4vw); width: calc(100% - min(2rem, 10vw)); }
+  .entete__actions { flex-wrap: nowrap; gap: min(1rem, 4vw); }
+  .entete .logo img { width: min(2.5rem, 12.5vw); height: min(2.5rem, 12.5vw); }
+  .entete :is(.icone-bouton, .avatar) { width: min(2.75rem, 13.75vw); height: min(2.75rem, 13.75vw); }
+  .entete .avatar { border-radius: 18%; }
+  .entete .icone-bouton .ico { width: min(1.25em, 7.5vw); height: min(1.25em, 7.5vw); }
+  .lien-connexion { display: inline-flex; align-items: center; min-height: min(2.75rem, 13.75vw); }
+  .lien-connexion__court { display: inline; text-transform: capitalize; }
+  :is(.lien-connexion__texte, .lien-connexion__lie) { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 
-/* Thème Salle : en-tête sombre, titres en Oswald 700. */
-h1, h2, h3, .logo, .avatar, .affiche__titre, .chiffre, .etape__num, .episode__num { font-weight: 700; }
+/* Thème Salle : titres en Oswald 700. */
+h1, h2, h3, .logo, .avatar, .chiffre, .episode__num { font-weight: 700; }
 h1 { font-size: var(--step-3); line-height: 1.05; }
-.entete { border-bottom: 1px solid var(--color-line); color: var(--color-text); background: var(--color-surface); }
-/* En-tête collant (dans .defile sur téléphone pour un compte). Page à haut plein cadre : la page passe sous l'en-tête ;
-   site.js le rend transparent tant qu'on n'a pas défilé (data-transparent), le haut du héros porte un voile sombre. */
-.entete { position: sticky; top: 0; transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); z-index: 20; }
 .avec-heros main { margin-top: calc(-1 * var(--entete-h)); }
 .entete[data-transparent] { border-bottom-color: transparent; color: var(--color-text); background: transparent; }
 :root[data-theme="light"] .entete[data-transparent] { color: var(--color-bg); }
 .entete[data-transparent] .menu a, .entete[data-transparent] .menu a:hover, .entete[data-transparent] .menu a[aria-current="page"] { color: inherit; }
 .entete[data-transparent] :focus-visible { outline-color: currentColor; }
 .entete[data-transparent] .icone-bouton:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
-.menu a:hover, .menu a[aria-current="page"] { color: var(--color-marque-sur-fond); }
-.icone-bouton:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.entete .avatar { color: var(--color-marque-2-texte); background: var(--color-marque-2); }
-.bouton:hover, .bouton-vu:hover { color: var(--color-bouton-texte); background: color-mix(in srgb, var(--color-bouton) 85%, var(--color-text)); }
-.chiffre small { font-family: inherit; }
-.affiche { border: 1px solid var(--color-line); }
-.affiche__titre { font-size: var(--step-0); }
 
 .image169 { position: relative; display: flex; align-items: flex-end; aspect-ratio: 16 / 9; padding: 1.5rem; border-radius: var(--radius-grand); background: var(--color-surface-2); overflow: hidden; }
-.image169--serie { background: color-mix(in srgb, var(--color-type-serie) 55%, var(--color-text)); }
-.image169--anime { background: color-mix(in srgb, var(--color-type-anime) 55%, var(--color-text)); }
-.image169--film { background: color-mix(in srgb, var(--color-type-film) 60%, var(--color-text)); }
-.image169__titre { font: 700 var(--step-3)/1 var(--font-titres); text-transform: uppercase; color: var(--color-surface); opacity: 0.85; }
+.image169--serie { background: color-mix(in srgb, var(--color-type-serie) 40%, var(--color-bg)); }
+.image169--anime { background: color-mix(in srgb, var(--color-type-anime) 40%, var(--color-bg)); }
+.image169--film { background: color-mix(in srgb, var(--color-type-film) 35%, var(--color-bg)); }
+.image169__titre { font: 700 var(--step-3)/1 var(--font-titres); text-transform: uppercase; color: var(--color-text); opacity: 0.9; }
 
 .bouton-vu--grand { min-height: 3.5rem; padding-inline: 2.25rem; font-size: var(--step-1); }
 .vedette__ep { margin-block: 0.5rem 1.25rem; font-size: var(--step-1); }
-.vedette__ep strong { margin-right: 0.5rem; font-family: var(--font-titres); color: var(--color-marque-sur-fond); }
+.vedette__ep strong { margin-right: 0.5rem; font-family: var(--font-titres); color: var(--color-text); }
 .vedette__duree { margin-left: 0.5rem; color: var(--color-text-muted); }
 .carte-affiche { display: grid; gap: 0.5rem; text-decoration: none; }
-.carte-affiche .affiche { transition: transform 150ms ease-out, border-color 150ms ease-out; }
-.carte-affiche:hover .affiche, .carte-affiche:focus-visible .affiche { border-color: var(--color-text); transform: translateY(-3px); }
-.carte-affiche__nom { font-weight: 600; font-size: var(--step--1); }
+/* Carte d'affiche : soulevée au survol et au focus, image rapprochée, enfoncée à l'appui. */
+.carte-affiche .affiche { transition: transform var(--duration-fast) var(--ease-ressort), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease); }
+.carte-affiche:hover .affiche, .carte-affiche:focus-visible .affiche { border-color: var(--color-text); box-shadow: var(--shadow-levee); transform: translateY(-0.375rem); }
+.carte-affiche:active .affiche { transform: scale(0.98); transition-duration: 60ms; }
+.carte-affiche:is(:hover, :focus-visible) .affiche img { scale: 1.06; }
+/* Cartes de titres (demande du 2026-12-07) : chaque zone de texte a une hauteur fixe et les cartes d'une rangée la même
+   hauteur, quel que soit le titre. Titre : 2 lignes au plus, 2 lignes réservées même pour un titre court ; sous-titre,
+   épisode et méta : 1 ligne, points de suspension. Le texte coupé reste entier dans la page (nom accessible complet).
+   Boutons et barres en bas de la carte. Chaque feuille de page pose les mêmes déclarations sur ses propres classes. */
+.carte-affiche__nom { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; margin-top: 0.25rem; font-weight: 600; font-size: var(--step--1); overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.carte-affiche__annee, .carte-titre__texte > .p10-sous { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .compteur { display: grid; gap: 0.25rem; }
 .compteur .chiffre { font-size: var(--step-3); line-height: 1; }
 .compteur__libelle { color: var(--color-text-muted); }
@@ -362,23 +483,10 @@ h1 { font-size: var(--step-3); line-height: 1.05; }
   .episode__meta { grid-column: auto; font-size: var(--step--2); }
   .episode__meta span, .episode__meta span + * { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .carte-affiche .affiche { transition: none; } }
 
 /* Piste 10 : soirée, thème Salle (sombre) ; jaune réservé au bouton « Vu ». Tout en grilles, aucune rangée qui défile. */
 main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-text)); }
-.menu a:hover, .menu a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; color: var(--color-text); }
 .icone-bouton[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--color-marque-sur-fond); }
-.lien-fleche { color: var(--color-text); }
-.vedette__ep strong { color: var(--color-text); }
-.vedette__duree { color: var(--color-text-muted); }
-.image169--serie { background: color-mix(in srgb, var(--color-type-serie) 40%, var(--color-bg)); }
-.image169--anime { background: color-mix(in srgb, var(--color-type-anime) 40%, var(--color-bg)); }
-.image169--film { background: color-mix(in srgb, var(--color-type-film) 35%, var(--color-bg)); }
-.image169__titre { color: var(--color-text); opacity: 0.9; }
-.barre { background: color-mix(in srgb, var(--color-text) 20%, transparent); }
-.barre span { background: var(--p10-rouge); }
-.carte-affiche__nom { margin-top: 0.25rem; }
-.p10-top .carte-affiche__nom { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
 .p10-sous { font-size: var(--step--1); color: var(--color-text-muted); }
 .p10-carte { padding: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
 .p10-carte h2, .p10-bloc h2 { font-size: var(--step-1); }
@@ -387,121 +495,159 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 .p10-bloc .titre-ligne { margin-bottom: 1rem; }
 .p10-pastille { width: fit-content; padding: 0.25rem 0.75rem; border-radius: var(--radius-small); font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-marque-2-texte); background: var(--color-marque-2); }
 .p10-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.5rem; }
+/* Repris de suivi.css (servent aussi aux pages qui ne chargent pas la feuille du suivi) : barre de progression en SVG
+   (largeur en attribut, aucun style en ligne), état vide centré, groupe insécable. */
+.barre-suivi { display: block; width: min(100%, 22rem); height: var(--space-2); border-radius: var(--radius-pill); overflow: hidden; }
+.barre-suivi__fond { fill: color-mix(in srgb, var(--color-text) 20%, transparent); }
+.barre-suivi__part { fill: var(--p10-rouge, var(--color-accent)); }
+.suivi-vide { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); padding-block: var(--space-6); text-align: center; }
+.suivi-vide__logo { width: clamp(7rem, 20vw, 10rem); height: auto; }
+.suivi-vide__salut { font-weight: 700; color: var(--color-text-muted); }
+.suivi-vide__texte { max-width: 36ch; }
+.insecable { white-space: nowrap; }
 
-/* Grande image arrondie, titre posé en bas à gauche sur un dégradé (décision du 2026-12-04). */
-.p10-scene, .p10-une { display: grid; margin-top: 1.5rem; }
-.p10-scene__image { grid-area: 1 / 1 / 2 / -1; aspect-ratio: auto; min-height: 100%; padding: 0; border-radius: var(--radius-grand); }
-.p10-scene__image .image169__titre { display: none; }
-.p10-scene__texte { position: relative; grid-area: 1 / 1 / 2 / 2; display: grid; align-content: end; justify-items: start; gap: 0.75rem; padding: 10rem 2.5rem 2.5rem; border-radius: var(--radius-grand); background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 80%, transparent) 45%, transparent 100%); }
-.p10-scene--soir { min-height: clamp(28rem, 42vw, 38rem); }
-.p10-scene--soir .p10-scene__texte { grid-column: 1 / -1; background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 70%, transparent) 40%, transparent 85%), linear-gradient(to right, color-mix(in srgb, var(--color-bg) 70%, transparent) 0%, transparent 60%); }
-.p10-scene h1, .p10-une h1 { font-size: clamp(3rem, 2rem + 4vw, 4rem); line-height: 0.95; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
-.p10-une .meta { overflow-wrap: anywhere; }
-.p10-scene .vedette__ep { margin: 0; }
-.p10-scene__phrase { max-width: 36rem; }
-.p10-scene .barre { width: min(100%, 22rem); }
-
-/* Vignettes 16:9 en grille : barre rouge et case pour cocher. */
-.p10-vignettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.75rem 1.25rem; }
-.p10-vignette { position: relative; }
-.p10-vignette a { position: relative; display: grid; gap: 0.375rem; text-decoration: none; color: inherit; }
-.p10-vignette__image { padding: 0.75rem; border-radius: var(--radius); transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
-.p10-vignette__image .image169__titre { font-size: var(--step-1); }
-.p10-vignette__image img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.p10-vignette a:hover .p10-vignette__image, .p10-vignette a:focus-visible .p10-vignette__image { box-shadow: 0 0 0 2px var(--color-text); transform: scale(1.03); }
-.p10-vignette .barre { height: 0.25rem; margin-top: 0.125rem; }
-.p10-vignette__nom { font-weight: 700; }
-.p10-vignette__nom, .p10-vignette .p10-sous { padding-right: 3.25rem; }
-.p10-vignette__case { position: absolute; right: 0; bottom: 0; }
-.p10-vignette__ami { position: absolute; top: 0.5rem; right: 0.5rem; width: 2.25rem; height: 2.25rem; border: 2px solid var(--color-bg); border-radius: var(--radius-pill); font-size: var(--step--1); }
-
-/* Top des amis : grands chiffres évidés derrière l'affiche. */
-.p10-top-liste { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.5rem 1rem; }
-.p10-top a { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: end; text-decoration: none; color: inherit; }
-.p10-top__rang { grid-column: 1 / -1; grid-row: 1; justify-self: start; font: 700 clamp(5.5rem, 4rem + 3vw, 8rem)/0.78 var(--font-titres); letter-spacing: -0.06em; color: var(--color-line-strong); }
-@supports (-webkit-text-stroke: 2px black) { .p10-top__rang { -webkit-text-stroke: 2px var(--color-text-muted); color: transparent; } }
-.p10-top__affiche { position: relative; grid-column: 2; grid-row: 1; transition: transform 150ms ease-out; z-index: 1; }
-.p10-top .p10-sous { grid-column: 2; margin-top: 0.375rem; }
-.p10-top a:hover .p10-top__affiche, .p10-top a:focus-visible .p10-top__affiche { transform: scale(1.04); }
-
-.p10-vs { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.5rem 2.5rem; padding: 2rem 2.5rem; border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
-.p10-vs__part { font-weight: 700; }
-.p10-vs__part .chiffre { display: block; font-size: clamp(3rem, 2rem + 3vw, 4.5rem); line-height: 1; }
-.p10-vs__texte { display: grid; gap: 0.25rem; }
-.p10-vs h2 { font-size: var(--step-1); }
 .p10-vs__lien { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid currentColor; border-radius: var(--radius); font-weight: 700; text-decoration: none; color: inherit; transition: background 150ms ease-out; }
 .p10-vs__lien:hover, .p10-vs__lien:focus-visible { background: color-mix(in srgb, var(--color-marque-2-texte) 15%, transparent); }
 
-.p10-grille { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.25rem; }
-.p10-grille .carte-affiche { gap: 0.25rem; color: inherit; }
-
-/* Fiche : grande image et titre comme Apple TV, panneau « Ton suivi » à cheval sur l'image. */
-.p10-une { grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); grid-template-rows: auto 1fr; column-gap: 2.5rem; }
-.p10-une .p10-scene__image { min-height: clamp(26rem, 38vw, 34rem); }
-.p10-une .p10-scene__texte { padding-right: 0; background: none; }
-.p10-une .p10-scene__image::after { position: absolute; inset: 0; content: ""; border-radius: inherit; background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 75%, transparent) 40%, transparent 80%); }
-.p10-une .p10-scene__image { position: relative; }
-.p10-une .meta { color: var(--color-text); }
 .p10-une__suivi { display: grid; gap: 0.5rem; width: min(100%, 22rem); margin-top: 0.5rem; }
 .p10-une__suivi .compteur .chiffre { font-size: var(--step-2); }
 .p10-une__suivi .compteur__libelle { color: var(--color-text); }
 .p10-une__suivi .barre { margin: 0; }
-.p10-resume { grid-area: 2 / 1; max-width: 40rem; padding: 1.5rem 0 0; color: var(--color-text-muted); }
 .p10-panneau { position: relative; grid-area: 1 / 2 / 3 / 3; align-self: start; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: calc(clamp(26rem, 38vw, 34rem) - 8rem) 1.5rem 0 0; padding: 1.5rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
 .p10-panneau h2 { font-size: var(--step-1); }
-.p10-panneau__champs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.p10-etoiles { width: 8rem; height: auto; margin-top: -0.25rem; }
-.p10-etoiles__vide { fill: var(--color-line-strong); }
-.p10-etoiles__pleine { fill: var(--color-text); }
 .p10-panneau__suivant { display: grid; justify-items: start; gap: 0.5rem; padding-block: 1rem; border-block: 1px solid var(--color-line); }
-.p10-panneau__libelle { font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+/* Étiquette du panneau « Ton suivi » : même écriture que la légende des pastilles de statut (« Statut »), en minuscules. */
+.p10-panneau__libelle { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
 .p10-panneau .vedette__ep { margin: 0; font-size: var(--step-0); }
 .p10-panneau .bouton-vu--grand { justify-content: center; width: 100%; }
 
-.p10-eps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); align-items: start; gap: 2.5rem; }
 .p10-saisons a { display: inline-flex; align-items: baseline; gap: 0.5rem; min-height: 2.75rem; padding: 0.625rem 1.25rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); color: var(--color-text); transition: background 150ms ease-out; }
 .p10-saisons a:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 .p10-saisons a[aria-current="page"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
 .p10-saisons a[aria-current="page"] small { color: inherit; }
-.p10-eps .episode { padding-inline: 0.75rem; border-radius: var(--radius-small); }
-.episode--suivant { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
-.episode--suivant .episode__num { color: var(--p10-rouge); }
-.p10-tout { margin-top: 1rem; }
-.p10-notes { grid-template-columns: 1fr; gap: 0.75rem; margin-bottom: 1rem; }
 
 @media (max-width: 63.99rem) {
-  .p10-une { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .p10-une .p10-scene__texte { padding-right: 2.5rem; }
   .p10-panneau { grid-area: auto; margin: -2rem 1rem 0; }
-  .p10-resume { grid-area: auto; padding-inline: 0; }
-  .p10-eps { grid-template-columns: 1fr; }
-  .p10-vs { grid-template-columns: auto minmax(0, 1fr); }
   .p10-vs__lien { grid-column: 1 / -1; justify-self: start; }
-  .p10-vignettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .p10-top-liste, .p10-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 47.99rem) {
-  .p10-eps .episode { grid-template-columns: 2.75rem 2.25rem 1fr; }
-  .p10-eps .episode__meta { grid-column: 3; text-align: left; }
-  .p10-eps .episode__meta span { display: inline; }
-  .p10-scene, .p10-une { margin-top: 1rem; }
-  .p10-scene--soir { min-height: 30rem; }
-  .p10-scene__texte { padding: 8rem 1.25rem 1.25rem; }
-  /* Téléphone : le titre descend sur l'image ; un voile de la couleur du fond du thème monte sous lui (contraste du
-     grand texte au moins 3:1 sur toute l'image, mesuré au pixel), le haut de l'image reste visible. */
-  .p10-une .p10-scene__texte { padding: 8rem 1.25rem 3.5rem; background: linear-gradient(to top, var(--color-bg) 0%, color-mix(in srgb, var(--color-bg) 65%, transparent) calc(100% - 9rem), transparent 100%); }
-  .p10-une .p10-scene__image { min-height: 22rem; }
   .p10-panneau { margin-inline: 0.5rem; padding: 1.25rem; }
-  .p10-panneau__champs { grid-template-columns: 1fr; }
-  .p10-vignettes { gap: 1.25rem 0.75rem; }
-  .p10-vignette__image .image169__titre { font-size: var(--step-0); }
-  .p10-vignette__nom, .p10-vignette .p10-sous { padding-right: 0; }
-  .p10-vignette__case { position: static; justify-self: start; margin-top: 0.5rem; }
-  .p10-vignette { display: grid; }
-  .p10-top-liste { gap: 1rem 0.5rem; }
-  .p10-top a { grid-template-columns: 2rem minmax(0, 1fr); }
-  .p10-top__rang { font-size: 4.5rem; }
-  .p10-grille { gap: 0.75rem; }
-  .p10-vs { grid-template-columns: 1fr; gap: 1rem; padding: 1.5rem; }
 }
-@media (prefers-reduced-motion: reduce) { .p10-vignette__image, .p10-top__affiche, .p10-vs__lien, .p10-saisons a { transition: none; } }
+
+/* Modernisation du socle (docs/maquettes/modernisation.md) : amélioration progressive ; mouvement réduit : rien ne bouge. */
+
+/* Transitions entre pages : fondu du contenu, affiche partagée carte et fiche (nommée par theme.js). Chromium seul
+   (interpolate-size) : le moteur WebKit de Playwright plante sur toute transition entre nos pages, à vérifier sur Safari. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    @view-transition { navigation: auto; }
+  }
+}
+/* Fondu simple et court du contenu (aucun déplacement : rien à recalculer). Affiche : l'image nette de la page qui arrive
+   grandit depuis la carte (réduite, jamais agrandie : aucun flou), la petite carte s'efface tout de suite. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--duration-sortie); animation-timing-function: linear; }
+::view-transition-group(affiche) { animation-duration: var(--duration-base); animation-timing-function: var(--ease); }
+::view-transition-old(affiche), ::view-transition-new(affiche) { height: 100%; object-fit: cover; }
+::view-transition-old(affiche) { animation: vt-sortie 90ms linear both; }
+::view-transition-new(affiche) { animation: none; }
+::view-transition-group(trait-menu), ::view-transition-group(trait-onglet), ::view-transition-group(trait-page) { animation-duration: var(--duration-base); animation-timing-function: var(--ease-ressort); }
+@keyframes vt-sortie { to { opacity: 0; } }
+
+/* Images qui arrivent (theme.js) : fondu au chargement, sauf l'image principale. */
+.js-images :is(main, dialog) img:not([fetchpriority="high"]) { transition: opacity var(--duration-base) var(--ease), scale var(--duration-base) var(--ease); }
+.js-images :is(main, dialog) img:not([fetchpriority="high"], [data-charge]) { opacity: 0; }
+
+/* Boutons : appui, désactivé, envoi en cours (aria-busy du bouton ou du formulaire) : cercle après 150 ms, même largeur. */
+:is(.bouton, .bouton-vu, .bouton-secondaire, .icone-bouton, .case):active { transform: scale(0.96); transition-duration: 60ms; }
+:is(.bouton, .bouton-vu, .bouton-secondaire, .icone-bouton):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"], form[aria-busy="true"] *) { opacity: 0.5; transform: none; cursor: not-allowed; }
+:is(.bouton, .bouton-vu, .bouton-secondaire):is([aria-busy="true"], form[aria-busy="true"] [type="submit"]) {
+  --anneau: var(--color-bouton-texte);
+  position: relative;
+  opacity: 0.85;
+  transform: none;
+  animation: envoi-masque 0s 150ms both;
+  cursor: progress;
+  &.bouton-secondaire { --anneau: var(--color-text); }
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    width: 1.25em;
+    height: 1.25em;
+    margin: auto;
+    border: 0.1875em solid color-mix(in srgb, var(--anneau) 30%, transparent);
+    border-top-color: var(--anneau);
+    border-radius: 50%;
+    opacity: 0;
+    animation: envoi-anneau var(--duration-fast) 150ms both, envoi-tour 700ms linear infinite;
+    corner-shape: round;
+  }
+}
+@keyframes envoi-masque { to { color: transparent; } }
+@keyframes envoi-anneau { to { opacity: 1; } }
+@keyframes envoi-tour { to { rotate: 1turn; } }
+/* Mouvement réduit : anneau fixe à la place du contenu, sans rotation ni délai. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.bouton, .bouton-vu, .bouton-secondaire):is([aria-busy="true"], form[aria-busy="true"] [type="submit"]) {
+    color: transparent;
+    &::after { opacity: 1; }
+  }
+}
+
+/* Volet ouvert par un geste (site.js, data-ouverture ; jamais un volet ouvert au chargement) : le contenu entre en fondu et
+   léger glissement, opacité et transform seulement ; fermeture immédiate. Exclus : menus (menu du téléphone, [data-menu]). */
+@media (prefers-reduced-motion: no-preference) {
+  details[data-ouverture][open] > :not(summary) { animation: volet-entre var(--duration-base) var(--ease); }
+}
+@keyframes volet-entre { from { opacity: 0; transform: translateY(-0.375rem); } }
+
+/* Menu du téléphone : entrée en fondu et glissement, sortie en fondu (::details-content). */
+.menu-mobile[open] .menu-mobile__panneau { transform-origin: top right; animation: panneau-entre var(--duration-fast) var(--ease) both; }
+@keyframes panneau-entre { from { opacity: 0; transform: translateY(-0.5rem) scale(0.97); } }
+.menu-mobile[open] li { animation: volet-entre var(--duration-base) var(--ease) both; }
+.menu-mobile[open] li:nth-child(n + 2) { animation-delay: 25ms; }
+.menu-mobile[open] li:nth-child(n + 4) { animation-delay: 50ms; }
+.menu-mobile[open] li:nth-child(n + 6) { animation-delay: 75ms; }
+.menu-mobile[open] li:nth-child(n + 8) { animation-delay: 100ms; }
+
+/* Navigation qui tarde (plus de 150 ms après le clic, site.js : data-navigation) : barre de progression au bas de
+   l'en-tête, posée dans l'en-tête (jamais sur le contenu), qui avance puis attend la page suivante. */
+:root[data-navigation] .entete::after { position: absolute; bottom: -1px; left: 0; content: ""; width: 100%; height: 0.1875rem; background: var(--color-marque-sur-fond); transform: scaleX(0.35); transform-origin: left; animation: navigation-progres 6s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
+@keyframes navigation-progres { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
+@supports selector(::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-mobile::details-content { opacity: 0; transition: opacity var(--duration-fast) var(--ease-sortie), content-visibility var(--duration-fast) allow-discrete; }
+    .menu-mobile[open]::details-content { opacity: 1; }
+  }
+}
+
+/* Onglets propres à une famille de pages (profil, ses stats, son top, la comparaison) : un seul nom commun, le trait de
+   l'onglet courant glisse d'un onglet à l'autre au changement de page. */
+.profil-onglets .trait { view-transition-name: trait-page; }
+
+/* Onglets du bas : nommés, trait de l'onglet courant qui glisse, appui sur l'icône. */
+@media (max-width: 47.99rem) {
+  .onglets { view-transition-name: onglets; }
+  .onglets a { position: relative; transition: color var(--duration-fast) var(--ease); }
+  .onglets .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
+  .onglets a:active .ico { transform: scale(0.88); }
+  .onglets .trait {
+    position: absolute;
+    top: -1px;
+    right: 30%;
+    left: 30%;
+    height: 0.1875rem;
+    border-radius: 0 0 var(--radius-pill) var(--radius-pill);
+    background: var(--color-marque-sur-fond);
+    view-transition-name: trait-onglet;
+  }
+}
+
+/* Entrées au défilement (site.js, brique apparition-defilement). */
+.apparition {
+  opacity: 0;
+  transform: translateY(1.25rem);
+  transition: opacity var(--duration-base) var(--ease), transform var(--duration-base) var(--ease);
+  transition-delay: calc(var(--rang, 0) * 70ms);
+}
+.apparition.apparu { opacity: 1; transform: none; }

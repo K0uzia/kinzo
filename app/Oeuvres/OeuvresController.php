@@ -321,11 +321,16 @@ final class OeuvresController
     private static function page(string $gabarit, string $titre, array $donnees): void
     {
         $visiteur = MembreAuth::current() === null;
+        $fiche = $gabarit !== 'oeuvres/recherche';
         View::render($gabarit, $donnees + [
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
-            // Visiteur : les styles du suivi (cases, épisodes) sans son script ; un compte les reçoit du gabarit.
-            'styles' => $visiteur ? ['/assets/css/oeuvres.css', '/assets/css/suivi.css'] : ['/assets/css/oeuvres.css'],
+            // Fiche : oeuvres.css porte aussi les cases des épisodes pour le visiteur ; compte : avis.css dans le head
+            // (étoiles de la note du panneau « Ton suivi », avant le bloc des avis qui le pose) et suivi.css (formulaires
+            // de suivi). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
+            'styles' => $fiche ? ['/assets/css/oeuvres.css', ...($visiteur ? [] : ['/assets/css/avis.css', '/assets/css/suivi.css'])] : ['/assets/css/recherche.css', '/assets/css/suivi.css'],
+            // Fiches : flèches des rangées et onglets des titres liés (amélioration progressive).
+            'scripts' => $fiche ? ['/assets/js/fiche.js'] : [],
             'visiteur' => $visiteur,
             'entrees' => self::entrees((string) ($donnees['retour'] ?? '/')),
         ], (string) config('app.layout', 'layout'));

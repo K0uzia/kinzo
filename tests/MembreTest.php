@@ -275,6 +275,17 @@ Db::run("UPDATE membres SET cree_le = '2000-01-01 00:00:00' WHERE email = 'oubli
 A::purger();
 $ok(!Db::run("SELECT 1 FROM membres WHERE email = 'oubli@exemple.org'")->fetchColumn(), 'purge : compte jamais confirmé supprimé après le délai');
 
+// ---------------------------------------------------------------- page préchargée par le navigateur
+App\Core\Session::flash('Message gardé.');
+App\Core\Session::old('essai', ['pseudo' => 'sam']);
+$_SERVER['HTTP_SEC_PURPOSE'] = 'prefetch;prerender';
+$avance = App\Core\Session::takeFlashes();
+$saisie = App\Core\Session::old('essai');
+unset($_SERVER['HTTP_SEC_PURPOSE']);
+$ok($avance === [] && $saisie === ['pseudo' => 'sam'] && (App\Core\Session::takeFlashes()[0]['message'] ?? '') === 'Message gardé.'
+    && App\Core\Session::old('essai') === ['pseudo' => 'sam'] && App\Core\Session::old('essai') === [],
+    'préchargement : message et saisie gardés pour la page vraiment ouverte');
+
 Db::run('DELETE FROM outbox'); // rien à envoyer à la fin du script
 @unlink($base);
 @unlink($base . '-wal');

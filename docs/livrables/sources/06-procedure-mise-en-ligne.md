@@ -9,25 +9,34 @@ Source de la partie « procédure de mise en ligne » du dossier de livraison (l
 
 ## 2. Construire le paquet depuis un commit propre
 
-Le paquet est la photo d'un commit de `main`, arbre propre, `make verify` vert (skill `web-release`).
+Le paquet est la photo d'un commit de `main`, arbre propre, `make verify` vert (skill `web-release`). Les feuilles de style et les scripts sont servis sans leurs commentaires (décision du 6 décembre 2026) : `make alleger` en fait des copies dans `public/assets/min/` (générées, jamais versionnées), ajoutées au paquet une à une ; le site les sert à la place des sources commentées (`asset()`) et reprend les sources si elles manquent.
 
 ```bash
 REF=main
 DIR="$(mktemp -d)/kinzo"
 git worktree add --detach "$DIR" "$REF"
-( cd "$DIR" && make verify )
+( cd "$DIR" && make verify && make alleger )
 C=$(git -C "$DIR" rev-parse --short HEAD)
-git -C "$DIR" archive --format=zip -o "$HOME/kinzo-$C.zip" HEAD -- \
+# Copies sans commentaires, non versionnées : chacune ajoutée à son chemin (git 2.35 ou plus).
+AJOUTS=()
+for f in $(cd "$DIR" && find public/assets/min -type f | sort); do
+  AJOUTS+=("--prefix=$(dirname "$f")/" "--add-file=$DIR/$f")
+done
+git -C "$DIR" archive --format=zip -o "$HOME/kinzo-$C.zip" "${AJOUTS[@]}" --prefix= HEAD -- \
   app config migrations public scripts templates .claude/kouzia.json LICENSE NOTICE \
   ':(exclude)public/router.php'
+unzip -l "$HOME/kinzo-$C.zip" | grep -c 'public/assets/min/'   # autant que de fichiers .css et .js dans public/assets/css et js
 unzip -l "$HOME/kinzo-$C.zip" | tail -1
-git worktree remove "$DIR"
+git worktree remove --force "$DIR"
 ```
+
+Polices : `public/assets/polices/` est versionné et déjà prêt. Seulement après un `make appliquer` (qui repose les polices d'origine de `docs/source/polices/`) : `make polices` (Python 3 et `pip install fonttools brotli`) refait le sous-ensemble d'Oswald (français dans le fichier toujours chargé, reste du latin dans un fichier chargé seulement quand un titre en contient un caractère), puis commit.
 
 | Publié | Raison |
 |--------|--------|
 | `app/`, `config/`, `migrations/`, `scripts/`, `templates/` | code, réglages sans secret, migrations, tâches et commandes |
 | `public/` sauf `router.php` | seul dossier servi ; `router.php` ne sert qu'au serveur de développement |
+| `public/assets/min/` (`make alleger`, hors du dépôt) | copies servies des CSS et JS, sans commentaires |
 | `.claude/kouzia.json` | source unique de la mention « Design et développement : Kouzia » lue par `config/app.php` (condition de la licence) ; sans lui le crédit disparaît du pied de page |
 | `LICENSE`, `NOTICE` | GPL-3.0 et condition additionnelle |
 

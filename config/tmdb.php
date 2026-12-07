@@ -114,6 +114,7 @@ return [
         'western' => ['Western', [37], [37]],
     ],
 
-    // Dossier des affiches converties en WebP (jamais versionné, hors de public/ et de tout dossier vendor).
-    'dossier_images' => dirname(__DIR__) . '/data/images',
+    // Dossier des affiches converties en WebP (jamais versionné, hors de public/ et de tout dossier vendor). Les fichiers
+    // portent l'identifiant de la base : un serveur d'essai sur une copie de la base prend son propre dossier (IMAGES_DIR).
+    'dossier_images' => ($_ENV['IMAGES_DIR'] ?? '') !== '' ? $_ENV['IMAGES_DIR'] : dirname(__DIR__) . '/data/images',
 ];

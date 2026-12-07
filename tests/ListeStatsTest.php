@@ -208,6 +208,30 @@ Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND media = ?', [(
 $an = Stats::calculer($alex, 'annee');
 $ok($an['episodes'] === 0 && $an['series'] === 0 && $an['films'] === 2, 'stats : période « cette année », les épisodes de l\'an dernier sortent');
 $ok(Stats::jours(3456) === '2,4' && Stats::calculer($lea, 'tout')['minutes'] === 100, 'stats : jours à une décimale ; chaque membre ne voit que ses visionnages');
+// Rythme (refonte du 2026-12-06) : dates fixées le temps des cas, puis remises.
+$datesAvant = Db::run('SELECT id, vu_le FROM visionnages WHERE membre_id = ?', [$alex])->fetchAll();
+Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND media = ?', ['2025-06-01 20:00:00', $alex, 'serie']);
+Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND media = ?', ['2026-03-02 21:00:00', $alex, 'film']);
+Db::run('UPDATE visionnages SET vu_le = ? WHERE id = (SELECT MAX(id) FROM visionnages WHERE membre_id = ? AND media = ?)', ['2026-03-07 20:00:00', $alex, 'film']);
+$t = (int) strtotime('2026-03-20 12:00:00');
+$r = Stats::calculer($alex, 'tout', $t);
+$ok($r['minutes'] === 503 && $r['semaine'] === [1 => 210, 2 => 0, 3 => 0, 4 => 0, 5 => 0, 6 => 110, 7 => 183], 'stats : temps par jour de la semaine (lundi 210, samedi 110, dimanche 183), somme égale au total');
+$pts = $r['chrono']['points'];
+$ok($r['chrono']['pas'] === 'mois' && count($pts) === 10 && $pts[0] === ['cle' => '2025-06', 'court' => 'juin', 'long' => 'juin 2025', 'minutes' => 183]
+    && end($pts) === ['cle' => '2026-03', 'court' => 'mars', 'long' => 'mars 2026', 'minutes' => 320] && $pts[1]['minutes'] === 0, 'stats : mois par mois depuis le premier visionnage, mois vides compris');
+$ok($r['premier'] === '2025-06-01' && $r['parSemaine'] === 12, 'stats : moyenne par semaine depuis le premier visionnage (503 min sur 41,7 semaines)');
+$ok(count(Stats::calculer($alex, 'tout', (int) strtotime('2027-02-10 12:00:00'))['chrono']['points']) === Stats::MOIS_MAX, 'stats : 12 mois au plus depuis toujours');
+$r = Stats::calculer($alex, 'annee', $t);
+$ok(array_column($r['chrono']['points'], 'minutes') === [0, 0, 320] && $r['minutes'] === 320, 'stats : cette année, de janvier à ce mois');
+$r = Stats::calculer($alex, 'mois', $t);
+$ok($r['chrono']['pas'] === 'semaine' && array_column($r['chrono']['points'], 'minutes') === [320, 0, 0] && $r['chrono']['points'][0]['long'] === 'du 1er au 7 mars' && $r['chrono']['points'][2]['court'] === '15 au 21'
+    && $r['parSemaine'] === 121, 'stats : ce mois, semaine par semaine jusqu\'à aujourd\'hui ; moyenne sur 2,6 semaines');
+$ok(Stats::calculer($alex, 'mois', (int) strtotime('2026-03-10 12:00:00'))['parSemaine'] === null && Stats::calculer($lea, 'mois', $t)['chrono']['points'] === [], 'stats : pas de moyenne sous deux semaines ; aucun visionnage, aucune colonne');
+$ok(Stats::heuresCourtes(0) === '0' && Stats::heuresCourtes(1) === '0,1' && Stats::heuresCourtes(24) === '0,4' && Stats::heuresCourtes(144) === '2,4' && Stats::heuresCourtes(600) === '10' && Stats::heuresCourtes(3725) === '62'
+    && Stats::dateLongue('2026-04-14') === '14 avril 2026' && Stats::dateLongue('2026-05-01') === '1er mai 2026', 'stats : heures courtes des colonnes, dates en toutes lettres');
+foreach ($datesAvant as $l) {
+    Db::run('UPDATE visionnages SET vu_le = ? WHERE id = ?', [$l['vu_le'], $l['id']]);
+}
 
 // ---------------------------------------------------------------- Ma liste (F9, F33)
 Suivi::changerStatut($alex, 'serie', 100, 'pause', Suivi::cle());
@@ -250,7 +274,8 @@ $ok(!str_contains($html, '<script>') && str_contains($html, 'aria-current="true"
 $_GET = [];
 $_SERVER['REQUEST_URI'] = '/stats/';
 [$html] = $appeler([P::class, 'stats']);
-$ok(str_contains($html, 'Tes genres') && str_contains($html, '<th scope="row">Drame</th>') && str_contains($html, 'films vus'), 'page Mes stats : chiffres, tableau des genres');
+$ok(str_contains($html, 'Tes genres') && str_contains($html, '<p class="stats-champion__nom">') && str_contains($html, 'films vus') && str_contains($html, 'Quand tu regardes'), 'page Mes stats : billet, genre en tête, rythme');
+$ok(str_contains($html, 'aria-current="true">Depuis toujours</a>') && str_contains($html, 'href="/stats/?periode=mois"') && !str_contains($html, '<select') && str_contains($html, 'src="' . asset('/assets/js/stats.js') . '"') && !str_contains($html, ' style="'), 'page Mes stats : période en vrais liens, courante marquée ; aucun style en ligne');
 $ok(Stats::heures(0) === "0\u{00A0}h" && Stats::heures(95) === "1\u{00A0}h\u{00A0}35" && App\Oeuvres\Format::duree(45) === "45\u{00A0}min", 'durées : espaces insécables entre nombre et unité, jamais coupées en fin de ligne');
 $html = View::capture('legal/confidentialite', ['page_titre' => 'Confidentialité', 'traitements' => []]);
 $ok(str_contains($html, 'thème clair') && str_contains($html, 'stockage local') && str_contains($html, 'sans cookie'), 'confidentialité : le choix du thème gardé dans le navigateur, sans cookie, est cité');
@@ -264,7 +289,7 @@ Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$lea]);
 $ok(str_contains($html, 'Coche un premier titre pour voir tes stats') && substr_count($html, 'class="bouton"') === 1 && !str_contains($html, 'Tes genres'), 'page Mes stats vide : une phrase, une seule action');
 $_SERVER['REQUEST_URI'] = '/liste/';
 [$html] = $appeler([P::class, 'liste']);
-$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/bienvenue/"') && substr_count($html, 'class="bouton"') === 1 && !str_contains($html, 'Chercher un titre</a>'), 'page Ma liste vide : « Remplir en 2 minutes », seule action (F31)');
+$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/bienvenue/"') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, '<a class="lien" href="/recherche/">Chercher un titre</a>'), 'page Ma liste vide : « Remplir en 2 minutes » seul bouton, « Chercher un titre » en lien (F31)');
 $_SERVER['REQUEST_URI'] = '/bienvenue/';
 [$html] = $appeler([P::class, 'bienvenue']);
 $ok(str_contains($html, 'Tu l\'as vu ?') && str_contains($html, '1 / 3') && str_contains($html, 'name="retour" value="/bienvenue/?n=2"') && str_contains($html, 'href="/bienvenue/?n=2"') && !str_contains($html, 'class="onglets"'), 'Bienvenue : premier titre, Vu revient au suivant, Pas vu passe, sans onglets du bas');

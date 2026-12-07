@@ -28,7 +28,7 @@ $cleOeuvre = $media . ':' . $tmdb;
 $fond = is_string($oeuvre['fond']) ? $oeuvre['fond'] : null;
 $affiche = is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null;
 $paysage = Affiches::attributs('oeuvre', (int) $oeuvre['id'], Affiches::FOND, $fond, '100vw');
-$portrait = Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE, $affiche, '100vw');
+$portrait = Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE_GRANDE, $affiche, '100vw');
 $resume = is_string($oeuvre['resume']) ? $oeuvre['resume'] : '';
 $libelle = (string) $suivi['libelle'];
 $video = is_array($oeuvre['details']['video'] ?? null) ? $oeuvre['details']['video'] : null;
@@ -91,7 +91,7 @@ $visiteur = !empty($visiteur);
     <p class="suivi-etat"><span class="suivi-etat__valeur" data-suivi-libelle="<?= e($cleOeuvre) ?>"><?= e($libelle !== '' ? $libelle : 'Pas encore dans ta liste') ?></span><?php if ($media === 'film' && $suivi['dates'] !== []): ?> <span class="p10-sous">dernière fois le <?= e(Format::date(substr((string) $suivi['dates'][0], 0, 10))) ?></span><?php endif ?></p>
 <?php if ($media === 'film'): ?>
     <div class="p10-panneau__suivant">
-      <p class="p10-panneau__libelle">À cocher une fois vu</p>
+      <p class="p10-panneau__libelle"><?= $suivi['fois'] > 0 ? 'À cocher à chaque visionnage' : 'À cocher une fois vu' ?></p>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'champs' => ['media' => 'film', 'id' => $tmdb, 'portee' => 'film'],
     'bouton' => 'bouton-vu bouton-vu--grand', 'date' => 'le-film',

@@ -1,0 +1,250 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Zones d'une page relues après une action sans rechargement (docs/maquettes/fiches.md, « Mise à jour après une
+   action »). Une zone ([data-zone], nom unique dans la page) dépend de l'état du membre ; après l'action, la page est
+   relue au serveur (même adresse, GET) et chaque zone est remplacée par la sienne. Gardés : hauteur à l'écran de
+   l'élément utilisé, focus (élément équivalent, sinon la phrase du geste), volets ouverts, saisie en cours, images déjà
+   chargées. Zone data-zone-json : tenue à jour par le JSON d'une coche (suivi.js), relue seulement s'il ne suffit pas.
+   Les formulaires POST d'une zone sans data-suivi (avis, top) et « Annuler » partent aussi sans rechargement : la page
+   rendue après la redirection fournit les zones. Échec ou autre page : envoi classique. Aucun script de la page relue
+   n'est exécuté, aucun innerHTML. */
+(() => {
+  'use strict';
+  if (!window.fetch || !window.DOMParser || !window.CSS || !CSS.escape || document.documentElement.dataset.zonesPret) return;
+  document.documentElement.dataset.zonesPret = '1';
+
+  const ZONE = '[data-zone]';
+  const hautes = (racine) => [...racine.querySelectorAll(ZONE)].filter((z) => !z.parentElement.closest(ZONE));
+  const IGNORES = ['_csrf', 'cle', 'retour', 'le', 'back', 'token'];
+  let tour = 0;
+
+  /** Clé d'un formulaire : adresse et champs cachés stables ; l'épisode suivant garde sa place quand l'épisode change. */
+  function cleForm(form) {
+    const suivant = form.hasAttribute('data-suivi-suivant');
+    return [form.getAttribute('action'), ...[...form.querySelectorAll('input[type="hidden"]')]
+      .filter((c) => !IGNORES.includes(c.name) && !(suivant && (c.name === 'saison' || c.name === 'episode')))
+      .map((c) => `${c.name}=${c.value}`)].join('&');
+  }
+
+  /** Repère d'un élément, pour retrouver son équivalent dans la zone relue. */
+  function repere(el) {
+    if (!el || el === document.body) return null;
+    if (el.id) return { id: el.id };
+    const form = el.form || el.closest('form');
+    return form ? { form: cleForm(form), nom: el.name || '', valeur: el.name ? el.value : '' } : null;
+  }
+
+  function retrouver(r) {
+    if (!r) return null;
+    if (r.id) return document.getElementById(r.id);
+    const form = [...document.forms].find((f) => cleForm(f) === r.form);
+    if (!form) return null;
+    return (r.nom && form.querySelector(`[name="${CSS.escape(r.nom)}"][value="${CSS.escape(r.valeur)}"]`)) || form.querySelector('[type="submit"]');
+  }
+
+  /** Conteneur qui défile autour de l'élément (la page, ou .defile sur téléphone). */
+  function defileur(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+
+  /** Clé d'un volet ou d'un champ : identifiant, sinon ancêtre repéré (id, épisode) et rang parmi ses semblables. */
+  function cleDans(el, zone, selecteur) {
+    if (el.id) return el.id;
+    const a = el.parentElement.closest('[id], [data-episode], [data-zone]');
+    const base = a && zone.contains(a) ? a : zone;
+    return `${base.id || base.dataset.episode || ''}|${selecteur}|${[...base.querySelectorAll(selecteur)].indexOf(el)}`;
+  }
+
+  /** Copie relue préparée : sans script ni autofocus, avec les images, volets et saisies de l'ancienne zone. */
+  function preparer(copie, vieille, envoye) {
+    copie.querySelectorAll('script').forEach((s) => s.remove());
+    copie.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));
+    if (!vieille) return;
+    const images = new Map([...vieille.querySelectorAll('img[src]')].map((i) => [i.getAttribute('src'), i]));
+    copie.querySelectorAll('img[src]').forEach((i) => {
+      const ancienne = images.get(i.getAttribute('src'));
+      if (!ancienne) return;
+      images.delete(i.getAttribute('src'));
+      const cadre = i.parentElement.tagName === 'PICTURE' && ancienne.parentElement.tagName === 'PICTURE';
+      (cadre ? i.parentElement : i).replaceWith(cadre ? ancienne.parentElement : ancienne);
+    });
+    const ouverts = new Set([...vieille.querySelectorAll('details[open]')].map((d) => cleDans(d, vieille, `details.${CSS.escape(d.classList[0] || 'x')}`)));
+    copie.querySelectorAll('details').forEach((d) => { if (ouverts.has(cleDans(d, copie, `details.${CSS.escape(d.classList[0] || 'x')}`))) d.open = true; });
+    vieille.querySelectorAll('textarea, input:not([type="hidden"]), select').forEach((c) => {
+      if (envoye && c.form === envoye) return;
+      const coche = c.type === 'checkbox' || c.type === 'radio';
+      if (coche ? c.checked === c.defaultChecked : (c.tagName === 'SELECT' || c.value === c.defaultValue)) return;
+      const cle = c.id || `${(c.closest('fieldset[id]') || {}).id || ''}|${c.name}|${coche ? c.value : ''}`;
+      const n = [...copie.querySelectorAll(c.tagName)].find((x) => (x.id || `${(x.closest('fieldset[id]') || {}).id || ''}|${x.name}|${coche ? x.value : ''}`) === cle);
+      if (n) { if (coche) n.checked = c.checked; else n.value = c.value; }
+    });
+  }
+
+  /** Repère, dans la page actuelle, de l'élément de la page relue (zone, id ou classe unique). */
+  function semblable(el) {
+    if (el.dataset.zone) return document.querySelector(`[data-zone="${CSS.escape(el.dataset.zone)}"]`);
+    if (el.id) return document.getElementById(el.id);
+    const s = el.classList[0] && `${el.tagName}.${CSS.escape(el.classList[0])}`;
+    const l = s ? document.querySelectorAll(s) : [];
+    return l.length === 1 ? l[0] : null;
+  }
+
+  /** Zone apparue (journal, barre du prochain épisode) : posée à côté d'un voisin connu, sinon laissée. */
+  function inserer(neuve, copie) {
+    for (let v = neuve.previousElementSibling; v; v = v.previousElementSibling) {
+      const ici = semblable(v);
+      if (ici) { ici.after(copie); return; }
+    }
+    for (let v = neuve.nextElementSibling; v; v = v.nextElementSibling) {
+      const ici = semblable(v);
+      if (ici) { ici.before(copie); return; }
+    }
+  }
+
+  function echanger(doc, envoye) {
+    const neuves = new Map(hautes(doc).map((z) => [z.dataset.zone, z]));
+    hautes(document).forEach((vieille) => {
+      const neuve = neuves.get(vieille.dataset.zone);
+      neuves.delete(vieille.dataset.zone);
+      if (!neuve) { vieille.remove(); return; }
+      const copie = document.importNode(neuve, true);
+      preparer(copie, vieille, envoye);
+      vieille.replaceWith(copie);
+    });
+    neuves.forEach((neuve) => {
+      const copie = document.importNode(neuve, true);
+      preparer(copie, null, null);
+      inserer(neuve, copie);
+    });
+  }
+
+  /**
+   * Remplace les zones par celles de doc (ou de la page relue). options : form (formulaire utilisé, même détaché),
+   * geste (phrase posée par suivi.js, reposée après l'équivalent du formulaire), haut (hauteur à l'écran du bouton
+   * utilisé, mesurée avant l'envoi). Résout la phrase du geste affichée
+   * (sinon l'élément qui a le focus), true si une relecture plus récente s'en charge, null en cas d'échec.
+   */
+  async function rafraichir(options, docRecu) {
+    const n = ++tour;
+    const form = options.form || null;
+    const actif = document.activeElement;
+    const focus = repere(actif && actif !== document.body ? actif : (form && form.querySelector('[type="submit"]')));
+    const ancre = actif && actif !== document.body && actif.isConnected ? actif : (form && form.isConnected ? form : null);
+    const haut = typeof options.haut === 'number' ? options.haut : (ancre ? ancre.getBoundingClientRect().top : null);
+    let doc = docRecu;
+    if (!doc) {
+      try {
+        const r = await fetch(location.href, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/html' } });
+        const arrivee = new URL(r.url, location.href);
+        if (!r.ok || arrivee.pathname !== location.pathname) return null;
+        // Exception à la règle sur l'analyse de HTML (web-code) : page du même site, rendue par le serveur, analysée
+        // sans exécuter de script ; seules ses zones [data-zone] sont reprises (scripts retirés). lint-ok : page du même site.
+        doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+      } catch (erreur) {
+        return null;
+      }
+    }
+    if (n !== tour) return true;
+    if (!hautes(doc).length) return null;
+    let resultat = null;
+    const poser = () => {
+      const geste = options.geste || null;
+      if (geste) geste.remove();
+      const dehors = [...doc.querySelectorAll('[data-geste]')].find((g) => !g.closest(ZONE));
+      echanger(doc, form);
+      let phrase = geste || document.querySelector('[data-geste]');
+      if (!phrase && dehors) {
+        phrase = document.importNode(dehors, true);
+        phrase.removeAttribute('autofocus');
+        phrase.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));
+      }
+      if (phrase && !phrase.isConnected) {
+        const lieu = form && retrouver({ form: cleForm(form) });
+        const h1 = document.querySelector('main h1');
+        if (lieu) lieu.form.after(phrase); else if (h1) h1.after(phrase);
+      }
+      const erreur = document.querySelector(`${ZONE} [aria-invalid="true"]`);
+      const equivalent = retrouver(focus);
+      let cible = erreur || equivalent;
+      if (!cible && phrase && phrase.isConnected) {
+        cible = phrase.querySelector('button') || phrase;
+        if (cible === phrase) phrase.tabIndex = -1;
+      }
+      if (cible) {
+        cible.focus({ preventScroll: true });
+        if (haut !== null && cible === equivalent) {
+          const boite = defileur(cible);
+          const ecart = cible.getBoundingClientRect().top - haut;
+          if (ecart) boite.scrollTo({ top: boite.scrollTop + ecart, behavior: 'instant' });
+        }
+      }
+      resultat = phrase && phrase.isConnected ? phrase : (cible || document.body);
+    };
+    // Transition de vue (fondu du socle, 200 ms) quand le navigateur la connaît et que le mouvement n'est pas réduit ;
+    // les clics restent reçus par la page pendant le fondu.
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      await document.startViewTransition(poser).updateCallbackDone.catch(() => { if (resultat === null) poser(); });
+    } else {
+      poser();
+    }
+    return resultat;
+  }
+
+  window.kinzoZones = {
+    /** true si une zone doit être relue ; suffit : le JSON de l'action a tout mis à jour (zones data-zone-json). */
+    aRelire: (suffit) => hautes(document).some((z) => !suffit || !z.hasAttribute('data-zone-json')),
+    rafraichir,
+  };
+
+  // Formulaires POST d'une zone sans data-suivi (avis, réactions, top) et « Annuler » : envoi puis zones de la page
+  // rendue après la redirection ; le message du serveur (ou le champ en erreur) reçoit le focus.
+  document.addEventListener('submit', (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement) || e.defaultPrevented || form.method !== 'post' || form.dataset.envoi === 'normal'
+      || form.hasAttribute('data-suivi') || (form.target && form.target !== '_self') || !(form.closest(ZONE) || form.hasAttribute('data-geste'))) return;
+    e.preventDefault();
+    if (form.getAttribute('aria-busy') === 'true') return;
+    form.setAttribute('aria-busy', 'true');
+    let corps;
+    try { corps = new FormData(form, e.submitter || null); } catch (x) { corps = new FormData(form); }
+    const normal = () => {
+      form.removeAttribute('aria-busy');
+      form.dataset.envoi = 'normal';
+      if (e.submitter && e.submitter.name) {
+        const champ = document.createElement('input');
+        champ.type = 'hidden';
+        champ.name = e.submitter.name;
+        champ.value = e.submitter.value;
+        form.append(champ);
+      }
+      form.submit();
+    };
+    fetch(form.action, { method: 'POST', body: corps, credentials: 'same-origin', headers: { Accept: 'text/html' } })
+      .then((r) => {
+        const arrivee = new URL(r.url, location.href);
+        if (!r.ok || arrivee.origin !== location.origin) throw new Error(String(r.status));
+        if (arrivee.pathname !== location.pathname) { location.assign(arrivee.href); return null; }
+        return r.text();
+      })
+      .then((html) => {
+        if (html === null) return;
+        // Exception à la règle sur l'analyse de HTML (web-code) : page du même site (après la redirection), analysée
+        // sans exécuter de script. lint-ok : page du même site.
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        form.removeAttribute('aria-busy');
+        const ancien = new Set([...document.querySelectorAll(`${ZONE} .message`)].map((m) => m.textContent));
+        return rafraichir({ form }, doc).then((fait) => {
+          if (!fait) { location.assign(location.href); return; }
+          const message = [...document.querySelectorAll(`${ZONE} .message`)].find((m) => !ancien.has(m.textContent));
+          if (message && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
+          const annonce = document.querySelector('[data-suivi-annonce]');
+          const texte = message || (fait.matches && fait.matches('[data-geste]') ? fait : null);
+          if (annonce && texte) { annonce.textContent = ''; setTimeout(() => { annonce.textContent = texte.textContent.trim(); }, 50); }
+        });
+      })
+      .catch(normal);
+  });
+})();

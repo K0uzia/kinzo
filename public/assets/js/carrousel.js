@@ -46,6 +46,8 @@
       const cible = ((i % n) + n) % n;
       const tour = Math.abs(cible - courant) > 1;
       visee = cible;
+      // Légende de la diapositive qui arrive animée (heros.css), seulement après un bouton ou une flèche.
+      if (annoncer) c.dataset.bouge = '';
       charger(cible);
       piste.scrollTo({ left: cible * pas(), behavior: tour || (media && media.matches) ? 'auto' : 'smooth' });
       maj(cible);
@@ -63,7 +65,7 @@
           if (i === visee) visee = -1;
           return;
         }
-        if (i !== courant) maj(i);
+        if (i !== courant) { delete c.dataset.bouge; maj(i); }
       });
     }, { passive: true });
 
@@ -77,6 +79,47 @@
       e.preventDefault();
       aller(courant + (e.key === 'ArrowRight' ? 1 : -1), true);
     });
+
+    // Geste au bord (doigt, pavé tactile, molette horizontale) : le défilement natif s'arrête à la première et à la
+    // dernière diapositive ; glisser au-delà fait le tour, comme « Précédent » et « Suivant ».
+    const n = diapos.length;
+    let depart = null;
+    piste.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      depart = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, i: courant, gauche: piste.scrollLeft } : null;
+    }, { passive: true });
+    piste.addEventListener('touchend', (e) => {
+      if (!depart) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - depart.x;
+      const immobile = Math.abs(piste.scrollLeft - depart.gauche) < 2;
+      if (immobile && Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(t.clientY - depart.y)) {
+        if (dx > 0 && depart.i === 0) aller(n - 1, true);
+        else if (dx < 0 && depart.i === n - 1) aller(0, true);
+      }
+      depart = null;
+    }, { passive: true });
+    let cumul = 0;
+    let calme = 0;
+    let finDuTour = 0;
+    piste.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      // Élan du pavé tactile après un tour : absorbé, la diapositive atteinte ne bouge pas.
+      if (Date.now() < finDuTour) { e.preventDefault(); return; }
+      const fin = piste.scrollWidth - piste.clientWidth - 2;
+      const auBord = (e.deltaX < 0 && courant === 0 && piste.scrollLeft <= 2) || (e.deltaX > 0 && courant === n - 1 && piste.scrollLeft >= fin);
+      if (!auBord) { cumul = 0; return; }
+      // Au bord, le défilement natif ne mène nulle part : rien ne reste en cours quand le tour se fait (Firefox).
+      e.preventDefault();
+      cumul += e.deltaX;
+      clearTimeout(calme);
+      calme = setTimeout(() => { cumul = 0; }, 300);
+      if (Math.abs(cumul) > 120) {
+        cumul = 0;
+        finDuTour = Date.now() + 700;
+        aller(e.deltaX < 0 ? n - 1 : 0, true);
+      }
+    }, { passive: false });
 
     // Largeur changée : on reste sur la même diapositive.
     if (window.ResizeObserver) new ResizeObserver(() => { piste.scrollLeft = courant * pas(); }).observe(piste);

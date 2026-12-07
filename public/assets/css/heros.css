@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Haut de page plein écran des deux accueils (partials/oeuvres/heros) : carrousel en scroll-snap, grande image, texte
-   sur un dégradé (décision du 2026-12-04). Signes de la charte (composant Cover) : bande de pellicule ambre percée de
-   perforations en squircle, qui porte les commandes ; bannière de l'état vide (F31) avec la couverture entière.
+   sur un dégradé (décision du 2026-12-04). Signes de la charte (composant Cover) : bande de pellicule fine dessinée en
+   filet clair sur l'image (perforations en squircle), qui porte les commandes ; bannière de l'état vide (F31) avec la
+   couverture entière.
    La scène reste sombre dans les deux thèmes : en thème Jour, fond et texte s'échangent (image de cinéma, texte clair). */
 .heros {
   --h-fond: var(--color-bg);
   --h-texte: var(--color-text);
-  --h-pellicule: 7rem;
+  --h-pellicule: 3.5rem;
   --h-entete: var(--entete-h);
   --h-bord: calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2);
   position: relative;
@@ -35,8 +36,9 @@
    d'élargir l'accroche hors de l'écran. */
 .heros__accroche-texte { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1rem; padding-right: calc(var(--h-pellicule) + 2rem); }
 .heros__accroche-texte > * { max-width: 40rem; }
+.heros__accroche-texte > .heros__intro { max-width: 60ch; }
 /* Part en rem dominante : le titre grandit avec le seul zoom du texte (WCAG 1.4.4). */
-.heros h1 { font-size: clamp(2.25rem, 2rem + 1.5vw, 3.5rem); line-height: 1; overflow-wrap: anywhere; text-shadow: 0 0.125rem 1rem color-mix(in srgb, var(--h-fond) 70%, transparent); }
+.heros h1 { font-size: clamp(2.25rem, 2rem + 1.5vw, 3.5rem); line-height: 1; overflow-wrap: anywhere; hyphens: auto; text-shadow: 0 0.125rem 1rem color-mix(in srgb, var(--h-fond) 70%, transparent); }
 .heros__intro { font-size: var(--step-1); text-shadow: 0 0.0625rem 0.5rem var(--h-fond); }
 .heros__lien {
   display: inline-flex;
@@ -106,9 +108,12 @@
   }
 }
 
-/* Bande de pellicule (charte, composant Cover) : ambre assombri par la scène, perforations en squircle, porte les
-   commandes ; le jaune plein reste au seul bouton principal de l'écran. */
+/* Bande de pellicule (charte, composant Cover ; refaite le 2026-12-07, variante A de docs/maquettes/modernisation.md) :
+   fine, dessinée en filet clair sur l'image (deux filets, perforations en squircle), sur un voile léger qui la garde
+   lisible sur une image claire ; aucun aplat. Les commandes sont dans un photogramme opaque au milieu (perforations cachées) :
+   contraste garanti quelle que soit l'image. Le jaune plein reste au seul bouton principal de l'écran. */
 .heros__pellicule {
+  --h-filet: color-mix(in srgb, var(--h-texte) 24%, transparent);
   position: absolute;
   top: var(--h-entete);
   right: var(--h-bord);
@@ -116,13 +121,21 @@
   display: grid;
   place-items: center;
   width: var(--h-pellicule);
+  border-inline: 1px solid var(--h-filet);
   color: var(--h-texte);
-  background: color-mix(in srgb, var(--color-marque) 50%, var(--h-fond));
-  mask: url("/assets/img/pellicule-v.svg") 0 0 / var(--h-pellicule) 2.5rem repeat-y;
+  background: color-mix(in srgb, var(--h-fond) 18%, transparent);
   z-index: 3;
 }
+.heros__pellicule::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  mask: url("/assets/img/perforations-v.svg") 50% 0 / var(--h-pellicule) 1.5rem no-repeat round;
+  background: color-mix(in srgb, var(--h-texte) 35%, transparent);
+}
 .heros__pellicule :focus-visible { outline-color: var(--h-texte); outline-offset: 0.125rem; }
-.heros__commandes { display: grid; justify-items: center; gap: 0.75rem; }
+.heros__commandes, .heros__nombre { position: relative; border-block: 1px solid var(--h-filet); background: var(--h-fond); }
+.heros__commandes { display: grid; justify-items: center; gap: 0.5rem; width: 100%; padding-block: 0.375rem; }
 .heros__commandes[hidden], .carrousel--js .heros__nombre { display: none; }
 .heros__bouton {
   display: grid;
@@ -142,7 +155,7 @@
 .heros__bouton--precedent .ico { transform: scaleX(-1); }
 .heros__position, .heros__nombre { display: grid; justify-items: center; font: 700 var(--step--1)/1.1 var(--font-titres); text-align: center; }
 .heros__position span { font-size: var(--step-2); line-height: 1; }
-.heros__nombre { width: 3.5rem; }
+.heros__nombre { width: 100%; padding-block: 0.5rem; }
 
 /* Sans tendance (TMDB muet) : couverture de la charte à droite, accroche à gauche. */
 .heros--sans-image { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: auto; min-height: clamp(24rem, 40vw, 32rem); }
@@ -177,14 +190,14 @@
 .a-cocher { padding-top: 2rem; }
 
 @media (max-width: 47.99rem) {
-  .heros { --h-pellicule: 0rem; min-height: 38rem; }
+  .heros { --h-pellicule: 0rem; --h-pellicule-bas: 3.5rem; min-height: 38rem; }
   body:has(> .onglets) .heros { height: calc(100svh - 4rem - 1px); }
   .heros:not(.heros--sans-image) { min-height: max(38rem, 100svh); }
   body:has(> .onglets) .heros:not(.heros--sans-image) { height: auto; min-height: max(38rem, calc(100svh - 4rem - 1px)); }
   .heros__accroche { padding-top: calc(var(--h-entete) + 1.5rem); }
   .heros__accroche-texte { gap: 0.75rem; }
   .heros__intro { font-size: var(--step-0); }
-  .heros__legende { gap: 0.5rem; padding-bottom: 6rem; }
+  .heros__legende { gap: 0.5rem; padding-bottom: 4.5rem; }
   .heros__phrase { -webkit-line-clamp: 2; line-clamp: 2; }
   .heros__diapo::after {
     background:
@@ -196,13 +209,16 @@
     right: 0;
     left: 0;
     width: auto;
-    height: 5rem;
-    mask: url("/assets/img/pellicule-h.svg") 0 0 / 2.5rem 5rem repeat-x;
+    min-height: var(--h-pellicule-bas);
+    border-inline: 0;
+    border-block: 1px solid var(--h-filet);
   }
-  .heros__commandes { grid-auto-flow: column; align-items: center; gap: 1.25rem; }
+  .heros__pellicule::before { mask: url("/assets/img/perforations-h.svg") 0 50% / 1.5rem var(--h-pellicule-bas) round no-repeat; }
+  .heros__commandes, .heros__nombre { border-block: 0; border-inline: 1px solid var(--h-filet); }
+  .heros__commandes { grid-auto-flow: column; align-items: center; gap: 1rem; width: auto; padding: 0.375rem 0.75rem; }
   .heros__position { grid-auto-flow: column; align-items: baseline; gap: 0.25rem; font-size: var(--step-0); }
   .heros__position span { font-size: var(--step-1); }
-  .heros__nombre { width: auto; }
+  .heros__nombre { width: auto; padding: 0.5rem 1rem; }
   .heros--sans-image { grid-template-columns: 1fr; }
   .heros--sans-image .heros__accroche { padding-block: calc(var(--h-entete) + 2rem) 2rem; }
   .heros--sans-image .heros__accroche-texte { margin-left: auto; padding-right: 0; }
@@ -225,3 +241,11 @@
   .heros__position { grid-auto-flow: row; }
 }
 @media (prefers-reduced-motion: reduce) { .heros__bouton { transition: none; } }
+
+/* Après « Précédent » ou « Suivant » (carrousel.js, data-bouge) : la légende de la diapositive qui arrive entre en
+   cascade courte ; rien au chargement ni pendant un glissement au doigt. */
+.heros__carrousel[data-bouge] .heros__diapo:not([inert]) .heros__legende > * { animation: legende-entre var(--duration-base) var(--ease) both; }
+.heros__carrousel[data-bouge] .heros__diapo:not([inert]) .heros__legende > :nth-child(2) { animation-delay: 40ms; }
+.heros__carrousel[data-bouge] .heros__diapo:not([inert]) .heros__legende > :nth-child(3) { animation-delay: 80ms; }
+.heros__carrousel[data-bouge] .heros__diapo:not([inert]) .heros__legende > :nth-child(n + 4) { animation-delay: 120ms; }
+@keyframes legende-entre { from { opacity: 0; transform: translateY(0.75rem); } }

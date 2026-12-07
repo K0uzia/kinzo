@@ -33,12 +33,41 @@ final class PagesController
         $vue = (string) self::choix('vue', array_keys(Liste::VUES), 'grille');
         $tout = ($_GET['tout'] ?? null) === '1';
         $donnees = Liste::lire((int) $membre['id'], $statut, $type, $tri, $tout);
-        self::page('suivi/liste', 'Ma liste', ['/assets/css/liste.css'], $donnees + [
+        // Sans oeuvres.css : aucune de ses règles ne sert à Ma liste (8 Ko gzip de moins, page sous 100 Ko hors affiches).
+        self::page('suivi/liste', 'Ma liste', ['/assets/css/liste.css', '/assets/css/suivi.css'], $donnees + [
+            'types' => self::nombresParType((int) $membre['id'], $donnees['statut']),
+            'statuts' => $type === 'tout' ? $donnees['compteurs'] : self::nombresParStatut((int) $membre['id']),
             'type' => $type,
             'vue' => $vue,
             'tout' => $tout,
             'retour' => SuiviController::retourCourant(),
-        ]);
+        ], false);
+    }
+
+    /**
+     * Nombre de titres du statut par type (filtre « Type » de Ma liste), avec le même repli de type que Liste::lire
+     * (fiche absente du cache : film pour un film, série sinon). @return array<string, int> clés de Liste::TYPES
+     */
+    public static function nombresParType(int $membre, string $statut): array
+    {
+        $nombres = array_fill_keys(array_keys(Liste::TYPES), 0);
+        $lignes = Db::run("SELECT CASE WHEN o.type IN ('film', 'serie', 'anime') THEN o.type WHEN s.media = 'film' THEN 'film' ELSE 'serie' END AS sorte, COUNT(*) AS n"
+            . ' FROM suivis s LEFT JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id WHERE s.membre_id = ? AND s.statut = ? GROUP BY sorte', [$membre, $statut])->fetchAll();
+        foreach ($lignes as $l) {
+            $nombres[(string) $l['sorte']] = (int) $l['n'];
+            $nombres['tout'] += (int) $l['n'];
+        }
+        return $nombres;
+    }
+
+    /** Nombre de titres par statut, tous types confondus (onglets de Ma liste). @return array<string, int> */
+    public static function nombresParStatut(int $membre): array
+    {
+        $nombres = array_fill_keys(array_keys(Suivi::STATUTS), 0);
+        foreach (Db::run('SELECT statut, COUNT(*) AS n FROM suivis WHERE membre_id = ? GROUP BY statut', [$membre])->fetchAll() as $l) {
+            $nombres[(string) $l['statut']] = (int) $l['n'];
+        }
+        return $nombres;
     }
 
     /**
@@ -64,11 +93,11 @@ final class PagesController
     {
         $membre = self::membre();
         $periode = (string) self::choix('periode', array_keys(Stats::PERIODES), 'tout');
-        self::page('suivi/stats', 'Mes stats', ['/assets/css/stats.css'], [
+        self::page('suivi/stats', 'Mes stats', ['/assets/css/stats.css', '/assets/css/social.css'], [
             'periode' => $periode,
             'stats' => Stats::calculer((int) $membre['id'], $periode),
             'jamais' => Db::run('SELECT 1 FROM visionnages WHERE membre_id = ? LIMIT 1', [(int) $membre['id']])->fetchColumn() === false,
-        ]);
+        ], false);
     }
 
     // ---------------------------------------------------------------- Bienvenue
@@ -95,14 +124,14 @@ final class PagesController
                 }
             }
         }
-        self::page('suivi/bienvenue', 'Bienvenue', ['/assets/css/liste.css'], [
+        self::page('suivi/bienvenue', 'Bienvenue', ['/assets/css/liste.css', '/assets/css/suivi.css'], [
             'titre' => $rang !== null ? $titres[$rang - 1] : null,
             'rang' => $rang,
             'total' => $total,
             'dansListe' => (int) Db::run('SELECT COUNT(*) FROM suivis WHERE membre_id = ?', [$id])->fetchColumn(),
             'sansOnglets' => true,
             'scripts' => ['/assets/js/bienvenue.js'],
-        ]);
+        ], false);
     }
 
     /**
@@ -179,13 +208,13 @@ final class PagesController
         return is_string($v) && in_array($v, $permis, true) ? $v : $defaut;
     }
 
-    /** @param list<string> $styles @param array<string, mixed> $donnees */
-    private static function page(string $gabarit, string $titre, array $styles, array $donnees): void
+    /** @param list<string> $styles @param array<string, mixed> $donnees @param bool $oeuvres avec la feuille des fiches */
+    private static function page(string $gabarit, string $titre, array $styles, array $donnees, bool $oeuvres = true): void
     {
         View::render($gabarit, $donnees + [
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
-            'styles' => ['/assets/css/oeuvres.css', ...$styles],
+            'styles' => [...($oeuvres ? ['/assets/css/oeuvres.css'] : []), ...$styles],
         ], (string) config('app.layout', 'layout'));
     }
 }

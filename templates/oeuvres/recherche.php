@@ -93,7 +93,7 @@ $resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $reto
 <?php endif ?>
 <?php if ($ligne === null): ?>
 <?php partial('suivi/formulaire', [
-    'action' => '/suivi/statut/', 'retour' => $retour, 'champs' => ['media' => $media, 'id' => $tmdb, 'statut' => 'a_voir'], 'classe' => 'resultat__ajout',
+    'action' => '/suivi/statut/', 'retour' => $retour, 'champs' => ['media' => $media, 'id' => $tmdb, 'statut' => 'a_voir'], 'classe' => 'resultat__ajout', 'siAbsent' => true,
     'bouton' => 'bouton-secondaire', 'contenu' => 'Ajouter<span class="sr"> ' . $nomSr . ' à ta liste À voir</span>',
 ]) ?>
 <?php endif ?>

@@ -36,7 +36,7 @@ interface Source
     public function collection(int $id): ?array;
 
     /**
-     * Découverte sans texte tapé (/discover) : $media film ou serie, $filtres parmi sort_by, with_genres,
+     * Découverte sans texte tapé (/discover) : $media film ou serie, $filtres parmi sort_by, with_genres, without_genres,
      * with_original_language, vote_count.gte, primary_release_date.lte, first_air_date.lte, page.
      * @param array<string, string|int> $filtres
      * @return array<string, mixed> page de résultats (page, total_pages, results)

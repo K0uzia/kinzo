@@ -1,0 +1,255 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Accueil connecté (piste 10, maquette accueil.md) : « À cocher », « Cette semaine », « À voir », raccourcis. Sorti de
+   suivi.css (même ordre, chargé juste après lui, par l'accueil seul) : les autres pages n'en téléchargent rien. */
+/* Rien en cours : état vide centré (règle de centrage), phrase au corps du texte. */
+.suivi-salut { display: grid; justify-items: center; gap: var(--space-2); padding-top: var(--space-5); text-align: center; }
+.suivi-salut .p10-sous { max-width: 40rem; font-size: var(--step-0); }
+.suivi-salut .p10-actions { justify-content: center; }
+
+/* « À cocher » : cartes de reprise. La carte (li) est un conteneur : en largeur (36 rem et plus, grand écran), image à
+   gauche et texte à droite ; sinon image au-dessus. Lien et formulaire partagent la grille de la carte (subgrid) : le
+   bouton « Vu » se pose à côté du texte sans être dans le lien. Téléphone : lignes compactes (plus bas). */
+.reprise-bloc { padding-block: 3rem 1rem; }
+.reprise { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5) var(--space-4); }
+.reprise__carte { container-type: inline-size; min-width: 0; }
+.reprise__corps {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  gap: var(--space-3);
+  align-items: start;
+}
+.reprise__lien { display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; grid-row: 1 / 3; grid-column: 1 / -1; text-decoration: none; color: inherit; }
+.reprise__image {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  padding: 0;
+  border-radius: var(--radius);
+  transition: translate var(--duration-fast) var(--ease-ressort), box-shadow var(--duration-fast) var(--ease);
+}
+.reprise__image img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; transition: scale var(--duration-base) var(--ease); }
+.reprise__image .image169__titre { font-size: var(--step-1); }
+/* Progression posée dans le bas de l'image (piste sombre et claire lisible sur toute image), elle suit l'image au survol. */
+.reprise .barre-suivi {
+  align-self: end;
+  grid-row: 1;
+  grid-column: 1 / -1;
+  width: calc(100% - 1.75rem);
+  height: 0.3125rem;
+  margin: 0 0.875rem 0.875rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ombre) 35%, transparent);
+  transition: translate var(--duration-fast) var(--ease-ressort);
+  z-index: 1;
+}
+.reprise .barre-suivi__fond { fill: color-mix(in srgb, var(--color-marque-2-texte) 40%, transparent); }
+.reprise__lien:is(:hover, :focus-visible) :is(.reprise__image, .barre-suivi) { translate: 0 -0.375rem; }
+.reprise__lien:is(:hover, :focus-visible) .reprise__image { box-shadow: 0 0 0 2px var(--color-text), var(--shadow-levee); }
+.reprise__lien:is(:hover, :focus-visible) .reprise__image img { scale: 1.04; }
+.reprise__lien:active .reprise__image { scale: 0.98; transition-duration: calc(var(--duration-fast) / 2); }
+.reprise__lien:is(:hover, :focus-visible) .reprise__nom { text-decoration: underline; text-underline-offset: 0.2em; }
+.reprise__texte { display: grid; grid-row: 2; grid-column: 1; align-content: start; gap: 0.125rem; min-width: 0; overflow-wrap: anywhere; }
+.reprise__surtitre { font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.reprise__nom { font-weight: 700; font-size: var(--step-0); line-height: 1.25; }
+.reprise__suivant { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: var(--step--1); }
+.reprise__code { font-weight: 700; color: var(--color-marque-sur-fond); }
+.reprise__duree { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.reprise__duree::before { content: ""; width: 0.25rem; height: 0.25rem; border-radius: var(--radius-pill); background: currentColor; }
+.reprise__meta { font-size: var(--step--1); color: var(--color-text-muted); }
+.reprise__coche { grid-row: 2; grid-column: 2; }
+.reprise__vu { gap: var(--space-2); white-space: nowrap; }
+/* Phrase du geste sous le bouton utilisé (alignée sur lui), sur toute la largeur de la carte pour avoir la place. */
+.reprise__corps > .geste { justify-content: flex-end; grid-row: 3; grid-column: 1 / -1; margin: 0; text-align: right; }
+
+/* Disposition selon le nombre de séries (accueil.php) : une ; deux ; une en tête puis 2, 3 ou 4 colonnes. */
+@media (min-width: 48rem) {
+  .reprise--grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reprise__carte--une { grid-column: 1 / -1; }
+  /* Deux colonnes : la dernière carte seule sur sa rangée passe en largeur (la première est en tête). */
+  .reprise--grille > .reprise__carte:last-child:nth-child(even) { grid-column: 1 / -1; }
+  @container (min-width: 36rem) {
+    .reprise__corps { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: var(--space-5); }
+    .reprise__image { grid-row: 1 / 3; grid-column: 1; }
+    .reprise .barre-suivi { grid-row: 1 / 3; grid-column: 1; }
+    .reprise__texte { align-self: end; grid-row: 1; grid-column: 2; gap: var(--space-1); }
+    .reprise__coche { grid-row: 2; grid-column: 2; padding-top: var(--space-2); }
+    .reprise__corps > .geste { justify-content: flex-start; grid-column: 2; text-align: left; }
+    .reprise__nom { font: 700 clamp(1.75rem, 1rem + 2.5cqi, 2.75rem)/1.05 var(--font-titres); }
+    .reprise__suivant { font-size: var(--step-1); }
+    .reprise__meta { font-size: var(--step-0); }
+    .reprise__vu { min-height: 3.25rem; padding-inline: var(--space-4); font-size: var(--step-0); }
+  }
+}
+@media (min-width: 64rem) {
+  .reprise--deux, .reprise--c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reprise--c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reprise--c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .reprise--grille > .reprise__carte:last-child:nth-child(even):not(.reprise__carte--une) { grid-column: auto; }
+}
+/* Téléphone : une ligne par série (vignette, texte, « Vu ») ; cinq ou six séries tiennent dans un écran. */
+@media (max-width: 47.99rem) {
+  .reprise { gap: 0; border-top: 1px solid var(--color-line); }
+  /* Vignette et barre l'une sur l'autre (colonne 1), texte et bouton centrés sur les deux rangées. */
+  .reprise__corps {
+    grid-template-columns: min(8rem, 32%) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    column-gap: var(--space-3);
+    row-gap: 0.375rem;
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .reprise__lien { grid-row: 1 / 3; grid-column: 1 / 3; }
+  .reprise__image { align-self: end; grid-column: 1; border-radius: var(--radius-small); }
+  .reprise__image .image169__titre { font-size: var(--step--1); }
+  .reprise .barre-suivi { align-self: start; grid-row: 2; grid-column: 1; width: 100%; height: 0.25rem; margin: 0; box-shadow: none; }
+  .reprise .barre-suivi__fond { fill: color-mix(in srgb, var(--color-text) 20%, transparent); }
+  .reprise__texte { align-self: center; grid-row: 1 / 3; grid-column: 2; }
+  .reprise__surtitre { display: none; }
+  .reprise__coche { align-self: center; grid-row: 1 / 3; grid-column: 3; }
+  .reprise__corps > .geste { grid-row: 3; }
+  .reprise__lien:is(:hover, :focus-visible) .barre-suivi { translate: none; }
+  /* La série en tête garde son rang de point focal : image sur toute la largeur, puis titre, épisode et « Vu ». */
+  .reprise__carte--une .reprise__corps { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-top: 0; }
+  .reprise__carte--une .reprise__lien { grid-row: 1 / 3; grid-column: 1 / -1; }
+  .reprise__carte--une .reprise__image { grid-row: 1; grid-column: 1 / -1; border-radius: var(--radius); }
+  .reprise__carte--une .barre-suivi { align-self: end; grid-row: 1; grid-column: 1 / -1; width: calc(100% - 1.5rem); height: 0.3125rem; margin: 0 0.75rem 0.75rem; }
+  .reprise__carte--une .barre-suivi__fond { fill: color-mix(in srgb, var(--color-marque-2-texte) 40%, transparent); }
+  .reprise__carte--une .reprise__texte { align-self: start; grid-row: 2; grid-column: 1; }
+  .reprise__carte--une .reprise__nom { font: 700 var(--step-2)/1.1 var(--font-titres); }
+  .reprise__carte--une .reprise__coche { align-self: start; grid-row: 2; grid-column: 2; }
+  /* Carte étroite (texte agrandi) : la carte s'empile (image, barre, texte, « Vu ») au lieu d'écraser le texte. */
+  @container (max-width: 16rem) {
+    .reprise__corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; }
+    .reprise__lien { grid-row: 1 / 4; grid-column: 1; }
+    .reprise__image { grid-row: 1; grid-column: 1; }
+    .reprise .barre-suivi { grid-row: 2; grid-column: 1; }
+    .reprise__texte { grid-row: 3; grid-column: 1; }
+    .reprise__coche { grid-row: 4; grid-column: 1; }
+    .reprise__corps > .geste { grid-row: 5; }
+    .reprise__carte--une .reprise__corps { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; }
+    .reprise__carte--une .reprise__coche { grid-row: 3; grid-column: 1; }
+    .reprise__carte--une .reprise__corps > .geste { grid-row: 4; }
+  }
+}
+
+/* « Cette semaine » : bande de surface, bilan des 7 derniers jours et sorties des 7 prochains côte à côte. */
+.semaine { margin-top: 2rem; padding-block: 3rem; border-block: 1px solid var(--color-line); background: var(--color-surface); }
+.semaine__grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-5) clamp(2rem, 5vw, 5rem); }
+.semaine__grille--seule { grid-template-columns: minmax(0, 1fr); }
+.semaine .titre-ligne { margin-bottom: var(--space-4); }
+.semaine h2, .avoir-bloc h2, .raccourcis h2, .reprise-bloc h2, .suivi-salut h2 { font-size: var(--step-1); }
+.suivi-semaine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.suivi-semaine div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
+.suivi-semaine div + div { padding-left: var(--space-4); border-left: 1px solid var(--color-line); }
+.suivi-semaine dt { color: var(--color-text-muted); }
+.suivi-semaine dd { margin: 0; }
+/* Colonne étroite au regard du texte (texte agrandi sur téléphone ; jamais à taille normale) : les trois chiffres
+   s'empilent au lieu de sortir de l'écran. */
+.semaine__bilan { container-type: inline-size; }
+@container (max-width: 12em) {
+  .suivi-semaine { grid-template-columns: minmax(0, 1fr); }
+  .suivi-semaine div + div { padding: var(--space-3) 0 0; border-top: 1px solid var(--color-line); border-left: 0; }
+}
+.agenda { display: grid; gap: var(--space-1) var(--space-4); margin-inline: calc(-1 * var(--space-2)); }
+.semaine__grille--seule .semaine__bilan { width: 100%; max-width: 48rem; }
+.semaine__grille--seule .agenda { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.agenda__lien {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius);
+  text-decoration: none;
+  color: inherit;
+  transition: background-color var(--duration-fast) var(--ease);
+}
+.agenda__lien:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.agenda__lien:is(:hover, :focus-visible) .agenda__nom { text-decoration: underline; text-underline-offset: 0.2em; }
+.agenda__affiche { border-radius: var(--radius-small); }
+.agenda__texte { display: grid; gap: 0.125rem; min-width: 0; overflow-wrap: anywhere; }
+.agenda__nom { font-weight: 700; }
+.agenda__nom .pastille { vertical-align: 0.1em; margin-left: var(--space-1); }
+
+/* « À voir » : six affiches au plus ; la tuile « Ajoute ce qui te tente » remplit la rangée (colonnes restantes). */
+.avoir-bloc { container-type: inline-size; padding-block: 3rem 1rem; }
+.avoir { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4) 1.25rem; }
+.avoir .carte-affiche { gap: 0.25rem; color: inherit; }
+.avoir .carte-affiche__nom { font-size: var(--step-0); }
+.avoir__tuile {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px dashed var(--color-line-strong);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.avoir__tuile--g1 { grid-column: span 1; }
+.avoir__tuile--g2 { grid-column: span 2; }
+.avoir__tuile--g3 { grid-column: span 3; }
+.avoir__tuile--g4 { grid-column: span 4; }
+.avoir__tuile--g5 { grid-column: span 5; }
+.avoir__tuile-titre { font: 700 var(--step-1)/1.1 var(--font-titres); }
+.avoir__tuile-liens { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.avoir__tuile-liens .lien-fleche { min-height: var(--target); }
+
+/* Raccourcis : trois cartes-liens de même poids, plus calmes que « À cocher ». */
+.raccourcis { padding-block: 3rem; }
+.raccourcis h2 { margin-bottom: var(--space-4); }
+.raccourcis__grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.raccourci {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-grand);
+  text-decoration: none;
+  color: var(--color-text);
+  background: var(--color-surface);
+  transition: translate var(--duration-fast) var(--ease-ressort), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+}
+.raccourci:is(:hover, :focus-visible) { border-color: var(--color-text); box-shadow: var(--shadow-levee); translate: 0 -0.375rem; }
+.raccourci:active { scale: 0.98; transition-duration: calc(var(--duration-fast) / 2); }
+.raccourci__titre { grid-column: 1; font: 700 var(--step-1)/1.1 var(--font-titres); }
+.raccourci__texte { grid-column: 1; color: var(--color-text-muted); }
+.raccourci .ico { grid-row: 1 / 3; grid-column: 2; color: var(--color-marque-sur-fond); transition: translate var(--duration-fast) var(--ease-ressort); }
+.raccourci:hover .ico { translate: 0.25rem 0; }
+
+@media (max-width: 63.99rem) {
+  .semaine__grille { grid-template-columns: minmax(0, 1fr); }
+  .avoir { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .avoir__tuile--t0 { display: none; }
+  .avoir__tuile--t1 { grid-column: span 1; }
+  .avoir__tuile--t2 { grid-column: span 2; }
+}
+@media (max-width: 47.99rem) {
+  .avoir { gap: var(--space-3) 0.75rem; }
+  .avoir__tuile { padding: var(--space-3); }
+  .raccourcis__grille { grid-template-columns: minmax(0, 1fr); }
+  .suivi-semaine div + div { padding-left: var(--space-3); }
+}
+/* Texte agrandi sur téléphone : deux affiches par rangée, la tuile sur toute la rangée. */
+@container (max-width: 20rem) {
+  .avoir { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .avoir .avoir__tuile { display: grid; grid-column: 1 / -1; }
+}
+
+@media (max-width: 63.99rem) {
+  .suivi-semaine { gap: var(--space-3); }
+}
+@media (max-width: 47.99rem) {
+  .suivi-semaine .chiffre { font-size: var(--step-2); }
+}
+
+/* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */
+.reprise__nom { display: -webkit-box; -webkit-box-orient: vertical; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.reprise__meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.reprise__suivant { flex-wrap: nowrap; min-width: 0; white-space: nowrap; overflow: hidden; }
+@media (min-width: 48rem) {
+  .reprise__carte:not(.reprise__carte--une) :is(.reprise__nom, .reprise__meta) { min-height: 2lh; }
+}

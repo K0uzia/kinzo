@@ -1,108 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Recherche, fiches et saisons (piste 10) : composants de site.css repris, ajouts en var(--…) seulement. */
-
-/* Saisons : liens réels, la saison ouverte marquée ; au-delà de 7, repliées dans un volet. */
-.saisons ul { flex-wrap: wrap; }
-.p10-saisons a[aria-current="true"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
-.p10-saisons a[aria-current="true"] small { color: inherit; }
-.saisons-liste summary { display: inline-flex; align-items: center; min-height: var(--target); padding: 0.5rem 1.25rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-weight: 700; cursor: pointer; }
-.saisons-liste[open] summary { margin-bottom: var(--space-3); }
-.oeuvre__saison { margin-bottom: var(--space-3); font-size: var(--step-0); color: var(--color-text-muted); }
-.oeuvre__saison small { font-size: inherit; font-weight: 600; }
-
-/* Épisodes en lecture (avant le suivi) : numéro, titre caché, durée et date. */
-.episodes--lecture .episode { grid-template-columns: 3rem minmax(0, 1fr) auto; padding-inline: 0.75rem; border-radius: var(--radius-small); }
-.episode__cache summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; list-style: none; width: auto; min-height: var(--target); font-size: var(--step-0); text-decoration: none; }
-.episode__cache summary::-webkit-details-marker { display: none; }
-.episode__voile { font-weight: 600; color: var(--color-text-muted); }
-.episode__bascule { font-size: var(--step--1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text); }
-.episode__masquer, .episode__cache[open] .episode__afficher, .episode__cache[open] .episode__voile { display: none; }
-.episode__cache[open] .episode__masquer { display: inline; }
-.episode__cache .episode__titre { margin-top: var(--space-1); }
-.episode__resume { max-width: 65ch; margin-block: var(--space-2) var(--space-3); color: var(--color-text-muted); }
-/* Épisode vu : coche verte sur fond atténué, contour plein ; le jaune reste réservé à l'action principale (Vu). */
-.episodes .case--faite { border-color: var(--color-success); color: var(--color-success); background: color-mix(in srgb, var(--color-success) 16%, transparent); }
-.episodes .case--faite:hover { border-color: var(--color-success); }
-/* Épisode suivant : fond teinté, contour de focus un peu plus foncé (thème clair) pour garder 3:1. */
-.episode--suivant :focus-visible { outline-color: color-mix(in srgb, var(--color-focus) 85%, var(--color-text)); }
-.etat-oeuvres { max-width: var(--measure); margin: var(--space-5) auto; text-align: center; color: var(--color-text-muted); }
-
-/* Informations : liste de définitions sur deux colonnes, sans cadre. */
-.infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-3) var(--space-5); margin: var(--space-4) 0 0; }
-.infos dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.infos dd { margin: 0; font-weight: 600; }
-
-/* Saison : affiche en petit à gauche, titre et résumé à côté. */
-.oeuvre-saison { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: var(--space-4); }
-.oeuvre-saison__affiche { padding: 0; }
-.oeuvre-saison__affiche img { width: 100%; height: 100%; object-fit: cover; }
-.oeuvre-saison__texte { display: grid; gap: var(--space-2); }
-.oeuvre-saison__serie { font-weight: 700; }
-.oeuvre-saison__serie a { text-underline-offset: 0.2rem; }
-
-/* Saison précédente et suivante (brique sections/navigation-fiches). */
-.navigation-fiches__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
-.navigation-fiches__element--suivant { grid-column: -2 / -1; }
-.navigation-fiches__carte { display: flex; align-items: center; gap: var(--space-3); height: 100%; min-height: var(--target); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius); text-decoration: none; color: var(--color-text); background: var(--color-surface); transition: transform var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
-.navigation-fiches__element--suivant .navigation-fiches__carte { justify-content: flex-end; text-align: end; }
-.navigation-fiches__carte:hover { border-color: var(--color-text); transform: translateY(-0.125rem); }
-.navigation-fiches__carte:active { transform: translateY(0); }
-.navigation-fiches__fleche { flex: none; transition: transform var(--duration-fast) var(--ease); }
-.navigation-fiches__element--precedent .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(-0.25rem); }
-.navigation-fiches__element--suivant .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(0.25rem); }
-.navigation-fiches__texte { display: grid; gap: var(--space-1); min-width: 0; }
-.navigation-fiches__sens { font-size: var(--step--1); font-weight: 600; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
-.navigation-fiches__titre { font-weight: 700; }
-
-/* Recherche : un champ sur toute la largeur, filtres en rangée, résultats en lignes cliquables. */
-.recherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: 3rem; }
-.recherche__formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-.recherche__formulaire label { font-weight: 600; }
-.recherche__ligne { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.recherche__ligne input { flex: 1 1 16rem; min-width: 0; min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius); font: 400 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); background: var(--color-surface); }
-.recherche__ligne input:focus-visible { border-color: var(--color-text); }
-.recherche__compte { color: var(--color-text-muted); }
-.resultats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: var(--space-2) var(--space-4); }
-.resultats:has(> :only-child) { grid-template-columns: minmax(0, 40rem); }
-.resultat { display: grid; grid-template-columns: min(5rem, 30%) minmax(0, 1fr); align-items: center; gap: var(--space-3); height: 100%; padding: 0.75rem; border-radius: var(--radius); text-decoration: none; color: inherit; transition: background-color var(--duration-fast) var(--ease); }
-.resultat:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
-.resultat__affiche { padding: 0; border-radius: var(--radius-small); }
-.resultat__affiche img { width: 100%; height: 100%; object-fit: cover; }
-.resultat__texte { display: grid; justify-items: start; gap: var(--space-1); }
-.resultat__titre { font-size: var(--step-1); font-weight: 700; line-height: 1.2; overflow-wrap: break-word; }
-.resultat__original { font-size: var(--step--1); color: var(--color-text-muted); }
-.resultat__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
-.resultat__meta .pastille { align-self: center; }
-.recherche__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
-.recherche__pages a { display: inline-flex; align-items: center; text-decoration: none; }
-
-@media (max-width: 47.99rem) {
-  .episodes--lecture .episode { grid-template-columns: 2.5rem minmax(0, 1fr); }
-  .episodes--lecture .episode__meta { grid-column: 2; text-align: left; }
-  .oeuvre-saison { grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-3); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .navigation-fiches__carte:hover, .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: none; }
-}
-
-/* Notes de l'œuvre (pour tous) : moyenne des membres de Kinzo et note de TMDB, côte à côte, sous le titre. */
+/* Fiches et saisons (docs/maquettes/fiches.md) ; la recherche a sa feuille. */
 .notes-oeuvre { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-top: 0.25rem; }
 .notes-oeuvre div { display: grid; gap: 0.125rem; }
-.notes-oeuvre dt { font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.notes-oeuvre dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
 .notes-oeuvre dd { margin: 0; }
 .notes-oeuvre__chiffre { font: 700 var(--step-2)/1 var(--font-titres); }
 .notes-oeuvre__nombre { font-size: var(--step--1); color: var(--color-text-muted); }
 .notes-oeuvre__vide { color: var(--color-text-muted); }
-
-/* Visiteur sans compte : invitation à la place de « Ton suivi », actions en liens vers la création de compte. */
 .invitation__texte { color: var(--color-text-muted); }
 .invitation__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .invitation .bouton-vu--grand { justify-content: center; width: 100%; text-decoration: none; }
 .invitation__bas { color: var(--color-text-muted); }
-
-/* Haut de fiche plein cadre (partials/oeuvres/une, saison) : même scène que le carrousel des accueils. Grande image sur
-   toute la largeur, sous l'en-tête collant ; texte sur un voile sombre (dégradés, décision du 2026-12-04) ; la scène
-   reste sombre dans les deux thèmes (en thème Jour, fond et texte s'échangent). Panneau « Ton suivi » posé à droite. */
 .fiche-heros {
   --h-fond: var(--color-bg);
   --h-texte: var(--color-text);
@@ -136,11 +44,8 @@
 }
 .fiche-heros__scene > .ariane, .fiche-heros__texte { position: relative; z-index: 1; }
 .fiche-heros .ariane ol { color: var(--h-texte); }
-/* Focus : couleur du texte de la scène sur la scène ; dans le panneau, couleur du texte de la page (la couleur courante
-   d'un bouton plein ambre, sombre, disparaissait sur le panneau sombre). */
 .fiche-heros__scene :focus-visible { outline-color: currentColor; }
 .fiche-heros__panneau :focus-visible { outline-color: var(--color-text); }
-/* Texte de la scène : les couleurs de texte de la page deviennent celles de la scène. */
 .fiche-heros__texte {
   --color-text: var(--h-texte);
   --color-text-muted: color-mix(in srgb, var(--h-texte) 82%, var(--h-fond));
@@ -153,7 +58,7 @@
   color: var(--h-texte);
   pointer-events: none;
 }
-/* Le texte (z-index 1) couvre toute la scène, panneau « Ton suivi » compris : seul son contenu reçoit les clics. */
+/* Le texte couvre la scène, panneau compris : seul son contenu reçoit les clics. */
 .fiche-heros__texte > * { max-width: 40rem; pointer-events: auto; }
 .fiche-heros h1 {
   font-size: clamp(2.75rem, 2rem + 3vw, 4rem);
@@ -179,52 +84,125 @@
   pointer-events: none;
 }
 .fiche-heros__panneau > * { pointer-events: auto; }
+/* Positions au repos relevées par site.js : le panneau qui grandit sans rechargement (note après le premier « Vu »)
+   grandit vers le bas, la scène avec lui ; le titre et le panneau restent où ils étaient. */
+.fiche-heros[data-ancre] .fiche-heros__panneau { align-content: start; padding-top: var(--panneau-haut); }
+.fiche-heros[data-ancre] .fiche-heros__texte { align-content: start; padding-top: var(--texte-haut); }
 .fiche-heros .p10-panneau { grid-area: auto; width: min(100%, var(--h-panneau)); margin: 0; box-shadow: var(--shadow); }
 .fiche-heros--saison .fiche-heros__texte { padding-right: 0; }
 .fiche-heros--saison .oeuvre-saison { grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: 0; }
 .fiche-heros--saison .oeuvre-saison__serie a { color: inherit; }
-/* L'affiche reprend la largeur de sa colonne : laissée à justify-items: start, sa largeur dépend de l'image (height: 100%)
-   et sa hauteur de sa largeur (aspect-ratio), boucle qui fait planter WebKit au chargement de la saison. */
+/* Affiche à la largeur de sa colonne : sinon boucle largeur et hauteur qui fait planter WebKit. */
 .fiche-heros--saison .oeuvre-saison__affiche { justify-self: stretch; }
-
-/* Sous le haut de fiche : blocs qui se replient ou défilent en rangée, la page ne s'allonge pas. */
-.fiche-bloc__intro { margin-top: var(--space-1); color: var(--color-text-muted); }
+.navigation-fiches__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
+.navigation-fiches__element { min-width: 0; }
+.navigation-fiches__element--suivant { grid-column: -2 / -1; }
+.navigation-fiches__carte { display: flex; align-items: center; gap: var(--space-3); height: 100%; min-height: var(--target); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius); text-decoration: none; color: var(--color-text); background: var(--color-surface); transition: transform var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
+.navigation-fiches__element--suivant .navigation-fiches__carte { justify-content: flex-end; text-align: end; }
+.navigation-fiches__carte:hover { border-color: var(--color-text); transform: translateY(-0.125rem); }
+.navigation-fiches__carte:active { transform: translateY(0); }
+.navigation-fiches__fleche { flex: none; transition: transform var(--duration-fast) var(--ease); }
+.navigation-fiches__element--precedent .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(-0.25rem); }
+.navigation-fiches__element--suivant .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(0.25rem); }
+.navigation-fiches__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.navigation-fiches__sens { font-size: var(--step--1); font-weight: 600; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.navigation-fiches__titre { font-weight: 700; overflow-wrap: anywhere; }
+.fiche-section { padding-block: clamp(2.5rem, 1.5rem + 3vw, 4rem); }
+.fiche-section--bande { background: var(--color-surface); }
+.fiche-tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+.fiche-tete h2 { font-size: var(--step-2); text-transform: uppercase; letter-spacing: 0.01em; }
+.fiche-tete__compte { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.fiche-tete .defileur { margin-left: auto; }
+.fiche-tete--petite { margin-bottom: var(--space-1); }
+.fiche-tete--petite h3 { font-size: var(--step-1); }
+.fiche-tete__intro { max-width: var(--measure); margin-bottom: var(--space-2); color: var(--color-text-muted); }
+.etat-oeuvres { max-width: var(--measure); margin: var(--space-5) auto; text-align: center; color: var(--color-text-muted); }
+.defileur { display: flex; gap: var(--space-2); }
+.defileur[hidden] { display: none; }
+.defileur__bouton {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--step-0);
+  color: var(--color-text);
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort);
+  cursor: pointer;
+}
+.fiche-section--bande .defileur__bouton { background: var(--color-surface-2); }
+.defileur__bouton--precedent .ico { transform: rotate(180deg); }
+.defileur__bouton:hover:not([aria-disabled="true"]) { border-color: var(--color-text); }
+.defileur__bouton:active:not([aria-disabled="true"]) { transform: scale(0.94); }
+.defileur__bouton[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 .rangee {
+  --carte: 9.5rem;
+  --fondu: 2.5rem;
   position: relative;
   display: grid;
-  grid-auto-columns: 9rem;
+  grid-auto-columns: var(--carte);
   grid-auto-flow: column;
   gap: var(--space-4);
-  margin-top: var(--space-4);
-  padding-bottom: var(--space-3);
+  margin-top: var(--space-2);
+  padding-block: var(--space-2) var(--space-3);
+  scroll-padding-inline: var(--space-1);
   scroll-snap-type: x proximity;
+  scrollbar-width: thin;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 .rangee > li { scroll-snap-align: start; }
-.fiche-bloc--bande { background: var(--color-surface); }
-.fiche-suite { margin-top: var(--space-5); }
-.fiche-suite h3 { font-size: var(--step-0); }
-.rangee .affiche { padding: 0; }
-.rangee .affiche img { width: 100%; height: 100%; object-fit: cover; }
+/* Bords fondus du côté où il reste du contenu (data-* posés par fiche.js). */
+.rangee[data-debut]:not([data-fin]) { mask-image: linear-gradient(to left, transparent, var(--color-text) var(--fondu)); }
+.rangee[data-fin]:not([data-debut]) { mask-image: linear-gradient(to right, transparent, var(--color-text) var(--fondu)); }
+.rangee[data-pret]:not([data-debut], [data-fin]) { mask-image: linear-gradient(to right, transparent, var(--color-text) var(--fondu), var(--color-text) calc(100% - var(--fondu)), transparent); }
+.rangee--titres .affiche { padding: 0; }
+.rangee--titres .affiche img { width: 100%; height: 100%; object-fit: cover; }
+.rangee--titres .affiche__titre { padding: var(--space-2); }
 .carte-affiche__annee { font-size: var(--step--1); color: var(--color-text-muted); }
-.rangee--personnes { grid-auto-columns: 8rem; }
-.personne { display: grid; align-content: start; gap: var(--space-1); }
+.liee + .liee { margin-top: var(--space-5); }
+.rangee--courte { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); grid-auto-flow: row; min-width: 0; padding-bottom: 0; overflow: visible; }
+.rangee--courte .carte-affiche {
+  grid-template-columns: clamp(3rem, 30%, 6rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: var(--space-1) var(--space-4);
+  height: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-grand);
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) var(--ease);
+}
+.rangee--courte .carte-affiche:hover { border-color: var(--color-text); }
+.rangee--courte .affiche { grid-row: 1 / 3; }
+.rangee--courte .carte-affiche__nom { align-self: end; font: 700 var(--step-1)/1.15 var(--font-titres); overflow-wrap: anywhere; }
+.rangee--personnes { --carte: 7.5rem; }
+.personne { display: grid; align-content: start; justify-items: center; gap: var(--space-1); text-align: center; }
 .personne__photo {
   display: grid;
   place-items: center;
-  aspect-ratio: 2 / 3;
+  width: 100%;
+  aspect-ratio: 1;
   margin-bottom: var(--space-1);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius);
+  border-radius: 50%;
   font: 700 var(--step-2)/1 var(--font-titres);
   color: var(--color-text-muted);
-  background: var(--color-surface-2);
+  background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface-2));
   overflow: hidden;
 }
-.personne__photo img { width: 100%; height: 100%; object-fit: cover; }
-.personne__nom { font-weight: 700; line-height: 1.25; }
-.personne__role { font-size: var(--step--1); color: var(--color-text-muted); }
+.personne__photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+.personne__nom { font-weight: 700; line-height: 1.2; }
+.personne__role { font-size: var(--step--1); line-height: 1.3; color: var(--color-text-muted); }
+.rangee--peu { grid-template-columns: repeat(auto-fill, var(--carte)); grid-auto-flow: row; overflow: visible; }
+.fiche-distribution__corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.equipe { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); align-content: start; gap: var(--space-3) var(--space-4); margin: 0; padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); }
+.equipe dt, .faits dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.equipe dd, .faits dd { margin: 0; font-weight: 700; }
 .fiche-plus { margin-top: var(--space-3); }
 .fiche-plus summary {
   display: inline-flex;
@@ -234,17 +212,22 @@
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-pill);
   font-weight: 700;
+  transition: border-color var(--duration-fast) var(--ease);
   cursor: pointer;
 }
 .fiche-plus summary:hover { border-color: var(--color-text); }
 .distribution-complete { columns: 16rem; column-gap: var(--space-5); margin-top: var(--space-4); }
 .distribution-complete li { padding-block: 0.375rem; break-inside: avoid; }
-.fiche-infos { display: grid; gap: var(--space-5); }
+.fiche-apropos__grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.fiche-apropos__faits h2, .bande-annonce__titre { margin-bottom: var(--space-4); font-size: var(--step-2); text-transform: uppercase; letter-spacing: 0.01em; }
+.faits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--space-2); margin: 0; }
+.faits > div { display: grid; align-content: start; gap: 0.125rem; padding: 0.75rem 1rem; border-radius: var(--radius); background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 .bande-annonce { display: grid; align-content: start; gap: var(--space-3); }
-.bande-annonce__titre, .fiche-infos__texte h2 { font-size: var(--step-1); }
+.bande-annonce__titre { margin-bottom: 0; }
 .bande-annonce__lien { display: grid; gap: var(--space-3); text-decoration: none; color: inherit; }
 .bande-annonce__vignette { display: grid; place-items: center; padding: 0; }
-.bande-annonce__vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bande-annonce__vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale var(--duration-base) var(--ease); }
+.bande-annonce__lien:is(:hover, :focus-visible) .bande-annonce__vignette img { scale: 1.03; }
 .bande-annonce__lecture {
   position: relative;
   display: grid;
@@ -255,91 +238,198 @@
   font-size: 1.5rem;
   color: var(--color-marque-texte);
   background: var(--color-marque);
-  box-shadow: var(--shadow);
-  transition: transform var(--duration-fast) var(--ease);
+  box-shadow: var(--shadow-levee);
+  transition: transform var(--duration-fast) var(--ease-ressort);
 }
-.bande-annonce__lien:hover .bande-annonce__lecture, .bande-annonce__lien:focus-visible .bande-annonce__lecture { transform: scale(1.08); }
+.bande-annonce__lien:is(:hover, :focus-visible) .bande-annonce__lecture { transform: scale(1.08); }
 .bande-annonce__texte { display: grid; gap: var(--space-1); }
-.bande-annonce__action { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; text-decoration: underline; text-underline-offset: 0.25rem; }
+.bande-annonce__action { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 700; text-decoration: underline; text-underline-offset: 0.25rem; }
 .bande-annonce__nom { font-size: var(--step--1); color: var(--color-text-muted); }
 .bande-annonce__note { color: var(--color-text-muted); }
-.rangee--images { grid-auto-columns: max-content; align-items: start; }
-.rangee--images a { display: block; border-radius: var(--radius); transition: transform var(--duration-fast) var(--ease); overflow: hidden; }
-.rangee--images a:hover { transform: translateY(-0.125rem); }
-.rangee__fond a { width: 22rem; aspect-ratio: 16 / 9; background: var(--color-surface-2); }
-.rangee__affiche a { width: 8.5rem; aspect-ratio: 2 / 3; background: var(--color-surface-2); }
-.rangee--images img { width: 100%; height: 100%; object-fit: cover; }
-/* Un ou deux titres : cartes mises en avant sur toute la ligne (pas de rangée à moitié vide). */
-.rangee--courte { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); grid-auto-flow: row; padding-bottom: 0; overflow: visible; }
-.rangee--courte .carte-affiche {
-  grid-template-columns: 7rem minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  gap: var(--space-1) var(--space-4);
-  height: 100%;
-  padding: var(--space-3);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  transition: border-color var(--duration-fast) var(--ease);
-}
-.rangee--courte .carte-affiche:hover { border-color: var(--color-text); }
-.rangee--courte .affiche { grid-row: 1 / 3; }
-.rangee--courte .carte-affiche__nom { align-self: end; font: 700 var(--step-1)/1.15 var(--font-titres); }
-/* Titres similaires et images : deux volets repliés dans une même bande ; le volet ouvert prend toute la largeur. */
-.fiche-bloc--replis { padding-block: 2rem; }
-.fiche-replis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-4) var(--space-5); }
-.fiche-repli { min-width: 0; }
-.fiche-repli:has(> details[open]) { grid-column: 1 / -1; }
-.fiche-repli .fiche-plus { margin-top: var(--space-2); }
-/* Mes visionnages (film) : une tuile par fois, en rangée. */
-.p10-bloc .visionnages { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.p10-bloc .visionnages li { display: grid; flex: 1 1 10rem; gap: 0.125rem; max-width: 16rem; padding: 0.75rem 1rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius); }
-.p10-bloc .visionnages li > span:last-child { font-weight: 700; }
-.p10-bloc .visionnages__rang { min-width: 0; font-size: var(--step--1); text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
-
-/* Recherche : type en liens, genre et tri en listes déroulantes, « Appliquer » sans JavaScript. */
-.recherche__reglages { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-top: var(--space-2); }
-.recherche__choix { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
-.recherche__choix .champ { display: grid; gap: var(--space-1); min-width: 12rem; }
-.recherche__choix label { font-size: var(--step--1); font-weight: 700; }
-.recherche__choix select {
+.liees { position: relative; margin-top: var(--space-5); }
+.fiche-tete + .liees { margin-top: 0; }
+.liees__onglets { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); padding-right: 6.5rem; }
+.liees__onglets[hidden], .liees__panneau[hidden] { display: none; }
+.liees__onglet {
   min-height: var(--target);
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: 400 var(--step-0)/1.2 var(--font-ui);
+  padding: 0.5rem 1.125rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font: 700 var(--step-0)/1.2 var(--font-ui);
   color: var(--color-text);
-  background: var(--color-surface);
+  background: transparent;
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+  cursor: pointer;
 }
-.recherche__appliquer[hidden], .resultats[hidden], .recherche__pages[hidden], .recherche__pages a[hidden] { display: none; }
-.recherche__resultats { display: grid; gap: var(--space-3); }
-.recherche__resultats h2 { font-size: var(--step-1); }
-.recherche__resultats[aria-busy="true"] .resultats { opacity: 0.6; transition: opacity var(--duration-fast) var(--ease); }
+.liees__onglet:hover { border-color: var(--color-text); }
+.liees__onglet[aria-selected="true"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
+.liees[data-onglets-pret] .liee__titre { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+.liees[data-onglets-pret] .fiche-tete--petite { position: absolute; top: 0; right: 0; margin: 0; }
+.liees__panneau:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.rangee--images { grid-auto-columns: max-content; align-items: end; }
+.rangee--images a { display: block; border-radius: var(--radius-grand); transition: transform var(--duration-fast) var(--ease-ressort); overflow: hidden; }
+.rangee--images a:is(:hover, :focus-visible) { transform: translateY(-0.25rem); }
+.rangee__fond a { width: 26rem; aspect-ratio: 16 / 9; background: var(--color-surface-2); }
+.rangee__affiche a { width: 9.75rem; aspect-ratio: 2 / 3; background: var(--color-surface-2); }
+.rangee--images img { width: 100%; height: 100%; object-fit: cover; }
+.journal { position: relative; display: grid; grid-auto-columns: minmax(9rem, max-content); grid-auto-flow: column; gap: var(--space-5); padding-block: var(--space-1) var(--space-2); overflow-x: auto; }
+.journal::before { position: absolute; top: calc(var(--space-1) + 0.4375rem); right: 0; left: 0; content: ""; height: 1px; background: var(--color-line-strong); }
+.journal__point { position: relative; display: grid; gap: 0.125rem; padding-top: 1.5rem; }
+.journal__point::before { position: absolute; top: 0; left: 0; content: ""; width: 0.875rem; height: 0.875rem; border: 2px solid var(--color-bg); border-radius: 50%; background: var(--color-text-muted); }
+.journal__point--dernier::before { background: var(--color-marque-sur-fond); }
+.journal__rang { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.journal__date { font-weight: 700; }
+.saisons-choix__liste { position: relative; display: flex; gap: var(--space-2); margin-bottom: var(--space-4); padding-block: var(--space-1); scrollbar-width: thin; overflow-x: auto; }
+.saisons-choix--grille .saisons-choix__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); margin-bottom: 0; overflow: visible; }
+.saison-pastille {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 8rem;
+  height: 100%;
+  padding: 0.625rem 0.875rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-grand);
+  text-decoration: none;
+  color: var(--color-text);
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort);
+}
+.saison-pastille:hover { border-color: var(--color-text); transform: translateY(-0.125rem); }
+.saison-pastille[aria-current="true"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
+.saison-pastille__nom { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 700; white-space: nowrap; }
+.saison-pastille__nom .ico { color: var(--color-success); }
+.saison-pastille[aria-current="true"] .saison-pastille__nom .ico { color: inherit; }
+.saison-pastille__compte { font-size: var(--step--1); color: var(--color-text-muted); }
+.saison-pastille[aria-current="true"] .saison-pastille__compte { color: inherit; }
+.saison-pastille__barre { display: block; width: 100%; height: 0.25rem; border-radius: var(--radius-pill); fill: color-mix(in srgb, currentColor 22%, transparent); overflow: hidden; }
+.saison-pastille__part { fill: var(--p10-rouge); }
+.saisons-repli { margin-bottom: var(--space-4); }
+.saisons-repli summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--target);
+  padding: 0.5rem 1rem 0.5rem 1.25rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  transition: border-color var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.saisons-repli summary:hover { border-color: var(--color-text); }
+.saisons-repli summary .ico { transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease); }
+.saisons-repli[open] summary { margin-bottom: var(--space-3); }
+.saisons-repli[open] summary .ico { transform: rotate(-90deg); }
+.saisons-repli__nombre { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.saison-progression { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.saison-progression__meta, .saison-progression__reste { color: var(--color-text-muted); }
+.saison-progression__chiffres strong { font: 700 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.saison-progression__barre { width: min(100%, 28rem); }
+.saison-progression .barre-suivi__part { transition: width var(--duration-base) var(--ease); }
+.fiche-heros .saison-progression { gap: var(--space-1); margin: 0; }
 
+/* Trois classes : passent devant site.css et suivi.css (posé après pour un compte). */
+.fiche-episodes .episodes--fiche { container: episodes / inline-size; display: grid; gap: var(--space-1); border-top: 0; }
+.fiche-episodes .episodes--fiche .episode {
+  grid-template-columns: var(--target) 3.25rem minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+  min-height: 4.5rem;
+  padding: 0.625rem 1rem 0.625rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-grand);
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+  transition: background-color var(--duration-base) var(--ease), border-color var(--duration-base) var(--ease);
+}
+.fiche-episodes .episodes--fiche .episode:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.fiche-episodes .episodes--fiche .episode--suivant { border-color: color-mix(in srgb, var(--color-marque-sur-fond) 55%, transparent); background: color-mix(in srgb, var(--color-marque) 10%, transparent); }
+.fiche-episodes .episodes--fiche .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
+.fiche-episodes .episodes--fiche .episode__num { font: 700 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.fiche-episodes .episodes--fiche .episode--vu .episode__num { color: color-mix(in srgb, var(--color-text-muted) 55%, transparent); }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__num { color: var(--color-marque-sur-fond); }
+.episode__corps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+.episode__corps > details[open] { flex-basis: 100%; }
+.episode__corps .episode__titre { font-weight: 700; }
+.episode__etiquettes { display: none; gap: var(--space-2); }
+.episode--suivant .episode__etiquettes, .episode__etiquettes:has(.episode__avenir) { display: inline-flex; }
+.episode__suivre, .episode__avenir { padding: 0.125rem 0.5rem; border-radius: var(--radius-pill); font: 700 var(--step--2)/1.4 var(--font-ui); text-transform: uppercase; letter-spacing: var(--etiquette-espacement); }
+.episode__suivre { display: none; color: var(--color-marque-texte); background: var(--color-marque); }
+.episode--suivant .episode__suivre { display: inline; }
+.episode__avenir { border: 1px solid var(--color-line-strong); color: var(--color-text-muted); }
+.fiche-episodes .episodes--fiche .episode__meta { font-size: var(--step--1); white-space: nowrap; }
+.episode__cache summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; list-style: none; width: auto; min-height: var(--target); font-size: var(--step-0); text-decoration: none; }
+.episode__cache summary::-webkit-details-marker { display: none; }
+.episode__voile { font-weight: 600; color: var(--color-text-muted); }
+.episode__bascule { font-size: var(--step--1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text); }
+.episode__masquer, .episode__cache[open] .episode__afficher, .episode__cache[open] .episode__voile { display: none; }
+.episode__cache[open] .episode__masquer { display: inline; }
+.episode__cache .episode__titre { margin-top: var(--space-1); }
+.episode__resume { max-width: 65ch; margin-block: var(--space-2) var(--space-1); color: var(--color-text-muted); }
+.case .ico { opacity: 0; }
+.case:not(.case--faite) { color: var(--color-text-muted); }
+.case:hover .ico { opacity: 0.6; }
+.case--faite .ico { opacity: 1; }
+.fiche-episodes .episodes--fiche .case { transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort); }
+.fiche-episodes .episodes--fiche .case .ico { scale: 0.6; transition: opacity var(--duration-fast) var(--ease), scale var(--duration-base) var(--ease-ressort); }
+.fiche-episodes .episodes--fiche .case--faite { border-color: var(--color-success); color: var(--color-success); background: color-mix(in srgb, var(--color-success) 16%, transparent); }
+.fiche-episodes .episodes--fiche .case--faite .ico { scale: 1; }
+.fiche-episodes .episodes--fiche .episode--suivant .case:not(.case--faite) { border-color: var(--color-marque-sur-fond); }
+.fiche-episodes .episodes--fiche .episode--suivant :focus-visible { outline-color: color-mix(in srgb, var(--color-focus) 85%, var(--color-text)); }
+.fiche-episodes__pied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
+.oeuvre-saison { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: var(--space-4); }
+.oeuvre-saison__affiche { padding: 0; }
+.oeuvre-saison__affiche img { width: 100%; height: 100%; object-fit: cover; }
+.oeuvre-saison__texte { display: grid; gap: var(--space-2); }
+.oeuvre-saison__serie { font-weight: 700; }
+.oeuvre-saison__serie a { text-underline-offset: 0.2rem; }
+.fiche-voisines { padding-block: var(--space-5); background: var(--color-surface); }
+.fiche-voisines:not(:has(nav)) { display: none; }
+.statut-choix { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.statut-choix__legende { padding: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.statut-choix__liste { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.statut-choix__bouton {
+  --statut: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font: 600 var(--step--1)/1.2 var(--font-ui);
+  color: var(--color-text);
+  background: transparent;
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort);
+  cursor: pointer;
+}
+.statut-choix__bouton::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--statut); }
+.statut-choix__bouton--a_voir { --statut: var(--color-statut-a-voir); }
+.statut-choix__bouton--en_cours { --statut: var(--color-statut-en-cours); }
+.statut-choix__bouton--vu { --statut: var(--color-statut-vu); }
+.statut-choix__bouton--abandon { --statut: var(--color-statut-abandonne); }
+.statut-choix__bouton:hover { border-color: var(--color-text); }
+.statut-choix__bouton:active { transform: scale(0.96); }
+.statut-choix__bouton[aria-pressed="true"] { border-color: var(--color-text); background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+.suivi-note .etoiles-saisie__aucune input { accent-color: var(--color-text-muted); }
+.suivi-statut[aria-busy="true"] .statut-choix__bouton { opacity: 0.6; }
+.suivi-note .etoiles-saisie__legende { margin-bottom: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.suivi-note__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
 @media (min-width: 64rem) {
-  /* Grand écran, texte agrandi (conteneur fiche en rem) : le panneau « Ton suivi » passe sous la scène et le titre
-     reprend toute la largeur, au lieu d'une colonne étroite qui coupe les mots. Jamais à taille normale. */
+  
   @container fiche (max-width: 59.99rem) {
     .fiche-heros__texte { padding-right: 0; }
     .fiche-heros__panneau { grid-area: 2 / 1; padding-block: var(--space-4) 0; pointer-events: auto; }
     .fiche-heros .p10-panneau { width: auto; box-shadow: none; }
   }
 }
-/* Fiche très étroite en rem (texte agrandi à 200 % sur téléphone) : panneau et grand bouton moins rembourrés, colonne
-   bornée au panneau ; rien ne sort de l'écran. Jamais à taille normale (20 rem dès 320 px). */
 @container fiche (max-width: 15rem) {
   .fiche-heros .p10-panneau { padding: 0.75rem; }
   .fiche-heros .p10-panneau__suivant { grid-template-columns: minmax(0, 1fr); }
   .fiche-heros .bouton-vu--grand { padding-inline: 0.75rem; }
 }
-@media (min-width: 64rem) {
-  .fiche-infos--video { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); }
-}
 @media (max-width: 63.99rem) {
   .fiche-heros { display: block; }
-  /* Téléphone et tablette : l'image occupe le haut de la scène et se fond dans le noir ; le titre commence sur la partie fondue,
-     le reste du texte sur le fond plein (lisible sur toute affiche, même claire). */
+  
   .fiche-heros__scene { --h-image: min(60svh, 32rem); min-height: 0; }
   .fiche-heros__image { bottom: auto; height: var(--h-image); }
   .fiche-heros__scene::after {
@@ -353,26 +443,59 @@
   .fiche-heros__panneau { display: block; padding-block: var(--space-4) 0; pointer-events: auto; }
   .fiche-heros .p10-panneau { width: auto; box-shadow: none; }
 }
-/* Affiche en portrait : l'image commence sous l'en-tête, le haut de l'affiche (souvent son titre) ne passe plus derrière. */
 @media (max-width: 63.99rem) and (orientation: portrait) {
   .fiche-heros__image, .fiche-heros__scene::after { top: var(--entete-h); height: calc(var(--h-image) - var(--entete-h)); }
 }
 @media (max-width: 47.99rem) {
-  /* Saison : affiche en petit au-dessus du titre, résumé sur toute la largeur. */
+  
   .fiche-heros--saison .oeuvre-saison { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .fiche-heros--saison .oeuvre-saison__affiche { width: 5rem; }
-  /* Résumé long replié à 3 lignes ; « Lire tout le résumé » le déplie (cible #resume, sans JavaScript). */
+  
+  /* « Lire tout le résumé » déplie par la cible #resume, sans JavaScript. */
   .fiche-heros__resume--long:not(:target) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .fiche-heros__suite { display: block; }
   .fiche-heros__resume--long:target + .fiche-heros__suite { display: none; }
-  .rangee { grid-auto-columns: 8rem; gap: var(--space-3); }
-  .rangee--personnes { grid-auto-columns: 7rem; }
-  .rangee__fond a { width: 16rem; }
-  .rangee__affiche a { width: 7rem; }
-  .recherche__choix, .recherche__choix .champ { width: 100%; }
-  /* Texte agrandi : la liste et son champ suivent la largeur de l'écran, pas leur plus longue option. */
-  .recherche__choix .champ { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+}
+@media (min-width: 64rem) {
+  .fiche-apropos__grille--video { grid-template-columns: minmax(0, 36rem) minmax(0, 1fr); }
+  .fiche-distribution__corps--equipe { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); align-items: start; }
+  .fiche-distribution__corps--equipe .equipe { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 47.99rem) {
+  
+  .rangee { --carte: 8rem; gap: var(--space-3); margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
+  .rangee--personnes { --carte: 6.5rem; }
+  .fiche-tete:has(> .defileur:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .fiche-tete:has(> .defileur:not([hidden])) > .defileur { grid-row: 1 / span 2; grid-column: 2; }
+  .faits { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
+  .rangee--courte, .rangee--peu { margin-inline: 0; padding-inline: 0; }
+  .rangee--courte { grid-template-columns: minmax(0, 1fr); }
+  .rangee__fond a { width: 17rem; }
+  .rangee__affiche a { width: 6.375rem; }
+  .saisons-choix__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); overflow: visible; }
+  .saison-pastille { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .saison-pastille__nom { flex-wrap: wrap; white-space: normal; }
+  .liees[data-onglets-pret] .liees__onglets { padding-right: 0; }
+  .liees[data-onglets-pret] .fiche-tete--petite { display: none; }
+  .liees__onglet { padding-inline: 0.875rem; font-size: var(--step--1); }
+}
+@container episodes (max-width: 34rem) {
+  .fiche-episodes .episodes--fiche .episode { grid-template-columns: var(--target) 2.5rem minmax(0, 1fr); padding-inline: 0.5rem 0.75rem; }
+  .fiche-episodes .episodes--fiche .episode__num { font-size: var(--step-1); }
+  .fiche-episodes .episodes--fiche .episode__meta { grid-column: 3; text-align: left; white-space: normal; }
+}
+@container episodes (max-width: 18rem) {
+  .fiche-episodes .episodes--fiche .episode { grid-template-columns: var(--target) minmax(0, 1fr); }
+  .fiche-episodes .episodes--fiche .episode > :not(.episode__coche, .episode__num) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bande-annonce__lecture, .rangee--images a, .rangee--courte .carte-affiche { transition: none; }
+  .bande-annonce__lecture, .bande-annonce__vignette img, .rangee--images a, .rangee--courte .carte-affiche, .defileur__bouton, .saison-pastille, .statut-choix__bouton,
+  .fiche-episodes .episodes--fiche .episode, .fiche-episodes .episodes--fiche .case, .fiche-episodes .episodes--fiche .case .ico, .saison-progression .barre-suivi__part { transition: none; }
+  .saison-pastille:hover, .rangee--images a:is(:hover, :focus-visible), .bande-annonce__lien:is(:hover, :focus-visible) .bande-annonce__lecture { transform: none; }
+  .bande-annonce__lien:is(:hover, :focus-visible) .bande-annonce__vignette img { scale: none; }
 }
+/* Bloc des avis (avis.css, partagé) sur une fiche : titre à l'échelle des autres sections ; notes et moyennes passent
+   à la ligne au texte agrandi. */
+.avis-bloc > .conteneur > h2 { font-size: var(--step-2); text-transform: uppercase; letter-spacing: 0.01em; }
+.avis-bloc .avis__tete .avis__note, .avis-bloc .avis-moyennes .avis-moyenne { flex-wrap: wrap; max-width: 100%; }
+.avis-bloc .avis-moyennes .avis-moyenne__detail { min-width: 0; }

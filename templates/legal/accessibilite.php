@@ -36,6 +36,10 @@ $recours = is_array($a['recours'] ?? null) ? $a['recours'] : null;
     <p>Le <?= e($dateLettres) ?> : <?= e((string) $a['methode']) ?>.</p>
   </section>
 <?php endif ?>
+  <section aria-labelledby="a-raccourcis">
+    <h2 id="a-raccourcis">Raccourcis clavier</h2>
+    <p>Une fois connecté, sur ordinateur : <kbd>/</kbd> ouvre la recherche, <kbd>V</kbd> coche le bouton Vu d'une fiche, <kbd>←</kbd> et <kbd>→</kbd> passent d'un épisode à l'autre sur la page d'une saison. Ils ne réagissent jamais pendant que tu écris dans un champ, ni avec les touches Ctrl, Alt ou Cmd. Tu peux les couper dans Réglages, rubrique Préférences : le choix reste dans ton navigateur.</p>
+  </section>
 <?php if ($non_conformites !== []): ?>
   <section aria-labelledby="a-limites">
     <h2 id="a-limites">Limites connues</h2>

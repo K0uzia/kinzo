@@ -75,7 +75,7 @@ final class SuiviController
         self::repondre($membre, $r, $retour, null, '/suivi/revoir/');
     }
 
-    /** POST /suivi/note/ : note privée sur 5 avec demi-points (F8) ; vide efface la note. */
+    /** POST /suivi/note/ : note sur 5 avec demi-points (F8) ; vide efface la note. */
     public static function note(): void
     {
         $membre = self::membrePost();
@@ -145,7 +145,7 @@ final class SuiviController
         View::render('suivi/revu', [
             'title' => $q['question'] . ' · Kinzo',
             'noindex' => true,
-            'styles' => ['/assets/css/oeuvres.css'],
+            'styles' => ['/assets/css/oeuvres.css', '/assets/css/suivi.css'],
             'question' => $q,
             'demande' => $d,
             'retour' => $retour,
@@ -165,7 +165,8 @@ final class SuiviController
         View::render('suivi/accueil', [
             'title' => 'Accueil · Kinzo',
             'noindex' => true,
-            'styles' => ['/assets/css/heros.css', '/assets/css/oeuvres.css'],
+            // Sans oeuvres.css : aucune de ses règles ne sert ici (8 Ko gzip de moins, page sous 100 Ko hors affiches).
+            'styles' => ['/assets/css/heros.css', '/assets/css/suivi.css', '/assets/css/accueil-compte.css'],
             'scripts' => ['/assets/js/carrousel.js'],
             'heros' => true,
             'pseudo' => (string) $membre['pseudo'],
@@ -282,10 +283,11 @@ final class SuiviController
                 throw HttpException::redirect($retour);
         }
         $cible = Geste::cible($action, $_POST, self::champ($_POST, 'suivant') === '1', self::champ($_POST, 'lieu'));
-        if ($json && empty($r['recharger']) && $d !== null) {
+        if ($json && $d !== null) {
             // Sans rechargement : suivi.js pose la phrase et « Annuler » à côté du bouton ; rien n'est gardé pour la page suivante.
+            // relire : l'état renvoyé ne suffit pas à une page à zones (statut changé), qui relit ses zones (zones.js).
             $annuler = ['url' => self::ANNULER, 'token' => (string) $r['jeton'], 'back' => $retour, 'cible' => $cible ?? ''];
-            json_response(['ok' => true, 'message' => $r['message'], 'annuler' => $annuler, 'etat' => self::etat($membre, $d)]);
+            json_response(['ok' => true, 'message' => $r['message'], 'annuler' => $annuler, 'etat' => self::etat($membre, $d), 'relire' => !empty($r['recharger'])]);
         }
         if ($cible !== null) {
             Geste::retenir($cible, (string) $r['message'], (string) $r['jeton'], $retour);
@@ -307,11 +309,11 @@ final class SuiviController
     {
         if ($d['media'] === 'film') {
             $oeuvre = Catalogue::film($d['tmdb']);
-            return ['oeuvre' => 'film:' . $d['tmdb'], 'libelle' => $oeuvre !== null ? Suivi::etatFilm($membre, $oeuvre)['libelle'] : 'Vu'];
+            return ['oeuvre' => 'film:' . $d['tmdb'], 'libelle' => $oeuvre !== null ? Suivi::etatFilm($membre, $oeuvre)['libelle'] : 'Vu', 'semaine' => self::semaine($membre)];
         }
         $oeuvre = Catalogue::serie($d['tmdb']);
         if ($oeuvre === null) {
-            return ['oeuvre' => 'serie:' . $d['tmdb']];
+            return ['oeuvre' => 'serie:' . $d['tmdb'], 'semaine' => self::semaine($membre)];
         }
         $e = Suivi::etatSerie($membre, $oeuvre);
         $s = $e['suivant'];
@@ -332,6 +334,29 @@ final class SuiviController
                 'duree' => Format::duree($s['duree']),
                 'nom' => ' : ' . $oeuvre['titre'] . ' ' . $s['code'],
             ],
+            'semaine' => self::semaine($membre),
+        ];
+    }
+
+    /**
+     * Chiffres « Tes 7 derniers jours » de l'accueil (data-suivi-semaine), mêmes règles que Suivi::accueil : textes prêts
+     * à poser ; actif : le bilan s'affiche (sinon la zone est relue pour le faire apparaître).
+     * @return array{actif: bool, regardees: string, episodes: string, films: string, episodesLibelle: string, filmsLibelle: string}
+     */
+    private static function semaine(int $membre): array
+    {
+        $s = ['minutes' => 0, 'episodes' => 0, 'films' => 0];
+        foreach (Durees::visionnages($membre, date('Y-m-d H:i:s', time() - 7 * 86400)) as $v) {
+            $s['minutes'] += $v['duree'];
+            $s[$v['episode'] !== null ? 'episodes' : 'films']++;
+        }
+        return [
+            'actif' => $s['minutes'] > 0,
+            'regardees' => Format::duree($s['minutes']),
+            'episodes' => (string) $s['episodes'],
+            'films' => (string) $s['films'],
+            'episodesLibelle' => $s['episodes'] > 1 ? 'épisodes cochés' : 'épisode coché',
+            'filmsLibelle' => $s['films'] > 1 ? 'films vus' : 'film vu',
         ];
     }
 

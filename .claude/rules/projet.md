@@ -15,7 +15,7 @@ Les règles `web-*` et `00-organisation` s'appliquent. Ce fichier ne contient qu
 - **Pour qui** : toute personne qui regarde des films, des séries ou des anime et veut tenir son journal et se comparer à ses amis ; d'abord l'humain seul (V0).
 - **Réussi quand** (critères vérifiables) :
   - les critères de réception du cahier des charges fourni sont tous vérifiés (`docs/source/fournis/documents/Kinzo-Cahier-des-charges.md`) ;
-  - chaque page pèse moins de 100 Ko hors affiches (mesuré) ;
+  - chaque page vise moins de 100 Ko hors affiches, 120 Ko au plus (mesuré ; décision du 2026-12-06) ;
   - tout fonctionne sans JavaScript, JavaScript ne sert qu'à cocher sans recharger ;
   - WCAG 2.2 AA prouvé par l'audit (le cahier des charges dit 2.1 AA, le kit exige 2.2 AA) ;
   - aucun traceur, aucun cookie hors session ;
@@ -59,8 +59,8 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Fiche anime | `/anime/:id/` | sans objet (réservée aux comptes, noindex) | sans objet |
 | Saison | `/serie/:id/saison/:n/` | sans objet | sans objet |
 | Ma liste | `/liste/` | sans objet | sans objet |
-| Listes par genre | `/listes/` | sans objet (réservée aux comptes, noindex) | sans objet |
-| Liste d'un genre | `/listes/:slug/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Incontournables (listes par genre) | `/incontournables/` | sans objet (réservée aux comptes, noindex) | `/listes/` (301) |
+| Un incontournable | `/incontournables/:slug/` | sans objet (réservée aux comptes, noindex) | `/listes/:slug/` (301) |
 | Mes stats | `/stats/` | sans objet | sans objet |
 | Profil | `/@pseudo/` | sans objet (selon visibilité) | sans objet |
 | Stats d'un profil | `/@pseudo/stats/` | sans objet (selon visibilité) | sans objet |
@@ -68,6 +68,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Top d'un profil | `/@pseudo/top/` | sans objet (selon visibilité) | sans objet |
 | Amis | `/amis/` | sans objet | sans objet |
 | Réglages | `/reglages/` | sans objet | sans objet |
+| Importer | `/reglages/import/` | sans objet (réservée aux comptes, noindex) | sans objet |
 | Bienvenue | `/bienvenue/` | sans objet | sans objet |
 | Ce soir | `/ce-soir/` | sans objet | sans objet |
 | Calendrier | `/calendrier/` | sans objet | sans objet |
@@ -118,6 +119,17 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-06 | Validation 4 : PV de recette de la V0 (livrable 05, version 3) validé par Alexandre Kouziaeff, avec ses réserves (poids sous 100 Ko à mesurer en ligne avec la compression ; 320 px et texte à 200 % : quatre pages débordent un peu, onglets du bas qui se chevauchent ; aucun lecteur d'écran essayé, aucun niveau d'accessibilité annoncé) | accord écrit de l'humain (« ok continue »), enregistré par `make valider` |
 | 2026-12-06 | Copie des sauvegardes hors du serveur par les sauvegardes planifiées de Proxmox (conteneur du hub vers un autre stockage), rien à coder dans Kinzo ni dans le hub | réponse de l'humain (« Proxmox ») ; `proc_open` désactivé dans le CT |
 | 2026-12-06 | V0 : e-mails de Kinzo capturés par le hub et redirigés vers l'adresse de l'humain ; envoi réel plus tard, en branchant le compte SMTP et IMAP de l'adresse comme pour l'ERP, une fois la partie publique finie et avec un tableau de bord d'administration (absent du cahier des charges : à y ajouter avant) | réponse de l'humain (« on fera ça quand toute la partie publique sera finie et qu'on ajoutera un dashboard admin ») |
+| 2026-12-06 | Mise en ligne de la V0 et mois d'usage seul reportés : la V1 se développe d'abord en local (serveur de développement), mise en ligne quand le site sera plus complet | réponse de l'humain (« on continue en local ») |
+| 2026-12-06 | Listes par genre (F14) : 14 listes tirées de la découverte TMDB par type et genres (au moins N votes, sorties depuis plus de 2 ans, les mieux notées d'abord), réglées dans `config/listes.php` : 100 films d'horreur, de science-fiction, comédies, d'action, thrillers, d'animation, romances ; 50 films d'animation japonaise, de guerre, westerns ; 50 séries dramatiques, comiques, policières ; 50 anime | proposition validée par l'humain (« ok ») ; le cahier des charges ne fixait pas les listes |
+| 2026-12-06 | Listes par genre, correction : genres parasites de TMDB exclus (films en prises de vue réelles sans animation ni documentaire ; séries sans animation, jeunesse, feuilletons, télé-réalité, talk-shows, info ni documentaire) ; seuil de votes des séries comiques relevé à 1 500 (mesuré : 2 000 ne remplit que 43 places) ; 15e liste : 50 séries animées (`/listes/series-animees/`, anime exclus, au moins 500 votes) | réponse de l'humain aux propositions (« Toy Story dans les comédies, Rick et Morty dans les séries comiques ») |
+| 2026-12-06 | Import de l'historique (F16) sur une page `/reglages/import/`, liée depuis « Mes données » des réglages | proposition validée par l'humain (« ok ») |
+| 2026-12-06 | « On lance » de Ce soir (F22, P8) ne change que la liste de celui qui lance (série En cours, film À voir, amis notés « vu avec ») ; les listes des amis ne bougent pas, au lieu de « En cours pour tout le monde » du parcours P8 | réponse de l'humain (« oui ») : aucune liste modifiée sans le geste de son propriétaire |
+| 2026-12-06 | Modernisation de l'interface (visuel, animations, UI et UX) lancée tout de suite, sur tout le site : ce que ferait un framework, fait à la main en HTML, CSS et JavaScript modernes, en amélioration progressive (tout marche sans JavaScript ; 100 Ko par page, accessibilité et décisions ci-dessus gardées) ; montrée sur le serveur de développement, gardée ou retirée par l'humain | demande de l'humain (« moderniser à fond le site, visuel, animation, UI, UX, faire ce que ferait un framework mais à la main, HTML CSS JS moderne 2026, on va le faire maintenant ») |
+| 2026-12-06 | Socle modernisé (choix techniques internes) : transitions entre pages (`@view-transition`) seulement dans Chromium, coupées dans WebKit tant qu'elles le font planter, Firefox sans transition ; fiches rendues d'avance au survol (Speculation Rules `prerender`), autres pages préchargées en HTML seul, jamais `/compte/`, `/suivi/`, la recherche, les exports ni les liens à jeton ; une page demandée d'avance (`Sec-Purpose`) ne consomme ni message ni saisie gardée ; commentaires retirés des CSS et JS dans le paquet de mise en ligne (environ 6 Ko par page) | demande de modernisation de l'humain ; amélioration progressive ; règle des 100 Ko par page |
+| 2026-12-06 | Poids : 100 Ko par page hors affiches devient un objectif, avec un plafond de 120 Ko (au-delà, on corrige) | réponse de l'humain (« Objectif, pas plafond ») ; les deux polices pèsent déjà 50 Ko ; remplace le seuil strict du cahier des charges |
+| 2026-12-06 | Listes par genre (F14) renommées « Incontournables » (`/incontournables/`, anciennes adresses `/listes/` en 301) : « Ma liste » et « Listes » se confondaient | réponse de l'humain |
+| 2026-12-07 | Haut de l'accueil connecté gardé en grand (image plein cadre), même quand une série est en cours ; la carte « Reprendre » reste juste dessous | réponse de l'humain (« c'était très bien d'avoir l'image en grand, là ça fait un bandeau écrasé ») ; prime sur « en un écran » de l'action principale |
+| 2026-12-06 | Fenêtre du compte : refus et confirmations (mauvais mot de passe, « Regarde tes e-mails », champs en erreur) affichés dans la fenêtre, sans changer de page ; pages gardées sans JavaScript | demande de l'humain (« ça change de page au lieu de rester dans la modale ») |
 
 ## Modèle à respecter
 
@@ -153,9 +165,9 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 4 | Direction artistique et maquettes | livrable 04 | validation 3 | validé le 2026-12-04 (v19, piste 10) |
 | 5 | Socle et V0 | code, tests | `make verify` vert | livré le 2026-12-05 |
 | 6 | Recette de la V0 | PV de recette | validation 4 | validé le 2026-12-06 (v3) |
-| 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | en cours |
-| 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | à faire |
-| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | à faire |
+| 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | reportée (2026-12-06), procédure prête |
+| 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | reporté avec l'étape 7 |
+| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 en cours en local (2026-12-06) |
 
 ## À fournir
 
@@ -168,7 +180,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 
 ## Règles propres au projet
 
-- Moins de 100 Ko par page hors affiches, mesuré à chaque livraison.
+- Poids par page hors affiches : objectif 100 Ko, plafond 120 Ko (au-delà, on corrige), mesuré à chaque livraison.
 - Crédit TMDB (logo et phrase imposés par TMDB) sur chaque page et sur `/credits/`.
 - Tout contenu venu de TMDB (fiches, épisodes, affiches) gardé 6 mois au plus : rafraîchi ou supprimé avant (TMDB API Terms §1.C, vérifié le 2026-12-03) ; tout purgé si la licence prend fin (§1.D).
 - Crédit TMDB : logo approuvé de TMDB, non modifié, moins visible que le logo de Kinzo, lien vers https://www.themoviedb.org, et la phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. » (API Terms §3, traduite ; texte anglais d'origine sur `/credits/`).
@@ -176,7 +188,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 
 ## Ajouts à la checklist de livraison
 
-- Poids de chaque page hors affiches < 100 Ko.
+- Poids de chaque page hors affiches : 120 Ko au plus, écart à l'objectif de 100 Ko noté.
 - Parcours P1 à P10 de la version livrée joués sans JavaScript.
 
 ## Rapport hebdo

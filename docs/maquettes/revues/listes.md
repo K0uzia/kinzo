@@ -1,0 +1,14 @@
+Page : /listes/ (compte qui a commencé quatre listes ; galerie seule pour un compte sans liste commencée, couverte par tests/ListesTest.php)  ·  revue du 2026-12-06 (quatrième relecture, relecteur indépendant ; les trois premières ont conclu « à reprendre » : galerie qui répétait les listes commencées, aucun point focal, mosaïques trop petites, paliers en poignées, rangées orphelines)  ·  captures : scratchpad v1-listes/revue/_listes_-{1280,1920}-{dark,light}.png (pleine page), _listes_-390-{dark,light}.png (premier écran) ; face à la maquette en texte docs/maquettes/listes.md et aux listes Letterboxd et MyAnimeList
+Hiérarchie : meilleure : titre « Listes » centré, phrase d'introduction, puis un point focal net : la carte large « La plus avancée » (quatre grandes affiches, « 4 / 100 vus » en gros chiffre ambre, barre à paliers, « Prochain palier : 25 %, encore 21 titres. », seul bouton « Continuer »). Les autres listes commencées suivent en cartes plus petites, puis « Les autres listes » avec sa phrase de synthèse. Sur téléphone, le premier écran montre la carte mise en avant et son bouton en entier.
+Rythme : égale : les deux sections se distinguent (cartes encadrées avec progression, puis vignettes sans cadre) ; « Les autres listes » enchaîne cinq rangées de deux mosaïques de même poids.
+Images : meilleure : vraies affiches nettes, quatre par liste, différentes d'une liste à l'autre, assez grandes pour se reconnaître ; double encadrement de la mosaïque dans les cartes commencées.
+Typographie : égale : h1 Oswald grand, chiffre de progression ambre, sur-titre « LA PLUS AVANCÉE » en capitales ambre ; titres et méta des vignettes petits à 1920 px sous des mosaïques larges.
+Identité : meilleure : noir neutre, ambre réservé à la progression et à l'action, affiches comme seule couleur, barre à paliers propre au site, même langage que /liste/ et l'accueil ; thème clair propre.
+Finition : égale : alignements tenus à 390, 1280 et 1920 px, aucun débordement (320 px et texte à 200 % mesurés), un seul bouton principal. Barres des petites cartes peu contrastées, remplissage de 1 / 100 réduit à un éclat. Écart connu du gabarit commun : entrée « Listes » absente du menu de l'en-tête, des onglets du bas et de « Mes pages » du pied de page (à poser dans templates/layout.php).
+Écarts :
+- P2 : cinq rangées identiques dans « Les autres listes » ; trois colonnes au-delà de 100 rem ou intertitres par type à essayer.
+- P2 : cadre de la mosaïque dans le cadre de la carte (listes commencées).
+- P2 : piste des petites barres peu contrastée.
+- axe-core (wcag2a, wcag2aa, wcag22aa) : aucun écart, 390 et 1280 px, sombre et clair (Chromium).
+Corrections : 1) trois colonnes ou intertitres par type dans « Les autres listes » 2) un seul contenant pour la mosaïque des cartes commencées 3) piste des barres à 3:1 du fond de la carte
+Verdict : meilleure

@@ -23,7 +23,7 @@ use App\Oeuvres\SourceIndisponible;
  *   (série), 24 min (anime), 100 min (film). Temps restant = somme des durées des épisodes non cochés du passage.
  *   La durée n'est jamais copiée dans l'historique : elle se lit dans le cache des fiches (Durees).
  * - Date de visionnage (F8) : aujourd'hui par défaut, ou un jour passé choisi par le membre (jamais dans le futur).
- * - Note (F8) : privée, sur 5 avec demi-points, sur un titre de la liste ; rangée en demi-points (1 à 10).
+ * - Note (F8) : lue de soi et de ses amis seulement (F38), sur 5 avec demi-points, sur un titre de la liste ; rangée en demi-points (1 à 10).
  * - Annuler : le dernier geste sur un titre, dans les 10 minutes ; « Annuler » reste à côté du bouton utilisé jusqu'à
  *   l'action suivante ou au changement de page (décision du 2026-12-05, sans délai à l'écran) ; un geste plus récent
  *   sur le même titre ferme l'annulation du précédent.
@@ -348,7 +348,7 @@ final class Suivi
     }
 
     /**
-     * Note privée d'un titre de la liste (F8) : $note en demi-points (1 à 10), null pour l'effacer.
+     * Note d'un titre de la liste (F8) : $note en demi-points (1 à 10), null pour l'effacer.
      * Hors de « Annuler » : la note se change ou s'efface par un autre envoi.
      * @return array{etat: string, message: string}
      */

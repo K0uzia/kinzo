@@ -32,6 +32,12 @@ $router->get('/', static function (): void {
 (require __DIR__ . '/Membre/routes.php')($router);
 (require __DIR__ . '/Oeuvres/routes.php')($router);
 (require __DIR__ . '/Suivi/routes.php')($router);
+(require __DIR__ . '/Calendrier/routes.php')($router);
+(require __DIR__ . '/Social/routes.php')($router);
+(require __DIR__ . '/Comparaison/routes.php')($router);
+(require __DIR__ . '/Listes/routes.php')($router);
+(require __DIR__ . '/Import/routes.php')($router);
+(require __DIR__ . '/Avis/routes.php')($router);
 
 $router->notFound = static fn () => App\Legal\LegalController::errorPage(404);
 

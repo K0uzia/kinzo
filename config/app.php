@@ -4,6 +4,9 @@ declare(strict_types=1);
 /*
  * Réglages du projet, lus par config('section.cle'). Aucun secret ici (versionné) : les secrets vont dans le .env.
  */
+// Règles de préchargement (config/prechargement.php) : écrites par le gabarit, autorisées par leur empreinte dans la CSP.
+$prechargement = require __DIR__ . '/prechargement.php';
+
 return [
     'app' => [
         'name' => 'Kinzo',
@@ -31,11 +34,13 @@ return [
             'connect-src' => [],
             'img-src' => [],
             'frame-src' => [],
+            // Empreinte des règles de préchargement du gabarit : elles seules, aucun autre script en ligne.
+            'script-src' => ["'sha256-" . base64_encode(hash('sha256', $prechargement, true)) . "'"],
         ],
         'permissions_policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
 
         // Préfixes de chemins privés : noindex et aucune mise en cache (espace client, back-office, panier).
-        'private_prefixes' => ['/admin', '/compte', '/recherche', '/film', '/serie', '/anime', '/liste', '/listes', '/stats', '/bienvenue', '/reglages', '/amis', '/ce-soir', '/calendrier', '/defis', '/@', '/suivi'],
+        'private_prefixes' => ['/admin', '/compte', '/recherche', '/film', '/serie', '/anime', '/liste', '/listes', '/incontournables', '/stats', '/bienvenue', '/reglages', '/amis', '/ce-soir', '/calendrier', '/defis', '/@', '/suivi'],
     ],
 
     // Module securite-formulaires (cookie de session, anti-robots).
@@ -60,6 +65,7 @@ return [
     // Réglages des modules : un fichier par module, inclus ici, lus par config('contact.destinataire').
     'legal' => require __DIR__ . '/legal.php',
     'membres' => require __DIR__ . '/membres.php',
+    'prechargement' => $prechargement,
     'tmdb' => require __DIR__ . '/tmdb.php',
     'sauvegarde' => require __DIR__ . '/sauvegarde.php',
 

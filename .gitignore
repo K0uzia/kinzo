@@ -8,3 +8,5 @@ node_modules/
 /data/
 /vendor/
 /node_modules/
+# Copies servies des CSS et JS sans commentaires (make alleger), générées
+/public/assets/min/

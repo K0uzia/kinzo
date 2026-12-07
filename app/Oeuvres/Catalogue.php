@@ -232,6 +232,27 @@ final class Catalogue
         return ['resultats' => self::poserLegeres($melees), 'page' => $page, 'pages' => $pages, 'total' => $total];
     }
 
+    /**
+     * Une page de découverte de TMDB (/discover) avec des filtres choisis par l'appelant (listes par genre, F14), dans
+     * l'ordre de TMDB, posée en base comme lignes légères. $type : film, serie ou anime ; un résultat d'un autre type
+     * (anime parmi des séries, série non japonaise parmi des anime) est écarté.
+     * @param array<string, string|int> $filtres paramètres de Source::decouvrir
+     * @return array{resultats: list<array<string, mixed>>, pages: int}
+     */
+    public static function decouvrirListe(string $type, array $filtres): array
+    {
+        $media = $type === 'film' ? 'film' : 'serie';
+        $brut = self::source()->decouvrir($media, $filtres);
+        $lignes = [];
+        foreach ((array) ($brut['results'] ?? []) as $r) {
+            $l = self::ligneLegere($r, $media === 'film' ? 'movie' : 'tv');
+            if ($l !== null && $l['media'] === $media && $l['type'] === $type) {
+                $lignes[] = $l;
+            }
+        }
+        return ['resultats' => self::poserLegeres($lignes), 'pages' => min(500, max(0, (int) ($brut['total_pages'] ?? 0)))];
+    }
+
     /** Identifiants TMDB d'un genre du filtre pour un média (config tmdb.genres_filtre : [nom, films, séries]). @return list<int> */
     private static function idsGenre(string $genre, string $media): array
     {
@@ -480,10 +501,14 @@ final class Catalogue
         return self::fiche('film', $tmdbId);
     }
 
-    /** Fiche d'une série ou d'un anime avec la liste de ses saisons, ou null. @return ?array<string, mixed> */
-    public static function serie(int $tmdbId): ?array
+    /**
+     * Fiche d'une série ou d'un anime avec la liste de ses saisons, ou null.
+     * $jours : fraîcheur voulue (calendrier : dates de diffusion relues plus souvent), sinon tmdb.rafraichir_jours.
+     * @return ?array<string, mixed>
+     */
+    public static function serie(int $tmdbId, ?int $jours = null): ?array
     {
-        $oeuvre = self::fiche('serie', $tmdbId);
+        $oeuvre = self::fiche('serie', $tmdbId, $jours);
         if ($oeuvre === null) {
             return null;
         }
@@ -493,16 +518,17 @@ final class Catalogue
 
     /**
      * Saison $numero d'une série déjà lue, avec ses épisodes, ou null si la série ne l'a pas.
+     * $jours : fraîcheur voulue des épisodes, sinon tmdb.rafraichir_jours.
      * @param array<string, mixed> $oeuvre
      * @return ?array<string, mixed>
      */
-    public static function saison(array $oeuvre, int $numero): ?array
+    public static function saison(array $oeuvre, int $numero, ?int $jours = null): ?array
     {
         $saison = Db::run('SELECT * FROM saisons WHERE oeuvre_id = ? AND numero = ?', [$oeuvre['id'], $numero])->fetch();
         if (!$saison) {
             return null;
         }
-        if ($saison['episodes_le'] === null || $saison['episodes_le'] < self::avant((int) config('tmdb.rafraichir_jours', 7))) {
+        if ($saison['episodes_le'] === null || $saison['episodes_le'] < self::avant($jours ?? (int) config('tmdb.rafraichir_jours', 7))) {
             try {
                 $brut = self::source()->saison((int) $oeuvre['tmdb_id'], $numero);
                 if ($brut === null) {
@@ -523,12 +549,12 @@ final class Catalogue
     }
 
     /** @return ?array<string, mixed> */
-    private static function fiche(string $media, int $tmdbId): ?array
+    private static function fiche(string $media, int $tmdbId, ?int $jours = null): ?array
     {
         $ligne = Db::run('SELECT * FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch() ?: null;
         // Fiche entière lue avant les fiches riches (details vide) : relue une fois pour avoir distribution, équipe, images.
         $fraiche = $ligne !== null && (int) $ligne['complet'] === 1 && $ligne['details'] !== null
-            && $ligne['recupere_le'] >= self::avant((int) config('tmdb.rafraichir_jours', 7));
+            && $ligne['recupere_le'] >= self::avant($jours ?? (int) config('tmdb.rafraichir_jours', 7));
         if (!$fraiche) {
             try {
                 if (self::relire($media, $tmdbId) === null) {

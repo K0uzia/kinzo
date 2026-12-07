@@ -13,14 +13,17 @@
   background: var(--color-surface);
   opacity: 0;
   box-shadow: var(--shadow);
-  transform: translateY(-0.75rem);
-  transition: opacity var(--duration-base) var(--ease), transform var(--duration-base) var(--ease), overlay var(--duration-base) allow-discrete, display var(--duration-base) allow-discrete;
+  transform: translateY(-0.75rem) scale(0.97);
+  transition: opacity var(--duration-sortie) var(--ease-sortie), transform var(--duration-sortie) var(--ease-sortie), overlay var(--duration-sortie) allow-discrete, display var(--duration-sortie) allow-discrete;
   overflow: auto;
 }
-.fenetre[open] { opacity: 1; transform: none; }
-@starting-style { .fenetre[open] { opacity: 0; transform: translateY(-0.75rem); } }
-.fenetre::backdrop { background: color-mix(in srgb, var(--color-bg) 72%, transparent); }
-:root:has(.fenetre:modal) { overflow: hidden; }
+/* Entrée plus lente et douce que la sortie ; le fond s'assombrit et s'éclaircit en fondu. */
+.fenetre[open] { opacity: 1; transform: none; transition-duration: var(--duration-base); transition-timing-function: var(--ease-ressort); }
+@starting-style { .fenetre[open] { opacity: 0; transform: translateY(-0.75rem) scale(0.97); } }
+.fenetre::backdrop { background: color-mix(in srgb, var(--color-bg) 72%, transparent); opacity: 0; transition: opacity var(--duration-sortie) var(--ease), overlay var(--duration-sortie) allow-discrete, display var(--duration-sortie) allow-discrete; }
+.fenetre[open]::backdrop { opacity: 1; transition-duration: var(--duration-base); }
+@starting-style { .fenetre[open]::backdrop { opacity: 0; } }
+:root:has(.fenetre:modal) { scrollbar-gutter: stable; overflow: hidden; }
 .fenetre :focus-visible { outline-color: var(--color-focus); }
 /* Compte : la croix reste en haut, seul le corps défile (inscription sur téléphone) ; la croix ne couvre jamais un champ. */
 .fenetre.fenetre--compte { padding: 0; overflow: hidden; }
@@ -96,5 +99,5 @@
   .fenetre--recherche { width: calc(100% - 1rem); margin-top: calc(var(--entete-h, 4rem) + 0.5rem); padding: var(--space-2); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fenetre, .fenetre-recherche__resultat { transition: none; }
+  .fenetre, .fenetre::backdrop, .fenetre-recherche__resultat { transition: none; }
 }

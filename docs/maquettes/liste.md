@@ -10,3 +10,26 @@ Références : https://letterboxd.com/dave/watchlist/ ; https://myanimelist.net/
 7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. » ; brique elements/sections/pied-de-page ; adaptation : fond salle plus sombre que le contenu, logo TMDB moins visible que celui de Kinzo
 Masqué faute de donnée : Galerie remplacée par l'état vide tant que la liste est vide ; un statut sans titre affiche « Rien ici pour l'instant ».
 Liens entrants : menu, onglet Ma liste, accueil (Tout voir)  ·  liens sortants : fiches, Bienvenue, Recherche
+
+## Refonte 2026-12-06
+
+Demande : vraie refonte moderne de chaque page, faite à la main (HTML, CSS, JavaScript natifs). Socle commun (en-tête, onglets du bas, transitions, états des boutons, cartes soulevées, entrées au défilement) : `docs/maquettes/modernisation.md`.
+Références à dépasser : Letterboxd (watchlist en affiches, filtres en tête), Trakt (progression vus sur total), MyAnimeList (statuts avec leur nombre), Apple TV et Netflix (barre de progression collée sous l'image). On évite les filtres en listes déroulantes cachées et le tableau de dix colonnes.
+Action principale : retrouver un titre de ma liste et reprendre là où j'en étais (cocher l'épisode suivant d'ici).
+
+1. En-tête et fil d'Ariane : socle, inchangés.
+2. Tête de page : « Ma liste » et, à côté, la phrase « 99 titres suivis » (nombre réel).
+3. Statuts : onglets soulignés comme le menu (En cours, À voir, Vu, En pause, Abandonné), libellé puis nombre en Oswald ; l'onglet courant porte le filet ambre ; un statut à 0 reste un lien, nombre atténué. Une seule base de comptage : les onglets comptent tous les types (le « Tout » du filtre Type donne le même nombre que l'onglet courant). Vrais liens (`aria-current="page"`) ; ils passent à la ligne quand la place manque. (Tuiles à gros chiffres essayées puis écartées par la revue : elles faisaient tableau de bord.)
+4. Barre de réglages : trois commandes segmentées, vrais liens, choix courant en pastille claire dans un rail sombre (état visible, `aria-current="true"`) : « Type » avec le nombre de titres de chaque type dans le statut courant (Tout 4, Films 0, Séries 4, Anime 0 ; un type vide atténué), « Trier par » (Presque fini seulement là où il reste à voir), « Affichage » (Grille et Liste, chacun avec son icône et son nom). Grand écran : une ligne, Affichage à droite ; téléphone : l'une sous l'autre, chaque commande sur toute la largeur, options qui se partagent la rangée ; libellés « Type », « Trier par », « Affichage » gardés au-dessus de chaque commande.
+5. Synthèse (`role="status"`) : « 4 titres en cours. » ou « 82 titres à voir, les 60 premiers affichés. ».
+6. Grille, selon le nombre :
+   - 1 à 4 titres : cartes larges (affiche à gauche sur toute la hauteur, texte calé en haut, épisode suivant et « Vu » calés en bas de la colonne de droite ; année seule sous le titre, le type est déjà sur l'affiche) : 1 carte bornée, 2 sur deux colonnes, 3 sur trois (une sous 64 rem), 4 en deux sur deux ; jamais une grille d'affiches aux trois quarts vide ; texte agrandi : affiche au-dessus.
+   - 5 à 7 : les affiches s'étirent pour remplir la rangée (une seule rangée pleine sur grand écran).
+   - 8 et plus : grille de remplissage (affiches de 9,5 rem au moins).
+   Carte : affiche, pastille de type, barre de progression posée dans le bas de l'affiche pour une série en cours, ou commencée (jamais de barre vide sur un titre pas commencé), titre, statut écrit avec son point de couleur, « 21 / 42 épisodes, reste 19 h 07 », note. Série en cours avec un épisode suivant : sous la carte, le code (« S03 É05 ») et un bouton « Vu » en contour sur une rangée fixe (la phrase du geste se pose dessous : le bouton ne bouge jamais), qui coche sans recharger (suivi.js) avec la même confirmation que l'accueil (coche qui se pose, anneau ambre, nouveau code qui glisse, barre qui s'allonge ; rien en mouvement réduit).
+7. Liste : une ligne par titre (petite affiche, titre, type et année, statut, progression), à droite le code et « Vu » ; ligne survolée sur fond léger ; même confirmation.
+8. Statut sans titre : bloc centré, phrase propre au statut (« Rien en cours pour l'instant. », etc.) et un lien (Chercher un titre, ou Voir tous les types si un type est choisi).
+9. Liste entièrement vide : inchangée (logo, « Ta liste est vide », « Remplir en 2 minutes » seul bouton jaune).
+10. « Tout afficher (N titres) » au-delà de 60 : bouton secondaire centré.
+Mouvement : entrées au défilement du socle sur les cartes ; survol des options et des lignes ~150 ms ; confirmation de la coche ; rien d'autre.
+Masqué faute de donnée : barre sans épisode connu ; note absente ; bouton « Vu » sans épisode suivant.

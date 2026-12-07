@@ -25,6 +25,7 @@ final class Affiches
         'a342' => ['affiche', 342, 'w342'],
         'a500' => ['affiche', 500, 'w500'],
         'a780' => ['affiche', 780, 'w780'],
+        'a1280' => ['affiche', 1280, 'original'],
         'f480' => ['fond', 480, 'w780'],
         'f780' => ['fond', 780, 'w780'],
         'f1280' => ['fond', 1280, 'w1280'],
@@ -34,6 +35,8 @@ final class Affiches
     /** Formats proposés au navigateur (srcset), selon l'emplacement. */
     public const AFFICHE = ['a185', 'a342', 'a500', 'a780'];
     public const AFFICHE_PETITE = ['a92', 'a185', 'a342'];
+    /** Affiche plein écran (haut de page en portrait, téléphone à forte densité) : jusqu'à 1280 px, tirée de l'image d'origine. */
+    public const AFFICHE_GRANDE = ['a342', 'a500', 'a780', 'a1280'];
     public const FOND = ['f780', 'f1280', 'f1920', 'f2560'];
     /** genre => table (liste blanche : son nom entre dans le SQL). personne : photo de la distribution (formats portrait) ;
      * image : fond ou affiche supplémentaire d'une fiche. */
@@ -193,9 +196,10 @@ final class Affiches
                 }
                 $ok = $octets !== null && self::convertir($octets, $largeur, $fichier);
                 if ($taille === 'original') {
-                    // Une seule lecture de l'image d'origine pour les formats qui en viennent ; trop lourde : w1280.
+                    // Une seule lecture de l'image d'origine pour les formats qui en viennent ; trop lourde : la plus
+                    // grande taille nommée de TMDB (w1280 pour un fond, w780 pour une affiche).
                     if (!$ok) {
-                        $octets = Catalogue::source()->image($chemin, 'w1280');
+                        $octets = Catalogue::source()->image($chemin, $colonne === 'affiche' ? 'w780' : 'w1280');
                         $ok = $octets !== null && self::convertir($octets, $largeur, $fichier);
                     }
                     foreach (self::FORMATS as $autre => [$col, $l, $t]) {

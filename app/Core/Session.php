@@ -78,9 +78,22 @@ final class Session
     /** @return list<array{message: string, type: string, section?: string}> */
     public static function takeFlashes(): array
     {
+        if (self::anticipee()) {
+            return [];
+        }
         $flashes = $_SESSION['flash'] ?? [];
         unset($_SESSION['flash']);
         return $flashes;
+    }
+
+    /**
+     * Page demandée d'avance par le navigateur (règles de préchargement : en-tête Sec-Purpose « prefetch », avec
+     * « prerender » pour un rendu d'avance) : elle ne consomme ni message ni saisie gardée, qui restent pour la page
+     * vraiment ouverte. Le navigateur peut jeter une page préchargée sans jamais l'afficher.
+     */
+    public static function anticipee(): bool
+    {
+        return str_contains(strtolower((string) ($_SERVER['HTTP_SEC_PURPOSE'] ?? '')), 'prefetch');
     }
 
     /**
@@ -97,6 +110,9 @@ final class Session
             return $values;
         }
         $values = $_SESSION['old'][$form] ?? [];
+        if (self::anticipee()) {
+            return is_array($values) ? $values : [];
+        }
         unset($_SESSION['old'][$form]);
         return is_array($values) ? $values : [];
     }

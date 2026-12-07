@@ -1,0 +1,84 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Fiches (docs/maquettes/fiches.md) : flèches des rangées ([data-defileur], aria-disabled au bout pour garder le focus)
+   et onglets des titres liés (motif APG Tabs). Sans JavaScript : rangées au doigt, rangées l'une sous l'autre. */
+(() => {
+  'use strict';
+  const racine = document.documentElement;
+  if (racine.dataset.fichePret) return;
+  racine.dataset.fichePret = '1';
+  const doux = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const defileurs = [];
+  document.querySelectorAll('[data-defileur]').forEach((boite) => {
+    const rangee = document.getElementById(boite.dataset.defileur);
+    if (!rangee) return;
+    const boutons = boite.querySelectorAll('[data-defileur-sens]');
+    const maj = () => {
+      const max = rangee.scrollWidth - rangee.clientWidth;
+      const deborde = max > 2;
+      boite.hidden = !deborde;
+      const x = Math.abs(rangee.scrollLeft);
+      const debut = !deborde || x <= 2;
+      const fin = !deborde || x >= max - 2;
+      rangee.toggleAttribute('data-pret', true);
+      rangee.toggleAttribute('data-debut', debut);
+      rangee.toggleAttribute('data-fin', fin);
+      boutons.forEach((b) => b.setAttribute('aria-disabled', String(b.dataset.defileurSens === '-1' ? debut : fin)));
+    };
+    boutons.forEach((b) => b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') === 'true') return;
+      rangee.scrollBy({ left: Number(b.dataset.defileurSens) * Math.max(rangee.clientWidth * 0.85, 120), behavior: doux() ? 'smooth' : 'auto' });
+    }));
+    let image = 0;
+    rangee.addEventListener('scroll', () => {
+      if (image) return;
+      image = requestAnimationFrame(() => { image = 0; maj(); });
+    }, { passive: true });
+    defileurs.push(maj);
+    maj();
+  });
+  if (defileurs.length && 'ResizeObserver' in window) {
+    let attente = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(attente);
+      attente = requestAnimationFrame(() => defileurs.forEach((m) => m()));
+    }).observe(document.body);
+  }
+
+  document.querySelectorAll('[data-onglets]').forEach((bloc) => {
+    const liste = bloc.querySelector('[role="tablist"]');
+    const onglets = liste ? [...liste.querySelectorAll('[role="tab"]')] : [];
+    const panneaux = onglets.map((o) => document.getElementById(o.getAttribute('aria-controls')));
+    if (!onglets.length || panneaux.some((p) => !p)) return;
+    panneaux.forEach((p, i) => {
+      p.setAttribute('role', 'tabpanel');
+      p.setAttribute('aria-labelledby', onglets[i].id);
+      p.tabIndex = -1;
+    });
+    const choisir = (i, focus) => {
+      onglets.forEach((o, j) => {
+        o.setAttribute('aria-selected', String(i === j));
+        o.tabIndex = i === j ? 0 : -1;
+        panneaux[j].hidden = i !== j;
+      });
+      if (focus) onglets[i].focus();
+      defileurs.forEach((m) => m());
+    };
+    liste.hidden = false;
+    bloc.dataset.ongletsPret = '';
+    liste.addEventListener('click', (e) => {
+      const o = e.target instanceof Element ? e.target.closest('[role="tab"]') : null;
+      if (o) choisir(onglets.indexOf(o), false);
+    });
+    liste.addEventListener('keydown', (e) => {
+      const i = onglets.indexOf(document.activeElement);
+      if (i < 0) return;
+      const n = onglets.length;
+      const cible = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (cible === undefined) return;
+      e.preventDefault();
+      choisir(cible, true);
+    });
+    choisir(0, false);
+  });
+})();

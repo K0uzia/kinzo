@@ -1,10 +1,15 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Mes stats (F10 ; maquette docs/maquettes/stats.md) : période en GET, quatre chiffres sur un ticket, heures par genre et
- * par type. Chaque barre est une ligne de tableau avec sa valeur écrite (lecteurs d'écran : un vrai tableau).
- * Rien de coché : une phrase et une seule action (chercher un titre). « Le savais-tu » arrive en V3.
- * @var string $periode @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>} $stats
+ * Mes stats (F10 ; maquette docs/maquettes/stats.md, « Refonte 2026-12-06 ») : période en trois liens, billet de cinéma
+ * (temps en très grand, talon des compteurs), « Ce que tu regardes » (types en une barre coupée, genre en tête puis
+ * classement), « Quand tu regardes » (bande pleine largeur : mois ou semaines, jours de la semaine), binôme, notes.
+ * Graphiques : listes dont chaque élément se lit en entier ; dessins en SVG décoratifs (positions en %, aucune règle de
+ * style en ligne). Entrées des barres au défilement par stats.js ; sans JavaScript, tout est à sa place.
+ * Place réservée à la V3 (F18, stats absurdes) entre « Quand tu regardes » et le binôme : rien d'affiché aujourd'hui.
+ * @var string $periode
+ * Colonnes : points {long, court, valeur, texte (court, visible), lu (complet, lu par les lecteurs d'écran)}.
+ * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int} $stats
  * @var bool $jamais aucun visionnage, toutes périodes confondues
  */
 use App\Oeuvres\Format;
@@ -12,76 +17,175 @@ use App\Suivi\Stats;
 
 $m = $stats['minutes'];
 $pluriel = static fn (int $n, string $un, string $plusieurs): string => $n > 1 ? $plusieurs : $un;
-$barres = static function (array $valeurs, string $legende, callable $classe): void {
-    $max = max(1, ...array_values($valeurs));
+$pc = static fn (int $part, int $tout): float => $tout > 0 ? round(100 * $part / $tout, 1) : 0.0;
+$duree = static fn (int $min): string => Stats::heures($min);
+
+/** Colonnes (ou lignes en colonne étroite) : chaque élément porte son nom complet et sa valeur, lus ensemble. */
+$colonnes = static function (array $points, string $classe = '') use ($pc): void {
+    $max = max(1, ...array_column($points, 'valeur'));
+    $haut = max(array_column($points, 'valeur'));
 ?>
-    <table class="barres">
-      <caption><span class="sr"><?= e($legende) ?></span></caption>
-      <thead><tr><th scope="col"><span class="sr">Nom</span></th><th scope="col"><span class="sr">Temps</span></th></tr></thead>
-      <tbody>
-<?php foreach ($valeurs as $nom => $minutes): ?>
-        <tr>
-          <th scope="row"><?= e((string) $nom) ?></th>
-          <td>
-            <div class="barres__ligne">
-              <svg class="barres__barre" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><?php if ($minutes > 0): ?><rect class="barres__part <?= e($classe((string) $nom)) ?>" width="<?= max(1, (int) round(100 * $minutes / $max)) ?>" height="1"/><?php endif ?></svg>
-              <span class="barres__valeur"><?= e(Stats::heures((int) $minutes)) ?></span>
-            </div>
-          </td>
-        </tr>
+      <ol class="stats-colonnes <?= e($classe) ?>" data-graphe>
+<?php foreach ($points as $p): $h = $p['valeur'] > 0 ? max(2.0, $pc($p['valeur'], $max)) : 0.0; ?>
+        <li class="stats-colonnes__point<?= $p['valeur'] > 0 && $p['valeur'] === $haut ? ' stats-colonnes__point--haut' : '' ?><?= $p['valeur'] === 0 ? ' stats-colonnes__point--vide' : '' ?>">
+          <span class="stats-colonnes__nom"><span class="sr"><?= e($p['long']) ?></span><span aria-hidden="true"><?= e($p['court']) ?></span></span>
+          <span class="stats-colonnes__valeur"><span class="sr"> : <?= e($p['lu']) ?></span><span aria-hidden="true"><?= e($p['texte']) ?></span></span>
+          <svg class="stats-colonnes__dessin" width="100%" height="100%" aria-hidden="true" focusable="false"><?php if ($h > 0): ?><rect class="stats-colonnes__v" x="0" y="<?= 100 - $h ?>%" width="100%" height="<?= $h ?>%" rx="3"/><rect class="stats-colonnes__h" x="0" y="0" width="<?= $h ?>%" height="100%" rx="3"/><?php endif ?></svg>
+        </li>
 <?php endforeach ?>
-      </tbody>
-    </table>
+      </ol>
 <?php
 };
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/stats/', 'Mes stats']]]) ?>
-<?php if ($jamais): ?>
-<section class="conteneur suivi-vide" aria-labelledby="t-stats">
-  <img class="suivi-vide__logo" src="/assets/kinzo-mark.svg" width="160" height="160" alt="">
-  <h1 id="t-stats">Mes stats</h1>
-  <p class="suivi-vide__texte">Coche un premier titre pour voir tes stats : ton temps devant l'écran, tes films, tes séries, tes genres.</p>
-  <a class="bouton" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a>
-</section>
-<?php else: ?>
-<div class="conteneur mes-stats">
-  <div class="mes-stats__tete">
+<div class="conteneur stats">
+  <div class="stats-tete">
     <h1 id="t-stats">Mes stats</h1>
-    <form class="mes-stats__periode" method="get" action="/stats/">
-      <label for="periode">Période</label>
-      <div class="suivi-statut__ligne">
-        <select id="periode" name="periode">
+<?php if (!$jamais): ?>
+    <nav class="stats-periodes" aria-label="Période">
 <?php foreach (Stats::PERIODES as $cle => $libelle): ?>
-          <option value="<?= e($cle) ?>"<?= $cle === $periode ? ' selected' : '' ?>><?= e($libelle) ?></option>
+      <a class="stats-periode" href="/stats/<?= $cle === 'tout' ? '' : '?periode=' . e($cle) ?>"<?= $cle === $periode ? ' aria-current="true"' : '' ?>><?= e($libelle) ?></a>
 <?php endforeach ?>
-        </select>
-        <button class="bouton-secondaire" type="submit">Voir</button>
-      </div>
-    </form>
+    </nav>
+<?php endif ?>
   </div>
-<?php if ($m === 0): ?>
-  <p class="etat-oeuvres" role="status">Rien de coché <?= $periode === 'mois' ? 'ce mois-ci' : 'cette année' ?> pour l'instant. <a class="lien" href="/stats/">Voir depuis toujours</a></p>
+
+  <section class="stats-billet<?= $m === 0 ? ' stats-billet--vide' : '' ?>" aria-labelledby="t-billet">
+    <div class="stats-billet__principal">
+      <div class="stats-billet__chiffre">
+      <h2 class="stats-billet__sur" id="t-billet"><?= $jamais ? 'Ton compteur' : e(Stats::PERIODES[$periode]) ?><span class="sr">, ton temps devant l'écran</span></h2>
+      <p class="stats-billet__temps"><?php if ($m < 60): ?><span class="stats-billet__nombre"><?= $m ?></span><span class="stats-billet__unite"><?= $m > 0 ? "\u{00A0}min" : "\u{00A0}h" ?></span><?php else: ?><span class="stats-billet__nombre"><?= intdiv($m, 60) ?></span><span class="stats-billet__unite">&nbsp;h</span><?php if ($m % 60 > 0): ?><span class="stats-billet__nombre stats-billet__nombre--minutes">&nbsp;<?= sprintf('%02d', $m % 60) ?></span><?php endif ?><?php endif ?> <span class="stats-billet__legende">devant l'écran</span></p>
+      </div>
+      <div class="stats-billet__suite">
+<?php if ($jamais): ?>
+      <p class="stats-billet__contexte">Coche un premier titre pour voir tes stats : ton temps devant l'écran, tes films, tes séries, tes genres.</p>
+      <a class="bouton" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a>
+<?php elseif ($m === 0): ?>
+      <p class="stats-billet__contexte" role="status">Rien de coché <?= $periode === 'mois' ? 'ce mois-ci' : 'cette année' ?> pour l'instant.</p>
+      <a class="lien stats-billet__action" href="/stats/">Voir depuis toujours</a>
 <?php else: ?>
-  <section class="ticket" aria-labelledby="t-chiffres">
-    <h2 class="sr" id="t-chiffres">Chiffres clés : <?= e(mb_strtolower(Stats::PERIODES[$periode])) ?></h2>
-    <dl class="ticket__chiffres">
-      <div><dt><?= $m < 2 * 1440 ? 'jour devant l\'écran' : 'jours devant l\'écran' ?></dt><dd class="chiffre"><?= e(Stats::jours($m)) ?></dd><dd class="ticket__detail">soit <?= e(Format::duree($m)) ?></dd></div>
-      <div><dt><?= $pluriel($stats['films'], 'film vu', 'films vus') ?></dt><dd class="chiffre"><?= $stats['films'] ?></dd></div>
-      <div><dt><?= $pluriel($stats['series'], 'série regardée', 'séries regardées') ?></dt><dd class="chiffre"><?= $stats['series'] ?></dd></div>
-      <div><dt><?= $pluriel($stats['episodes'], 'épisode vu', 'épisodes vus') ?></dt><dd class="chiffre"><?= $stats['episodes'] ?></dd></div>
+      <p class="stats-billet__contexte">Soit <strong><?= e(Stats::jours($m)) ?>&nbsp;<?= $m < 2 * 1440 ? 'jour' : 'jours' ?></strong> de ta vie.</p>
+<?php if ($stats['parSemaine'] !== null && $stats['parSemaine'] > 0 && $stats['premier'] !== null): ?>
+      <p class="stats-billet__contexte">En moyenne <strong><?= e($duree($stats['parSemaine'])) ?></strong> par semaine depuis le <?= e(Stats::dateLongue($stats['premier'])) ?>.</p>
+<?php endif ?>
+<?php endif ?>
+      </div>
+    </div>
+    <dl class="stats-billet__talon">
+      <div><dt><?= $pluriel($stats['films'], 'film vu', 'films vus') ?></dt><dd class="stats-billet__compte"><?= $stats['films'] ?></dd></div>
+      <div><dt><?= $pluriel($stats['series'], 'série regardée', 'séries regardées') ?></dt><dd class="stats-billet__compte"><?= $stats['series'] ?></dd></div>
+      <div><dt><?= $pluriel($stats['episodes'], 'épisode vu', 'épisodes vus') ?></dt><dd class="stats-billet__compte"><?= $stats['episodes'] ?></dd></div>
     </dl>
   </section>
-<?php if ($stats['genres'] !== []): ?>
-  <section class="p10-bloc mes-stats__bloc" aria-labelledby="t-genres">
-    <h2 id="t-genres">Tes genres</h2>
-    <p class="p10-sous">Un titre compte dans chacun de ses genres. Chaque visionnage compte, revisionnages compris.</p>
-<?php $barres($stats['genres'], 'Temps passé par genre', static fn (string $nom): string => 'barres__part--genre') ?>
-  </section>
+<?php if ($m > 0):
+    $types = ['film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
+    $x = 0.0;
+    $genres = $stats['genres'];
+    $champion = array_key_first($genres);
+    $maxGenre = $genres[$champion] ?? 1;
+?>
+  <section class="stats-section" aria-labelledby="t-regardes">
+    <h2 class="stats-section__titre" id="t-regardes">Ce que tu regardes</h2>
+    <div class="stats-types">
+      <h3 class="sr">Par type</h3>
+      <svg class="stats-types__barre" width="100%" height="100%" aria-hidden="true" focusable="false" data-graphe>
+<?php foreach ($types as $cle => $nom): $part = $pc($stats['types'][$cle], $m); if ($part <= 0) { continue; } ?>
+        <rect class="stats-types__part stats-types__part--<?= $cle ?>" x="<?= $x ?>%" y="0" width="<?= max(0.5, $part - ($x + $part < 99.95 ? 0.6 : 0)) ?>%" height="100%" rx="4"/>
+<?php $x += $part; endforeach ?>
+      </svg>
+      <ul class="stats-types__legende">
+<?php foreach ($types as $cle => $nom): $min = $stats['types'][$cle]; ?>
+        <li class="stats-type stats-type--<?= $cle ?><?= $min === 0 ? ' stats-type--vide' : '' ?>"><span class="stats-type__forme" aria-hidden="true"></span><span class="stats-type__nom"><?= e($nom) ?></span> <strong class="stats-type__duree"><?= e($duree($min)) ?></strong><?php if ($min > 0): ?> <span class="stats-type__part"><span class="sr">soit </span><?= (int) round($pc($min, $m)) ?>&nbsp;%</span><?php else: ?> <span class="stats-type__part" aria-hidden="true">0&nbsp;%</span><?php endif ?></li>
+<?php endforeach ?>
+      </ul>
+    </div>
+<?php if ($genres !== []): ?>
+    <div class="stats-genres<?= count($genres) === 1 ? ' stats-genres--seul' : '' ?>">
+      <h3 class="stats-genres__titre">Tes genres</h3>
+      <div class="stats-champion" data-apparition>
+        <p class="stats-champion__sur">Ton genre n°&nbsp;1</p>
+        <p class="stats-champion__nom"><?= e((string) $champion) ?></p>
+        <p class="stats-champion__duree"><?= e($duree($maxGenre)) ?></p>
+        <p class="stats-champion__part">présent dans <?= (int) round($pc($maxGenre, $m)) ?>&nbsp;% de ton temps</p>
+      </div>
+<?php if (count($genres) > 1): ?>
+      <ol class="stats-classement" data-graphe>
+<?php $rang = 1; foreach (array_slice($genres, 1, null, true) as $nom => $min): $rang++; $autres = $nom === 'Autres genres'; ?>
+        <li class="stats-classement__ligne">
+          <span class="stats-classement__rang"><?= $autres ? '' : $rang ?></span>
+          <span class="stats-classement__nom"><?= e((string) $nom) ?></span>
+          <svg class="stats-classement__barre" width="100%" height="100%" aria-hidden="true" focusable="false"><?php if ($min > 0): ?><rect x="0" y="0" width="<?= max(1.5, $pc($min, $maxGenre)) ?>%" height="100%" rx="3"/><?php endif ?></svg>
+          <span class="stats-classement__duree"><?= e($duree((int) $min)) ?></span>
+        </li>
+<?php endforeach ?>
+      </ol>
 <?php endif ?>
-  <section class="p10-bloc mes-stats__bloc" aria-labelledby="t-types">
-    <h2 id="t-types">Par type</h2>
-<?php $barres(['Films' => $stats['types']['film'], 'Séries' => $stats['types']['serie'], 'Anime' => $stats['types']['anime']], 'Temps passé par type', static fn (string $nom): string => 'barres__part--' . match ($nom) { 'Films' => 'film', 'Séries' => 'serie', default => 'anime' }) ?>
-  </section>
+      <p class="stats-note">Un titre compte dans chacun de ses genres. Chaque visionnage compte, revisionnages compris.</p>
+    </div>
 <?php endif ?>
+  </section>
+</div>
+<?php
+    $points = $stats['chrono']['points'];
+    $actifs = array_values(array_filter($points, static fn (array $p): bool => $p['minutes'] > 0));
+    $parMois = $stats['chrono']['pas'] === 'mois';
+    $jours = array_filter($stats['semaine']);
+    arsort($jours);
+    $jourFort = array_key_first($jours);
+    $enHeures = static fn (array $p): array => $p + ['valeur' => $p['minutes'], 'texte' => Stats::heuresCourtes($p['minutes']), 'lu' => Stats::heures($p['minutes'])];
+?>
+<?php
+    $fort = $actifs[0] ?? null;
+    foreach ($actifs as $p) { if ($p['minutes'] > $fort['minutes']) { $fort = $p; } }
+    $courbe = count($actifs) >= 2;
+    $semaine = count($jours) > 1;
+    $phraseChrono = $courbe
+        ? ($parMois ? 'Ton plus gros mois' : 'Ta plus grosse semaine') . ' : <strong>' . e($fort['long']) . '</strong>, ' . e($duree($fort['minutes'])) . '.'
+        : ($fort !== null ? 'Tout s\'est passé ' . ($parMois ? 'en ' : '') . '<strong>' . e($fort['long']) . '</strong> : la courbe viendra avec les ' . ($parMois ? 'mois suivants' : 'semaines suivantes') . '.' : '');
+    $phraseJours = $jourFort === null ? '' : ($semaine
+        ? 'Ton jour : le <strong>' . e(Stats::JOURS[$jourFort]) . '</strong>, ' . e($duree($stats['semaine'][$jourFort])) . '.'
+        : 'Tout s\'est passé un <strong>' . e(Stats::JOURS[$jourFort]) . '</strong>.');
+?>
+<section class="stats-bande<?= $courbe || $semaine ? '' : ' stats-bande--calme' ?><?= $courbe ? '' : ' stats-bande--une' ?>" aria-labelledby="t-quand">
+  <div class="conteneur stats-bande__dedans">
+    <h2 class="stats-section__titre" id="t-quand">Quand tu regardes</h2>
+    <div class="stats-quand">
+<?php if (!$courbe && !$semaine): ?>
+      <div class="stats-carte" data-apparition>
+        <p class="stats-carte__phrase"><?= $phraseChrono ?></p>
+<?php if ($phraseJours !== ''): ?>
+        <p class="stats-carte__phrase"><?= $phraseJours ?></p>
+<?php endif ?>
+      </div>
+<?php else: ?>
+<?php if ($courbe): ?>
+      <div class="stats-carte stats-carte--large" data-apparition>
+        <h3 class="stats-carte__titre"><?= $parMois ? 'Mois par mois' : 'Semaine par semaine' ?></h3>
+        <p class="stats-carte__phrase"><?= $phraseChrono ?></p>
+        <p class="stats-unite" aria-hidden="true">en heures</p>
+<?php $colonnes(array_map($enHeures, $points), 'stats-colonnes--chrono') ?>
+      </div>
+<?php endif ?>
+      <div class="stats-carte" data-apparition>
+        <h3 class="stats-carte__titre"><?= $courbe ? 'Tes jours' : 'Ton rythme' ?></h3>
+<?php if (!$courbe && $phraseChrono !== ''): ?>
+        <p class="stats-carte__phrase"><?= $phraseChrono ?></p>
+<?php endif ?>
+        <p class="stats-carte__phrase"><?= $phraseJours ?></p>
+<?php if ($semaine): ?>
+        <p class="stats-unite" aria-hidden="true">en heures</p>
+<?php $colonnes(array_map(static fn (int $j): array => $enHeures(['long' => Stats::JOURS[$j], 'court' => Stats::JOURS_COURTS[$j], 'minutes' => $stats['semaine'][$j]]), range(1, 7)), 'stats-colonnes--jours') ?>
+<?php endif ?>
+      </div>
+<?php endif ?>
+    </div>
+  </div>
+</section>
+<div class="conteneur stats stats--suite">
+<?= App\Social\VuAvec::bloc($periode) ?>
+<?= App\Avis\Blocs::stats() ?>
+</div>
+<?php else: ?>
 </div>
 <?php endif ?>
+<script src="<?= e(asset('/assets/js/stats.js')) ?>" defer></script>

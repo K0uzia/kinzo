@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Listes par genre (F14), piste 10 : galerie des listes, page d'une liste (affiches à cocher), barre à paliers.
+   Composants de site.css et suivi.css repris (affiche, statut-titre, geste) ; ajouts en var(--…) seulement. */
+
+/* Barre de progression à paliers (25, 50, 100 %) : ambre, point plein une fois le palier atteint. */
+.listes-barre { position: relative; width: min(100%, 22rem); padding-inline: 0.3125rem; }
+.listes-barre__svg { width: 100%; height: var(--space-1); border-radius: var(--radius-pill); overflow: hidden; }
+.listes-barre__fond { fill: color-mix(in srgb, var(--color-text) 20%, transparent); }
+.listes-barre__part { fill: var(--color-marque-sur-fond); }
+/* Points pleins (jamais des poignées) : ronds même là où la charte pose des squircles. */
+.listes-barre__palier { position: absolute; top: 50%; width: 0.625rem; height: 0.625rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-text) 45%, var(--color-bg)); transform: translate(-50%, -50%); corner-shape: round; }
+.listes-barre__palier--25 { left: calc(0.3125rem + (100% - 0.625rem) * 0.25); }
+.listes-barre__palier--50 { left: calc(0.3125rem + (100% - 0.625rem) * 0.5); }
+.listes-barre__palier--100 { left: calc(100% - 0.3125rem); }
+.listes-barre__palier--atteint { background: var(--color-marque-sur-fond); }
+.listes-barre--grande { width: min(100%, 28rem); padding-inline: 0.5rem; }
+.listes-barre--grande .listes-barre__svg { height: var(--space-2); }
+.listes-barre--grande .listes-barre__palier { width: 1rem; height: 1rem; }
+.listes-barre--grande .listes-barre__palier--25 { left: calc(0.5rem + (100% - 1rem) * 0.25); }
+.listes-barre--grande .listes-barre__palier--50 { left: calc(0.5rem + (100% - 1rem) * 0.5); }
+.listes-barre--grande .listes-barre__palier--100 { left: calc(100% - 0.5rem); }
+
+/* Page /listes/ : en-tête centré, listes commencées en cartes, galerie de toutes les listes. */
+.listes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-3); }
+.listes__tete { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.listes__tete h1 { font-size: clamp(2.75rem, 2rem + 3vw, 4rem); }
+.listes__intro { max-width: 65ch; text-wrap: balance; font-size: var(--step-1); color: var(--color-text-muted); }
+.listes__bloc { display: grid; gap: var(--space-4); }
+.listes__bloc .titre-ligne { margin: 0; }
+/* La liste la plus avancée en grand : point focal de la page, grande mosaïque, progression à paliers, « Continuer ». */
+.listes-vedette { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.listes-vedette__texte { display: grid; justify-items: start; gap: var(--space-3); }
+.listes-vedette__sur { font-size: var(--step--1); font-weight: 700; letter-spacing: var(--etiquette-espacement); text-transform: uppercase; color: var(--color-marque-sur-fond); }
+.listes-vedette h3 { font-size: var(--step-2); }
+.listes-vedette__compte { font-size: var(--step-1); font-weight: 700; color: var(--color-text-muted); }
+.listes-vedette__chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+.listes-vedette .listes-barre { width: 100%; }
+.listes-progres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-3); }
+.listes-progres__carte { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); height: 100%; padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-grand); text-decoration: none; color: inherit; background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.listes-progres__carte:hover, .listes-progres__carte:focus-visible { border-color: var(--color-text); transform: translateY(-3px); }
+.listes-progres__texte { display: grid; gap: var(--space-2); }
+.listes-progres .listes-barre { width: 100%; }
+.listes-progres__nom { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.listes-progres__compte { font-weight: 600; color: var(--color-text-muted); }
+.listes-progres__chiffre { font: 800 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+/* Deux colonnes dès la tablette : jamais une vignette seule sur une rangée de trois. */
+.listes-galerie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); }
+.liste-carte { display: grid; gap: var(--space-3); text-decoration: none; color: inherit; }
+/* Quatre affiches côte à côte, comme une bande de pellicule ; une case sans affiche garde la couleur du type. */
+.mosaique { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface-2); transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.mosaique__case { position: relative; aspect-ratio: 2 / 3; border-radius: var(--radius-small); background: color-mix(in srgb, var(--color-type-film) 30%, var(--color-surface)); overflow: hidden; }
+.mosaique--serie .mosaique__case { background: color-mix(in srgb, var(--color-type-serie) 30%, var(--color-surface)); }
+.mosaique--anime .mosaique__case { background: color-mix(in srgb, var(--color-type-anime) 30%, var(--color-surface)); }
+.mosaique__case img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.liste-carte:hover .mosaique, .liste-carte:focus-visible .mosaique { border-color: var(--color-text); transform: translateY(-3px); }
+.listes-progres__mosaique { border-radius: var(--radius); }
+.liste-carte__texte { display: grid; justify-items: start; gap: var(--space-1); }
+.listes__synthese { color: var(--color-text-muted); }
+.liste-carte__meta { color: var(--color-text-muted); }
+.liste-carte__nom { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.liste-carte:hover .liste-carte__nom { text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Page d'une liste : résumé centré, chiffre de progression en point focal, filtres, affiches numérotées à cocher. */
+.liste-genre { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-3); }
+.liste-genre__tete { display: grid; justify-items: center; gap: var(--space-2); max-width: var(--measure); margin-inline: auto; text-align: center; }
+.liste-genre__type { font-size: var(--step--1); font-weight: 700; letter-spacing: var(--etiquette-espacement); text-transform: uppercase; color: var(--color-marque-sur-fond); }
+.liste-genre__phrase { max-width: 50ch; color: var(--color-text-muted); }
+.liste-genre__criteres { display: block; font-size: var(--step--1); }
+.liste-genre__progres { display: grid; justify-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-3); }
+.liste-genre__compte { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 var(--space-2); }
+.liste-genre__chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+.liste-genre__sur { font-size: var(--step-1); font-weight: 700; color: var(--color-text-muted); }
+.liste-genre__filtres ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-4); border-bottom: 1px solid var(--color-line); }
+.liste-genre__filtres a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding-block: var(--space-2); border-bottom: var(--filet-fort) solid transparent; font-weight: 600; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
+.liste-genre__filtres a:hover { color: var(--color-text); }
+.liste-genre__filtres a[aria-current="page"] { border-bottom-color: var(--color-marque-sur-fond); color: var(--color-text); }
+.liste-genre__nombre { min-width: 1.75rem; padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--step--1); font-variant-numeric: tabular-nums; text-align: center; background: var(--color-surface-2); }
+.liste-genre__consigne { text-align: center; color: var(--color-text-muted); }
+.liste-genre__tout { display: flex; justify-content: center; }
+.liste-genre__etat { max-width: var(--measure); margin: var(--space-5) auto; text-align: center; color: var(--color-text-muted); }
+
+/* Grille d'affiches : chaque affiche est le bouton d'un formulaire ; numéro en haut à gauche, coche en haut à droite. */
+.listes-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-4) var(--space-3); }
+.liste-titre { position: relative; display: grid; align-content: start; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.liste-titre__formulaire { display: grid; }
+.liste-titre__cocher { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--radius); font: inherit; color: inherit; background: none; cursor: pointer; }
+.liste-titre__cocher:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.liste-titre__affiche { padding: 0; transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.liste-titre__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.liste-titre__affiche .affiche__titre { padding: 0.75rem; }
+.liste-titre__cocher:hover .liste-titre__affiche, .liste-titre__cocher:focus-visible .liste-titre__affiche { border-color: var(--color-text); transform: translateY(-3px); }
+.liste-titre__cocher:active .liste-titre__affiche { transform: translateY(0); }
+.liste-titre__formulaire[aria-busy="true"] .liste-titre__affiche { opacity: 0.6; }
+/* Pas vu : un rond vide, la cible à toucher ; vu : coche et mot « Vu » sur un squircle ambre, contour ambre de l'affiche. */
+.liste-titre__coche { position: absolute; right: var(--space-2); bottom: var(--space-2); display: inline-flex; justify-content: center; align-items: center; gap: var(--space-1); min-width: 2rem; height: 2rem; border: var(--filet-fort) solid var(--color-text); border-radius: var(--radius-pill); color: var(--color-text); background: color-mix(in srgb, var(--color-bg) 80%, transparent); }
+.liste-titre__coche .ico { opacity: 0; transition: opacity var(--duration-fast) var(--ease); }
+.liste-titre__cocher:hover .liste-titre__coche .ico { opacity: 0.7; }
+.liste-titre__vu { display: none; }
+.liste-titre--vu .liste-titre__affiche { border: var(--filet-fort) solid var(--color-marque-sur-fond); }
+.liste-titre--vu .liste-titre__coche { padding: 0 var(--space-2) 0 var(--space-1); border-color: var(--color-bouton); border-radius: var(--radius-small); font-size: var(--step--1); font-weight: 800; color: var(--color-bouton-texte); background: var(--color-bouton); }
+.liste-titre--vu .liste-titre__coche .ico { opacity: 1; }
+.liste-titre--vu .liste-titre__vu { display: inline; }
+.liste-titre__ligne { display: flex; align-items: baseline; gap: var(--space-2); margin-top: var(--space-1); }
+.liste-titre__rang { flex: none; min-width: 1.5rem; font: 800 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.liste-titre--vu .liste-titre__rang { color: var(--color-marque-sur-fond); }
+.liste-titre__nom { font-size: var(--step--1); font-weight: 600; line-height: 1.3; text-decoration: none; }
+.liste-titre__nom:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.liste-titre__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
+.liste-titre .statut-titre:empty { display: none; }
+/* Sous l'affiche, l'état se dit en mots ; l'affiche porte déjà la coche ambre : pas de pastille de couleur en plus. */
+.liste-titre .statut-titre::before { display: none; }
+.liste-titre > .geste { order: 1; margin: 0; }
+
+/* Classement des amis (F15) : rang, avatar et pseudo (lien vers le profil), titres vus ; ma ligne sur fond ambre doux. */
+.liste-genre__amis { display: grid; gap: var(--space-3); max-width: var(--measure); margin: var(--space-5) auto 0; }
+.liste-amis { width: 100%; border-collapse: collapse; }
+.liste-amis th, .liste-amis td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-line); text-align: left; }
+.liste-amis thead th { font-size: var(--step--1); color: var(--color-text-muted); }
+.liste-amis tbody th { font-weight: 600; }
+.liste-amis__qui { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--target); text-decoration: none; overflow-wrap: anywhere; color: var(--color-text); }
+.liste-amis__qui:hover .liste-amis__pseudo { text-decoration: underline; text-underline-offset: 0.2em; }
+.liste-amis__qui:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.liste-amis__rang { width: 3.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+/* Podium : les trois premiers rangs en grand, dans la police des titres. */
+.liste-amis__ligne--podium .liste-amis__rang { font: 700 var(--step-2)/1 var(--font-titres); color: var(--color-text); }
+.liste-amis__ligne--premier .liste-amis__rang { color: var(--color-marque-sur-fond); }
+.liste-amis__moi { background: var(--color-marque-soft); }
+
+@media (max-width: 47.99rem) {
+  /* Téléphone : listes commencées en rangées compactes (nom, chiffre, barre), la galerie arrive dès le deuxième écran. */
+  .listes-progres__mosaique { display: none; }
+  .listes-vedette { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); }
+  .listes-galerie { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listes-progres__carte, .mosaique, .liste-titre__affiche, .liste-titre__coche .ico, .liste-genre__filtres a { transition: none; }
+  .listes-progres__carte:hover, .listes-progres__carte:focus-visible, .liste-carte:hover .mosaique, .liste-carte:focus-visible .mosaique,
+  .liste-titre__cocher:hover .liste-titre__affiche, .liste-titre__cocher:focus-visible .liste-titre__affiche { transform: none; }
+}
+
+/* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */
+.listes-progres__nom, .liste-titre__nom { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.listes-progres__compte { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.liste-titre__meta { flex-wrap: nowrap; min-width: 0; white-space: nowrap; overflow: hidden; }

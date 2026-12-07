@@ -63,9 +63,13 @@ function config(string $key, mixed $default = null): mixed
     return $value;
 }
 
-/** Adresse d'un fichier de public/ suivie de sa date de modification, pour invalider le cache navigateur. */
+/**
+ * Adresse d'un fichier de public/ suivie de sa date de modification, pour invalider le cache navigateur.
+ * Feuille de style ou script : sa copie sans commentaires (App\Core\Allegement, public/assets/min) quand elle existe.
+ */
 function asset(string $path): string
 {
+    $path = \App\Core\Allegement::servie(ROOT . '/public', $path, is_local()) ?? $path;
     $file = ROOT . '/public' . $path;
     return $path . (is_file($file) ? '?v=' . filemtime($file) : '');
 }

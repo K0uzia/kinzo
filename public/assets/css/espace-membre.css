@@ -233,8 +233,8 @@
 .mbr .champ { gap: var(--space-2); }
 .mbr .champ input:hover { border-color: var(--color-text-muted); }
 .mbr .champ [aria-invalid="true"] { border-width: 1px; box-shadow: 0 0 0 1px var(--color-danger); }
-.mbr .champ-erreur { display: flex; gap: var(--space-2); align-items: flex-start; line-height: 1.45; }
-.mbr .champ-erreur svg { flex: none; width: 1.25em; height: 1.45em; }
+.mbr .champ-erreur, .fenetre--compte .champ-erreur { display: flex; gap: var(--space-2); align-items: flex-start; line-height: 1.45; }
+.mbr .champ-erreur svg, .fenetre--compte .champ-erreur svg { flex: none; width: 1.25em; height: 1.45em; }
 .mbr-facultatif { font-weight: 400; color: var(--color-text-muted); }
 .mbr-mention { font-size: var(--step-0); color: var(--color-text-muted); }
 .mbr-adresse { font-weight: 600; overflow-wrap: anywhere; color: var(--color-text); }
