@@ -361,7 +361,7 @@ $ok(Suivi::ligne($alex, 'serie', 300)['statut'] === 'pause' && $vus($alex, 300) 
     'On-Hold : série en pause ; les 3 épisodes vus, sans date dans l\'export, datés du jour de l\'import');
 $ok($vus($alex, 302) === 4 && $vus($alex, 303) === 2, 'Watching et Dropped : épisodes vus sans date datés du jour de l\'import (4 et 2)');
 $ok(Suivi::ligne($alex, 'serie', 302)['statut'] === 'en_cours' && Suivi::ligne($alex, 'serie', 303)['statut'] === 'abandon', 'Watching : en cours ; Dropped : abandonné');
-$ok($raison($id, 'OVA perdue') === ['Épisode spécial ou court métrage que Kinzo ne sait pas retrouver chez TMDB.'], 'OVA sans correspondance : non importé, raison écrite');
+$ok($raison($id, 'OVA perdue') === ['Épisode spécial ou court métrage introuvable chez TMDB.'], 'OVA sans correspondance : non importé, raison écrite');
 $ok($vus($alex, 301) === 12 && Suivi::ligne($alex, 'serie', 301)['note'] === 7 && $raison($id, 'Recherche Unique') === [],
     'TV sans correspondance retrouvé par son titre ; fin partielle (2023-05-00) : épisodes datés du jour de l\'import, la note suit');
 $ok($vus($alex, 304) === 44 && $vu($alex, 304, 1, 22) && $vu($alex, 304, 2, 22) && Suivi::ligne($alex, 'serie', 304)['note'] === 10,
@@ -397,7 +397,7 @@ $ok($vus($alex, 300) === 12 && $vus($alex) === $avant + 9 && Suivi::ligne($alex,
 // ---------------------------------------------------------------- partie seule et ambiguë
 $id4 = Import::creer($lea, [['nom' => 'animelist.xml', 'octets' => $export([$anime[5]])]]);
 Import::avancer($id4, $tout);
-$ok($vus($lea) === 0 && str_contains(implode(' ', $raison($id4, 'Shingeki no Kyojin: The Final Season Part 2')), 'elle peut commencer à la saison 2, à la saison 3 ou à la saison 4, épisode 17'),
+$ok($vus($lea) === 0 && str_contains(implode(' ', $raison($id4, 'Shingeki no Kyojin: The Final Season Part 2')), 'incertain chez TMDB : saison 2, saison 3 ou saison 4, épisode 17'),
     'partie seule de 12 épisodes sans saison chez AnimeAPI : trois places possibles, non importée, raison écrite');
 
 // ---------------------------------------------------------------- Parties seules (sans base)
@@ -454,7 +454,7 @@ $imp = Db::run('SELECT * FROM imports WHERE id = ?', [$id])->fetch();
 $html = App\Core\View::capture('import/import', ['import' => $imp, 'bilan' => Import::bilan($imp), 'octets' => (int) Import::reglage('octets'), 'page' => '/reglages/import/']);
 $savoir = (string) strstr((string) strstr($html, '>À savoir</h3>'), '</ul>', true);
 $nonImp = (string) strstr($html, '>Titres non importés</h3>');
-$ok(substr_count($html, 'Sans date dans ton export') === 1 && str_contains($savoir, '21 épisodes datés du jour de l\'import') && str_contains($savoir, 'Une saison et un récapitulatif&nbsp;: MyAnimeList compte 1 épisode de plus')
+$ok(substr_count($html, 'Sans date dans ton export') === 1 && str_contains($savoir, '21 épisodes datés du jour de l\'import') && str_contains($savoir, '<strong>Une saison et un récapitulatif</strong>, saison cochée en entier&nbsp;: MyAnimeList compte 1 épisode de plus que la saison TMDB.')
     && !str_contains($nonImp, 'cochée en entier') && !str_contains($savoir, 'lignes'), 'page : « À savoir » dit les épisodes datés du jour de l\'import et les saisons cochées en entier, sans pastille ; absents des non importés');
 $ok(str_contains($html, '<summary><span>MyAnimeList') && preg_match('/[\x{2013}\x{2014}]/u', $html) === 0, 'page : MyAnimeList proposé, aucun tiret cadratin ni demi-cadratin');
 

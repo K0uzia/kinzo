@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Importer mon historique (F16) : sous Réglages, mêmes cartes que le compte (espace-membre.css). */
-.mbr--compte.imp { max-width: 56rem; }
+.mbr--compte.imp { max-width: 56rem; overflow-wrap: anywhere; hyphens: auto; }
 .imp-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* Colonne des cartes jamais plus large que l'écran (texte agrandi à 200 % sur 320 px) ; fieldset sans largeur minimale. */
+.imp .mbr-section { grid-template-columns: minmax(0, 1fr); }
+.imp-choix { min-width: 0; }
 .imp-sous-titre { margin: 0; font-size: var(--step-0); font-weight: 700; }
 .imp-nombre { font-weight: 600; color: var(--color-text-muted); }
 
@@ -17,9 +20,10 @@
 .imp-choix + .imp-choix { margin-top: var(--space-3); }
 .imp-annee { font-weight: 400; color: var(--color-text-muted); }
 .imp-type { font-size: var(--step--1); font-weight: 400; color: var(--color-text-muted); }
-.imp-candidat { grid-template-columns: auto minmax(0, 1fr) auto; }
-.imp-candidat label { font-weight: 400; }
-.mbr a.imp-candidat__fiche { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--step--1); white-space: nowrap; }
+/* Lien « Voir la fiche » sous le titre sur téléphone (et texte agrandi), à droite dès que la place le permet. */
+.imp-candidat { grid-template-columns: auto minmax(0, 1fr); }
+.imp-candidat label { font-weight: 400; overflow-wrap: anywhere; }
+.mbr a.imp-candidat__fiche { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--step--1); white-space: nowrap; }
 
 /* Marche à suivre : un volet par service, fermé au départ (details, sans script) ; le champ d'envoi reste en vue.
    Le volet entier est le cadre : résumé et contenu ouvert dans le même bloc. */
@@ -42,21 +46,30 @@
 }
 .imp-source summary::-webkit-details-marker { display: none; }
 .imp-source summary:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-.imp-source summary .ico { transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease); }
+.imp-source summary > span { min-width: 0; overflow-wrap: anywhere; }
+.imp-source summary .ico { flex: none; transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease); }
 .imp-source[open] summary .ico { transform: rotate(-90deg); }
 .imp-source__resume { margin-left: var(--space-2); font: 400 var(--step--1)/1.3 var(--font-ui); color: var(--color-text-muted); }
 .imp-source__contenu { display: grid; gap: var(--space-3); padding: 0 1.25rem 1.25rem; }
 .imp-source__contenu > * { margin: 0; }
-.imp-fichier { font-weight: 600; white-space: nowrap; color: var(--color-text); }
+.imp-fichier { font-weight: 600; color: var(--color-text); }
 .imp .mbr-etapes { list-style: decimal; }
 .imp .champ input[type="file"] { padding: var(--space-2); cursor: pointer; }
 
 /* Titres non importés : une ligne par titre, raison en texte discret. */
+.imp-bilan .imp-sous-titre { margin-top: var(--space-3); }
+.imp-bilan__liste { margin: 0; }
 .imp-savoir { display: grid; gap: var(--space-1); list-style: none; padding: 0; color: var(--color-text-muted); }
 .imp-liste { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .imp-liste li { display: grid; gap: 0.125rem; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); }
 .imp-liste__tete { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
-.imp-liste__raison { font-weight: 600; }
-.imp-liste__compte { flex: none; padding: 0.125rem 0.5rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.imp-liste__titre { overflow-wrap: anywhere; color: var(--color-text-muted); }
+.imp-liste__raison { color: var(--color-text-muted); }
+.imp-liste__compte { flex: none; padding: 0.125rem 0.5rem; border: 1px solid currentColor; border-radius: var(--radius-pill); font-size: var(--step--1); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.imp-liste__titre { font-weight: 600; overflow-wrap: anywhere; }
 .imp-retour { margin: 0; text-align: center; }
+
+@media (min-width: 40em) {
+  .imp-candidat { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mbr a.imp-candidat__fiche { grid-column: auto; }
+  .imp-fichier { white-space: nowrap; }
+}

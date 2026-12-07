@@ -72,6 +72,13 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Bienvenue | `/bienvenue/` | sans objet | sans objet |
 | Ce soir | `/ce-soir/` | sans objet | sans objet |
 | Calendrier | `/calendrier/` | sans objet | sans objet |
+| Récap annuel | `/stats/recap/:annee/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Récap d'un profil | `/@pseudo/recap/:annee/` | sans objet (selon visibilité) | sans objet |
+| Listes d'un profil | `/@pseudo/listes/` | sans objet (selon visibilité) | sans objet |
+| Une liste perso | `/@pseudo/listes/:slug/` | sans objet (selon visibilité) | sans objet |
+| Explorer | `/explorer/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Mes favoris | `/favoris/` | sans objet (réservée aux comptes, noindex) | sans objet |
+| Signalements | `/admin/signalements/` | sans objet (administrateur, noindex) | sans objet |
 | Défis | `/defis/` | sans objet | sans objet |
 | Un défi | `/defis/:slug/` | sans objet | sans objet |
 | Mentions légales | `/mentions/` | indexable | sans objet |
@@ -132,6 +139,11 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-06 | Fenêtre du compte : refus et confirmations (mauvais mot de passe, « Regarde tes e-mails », champs en erreur) affichés dans la fenêtre, sans changer de page ; pages gardées sans JavaScript | demande de l'humain (« ça change de page au lieu de rester dans la modale ») |
 | 2026-12-07 | V2 sans AniList : ses conditions d'utilisation (point 5, depuis le 2026-08-18) interdisent les services de suivi d'anime, données des œuvres comprises. Fiches des anime gardées sur TMDB ; import de l'historique MyAnimeList (F17) rapproché de TMDB par la table de correspondance animeApi (données sous ODbL 1.0 : citée sur `/credits/` et dans NOTICE, extraction faite par un script du dépôt), décalage d'épisodes calculé par Kinzo | réponse de l'humain (« Sans AniList, animeApi ») ; conditions d'AniList relues le 2026-12-07 (https://docs.anilist.co/guide/terms-of-use) |
 | 2026-12-07 | Import MyAnimeList : épisode vu sans date dans l'export coché à la date du jour de l'import (phrase dans le bilan) ; anime terminé qui compte 1 ou 2 épisodes de plus que la saison TMDB : toute la saison cochée, écart noté ; liens « Importer depuis TV Time » renommés « Importer mon historique » | réponses de l'humain (les exports MyAnimeList n'ont souvent aucune date) |
+| 2026-12-07 | V3, appli installable (PWA) et notifications (fin de F25) : manifeste et service worker, notifications de nouveaux épisodes par le Web Push standard (serveurs de push des navigateurs, nommés dans la confidentialité ; aucun contenu envoyé au service, l'appli relit Kinzo), iPhone compris (iOS 16.4 et plus, appli ajoutée à l'écran d'accueil, sans compte développeur ni coût) | réponses de l'humain (« installable avec push ») ; une appli installée depuis le site n'est pas signée |
+| 2026-12-07 | V3, listes perso (F20) : chaque liste privée, entre amis ou publique, et montrée ou non sur le profil ; public = membres connectés seulement (page Explorer classée par votes, noindex) | réponses de l'humain |
+| 2026-12-07 | V3, contenu public : votes pour ou contre sur les listes et défis publics, favoris (cœur) sur films, séries, anime, listes et défis avec une page Mes favoris montrée sur le profil selon sa visibilité ; bouton Signaler sur tout contenu public et page de modération `/admin/signalements/` (compte administrateur : l'humain), raison envoyée à l'auteur (DSA art. 16 et 17) | réponses de l'humain ; obligation de signalement de tout hébergeur de contenu |
+| 2026-12-07 | V3, récap annuel (F19) : suite d'écrans plein cadre façon story (idée de movix.paris/wrapped et de Spotify Wrapped, recodée, aucun code repris), ouvert à partir du 1er décembre, visible selon le profil, image à télécharger | réponse de l'humain |
+| 2026-12-07 | V3, défis (F24) : calendrier de défis de Kinzo réglé dans la configuration, plus défis créés par les membres (privés, entre amis ou publics, votes et favoris comme les listes) ; badges des défis et des listes complétées à 25, 50 et 100 % (F18) | réponse de l'humain |
 
 ## Modèle à respecter
 
@@ -169,7 +181,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 6 | Recette de la V0 | PV de recette | validation 4 | validé le 2026-12-06 (v3) |
 | 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | reportée (2026-12-06), procédure prête |
 | 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | reporté avec l'étape 7 |
-| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 en cours (2026-12-07) |
+| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 livrée en local (2026-12-07) ; V3 en cours (2026-12-07) |
 
 ## À fournir
 

@@ -99,13 +99,13 @@ final class Parties
                 $debut = $base[$declaree ?? $premiere];
                 $c = $debut + $e['vus'] <= $total ? [[$debut, $e['vus']]] : [];
             } elseif ($e['vus'] > 0) {
-                $sortie[$e['id']] = ['raison' => 'Nombre d\'épisodes inconnu sur MyAnimeList : impossible de savoir où cette partie se place chez TMDB.'];
+                $sortie[$e['id']] = ['raison' => 'Nombre d\'épisodes inconnu sur MyAnimeList : partie impossible à placer chez TMDB.'];
                 continue;
             }
             if ($c === []) {
                 $sortie[$e['id']] = ['raison' => $regulier
-                    ? 'Impossible de savoir où cette partie commence chez TMDB : aucune de ses saisons ni de ses parties n\'a le même nombre d\'épisodes.'
-                    : 'Épisodes spéciaux : TMDB ne les range pas comme MyAnimeList, impossible de savoir lesquels cocher.'];
+                    ? 'Début de la partie introuvable chez TMDB : aucune saison n\'a son nombre d\'épisodes.'
+                    : 'Épisodes spéciaux rangés autrement chez TMDB : impossible de savoir lesquels cocher.'];
                 continue;
             }
             $candidats[$e['id']] = $c;
@@ -117,7 +117,7 @@ final class Parties
                 $c = array_values(array_filter($c, static fn (array $g): bool => !self::chevauche($g, $occupe)));
                 $candidats[$id] = $c;
                 if ($c === []) {
-                    $sortie[$id] = ['raison' => 'Impossible de savoir où cette partie commence chez TMDB : ses épisodes sont déjà pris par une autre partie de ta liste.'];
+                    $sortie[$id] = ['raison' => 'Début de la partie introuvable chez TMDB : ses épisodes sont déjà pris par une autre partie.'];
                     unset($candidats[$id]);
                 } elseif (count($c) === 1) {
                     $tour[$id] = $c[0];
@@ -126,7 +126,7 @@ final class Parties
             foreach ($tour as $id => $g) {
                 $autres = array_values(array_diff_key($tour, [$id => true]));
                 if (self::chevauche($g, $autres)) {
-                    $sortie[$id] = ['raison' => 'Impossible de savoir où cette partie commence chez TMDB : une autre partie de ta liste réclame les mêmes épisodes.'];
+                    $sortie[$id] = ['raison' => 'Début de la partie incertain chez TMDB : une autre partie réclame les mêmes épisodes.'];
                 } else {
                     $sortie[$id] = ['debut' => $g[0], 'longueur' => $g[1]] + (isset($ecarts[$id]) ? ['ecart' => $ecarts[$id]] : []);
                     $occupe[] = $g;
@@ -136,7 +136,7 @@ final class Parties
         } while ($tour !== []);
         foreach ($candidats as $id => $c) {
             $lieux = array_map(static fn (array $g): string => self::lieu($g[0], $base), array_slice($c, 0, 3));
-            $raison = 'Impossible de savoir où cette partie commence chez TMDB : elle peut commencer ' . implode(', ', array_slice($lieux, 0, -1)) . ' ou ' . end($lieux) . '.';
+            $raison = 'Début de la partie incertain chez TMDB : '. implode(', ', array_slice($lieux, 0, -1)) . ' ou ' . end($lieux) . '.';
             $sortie[$id] = ['raison' => mb_substr($raison, 0, 160)];
         }
         return $sortie;
@@ -235,7 +235,7 @@ final class Parties
         return $fins;
     }
 
-    /** « la saison 3 » ou « la saison 3, épisode 13 ». @param array<int, int> $base */
+    /** « saison 3 » ou « saison 3, épisode 13 ». @param array<int, int> $base */
     private static function lieu(int $debut, array $base): string
     {
         $saison = null;
@@ -244,6 +244,6 @@ final class Parties
                 $saison = $n;
             }
         }
-        return $saison === null ? 'au début' : ($base[$saison] === $debut ? 'à la saison ' . $saison : 'à la saison ' . $saison . ', épisode ' . ($debut - $base[$saison] + 1));
+        return $saison === null ? 'au début' : ($base[$saison] === $debut ? 'saison ' . $saison : 'saison ' . $saison . ', épisode ' . ($debut - $base[$saison] + 1));
     }
 }

@@ -117,6 +117,7 @@ $chevron = (string) ob_get_clean();
         <li><strong><?= $nombre($bilan['lignes']['deja']) ?></strong> déjà dans ton suivi</li>
         <li><strong><?= $nombre($bilan['lignes']['non_importe']) ?></strong> non importées</li>
       </ul>
+      <p class="imp-bilan__liste"><a class="lien" href="/liste/">Voir ma liste</a></p>
       <p class="mbr-section__intro">Une ligne, c'est un visionnage, une note, un statut ou un titre à voir. Un nouvel envoi du même fichier ne double rien.</p>
 <?php if (($bilan['sans_date'] ?? 0) > 0 || ($bilan['ecarts'] ?? []) !== []): ?>
       <h3 class="imp-sous-titre">À savoir</h3>
@@ -125,7 +126,7 @@ $chevron = (string) ob_get_clean();
         <li>Sans date dans ton export&nbsp;: <?= e($pluriel((int) $bilan['sans_date'], 'épisode daté', 'épisodes datés')) ?> du jour de l'import.</li>
 <?php endif ?>
 <?php foreach ($bilan['ecarts'] ?? [] as $x): ?>
-        <li><?= e((string) $x['titre']) ?><?php if ($x['annee'] !== null): ?> (<?= (int) $x['annee'] ?>)<?php endif ?>&nbsp;: <?= e((string) $x['raison']) ?></li>
+        <li><strong><?= e((string) $x['titre']) ?><?php if ($x['annee'] !== null): ?> (<?= (int) $x['annee'] ?>)<?php endif ?></strong>, saison cochée en entier&nbsp;: <?= e(rtrim(str_replace(', cochée en entier', '', (string) $x['raison']), '.')) ?>.</li>
 <?php endforeach ?>
       </ul>
 <?php endif ?>
@@ -134,12 +135,11 @@ $chevron = (string) ob_get_clean();
       <p class="champ-aide">Ajoute-les à la main depuis la recherche si tu les retrouves.<?= $bilan['nb_non_importes'] > count($bilan['non_importes']) ? ' Voici les ' . count($bilan['non_importes']) . ' premiers sur ' . $nombre((int) $bilan['nb_non_importes']) . '.' : '' ?></p>
       <ul class="imp-liste">
 <?php foreach ($nonImportes as $g): ?>
-        <li><span class="imp-liste__tete"><span class="imp-liste__raison"><?= e($g['raison']) ?></span> <span class="imp-liste__compte"><?= e($pluriel($g['lignes'], 'ligne', 'lignes')) ?></span></span>
-          <span class="imp-liste__titre"><?= e(implode(', ', array_unique($g['titres']))) ?></span></li>
+        <li><span class="imp-liste__tete"><span class="imp-liste__titre"><?= e(implode(', ', array_unique($g['titres']))) ?></span> <span class="imp-liste__compte"><?= e($pluriel($g['lignes'], 'ligne', 'lignes')) ?></span></span>
+          <span class="imp-liste__raison"><?= e($g['raison']) ?></span></li>
 <?php endforeach ?>
       </ul>
 <?php endif ?>
-      <p><a class="lien" href="/liste/">Voir ma liste</a></p>
     </section>
 <?php endif ?>
 

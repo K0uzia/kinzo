@@ -489,7 +489,7 @@ final class Import
             }
         }
         if (!in_array(strtolower((string) $t['mal_type']), ['tv', 'movie'], true)) {
-            self::ecarter((int) $t['id'], 'introuvable', 'Épisode spécial ou court métrage que Kinzo ne sait pas retrouver chez TMDB.');
+            self::ecarter((int) $t['id'], 'introuvable', 'Épisode spécial ou court métrage introuvable chez TMDB.');
             return;
         }
         $titre = (string) $t['titre'];
@@ -720,7 +720,7 @@ final class Import
             return null;
         }
         $textes = array_map(static fn (mixed $n): string => Suivi::noteTexte((int) $n), $notes);
-        return mb_substr('Notes différentes selon les parties sur MyAnimeList (' . implode(', ', array_slice($textes, 0, -1)) . ' et ' . end($textes) . ' sur 5) : note la série à la main.', 0, 160);
+        return mb_substr('Notes différentes selon les parties (' . implode(', ', array_slice($textes, 0, -1)) . ' et ' . end($textes) . ' sur 5) : note la série à la main.', 0, 160);
     }
 
     /** @return array{0: string, 1: ?string} */
