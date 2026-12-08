@@ -114,13 +114,27 @@
     }
   }
 
-  /** Remplace les zones ; renvoie les éléments [data-moment] apparus (absents de l'ancienne zone : badge, défi réussi). */
+  // Compteurs (« 4 / 5 vus ») repérés d'une zone à l'autre : celui de la zone relue compte depuis la valeur affichée
+  // avant (compte en cours compris), depuis 0 s'il apparaît (site.js, kinzoCompte).
+  const COMPTE = '[data-compte], [data-suivi-champ="vus"], [data-saison-vus], [data-listes-vus]';
+  const cleCompte = (c) => c.dataset.compte || c.dataset.saisonVus || c.dataset.suiviOeuvre || 'liste';
+
+  /**
+   * Remplace les zones ; renvoie les éléments [data-moment] apparus (absents de l'ancienne zone : badge, défi réussi) et
+   * les compteurs changés, avec leur valeur d'avant.
+   */
   function echanger(doc, envoye) {
     const neuves = new Map(hautes(doc).map((z) => [z.dataset.zone, z]));
     const apparus = [];
+    const comptes = [];
     const moments = (copie, vieille) => {
       const avant = new Set(vieille ? [...vieille.querySelectorAll('[data-moment]')].map((m) => m.dataset.moment) : []);
       copie.querySelectorAll('[data-moment]').forEach((m) => { if (!avant.has(m.dataset.moment)) apparus.push(m); });
+      const valeurs = new Map(vieille ? [...vieille.querySelectorAll(COMPTE)].map((c) => [cleCompte(c), c.getAttribute('data-compte-vu') || c.textContent]) : []);
+      copie.querySelectorAll(COMPTE).forEach((c) => {
+        const a = valeurs.has(cleCompte(c)) ? valeurs.get(cleCompte(c)) : '0';
+        if (a !== c.textContent) comptes.push([c, a]);
+      });
     };
     hautes(document).forEach((vieille) => {
       const neuve = neuves.get(vieille.dataset.zone);
@@ -137,7 +151,7 @@
       moments(copie, null);
       inserer(neuve, copie);
     });
-    return apparus;
+    return { apparus, comptes };
   }
 
   /**
@@ -161,6 +175,9 @@
     const ligne = form && form.isConnected ? form.closest('li') : null;
     const place = ligne && ligne.parentElement.id && ligne.closest(ZONE)
       ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne) } : null;
+    // Formulaire qui disparaît d'un bloc qui le prévoit (Tout cocher, dernier épisode : panneau « Ton suivi ») : la phrase
+    // se pose après son repère [data-phrase-apres], près du geste, plutôt que sous le titre où elle pousserait la page.
+    const bloc = form && form.isConnected && form.closest('[data-phrase-bloc]');
     let doc = docRecu;
     if (!doc) {
       try {
@@ -181,7 +198,8 @@
       const geste = options.geste || null;
       if (geste) geste.remove();
       const dehors = [...doc.querySelectorAll('[data-geste]')].find((g) => !g.closest(ZONE));
-      const apparus = echanger(doc, form);
+      const { apparus, comptes } = echanger(doc, form);
+      if (window.kinzoCompte) comptes.forEach(([c, a]) => window.kinzoCompte(c, a));
       let phrase = geste || document.querySelector('[data-geste]');
       // Phrase du geste reposée (déjà montrée avant la relecture) : sans nouvelle entrée (site.css, data-repose).
       if (geste) geste.setAttribute('data-repose', '');
@@ -194,9 +212,12 @@
       if (phrase && !phrase.isConnected) {
         const lieu = form && retrouver({ form: cleForm(form) });
         const liste = !lieu && place ? document.getElementById(place.liste) : null;
+        const abri = !lieu && !liste && bloc && document.querySelector('[data-phrase-apres]');
         const h1 = document.querySelector('main h1');
         if (lieu) {
           lieu.form.after(phrase);
+        } else if (abri) {
+          abri.after(phrase);
         } else if (liste) {
           repli = document.createElement('li');
           repli.className = 'geste-ligne';

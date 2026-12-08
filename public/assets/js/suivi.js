@@ -23,7 +23,12 @@
 
   function texte(oeuvre, champ, valeur) {
     if (valeur === undefined || valeur === null) return;
-    tous(`[data-suivi-champ="${champ}"]${attribut('data-suivi-oeuvre', oeuvre)}`).forEach((el) => { el.textContent = String(valeur); });
+    tous(`[data-suivi-champ="${champ}"]${attribut('data-suivi-oeuvre', oeuvre)}`).forEach((el) => {
+      const avant = el.textContent;
+      el.textContent = String(valeur);
+      // Épisodes vus : le compteur compte jusqu'à sa nouvelle valeur (site.js).
+      if (champ === 'vus' && window.kinzoCompte) window.kinzoCompte(el, avant);
+    });
   }
 
   /** Page mise à jour après une coche, depuis l'état renvoyé par le serveur ; false si le JSON ne suffit pas.
@@ -95,6 +100,7 @@
     tous(attribut('data-saison-vus', cle)).forEach((el) => {
       vus = (parseInt(el.textContent, 10) || 0) + 1;
       el.textContent = String(vus);
+      if (window.kinzoCompte) window.kinzoCompte(el, vus - 1);
     });
     if (vus === null) return;
     tous(attribut('data-saison-barre', cle)).forEach((r) => {
@@ -274,7 +280,10 @@
       return;
     }
     const complet = appliquer(reponse.etat, !!(zones && zones.aRelire(true))) && !reponse.relire;
-    const geste = poserGeste(form, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter);
+    // Série finie depuis le panneau « Ton suivi » : le formulaire utilisé va disparaître, la phrase se pose tout de suite
+    // sous l'état, là où la page relue la gardera (zones.js), sans saut.
+    const lieu = (reponse.etat.complet === true && form.closest('[data-phrase-bloc]') && document.querySelector('[data-phrase-apres]')) || form;
+    const geste = poserGeste(lieu, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter);
     // Titre maintenant dans la liste : « Ajouter à Ma liste » (recherche, accueil) cède la place à « Dans Ma liste »,
     // posé caché juste avant (confirmation sur le bouton lui-même, décision du 2026-12-08) ; série finie : « Tout vu »
     // se cache. Le focus passe au lien « Dans Ma liste », sinon à la phrase.
@@ -302,13 +311,23 @@
       if (!relais) geste.tabIndex = -1;
       (relais || geste).focus();
     }
-    // Série vue en entier par cette coche : moment fort sur la phrase du geste (« … : vue en entier. »), une fois la page
-    // relue (la phrase garde sa place), jamais pendant la relecture.
-    // Sur la fiche, l'état « Vu » du panneau « Ton suivi » frappe aussi, juste après.
+    // Série vue en entier par cette coche : moment fort, comme un badge, une fois la page relue (jamais pendant la
+    // relecture) : une médaille (décor) devant la phrase du geste (« … : vue en entier. ») frappe ; sur la fiche, le
+    // faisceau retraverse le haut (oeuvres.css, data-fin) et l'état « Vu » du panneau « Ton suivi » frappe juste après.
     const fin = e.complet === true;
     const saluer = (phrase) => {
       if (!fin || !window.kinzoMoment) return;
-      window.kinzoMoment(phrase, 'texte');
+      if (phrase.matches('.geste') && !phrase.querySelector('.medaille')) {
+        const medaille = document.createElement('span');
+        medaille.className = 'medaille geste__medaille';
+        phrase.prepend(medaille);
+        window.kinzoMoment(phrase, '');
+      }
+      const haut = document.querySelector('.fiche-heros');
+      if (haut) {
+        haut.setAttribute('data-fin', '');
+        setTimeout(() => haut.removeAttribute('data-fin'), 1800);
+      }
       const etat = document.querySelector(`.suivi-panneau ${attribut('data-suivi-libelle', e.oeuvre)}`);
       if (etat) setTimeout(() => window.kinzoMoment(etat, 'etat'), 220);
     };

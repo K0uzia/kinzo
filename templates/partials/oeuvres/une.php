@@ -13,6 +13,8 @@
  * « Ta note » (#note-<id>, juste sous le haut de fiche, templates/avis/fiche.php), « Vu avec » ; enfin « Tout cocher » ou
  * « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
  * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
+ * data-phrase-bloc et data-phrase-apres (zones.js) : phrase d'un geste dont le formulaire disparaît (Tout cocher, dernier
+ * épisode) posée sous l'état, près du geste, avec JavaScript.
  * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
  * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche et le geste demandé, fait une fois
  * le compte confirmé (App\Suivi\GesteAttente). Aucun formulaire, aucune session.
@@ -102,9 +104,9 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
     <p class="invitation__bas">Gratuit, sans pub, sans pistage. Déjà un compte ? <a class="lien" href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
   </section>
 <?php else: ?>
-  <section class="p10-panneau suivi-panneau" aria-labelledby="t-suivi">
+  <section class="p10-panneau suivi-panneau" aria-labelledby="t-suivi" data-phrase-bloc>
     <h2 id="t-suivi">Ton suivi</h2>
-    <p class="suivi-etat"><span class="suivi-etat__valeur" data-suivi-libelle="<?= e($cleOeuvre) ?>"><?= e($libelle !== '' ? $libelle : 'Pas encore dans ta liste') ?></span><?php if ($media === 'film' && $suivi['dates'] !== []): ?> <span class="p10-sous">dernière fois le <?= e(Format::date(substr((string) $suivi['dates'][0], 0, 10))) ?></span><?php endif ?></p>
+    <p class="suivi-etat" data-phrase-apres><span class="suivi-etat__valeur" data-suivi-libelle="<?= e($cleOeuvre) ?>"><?= e($libelle !== '' ? $libelle : 'Pas encore dans ta liste') ?></span><?php if ($media === 'film' && $suivi['dates'] !== []): ?> <span class="p10-sous">dernière fois le <?= e(Format::date(substr((string) $suivi['dates'][0], 0, 10))) ?></span><?php endif ?></p>
 <?php if ($media === 'film'): ?>
     <div class="p10-panneau__suivant">
       <p class="p10-panneau__libelle"><?= $suivi['fois'] > 0 ? 'À cocher à chaque visionnage' : 'À cocher une fois vu' ?></p>

@@ -740,12 +740,14 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
    qu'elle soit montrée ; zone relue après une action (zones.js, data-relue) : les entrées ne rejouent pas (feuilles de page). */
 :root[data-prerendu] :is(*, *::before, *::after) { animation-play-state: paused !important; }
 /* Retour dans l'historique (theme.js, data-retour) : la page revient telle quelle, sans rejouer l'entrée de son haut. */
-:root[data-retour] :is(.heros, .fiche-heros, .profil-scene, .stats-billet, .profil-top) :is(*, *::before), :root[data-retour] :is(.profil-scene, .stats > .stats-billet) { animation: none !important; }
+:root[data-retour] :is(.heros, .fiche-heros, .profil-scene, .stats-billet, .profil-top) :is(*, *::before, *::after), :root[data-retour] :is(.profil-scene, .stats > .stats-billet) { animation: none !important; }
 /* Entrées des hauts de page, partagées (heros.css, oeuvres.css, profil.css, stats.css) : l'image recule vers sa place,
    le texte monte à ressort. Départ jamais tout à fait transparent : le titre reste un candidat à l'affichage principal. */
 @keyframes entree-image { from { transform: scale(1.08); } }
 @keyframes entree-monte { from { opacity: 0.15; transform: translateY(1.25rem); } }
 @keyframes entree-mot { from { opacity: 0.15; transform: translateY(0.45em) rotate(3deg); } }
+/* Faisceau de projecteur qui traverse une scène une fois (haut de fiche, haut de l'accueil, série vue en entier). */
+@keyframes entree-faisceau { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .mot { display: inline-block; }
 
 /* Chiffres qui montent (site.js, data-monte) : la copie décorative compte, le vrai texte garde la place (aucun décalage)
@@ -756,6 +758,10 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 .monte__vu { display: none; }
 .monte--en-cours .monte__vrai { opacity: 0; }
 .monte--en-cours .monte__vu { display: inline; }
+/* Compteur qui change (site.js, kinzoCompte) : la copie qui compte couvre le vrai texte, masqué sans changer de place ;
+   texte de remplacement vide : jamais lue (repli sans lui : la copie est lue, le vrai texte aussi). */
+[data-compte-vu] { position: relative; -webkit-text-fill-color: transparent; }
+[data-compte-vu]::after { position: absolute; inset: 0; content: attr(data-compte-vu); content: attr(data-compte-vu) / ""; text-align: end; white-space: nowrap; -webkit-text-fill-color: currentColor; }
 
 /* Gestes du quotidien : retour de moins de 300 ms sur le bouton dont l'état vient de changer (data-geste-fait : suivi.js,
    zones.js ; bouton de suivi suivi de sa phrase), jamais au chargement d'une page ni dans une zone relue. */

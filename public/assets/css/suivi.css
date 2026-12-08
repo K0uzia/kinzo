@@ -41,6 +41,10 @@
 .geste__annuler:hover, .geste__lien:hover { text-decoration-thickness: 0.15rem; }
 .geste__annuler:focus-visible, .geste__lien:focus-visible, .geste:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 .geste--erreur { color: var(--color-danger); }
+/* Série vue en entier (suivi.js) : médaille décorative (coche dessinée par la bordure) devant la phrase, qui frappe à
+   son arrivée (moment fort, site.css). */
+.geste__medaille { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-bouton); corner-shape: round; }
+.geste__medaille::after { content: ""; width: 0.4rem; height: 0.8rem; margin-top: -0.2rem; border: solid var(--color-bouton-texte); border-width: 0 0.1875rem 0.1875rem 0; rotate: 45deg; }
 /* Dans la ligne de l'épisode : sous son titre (order), juste après la case dans l'ordre du clavier. */
 .episodes--suivi .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
 .resultats__ligne > .geste, .ligne-titre > .geste { grid-column: 1 / -1; margin: 0; }

@@ -11,13 +11,18 @@
   const total = Number(page.dataset.listesTotal) || 0;
   const paliers = [25, 50, 100];
 
-  function ecrire(selecteur, valeur) {
-    page.querySelectorAll(selecteur).forEach((el) => { el.textContent = String(valeur); });
+  /** compte : le nombre compte jusqu'à sa nouvelle valeur (site.js). */
+  function ecrire(selecteur, valeur, compte) {
+    page.querySelectorAll(selecteur).forEach((el) => {
+      const avant = el.textContent;
+      el.textContent = String(valeur);
+      if (compte && window.kinzoCompte) window.kinzoCompte(el, avant);
+    });
   }
 
   function progression(vus) {
     const part = total > 0 ? Math.floor((100 * Math.min(vus, total)) / total) : 0;
-    ecrire('[data-listes-vus]', vus);
+    ecrire('[data-listes-vus]', vus, true);
     ecrire('[data-listes-compte="vus"]', vus);
     ecrire('[data-listes-compte="pas-vus"]', total - vus);
     page.querySelectorAll('[data-listes-barre]').forEach((r) => r.setAttribute('width', String(vus > 0 ? Math.max(2, part) : 0)));

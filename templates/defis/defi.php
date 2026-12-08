@@ -88,7 +88,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     <p class="defi-page__regle"><strong>Objectif : <?= e(Defis::objectifTexte($d)) ?>.</strong> <?= e(Defis::regle($d)) ?><?php if ($depuis !== null && $depuis > $d['debut'] && $etat !== 'a_venir'): ?> Pour toi, depuis le <?= e(Defis::jour($depuis)) ?>, jour où tu l'as <?= $moi ? 'lancé' : 'rejoint' ?>.<?php elseif (!$participe && $etat === 'en_cours' && !$masque): ?> Ce que tu regardes compte à partir du jour où tu le rejoins.<?php endif ?></p>
 <?php if ($participe && $etat !== 'a_venir'): ?>
     <div class="defi-page__progres">
-      <p class="liste-genre__compte"><span class="liste-genre__chiffre"><?= e($valeur) ?></span> <span class="liste-genre__sur">/ <?= e(Defis::objectifTexte($d)) ?></span></p>
+      <p class="liste-genre__compte"><span data-compte="defi" class="liste-genre__chiffre"><?= e($valeur) ?></span> <span class="liste-genre__sur">/ <?= e(Defis::objectifTexte($d)) ?></span></p>
 <?= View::capture('listes/barre', ['vus' => min($p['valeur'], $p['objectif']), 'total' => $p['objectif']]) ?>
 <?php if ($reussi): ?>
       <p class="defi-reussi__titre" data-moment="defi-reussi" data-moment-sorte="texte"<?= $neuf(100) ? ' data-moment-nouveau="texte"' : '' ?>>Défi réussi !</p>

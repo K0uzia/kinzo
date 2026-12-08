@@ -522,20 +522,22 @@
 /* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
    projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en
    cascade ; le panneau « Ton suivi » arrive en dernier. Au premier affichage seulement : jamais dans la zone relue après
-   une coche (data-relue), ni pendant un rendu d'avance (site.css). Texte lisible pendant le faisceau (mesuré). */
+   une coche (data-relue), ni pendant un rendu d'avance (site.css). Texte lisible pendant le faisceau (mesuré).
+   Série vue en entier (suivi.js, data-fin, posé sur le haut relu) : le faisceau retraverse la scène, tout de suite. */
 @media (prefers-reduced-motion: no-preference) {
+  :is(.fiche-heros:not([data-relue] *), .fiche-heros[data-fin]):not(.fiche-heros--sans-image) .fiche-heros__scene::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--color-marque) 12%, transparent) 50%, transparent 62%);
+    transform: translateX(-100%);
+    animation: entree-faisceau 1500ms var(--ease) 250ms backwards;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .fiche-heros[data-fin] .fiche-heros__scene::before { animation-delay: 0ms; }
   .fiche-heros:not([data-relue] *) {
     & .fiche-heros__image img { animation: entree-image 1600ms var(--ease) backwards; }
-    &:not(.fiche-heros--sans-image) .fiche-heros__scene::before {
-      position: absolute;
-      inset: 0;
-      content: "";
-      background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--color-marque) 12%, transparent) 50%, transparent 62%);
-      transform: translateX(-100%);
-      animation: fiche-faisceau 1500ms var(--ease) 250ms backwards;
-      z-index: 1;
-      pointer-events: none;
-    }
     & .fiche-heros__texte > :not(h1) { animation: entree-monte 620ms var(--ease-ressort) backwards; }
     & .fiche-heros__texte > :nth-child(3) { animation-delay: 260ms; }
     & .fiche-heros__texte > :nth-child(4) { animation-delay: 320ms; }
@@ -549,7 +551,6 @@
     & .p10-panneau { animation: fiche-panneau 700ms var(--ease) 300ms backwards; }
   }
 }
-@keyframes fiche-faisceau { to { transform: translateX(100%); } }
 @keyframes fiche-panneau { from { opacity: 0; transform: translateY(1.5rem) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
   .bande-annonce__lecture, .bande-annonce__vignette img, .rangee--images a, .rangee--courte .carte-affiche, .defileur__bouton, .saison-pastille, .statut-choix__bouton,

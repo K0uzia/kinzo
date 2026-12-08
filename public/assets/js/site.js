@@ -356,14 +356,19 @@
   // et suivi.js ; au chargement, [data-moment-nouveau] (badge que le serveur vient d'attribuer) l'est à son arrivée à
   // l'écran. Mouvement réduit ou sans JavaScript : rien, l'élément est déjà là.
   const montre = () => (document.prerendering ? new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true })) : Promise.resolve());
+  // Élément hors de l'écran : faire() à son arrivée, et true ; à l'écran : false, rien n'est posé.
+  const plusTard = (el, faire) => {
+    const r = el.getBoundingClientRect();
+    if ((r.bottom >= 0 && r.top <= window.innerHeight) || !('IntersectionObserver' in window)) return false;
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); faire(); } }, { rootMargin: '0px 0px -12% 0px' });
+    io.observe(el);
+    return true;
+  };
   const moment = (el, sorte) => {
     if (reduit || !(el instanceof Element) || !el.isConnected || el.hasAttribute('data-moment-joue')) return false;
     // Hors de l'écran (zone relue plus bas) : salué à son arrivée.
-    const r = el.getBoundingClientRect();
-    if ((r.bottom < 0 || r.top > window.innerHeight) && 'IntersectionObserver' in window && !el.hasAttribute('data-moment-attente')) {
+    if (!el.hasAttribute('data-moment-attente') && plusTard(el, () => { el.removeAttribute('data-moment-attente'); moment(el, sorte); })) {
       el.setAttribute('data-moment-attente', '');
-      const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); el.removeAttribute('data-moment-attente'); moment(el, sorte); } }, { rootMargin: '0px 0px -12% 0px' });
-      io.observe(el);
       return true;
     }
     const eclat = document.createElement('span');
@@ -434,6 +439,30 @@
       montes.forEach((el) => { if (!el.closest('details:not([open])')) io.observe(el); });
     });
   }
+  // kinzoCompte(el, avant) : compteur dont le texte vient de changer (« 4 / 5 » après une coche, suivi.js, listes.js,
+  // zones.js) ; la copie posée dessus (site.css, data-compte-vu, jamais lue) compte de l'ancienne valeur à la nouvelle.
+  // Un seul nombre entier ; un compte en cours repart de la valeur affichée ; hors de l'écran (on a coché plus bas), il
+  // garde l'ancienne valeur et compte à son arrivée. Mouvement réduit : rien.
+  const enCompte = new WeakMap();
+  window.kinzoCompte = (el, avant) => {
+    const t = el.textContent;
+    const a = parseInt((el.getAttribute('data-compte-vu') || String(avant)).replace(/^\D+/, ''), 10);
+    const b = parseInt(t.replace(/^\D+/, ''), 10);
+    if (reduit || !/^\D*\d+\D*$/.test(t) || !(a >= 0) || a === b) return;
+    const jeton = {};
+    const poser = (n) => el.setAttribute('data-compte-vu', t.replace(/\d+/, n));
+    let debut = 0;
+    const pas = (now) => {
+      if (enCompte.get(el) !== jeton) return;
+      debut = debut || now;
+      const p = Math.min(1, (now - debut) / Math.min(900, 350 + 30 * Math.abs(b - a)));
+      if (p < 1 && el.isConnected) { poser(Math.round(a + (b - a) * (1 - (1 - p) ** 3))); requestAnimationFrame(pas); } else { el.removeAttribute('data-compte-vu'); enCompte.delete(el); }
+    };
+    enCompte.set(el, jeton);
+    poser(a);
+    const partir = () => requestAnimationFrame(pas);
+    if (!plusTard(el, partir)) partir();
+  };
 
   /* ------------------------------------------------------------ envoi en cours */
   // POST classique (sur window : un script qui envoie lui-même a déjà annulé) : bouton en aria-busy, deuxième envoi refusé.
