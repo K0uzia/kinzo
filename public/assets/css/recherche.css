@@ -17,6 +17,12 @@
 .recherche__ligne input:focus-visible { border-color: var(--color-text); }
 .recherche__compte { color: var(--color-text-muted); }
 .recherche__types { flex: none; }
+/* Sur la rangée des filtres (grand écran) : rail du type à la hauteur des listes voisines (2,75 rem), hauts et bas
+   alignés ; pastilles de 2,25 rem moins le filet, cibles au-dessus des 24 px (WCAG 2.5.8). Téléphone : rail sur sa rangée. */
+@media (min-width: 48rem) {
+  .recherche__types .segment { gap: 0.125rem; padding: 0.125rem; }
+  .recherche__types .segment a { min-height: calc(var(--target) - 0.25rem - 2px); }
+}
 .recherche__types .segment, .recherche__groupe .segment { display: inline-flex; }
 
 /* Filtres : type, genre, sortie, tri et initiale sur la même rangée (retour de l'humain du 2026-12-08), De et À quand
@@ -197,6 +203,16 @@
 .resultats--liste .resultat__titre { font-size: var(--step-0); }
 .resultats--liste .resultat__actions { grid-row: 1; grid-column: 3; flex-direction: row; justify-content: end; align-self: center; padding: 0; }
 .resultats--liste .resultat__actions > :is(form, .bouton-secondaire) { flex: none; }
+/* Ligne large : deux places de même largeur d'une ligne à l'autre (« Vu », « Revu » ou « Tout vu », puis « Ajouter à Ma
+   liste » ou « Dans Ma liste »), bords des boutons alignés sur toute la liste ; largeurs mesurées sur le plus long
+   libellé, réglages d'affichage compris (police et espacement élargissent le texte). */
+@container (min-width: 36rem) {
+  .resultats--liste .resultat__actions > :is(.resultat__vu, .resultat__tout-vu, [data-r="vu"], [data-r="tout-vu"]) { min-width: 6.75rem; }
+  .resultats--liste .resultat__actions > :is(.resultat__ajout, .bouton-dans-liste, [data-r="ajout"]) { min-width: 10.75rem; }
+  .resultats--liste .resultat__actions form .bouton-secondaire { width: 100%; }
+  :root:is([data-pref-espacement], [data-pref-police]) .resultats--liste .resultat__actions > :is(.resultat__vu, .resultat__tout-vu, [data-r="vu"], [data-r="tout-vu"]) { min-width: 7.5rem; }
+  :root:is([data-pref-espacement], [data-pref-police]) .resultats--liste .resultat__actions > :is(.resultat__ajout, .bouton-dans-liste, [data-r="ajout"]) { min-width: 12.5rem; }
+}
 .resultats--liste > .resultats__ligne > :not(.resultat, .resultat__actions) { grid-row: 2; grid-column: 2 / -1; padding: 0; }
 /* Liste étroite : la ligne occupe toute la zone des résultats, dont la largeur décide ici (la ligne ne peut pas se
    mesurer elle-même) ; deux colonnes, les boutons sous le texte. */
@@ -252,6 +268,8 @@
   .recherche__champ { max-width: none; }
   /* Deux listes par rangée : flèche rapprochée du bord, les libellés (« Période précise ») tiennent entiers. */
   .liste-choix select { padding-inline: 0.75rem 2.125rem; }
+  /* « Période précise » choisie : genre et sortie chacun sur sa rangée, le libellé tient entier dès 320 px. */
+  .recherche__choix:has(#sortie option[value="precis"]:checked) .recherche__champ:is(:has(#genre), :has(#sortie)) { grid-column: 1 / -1; }
   .liste-choix .ico { right: 0.625rem; }
   .recherche__types, .recherche__annees, .recherche__appliquer { grid-column: 1 / -1; }
   .recherche__annees-champs { flex-wrap: nowrap; }

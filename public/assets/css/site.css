@@ -21,6 +21,10 @@
   --header-h: 4.5rem;
   --entete-h: calc(var(--header-h) + 1px);
   --target: 2.75rem;
+  /* Titres de page (h1) : bornés à une part de la largeur (jamais sous un intertitre) quand le texte est agrandi sur un
+     écran étroit, pour qu'un mot (« Recherche », « Incontournables ») tienne entier ; sans effet à taille normale. */
+  --titre-page: min(var(--step-3), max(10vw, var(--step-1)));
+  --titre-page-grand: min(clamp(2.75rem, 2rem + 3vw, 4rem), max(12vw, var(--step-1)));
   --filet-fort: 0.125rem;
   --focus-largeur: 0.1875rem;
   --focus-ecart: 0.125rem;
@@ -577,7 +581,7 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 
 /* Thème Salle : titres en Oswald 700. */
 h1, h2, h3, .logo, .avatar, .chiffre, .episode__num { font-weight: 700; }
-h1 { font-size: var(--step-3); line-height: 1.05; }
+h1 { font-size: var(--titre-page); line-height: 1.05; }
 .avec-heros main { margin-top: calc(-1 * var(--entete-h)); }
 /* En-tête transparent : haut plein cadre, JavaScript présent, page pas encore défilée (data-defile, site.js). Vrai dès la
    première image, sans attendre site.js ; :where garde la spécificité d'un attribut. */

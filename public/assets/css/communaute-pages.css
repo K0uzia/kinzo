@@ -115,7 +115,7 @@
 .listes-perso__grille--podium { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 .listes-perso__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .listes-perso__section > h2 { margin: 0; font-size: var(--step-2); }
-.listes-perso__tete h1 { font-size: clamp(2.75rem, 2rem + 3vw, 4rem); }
+.listes-perso__tete h1 { font-size: var(--titre-page-grand); }
 /* La vedette (première carte) prend toute la rangée ; les suivantes vont en grille régulière. */
 .listes-perso__vedette { grid-column: 1 / -1; }
 .listes-perso__tout { display: flex; justify-content: center; margin: 0; }

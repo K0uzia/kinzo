@@ -6,7 +6,7 @@
   overflow-wrap: break-word;
 }
 .ariane:has(+ .legal) { max-width: 46rem; margin-inline: auto; }
-.legal h1 { margin-bottom: 1.5rem; font-size: var(--step-3); line-height: 1.1; }
+.legal h1 { margin-bottom: 1.5rem; line-height: 1.1; }
 .legal section { padding-top: 3rem; }
 .legal h2 { margin-bottom: 1rem; }
 .legal p + p { margin-top: 0.75rem; }

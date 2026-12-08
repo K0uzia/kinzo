@@ -23,7 +23,7 @@
 /* Page /listes/ : en-tête centré, listes commencées en cartes, galerie de toutes les listes. */
 .listes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-3); }
 .listes__tete { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
-.listes__tete h1 { font-size: clamp(2.75rem, 2rem + 3vw, 4rem); }
+.listes__tete h1 { font-size: var(--titre-page-grand); }
 .listes__intro { max-width: 65ch; text-wrap: balance; font-size: var(--step-1); color: var(--color-text-muted); }
 .listes__bloc { display: grid; gap: var(--space-4); }
 .listes__bloc .titre-ligne { margin: 0; }
