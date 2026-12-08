@@ -19,18 +19,20 @@
 /* Champs des formulaires posés hors des pages du compte (fiche, liste d'un autre) : mêmes conventions que .champ
    d'espace-membre.css (hauteur --target, contour 1 px --color-border, erreur doublée). .signaler__form et
    .ajout-liste__form : le formulaire déplacé dans la fenêtre des formulaires (avis-fenetre.js), hors de son volet. */
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form).champ { display: grid; gap: var(--space-1); }
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form).champ label { font-weight: 600; }
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form).champ :is(input, textarea) { width: 100%; min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-bg); }
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form).champ textarea { resize: vertical; }
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form).champ :is(input, textarea):focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form).champ [aria-invalid="true"] { border-width: var(--filet-fort); border-color: var(--color-danger); }
-:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form):is(.champ-aide, .mbr-facultatif) { margin: 0; font-size: var(--step--1); font-weight: 400; color: var(--color-text-muted); }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) .champ { display: grid; gap: var(--space-1); }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) .champ label { font-weight: 600; }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) .champ :is(input, textarea) { width: 100%; min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); font: inherit; color: var(--color-text); background: var(--color-bg); }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) .champ textarea { resize: vertical; }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) .champ :is(input, textarea):focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) .champ [aria-invalid="true"] { border-width: var(--filet-fort); border-color: var(--color-danger); }
+:is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form) :is(.champ-aide, .mbr-facultatif) { margin: 0; font-size: var(--step--1); font-weight: 400; color: var(--color-text-muted); }
 :is(.signaler, .signaler__form, .ajout-liste, .ajout-liste__form, .liste-form) :is(input[type="radio"], input[type="checkbox"]) { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-marque-sur-fond); }
 
 /* Fiche, panneau « Ton suivi » : cœur et « Ajouter à une liste » sur une rangée, volet sous elle. */
 .fiche-communaute { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
 .ajout-liste { flex: 1 1 12rem; min-width: 0; }
+/* Volet déplié dans la page (sans JavaScript) : toute la largeur du panneau, sous le cœur, pour des champs à leur taille. */
+.ajout-liste[open] { flex-basis: 100%; }
 .ajout-liste__ouvrir { display: inline-flex; align-items: center; gap: var(--space-2); list-style: none; min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1.2 var(--font-ui); transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); cursor: pointer; }
 .ajout-liste__ouvrir::-webkit-details-marker { display: none; }
 .ajout-liste__ouvrir:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
