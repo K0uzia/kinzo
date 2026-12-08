@@ -306,9 +306,11 @@
 .profil-top__titre { display: grid; }
 .profil-top__titre:not(.profil-top__titre--premier) :is(.profil-top__nom, .profil-top__phrase) { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .profil-top__meta, .profil-titre__date { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-/* Colonne étroite (texte agrandi à 200 % sur téléphone) : la date revient à la ligne au lieu d'être coupée. */
+/* Colonne étroite (texte agrandi à 200 % sur téléphone) : la date revient à la ligne au lieu d'être coupée, le titre
+   prend jusqu'à 4 lignes au lieu de 2. */
 @container (max-width: 20rem) {
   .profil-titre__date { white-space: normal; }
+  .profil-rail .carte-affiche__nom { -webkit-line-clamp: 4; line-clamp: 4; }
 }
 
 /* Lien vers le récap annuel (F19), dans le bandeau : couleur du bandeau, soulignement au survol ; années passées à côté. */
