@@ -183,6 +183,8 @@ textarea.avis__champ { min-height: 7.5rem; resize: vertical; }
   .avis-top { grid-area: top; }
   /* Aucune note d'ami : la phrase sur toute la ligne, ta note et ton top à gauche, ton avis à droite (jamais une colonne vide). */
   .avis-grille--sans-amis { grid-template-columns: repeat(2, minmax(0, 24rem)); grid-template-areas: "amis amis" "note moi" "top moi"; }
+  /* Titre hors de la liste : ni note ni top, la carte de l'avis seule prend la première colonne, sous la phrase. */
+  .avis-grille--sans-amis:not(:has(.avis-note)) { grid-template-areas: "amis amis" "moi top"; }
 }
 
 @media (prefers-reduced-motion: reduce) {
