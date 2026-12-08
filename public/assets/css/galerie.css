@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Galerie plein écran des images d'une fiche (galerie.js, demandée au premier clic avec son script) : barre du haut
+   (nom, Fermer), image entière au centre, barre du bas (précédente, compteur, suivante). Couleurs du thème, fond plein.
+   Pendant la lecture de la grande image, la vignette déjà chargée tient sa place (agrandie, adoucie). */
+.galerie {
+  display: none;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  overscroll-behavior: contain;
+}
+.galerie[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.galerie::backdrop { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+.galerie__haut, .galerie__bas { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+.galerie__haut { justify-content: space-between; }
+.galerie__bas { justify-content: center; }
+.galerie__titre { min-width: 0; font: 600 var(--step--1)/1.3 var(--font-ui); overflow-wrap: anywhere; color: var(--color-text-muted); }
+.galerie__compte { min-width: 4.5rem; font-variant-numeric: tabular-nums; font-weight: 700; text-align: center; }
+.galerie .galerie__bouton { flex: none; border: 1px solid var(--color-line-strong); border-radius: 50%; }
+.galerie__bouton[hidden] { display: none; }
+.galerie__scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding-inline: var(--space-2);
+  transform: translateX(var(--glisse, 0px));
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.galerie__scene > img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
+.galerie__apercu { filter: blur(0.5rem); }
+.galerie__image { transition: opacity var(--duration-base) var(--ease); }
+.galerie[data-charge] .galerie__image { opacity: 0; }
+.galerie:not([data-charge]) .galerie__apercu { visibility: hidden; }
+.galerie[open] .galerie__scene { animation: galerie-entree var(--duration-base) var(--ease); }
+@keyframes galerie-entree { from { opacity: 0; transform: scale(0.97); } }
+@media (prefers-reduced-motion: reduce) {
+  .galerie__image { transition: none; }
+  .galerie[open] .galerie__scene { animation: none; }
+}

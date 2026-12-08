@@ -188,6 +188,9 @@ $rangee = static fn (array $titres, string $id, string $nom, string $niveau, str
 </section>
 <?php endif ?>
 <?php
+// Images : un clic ouvre la galerie plein écran (galerie.js, demandé par fiche.js au premier clic, et sa feuille
+// data-galerie-style : la page ne les charge pas) ; sans JavaScript, le lien ouvre l'image seule en grand. Aucun
+// bouton de téléchargement.
 $vignettes = [];
 foreach ($images as $i => $im) {
     $estFond = is_string($im['fond']);
@@ -210,7 +213,7 @@ foreach ($images as $i => $im) {
 <?= $commandes('rangee-images', 'images') ?>
 <?php endif ?>
     </div>
-    <ul class="rangee rangee--images" id="rangee-images">
+    <ul class="rangee rangee--images" id="rangee-images" data-galerie="<?= e(asset('/assets/js/galerie.js')) ?>" data-galerie-style="<?= e(asset('/assets/css/galerie.css')) ?>">
 <?php foreach ($vignettes as $i => [$estFond, $petite, $grande]): ?>
       <li class="<?= $estFond ? 'rangee__fond' : 'rangee__affiche' ?>"><a href="<?= e($grande) ?>"><?= Affiches::differee('<img ' . $petite . ' alt="" width="' . ($estFond ? 1280 : 342) . '" height="' . ($estFond ? 720 : 513) . '" decoding="async">') ?><span class="sr"><?= $estFond ? 'Image' : 'Affiche' ?> <?= $i + 1 ?> de <?= e($titre) ?>, en grand</span></a></li>
 <?php endforeach ?>

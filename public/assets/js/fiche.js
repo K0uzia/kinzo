@@ -81,4 +81,15 @@
     });
     choisir(0, false);
   });
+
+  // Image du bas de la fiche : galerie plein écran (galerie.js, module demandé au premier clic, jamais avec la page) ;
+  // clic modifié (nouvel onglet), module ou galerie indisponible : le lien ouvre l'image seule.
+  document.addEventListener('click', (e) => {
+    const cible = e.target instanceof Element ? e.target : null;
+    const lien = cible && cible.closest('[data-galerie] a[href]');
+    if (!lien || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const vers = () => location.assign(lien.href);
+    import(lien.closest('[data-galerie]').dataset.galerie).then((m) => m.ouvrir(lien)).then((ok) => ok || vers(), vers);
+  });
 })();
