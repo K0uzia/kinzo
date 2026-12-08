@@ -6,8 +6,10 @@
  * Quitter) et lance la lecture : chaque écran défile seul (durée de l'écran : data-duree, calculée par Recap::duree, plus
  * sa mise en scène), barre de progression qui se remplit, bouton Pause et Lecture, toucher à gauche ou à droite, flèches
  * du clavier, boutons Précédent et Suivant ; mouvement réduit : écrans manuels, sans bouton Pause. Mise en scène
- * (recap.css) : rideau, volet ou iris entre deux écrans, faisceau de projecteur décoratif, titre en amorce, chiffres
- * marqués data-recap-compte qui comptent, enfants d'un data-recap-cascade qui arrivent l'un après l'autre.
+ * (recap.css) : rideau, volet, iris ou montée entre deux écrans, un faisceau de projecteur pour toute la scène, titre en
+ * amorce, chiffres marqués data-recap-compte qui comptent, enfants d'un data-recap-cascade qui arrivent l'un après l'autre.
+ * Plein écran sur ordinateur aussi : chaque écran est composé pour l'écran large (recap.css), sur le décor tiré des titres
+ * du membre (Recap::calculer, decor).
  * Dernier écran : partage de l'image (API Web Share du navigateur), sinon téléchargement et texte à copier ; aucun lien
  * vers le récap (réservé aux comptes), aucun script ni bouton tiers.
  * Chaque écran a sa composition (App\Recap\Recap::MISE) : le sur-titre est son titre (h1 pour l'ouverture, h2 ensuite),
@@ -42,6 +44,10 @@ $insec = static fn (string $t): string => (string) preg_replace('/(\S+-\S+)/u', 
 $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strlen((string) ($e['grand'] ?? '')) <= 5 ? 'court' : 'moyen');
 /** Grand chiffre qui compte jusqu'à sa valeur : un nombre, jamais une année (ouverture, année de sortie) ni un nom. */
 $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'], ['ouverture', 'annee'], true) && preg_match('/\d/', (string) ($e['grand'] ?? '')) === 1;
+/** Écran en deux côtés sur grand écran (texte et visuel, recap.css) : les côtés alternent d'un tel écran au suivant. */
+$deuxCotes = static fn (array $e): bool => in_array($e['compo'], ['grille', 'liste', 'anneau', 'remplissage', 'eventail', 'portrait', 'affiche', 'livres', 'duo', 'tombes', 'pile'], true)
+    || ($e['compo'] === 'geant' && !empty($e['cases']));
+$miroir = false;
 ?>
 <?php partial('ariane', ['etapes' => $ariane]) ?>
 <?php if ($ecrans === []): ?>
@@ -74,6 +80,8 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
       <button class="recap__lecture recap__quitter" type="button" hidden data-recap-quitter aria-label="Quitter le plein écran"><?php partial('icone', ['nom' => 'fermer']) ?></button>
     </div>
     <span class="recap__rideau" aria-hidden="true"><span></span><span></span></span>
+    <span class="recap__decompte" aria-hidden="true" data-recap-decompte><span class="recap__decompte-cadran"><span>3</span><span>2</span><span>1</span></span><span class="recap__decompte-aide"><span class="recap__aide-doigt">Touche l'écran pour passer</span><span class="recap__aide-souris">Clique ou appuie sur une touche pour passer</span></span></span>
+    <span class="recap__projecteur" aria-hidden="true" data-recap-projecteur></span>
 <?php foreach ($ecrans as $i => $e):
     $t = $i === 0 ? 'h1' : 'h2';
     $c = (string) $e['compo'];
@@ -82,17 +90,26 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
         . (isset($e['unite']) ? '<span class="recap__unite"> ' . e((string) $e['unite']) . '</span>' : '') . '</p>';
     $phrase = '<p class="recap__phrase">' . $insec((string) $e['phrase']) . '</p>';
     $sur = '<' . $t . ' class="recap__sur" id="t-' . e($id) . '">' . e((string) $e['sur']) . '</' . $t . '>';
+    $cote = '';
+    if ($deuxCotes($e)) {
+        $cote = $miroir ? ' recap__ecran--miroir' : '';
+        $miroir = !$miroir;
+    }
 ?>
-    <section class="recap__ecran recap__ecran--<?= e((string) $e['ton']) ?> recap-c-<?= e($c) ?>" id="ecran-<?= e($id) ?>" aria-labelledby="t-<?= e($id) ?>" data-ecran data-duree="<?= (int) $e['duree'] ?>">
-      <span class="recap__faisceau" aria-hidden="true"></span>
+    <section class="recap__ecran recap__ecran--<?= e((string) $e['ton']) ?> recap-c-<?= e($c) ?><?= $cote ?>" id="ecran-<?= e($id) ?>" aria-labelledby="t-<?= e($id) ?>" data-ecran data-duree="<?= (int) $e['duree'] ?>">
+<?php if (!empty($e['decor']) && ($di = Affiches::attributs('oeuvre', (int) $e['decor']['oeuvre_id'], Affiches::FOND, $e['decor']['fond'], '100vw')) !== null):
+    // Décor : l'image de fond d'un titre du membre lié à l'écran (Recap::calculer), en duo de couleurs sur l'ambre et le
+    // rouge ; recap.js en tire la teinte des lumières de l'écran. ?>
+      <span class="recap__decor" aria-hidden="true"><img <?= $di ?> alt="" width="1280" height="720" loading="lazy" decoding="async" data-recap-teinte></span>
+<?php endif ?>
 <?php if ($c === 'plein'):
     // Image plein cadre sous un dégradé sombre (décision du 2026-12-04) : l'image de fond (sans texte incrusté) du titre
     // le plus regardé à l'ouverture, de la série terminée ensuite ; son affiche à défaut.
     $o = $e['fond'] ?? $e['affiche'];
-    $img = Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], Affiches::FOND, $o['fond'] ?? null, '(min-width: 52rem) 60vh, 100vw')
-        ?? Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], Affiches::AFFICHE_GRANDE, $o['affiche'], '(min-width: 52rem) 32rem, 100vw');
+    $img = Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], Affiches::FOND, $o['fond'] ?? null, '100vw')
+        ?? Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], Affiches::AFFICHE_GRANDE, $o['affiche'], '(orientation: landscape) 60vw, 100vw');
     if ($img !== null): ?>
-      <span class="recap__fond" aria-hidden="true"><img <?= $img ?> alt="" width="1280" height="720"<?= $i === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?> decoding="async"></span>
+      <span class="recap__fond" aria-hidden="true"><img <?= $img ?> alt="" width="1280" height="720"<?= $i === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?> decoding="async" data-recap-teinte></span>
 <?php endif ?>
       <?= $sur ?>
 
@@ -102,8 +119,8 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
 
 <?php if ($i === 0): ?>
       <p class="recap__depart" hidden data-recap-depart><button class="bouton recap__commencer" type="button" data-recap-commencer>Commencer</button></p>
-      <p class="recap__aide" hidden data-recap-aide="auto">Ça défile tout seul. Touche à gauche ou à droite pour naviguer, garde le doigt posé pour une pause.</p>
-      <p class="recap__aide" hidden data-recap-aide="manuel">Touche à droite, ou appuie sur la flèche, pour la suite.</p>
+      <p class="recap__aide" hidden data-recap-aide="auto"><span class="recap__aide-doigt">Ça défile tout seul. Touche à gauche ou à droite pour naviguer, garde le doigt posé pour une pause.</span><span class="recap__aide-souris">Ça défile tout seul. Clique à gauche ou à droite, ou prends les flèches du clavier ; Espace met en pause.</span></p>
+      <p class="recap__aide" hidden data-recap-aide="manuel"><span class="recap__aide-doigt">Touche à droite, ou appuie sur la flèche, pour la suite.</span><span class="recap__aide-souris">Clique à droite, ou prends la flèche droite du clavier, pour la suite.</span></p>
 <?php endif ?>
 <?php elseif ($c === 'geant'): ?>
       <?= $sur ?>
@@ -121,7 +138,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
 <?php if ($n > 0): ?>
       <span class="recap-mur recap-mur--<?= $n ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
-        <?= $affiche($o, 'recap-mur__affiche', '(min-width: 52rem) 8rem, 30vw') ?>
+        <?= $affiche($o, 'recap-mur__affiche', '(orientation: landscape) and (min-width: 48rem) 18vw, 30vw') ?>
 
 <?php endforeach ?>
       </span>
@@ -173,20 +190,27 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
 <?php if (!empty($e['affiches'])): ?>
       <span class="recap-bande recap-bande--<?= count($e['affiches']) ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
-        <?= $affiche($o, 'recap-bande__affiche', '(min-width: 52rem) 6rem, 22vw') ?>
+        <?= $affiche($o, 'recap-bande__affiche', '(orientation: landscape) and (min-width: 48rem) 15vw, 22vw') ?>
 
 <?php endforeach ?>
       </span>
 <?php endif ?>
 <?php elseif ($c === 'remplissage'):
-    // Une colonne sur le bord droit, remplie depuis le bas à la part du pays : elle ne passe jamais sous le texte. ?>
-      <svg class="recap-niveau" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false" aria-hidden="true"><rect class="recap-niveau__rail" width="100" height="100"/><rect x="0" y="<?= 100 - (int) $e['part'] ?>" width="100" height="<?= (int) $e['part'] ?>"/></svg>
+    // La salle : 100 fauteuils en 10 rangs (allée au milieu), autant d'allumés que la part du pays, répartis dans la salle
+    // (ordre fixe : (61 k + 17) mod 100 parcourt les 100 places une fois). Sous le texte sur téléphone, à côté sur grand écran.
+    $part = max(0, min(100, (int) $e['part'])); ?>
       <?= $sur ?>
 
       <?= $grand ?>
 
-      <p class="recap-niveau__part" data-recap-compte><?= (int) $e['part'] ?>&nbsp;%</p>
+      <p class="recap-niveau__part" data-recap-compte><?= $part ?>&nbsp;%</p>
       <?= $phrase ?>
+
+      <span class="recap-salle" aria-hidden="true" data-recap-cascade>
+<?php for ($r = 0; $r < 10; $r++): ?>
+        <span class="recap-salle__rang"><?php for ($s = 0; $s < 10; $s++): $k = $r * 10 + $s; ?><i class="recap-salle__siege<?= (61 * $k + 17) % 100 < $part ? ' recap-salle__siege--pris' : '' ?>"></i><?php endfor ?></span>
+<?php endfor ?>
+      </span>
 
 <?php elseif ($c === 'eventail'): $n = count($e['affiches']); ?>
       <?= $sur ?>
@@ -194,7 +218,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
 <?php if ($n > 0): ?>
       <span class="recap-eventail recap-eventail--<?= $n ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
-        <?= $affiche($o, 'recap-eventail__affiche', '(min-width: 52rem) 10rem, 40vw') ?>
+        <?= $affiche($o, 'recap-eventail__affiche', '(orientation: landscape) and (min-width: 48rem) 22vw, 40vw') ?>
 
 <?php endforeach ?>
       </span>
@@ -204,7 +228,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
       <?= $phrase ?>
 
 <?php elseif ($c === 'portrait'):
-    $ph = Affiches::attributs('personne', (int) $e['photo']['id'], ['a185', 'a342'], $e['photo']['affiche'], '(min-width: 52rem) 22rem, 80vw'); ?>
+    $ph = Affiches::attributs('personne', (int) $e['photo']['id'], ['a185', 'a342', 'a1280'], $e['photo']['affiche'], '(orientation: landscape) and (min-width: 48rem) 34vw, 80vw'); ?>
       <?= $sur ?>
 
 <?php if ($ph !== null): ?>
@@ -218,7 +242,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
       <?= $sur ?>
 
       <div class="recap-note">
-        <?= $affiche($e['affiche'], 'recap-note__affiche', '(min-width: 52rem) 16rem, 60vw', Affiches::AFFICHE) ?>
+        <?= $affiche($e['affiche'], 'recap-note__affiche', '(orientation: landscape) and (min-width: 48rem) 26vw, 60vw', Affiches::AFFICHE_GRANDE) ?>
 
         <?= $grand ?>
 
@@ -277,7 +301,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
       <ul class="recap-tombes recap-tombes--<?= count($e['tombes']) ?>" data-recap-cascade>
 <?php foreach ($e['tombes'] as $l): ?>
         <li class="recap-tombe">
-          <?= $l['affiche'] !== null ? $affiche($l['affiche'], 'recap-tombe__affiche', '(min-width: 52rem) 8rem, 30vw') : '' ?>
+          <?= $l['affiche'] !== null ? $affiche($l['affiche'], 'recap-tombe__affiche', '(orientation: landscape) and (min-width: 48rem) 11vw, 30vw') : '' ?>
 
           <span class="recap-tombe__titre"><?= e((string) $l['titre']) ?></span>
 <?php if (count($e['tombes']) > 1): ?>
@@ -294,7 +318,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
 <?php if ($n > 0): ?>
       <span class="recap-pile recap-pile--<?= $n ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
-        <?= $affiche($o, 'recap-pile__affiche', '(min-width: 52rem) 9rem, 36vw') ?>
+        <?= $affiche($o, 'recap-pile__affiche', '(orientation: landscape) and (min-width: 48rem) 16vw, 36vw') ?>
 
 <?php endforeach ?>
       </span>
@@ -309,10 +333,9 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
     <section class="recap__ecran recap__ecran--fin recap-fin" id="ecran-fin" aria-labelledby="t-fin" data-ecran data-recap-fin
       data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
       data-titre="<?= e((string) ($fin['tete']['titre'] ?? '')) ?>"<?php if (($fin['tete']['oeuvre_id'] ?? null) !== null && ($u = Affiches::url('oeuvre', (int) $fin['tete']['oeuvre_id'], 'a500', $fin['tete']['affiche'])) !== null): ?> data-affiche="<?= e($u) ?>"<?php endif ?>>
-      <span class="recap__faisceau" aria-hidden="true"></span>
       <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="<?= e(asset('/assets/kinzo-mark.svg')) ?>" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
       <div class="recap-fin__corps">
-<?= $affiche($fin['tete'], 'recap-fin__affiche', '(min-width: 52rem) 12rem, 45vw') ?>
+<?= $affiche($fin['tete'], 'recap-fin__affiche', '(orientation: landscape) and (min-width: 48rem) 20vw, 45vw') ?>
         <dl class="recap-fin__chiffres" data-recap-cascade>
           <div><dt><?= $fin['films'] > 1 ? 'films' : 'film' ?></dt><dd data-recap-compte><?= (int) $fin['films'] ?></dd></div>
           <div><dt><?= $fin['episodes'] > 1 ? 'épisodes' : 'épisode' ?></dt><dd data-recap-compte><?= (int) $fin['episodes'] ?></dd></div>
@@ -340,6 +363,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
     </section>
   </div>
   <button class="recap__fleche recap__fleche--prec" type="button" hidden data-recap-prec><?php partial('icone', ['nom' => 'chevron']) ?><span>Précédent</span></button>
+  <p class="recap__compteur" hidden aria-hidden="true" data-recap-compteur></p>
   <button class="recap__fleche recap__fleche--suiv" type="button" hidden data-recap-suiv><span>Suivant</span><?php partial('icone', ['nom' => 'chevron']) ?></button>
   <p class="sr" aria-live="polite" data-recap-annonce></p>
   <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-recap-partage>

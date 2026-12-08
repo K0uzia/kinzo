@@ -134,7 +134,8 @@ final class Absurdes
 
     /**
      * Pays de production le plus vu, en temps (un titre compte tout son temps dans chacun de ses pays, comme les genres).
-     * @param list<array<string, mixed>> $vis @return ?array{code: string, nom: string, minutes: int, part: int}
+     * cles : ses titres, les plus regardés d'abord.
+     * @param list<array<string, mixed>> $vis @return ?array{code: string, nom: string, minutes: int, part: int, cles: list<string>}
      */
     public static function pays(array $vis): ?array
     {
@@ -153,7 +154,16 @@ final class Absurdes
         }
         uksort($par, static fn (string $a, string $b): int => [$par[$b], $a] <=> [$par[$a], $b]);
         $code = (string) array_key_first($par);
-        return ['code' => $code, 'nom' => Format::pays($code), 'minutes' => $par[$code], 'part' => (int) round(100 * $par[$code] / $total)];
+        $cles = [];
+        foreach ($vis as $v) {
+            $cle = $v['media'] . ':' . $v['tmdb_id'];
+            $liste = json_decode((string) ($infos[$cle] ?? ''), true);
+            if (is_array($liste) && in_array($code, $liste, true)) {
+                $cles[$cle] = ($cles[$cle] ?? 0) + (int) $v['duree'];
+            }
+        }
+        arsort($cles);
+        return ['code' => $code, 'nom' => Format::pays($code), 'minutes' => $par[$code], 'part' => (int) round(100 * $par[$code] / $total), 'cles' => array_map('strval', array_keys($cles))];
     }
 
     /**
@@ -186,7 +196,8 @@ final class Absurdes
 
     /**
      * Personne la plus souvent dans les premiers noms de la distribution des titres vus (à égalité, au plus grand temps).
-     * @param list<array<string, mixed>> $vis @return ?array{nom: string, titres: int, p: int}
+     * cles : ses titres, les plus regardés d'abord.
+     * @param list<array<string, mixed>> $vis @return ?array{nom: string, titres: int, p: int, cles: list<string>}
      */
     public static function acteur(array $vis): ?array
     {
@@ -222,7 +233,9 @@ final class Absurdes
         if ($mieux === null || count($titres[$mieux]) < (int) config('recap.acteur_titres', 2)) {
             return null;
         }
-        return ['nom' => $noms[$mieux], 'titres' => count($titres[$mieux]), 'p' => $mieux];
+        $siens = array_intersect_key($temps, $titres[$mieux]);
+        arsort($siens);
+        return ['nom' => $noms[$mieux], 'titres' => count($titres[$mieux]), 'p' => $mieux, 'cles' => array_map('strval', array_keys($siens))];
     }
 
     /**

@@ -7,9 +7,40 @@ Référence du récap annuel : Movix Wrapped (https://movix.ninja/wrapped)  ·  
 - Seul indice technique affiché par le site : son pied de page cite Framer Motion parmi ses outils (animations à ressort, entrées et sorties d'écrans, éléments qui passent d'une place à l'autre).
 - Captures : scratchpad de la session, `recap-movix/ref/` (sonde-390.png, sonde-1280.png). Jamais dans le dépôt.
 
-Conséquence : les durées, transitions, animations, couleurs et contrôles de Movix Wrapped ne sont **pas observés**. Le récap de Kinzo est repris d'après les mécaniques connues du genre (Spotify Wrapped, stories d'Instagram), décrites ci-dessous, et d'après le retour de l'humain (« full animé », « aucune différence avec le récap »).
+Conséquence (le matin du 2026-12-08) : séquence non observée ; récap repris d'après les mécaniques du genre (ci-dessous).
 
-À fournir : un enregistrement d'écran de la séquence de Movix Wrapped après « Commencer » (téléphone, de bout en bout), par l'humain, depuis son compte, pour une comparaison écran par écran.
+## Ce que montre l'enregistrement de l'humain (2026-12-08)
+
+Source : enregistrement d'écran fourni par l'humain depuis son compte (3 min 19 s, 1920 × 1080, 60 images par seconde, sur ordinateur, dans une fenêtre de navigateur), regardé à 4 images par seconde (planches dans le scratchpad de la session, `movix-video/` ; jamais dans le dépôt). On en retient des idées de mise en scène, décrites avec nos mots ; aucun texte, image, couleur, police ni logo n'est repris.
+
+- **Cadre** : sur ordinateur, la scène occupe toute la fenêtre, en paysage ; aucune carte de téléphone. En haut : une croix (quitter) à gauche, la marque au centre, le son et le partage à droite, puis une barre de progression en dix segments sur toute la largeur. En bas : flèche précédent à gauche, bouton Pause au centre-gauche, compteur « n / 10 » au centre, flèche suivant à droite. Bords décorés de perforations et de petites mentions verticales façon pellicule.
+- **Son** : un bouton propose d'activer une musique ; la piste audio de l'enregistrement est muette (−91 dB mesurés) : le son n'a pas été activé.
+- **Départ** (0 à 9 s) : fond de cercles concentriques lumineux qui pulsent, gros titre centré, un bouton Commencer et le bouton de musique ; puis une **amorce de pellicule** : compte à rebours 5, 4, 3, 2 dans un cadran à réticule, avec une aiguille qui balaie, et une mention pour passer d'un clic (9 à 12 s).
+- **Écran 1, l'année** (13 à 16 s) : titre géant à gauche, éventail d'affiches de ses titres à droite, légèrement en 3D, sur les cercles ; bouton « scène suivante ».
+- **Transition** typique (16 s) : l'écran d'avant s'efface en fondu flou pendant que les lettres du suivant défilent comme un **tableau à palettes** (lettres qui tournent avant de se fixer), puis le chiffre se pose.
+- **Écran 2, le temps** (17 à 32 s) : le total en heures sur un tableau à palettes pleine largeur, une phrase d'équivalence dessous ; l'écran reste environ 15 s avec la barre qui se remplit.
+- **Écran 3, le classement** (33 à 39 s) : grand pourcentage à gauche ; à droite, une **salle de cinéma vue du fond**, les fauteuils pris s'allument un à un sous le faisceau d'un projecteur, une étiquette montre la place du membre.
+- **Écran 4, les époques** (40 à 51 s) : une **bande de pellicule** horizontale dont chaque image est une période (affiche en fond, part du temps, genre en grand) ; elle glisse d'une image à l'autre, la bande peut se faire défiler à la main ; une frise des mois en haut à droite.
+- **Écran 5, le rythme** (52 à 62 s) : façade de cinéma illustrée avec marquise lumineuse qui s'allume, un billet d'entrée pour le jour record, deux affiches en vitrine.
+- **Écran 6, les genres** (63 à 74 s) : un vidéoclub, une étagère par genre, des boîtiers qui glissent en place rangée après rangée.
+- **Écran 7, les avis** (75 à 86 s) : chiffres géants sur fond sombre, lauriers, citation du membre.
+- **Écran 8, le numéro 1** (87 à 92 s) : scène de théâtre à rideau, trois affiches retournées ; le membre devine, la bonne se révèle (interaction), puis un fondu sur l'image du titre.
+- **Écran 9, le top 5** (93 à 110 s) : un sous-sol illustré dont les murs portent les affiches ; la liste à gauche, chaque titre s'éclaire tour à tour et la caméra se déplace dans la pièce.
+- **Écran 10, le profil** (111 à 125 s) : une statuette sous un projecteur qui s'allume, le titre du profil en grand, trois faits à droite.
+- **Après la séquence** (126 à 163 s) : une page de statistiques qui défile, sur un fond de taches de couleur floues qui bougent ; cartes colorées des périodes ; fenêtre de partage (aperçu rond, formats story et carré, partager, enregistrer, copier le lien).
+- **Fin** (164 à 198 s) : « l'affiche de ton année » : un aperçu à droite et des modèles à choisir (affiche, story, top 5, billet), des ambiances de couleur, partager ou enregistrer.
+- **Durées** : 6 à 15 s par écran ; chaque écran garde un mouvement après son entrée (fauteuils qui s'allument, bande qui glisse, étagères qui se remplissent, lumière qui s'allume).
+- **Typographie** : grotesque très grasse, titres géants à gauche, chiffres en tableau à palettes ; couleurs bordeaux, crème et or sur fond sombre.
+
+## Ce que Kinzo en reprend (idées recodées, univers « salle de ciné » de Kinzo)
+
+- Plein cadre sur ordinateur, composition pour l'écran large (texte d'un côté, visuel de l'autre, côtés alternés), décor tiré des titres du membre.
+- Amorce de pellicule après Commencer (3, 2, 1 dans un cadran qui balaie, un geste la passe), rideau ensuite.
+- Compteur « n / 18 » entre Précédent et Suivant ; Pause toujours en haut (règle WCAG 2.2.2).
+- Le pays le plus vu en salle de cinéma vue du fond : un fauteuil allumé par point de part.
+- La bande d'affiches du genre en pellicule perforée ; le mieux noté sous une poursuite, son ombre au sol.
+- Projecteur qui balaie chaque écran, poussière dans le faisceau.
+- Non repris : musique (aucune lecture de son sans décision écrite de l'humain), écran à deviner (interaction à décider), page de statistiques après la séquence (Mes stats existe), modèles d'image multiples (deux formats gardés), tableau à palettes (le compte des chiffres le remplace).
 
 ## Mécanique du genre (Spotify Wrapped, stories), retenue pour Kinzo
 

@@ -95,7 +95,7 @@ final class Recap
      * Chaque écran : id, compo, ton, sur, phrase, et selon les données grand (chiffre ou nom), unite, long (nom en toutes
      * lettres), affiche (le titre de l'écran), affiches (titres montrés), classement (épisodes par série), barres
      * (mois), journee (part de la journée), cases (jours), part (pays), ratio (équivalence), photo, avatar et moi
-     * (duo), tombes (cimetière), fond (ouverture).
+     * (duo), tombes (cimetière), fond (ouverture), decor (titre dont l'image de fond habille l'écran, voir plus bas).
      * Une affiche ne revient jamais d'un écran à l'autre : le titre le plus regardé est réservé à l'ouverture (son image
      * de fond) et à l'écran de fin (son affiche) ; les écrans à un titre (série terminée, mieux noté) passent ensuite ;
      * les rangées prennent les titres suivants qui ont une affiche. Un écran à un titre dont l'image est déjà prise passe
@@ -114,6 +114,7 @@ final class Recap
         $minutes = 0;
         $episodes = 0;
         $parMois = [];
+        $parMoisTitre = [];
         $parTitre = ['film' => [], 'serie' => []];
         $episodesParSerie = [];
         $genres = [];
@@ -123,6 +124,7 @@ final class Recap
             $mois = (int) substr($v['vu_le'], 5, 2);
             $parMois[$mois] = ($parMois[$mois] ?? 0) + $v['duree'];
             $cle = $v['media'] . ':' . $v['tmdb_id'];
+            $parMoisTitre[$mois][$cle] = ($parMoisTitre[$mois][$cle] ?? 0) + $v['duree'];
             $parTitre[$v['media']][$cle] = ($parTitre[$v['media']][$cle] ?? 0) + $v['duree'];
             if ($v['media'] !== 'film') {
                 $episodes++;
@@ -196,12 +198,12 @@ final class Recap
             'phrase' => $moi ? 'Ton année devant l\'écran, ' . $pseudo . '. Prends ton pop-corn.' : 'L\'année de ' . $pseudo . ' devant l\'écran.', 'fond' => $tete];
         $jours = $minutes / 1440;
         $ecrans[] = ['id' => 'heures', 'sur' => 'Le compteur', 'grand' => self::heures($minutes),
-            'cases' => $jours >= 0.5 && $jours <= 60 ? self::cases($jours) : [],
+            'cases' => $jours >= 0.5 && $jours <= 60 ? self::cases($jours) : [], 'decorCles' => array_keys($tous),
             'phrase' => 'devant l\'écran en ' . $annee . ', soit ' . self::jours($minutes) . ($minutes >= 1440 ? ' sans dormir.' : '.')];
         $nFilms = count($parTitre['film']);
         $nSeries = count($parTitre['serie']);
         if ($nFilms > 0) {
-            $ecrans[] = ['id' => 'films', 'sur' => 'Les films', 'grand' => (string) $nFilms, 'affiches' => $rangee(array_keys($parTitre['film']), 4),
+            $ecrans[] = ['id' => 'films', 'sur' => 'Les films', 'grand' => (string) $nFilms, 'affiches' => $rangee(array_keys($parTitre['film']), 6),
                 'phrase' => $nFilms > 1 ? 'films vus cette année, les plus regardés en haut.' : 'film vu cette année. Un bon, on espère.'];
         }
         if ($episodes > 0) {
@@ -215,7 +217,7 @@ final class Recap
                     $classement[] = ['titre' => $o['titre'], 'episodes' => $n, 'part' => (int) round(100 * $n / $max)];
                 }
             }
-            $ecrans[] = ['id' => 'episodes', 'sur' => 'Les épisodes', 'grand' => (string) $episodes, 'classement' => $classement,
+            $ecrans[] = ['id' => 'episodes', 'sur' => 'Les épisodes', 'grand' => (string) $episodes, 'classement' => $classement, 'decorCles' => array_keys($episodesParSerie),
                 'phrase' => ($episodes > 1 ? 'épisodes' : 'épisode') . ', dans ' . $nSeries . ' ' . ($nSeries > 1 ? 'séries et anime.' : 'série. Fidèle.')];
         }
         if (count($parMois) >= 2) {
@@ -227,11 +229,11 @@ final class Recap
                 $barres[] = ['court' => Stats::MOIS_COURTS[$m], 'part' => (int) round(100 * ($parMois[$m] ?? 0) / $max), 'haut' => $m === $fort];
             }
             $ecrans[] = ['id' => 'mois', 'sur' => 'Le mois le plus chargé', 'grand' => ucfirst(Stats::MOIS[$fort]), 'long' => true, 'barres' => $barres,
-                'valeur' => self::heures($max), 'phrase' => self::heures($max) . ' en un mois. ' . ucfirst($ton) . ' record de l\'année.'];
+                'valeur' => self::heures($max), 'decorCles' => self::parTemps($parMoisTitre[$fort] ?? []), 'phrase' => self::heures($max) . ' en un mois. ' . ucfirst($ton) . ' record de l\'année.'];
         }
         if (($b = Absurdes::binge($vis)) !== null) {
             $quoi = array_filter([$b['episodes'] > 0 ? $b['episodes'] . ' ' . ($b['episodes'] > 1 ? 'épisodes' : 'épisode') : null, $b['films'] > 0 ? $b['films'] . ' ' . ($b['films'] > 1 ? 'films' : 'film') : null]);
-            $ecrans[] = ['id' => 'binge', 'sur' => 'Le plus gros binge', 'grand' => Stats::heures($b['minutes']), 'journee' => (int) round(100 * $b['minutes'] / 1440),
+            $ecrans[] = ['id' => 'binge', 'sur' => 'Le plus gros binge', 'grand' => Stats::heures($b['minutes']), 'journee' => (int) round(100 * $b['minutes'] / 1440), 'decorCles' => [$b['cle']],
                 'phrase' => 'le ' . self::jour($b['jour']) . "\u{00A0}: " . implode(' et ', $quoi) . ' cochés dans la journée.'];
         }
         if ($terminee !== null) {
@@ -243,24 +245,24 @@ final class Recap
             arsort($genres);
             $g = (string) array_key_first($genres);
             arsort($parGenre[$g]);
-            $ecrans[] = ['id' => 'genre', 'sur' => 'Le genre n°' . "\u{00A0}" . '1', 'grand' => $g, 'long' => true, 'affiches' => $rangee(array_keys($parGenre[$g]), 3),
+            $ecrans[] = ['id' => 'genre', 'sur' => 'Le genre n°' . "\u{00A0}" . '1', 'grand' => $g, 'long' => true, 'affiches' => $rangee(array_keys($parGenre[$g]), 3), 'decorCles' => array_keys($parGenre[$g]),
                 'phrase' => 'présent dans ' . (int) round(100 * $genres[$g] / $minutes) . "\u{00A0}" . '% de ' . $ton . ' temps.'];
         }
         if (($p = Absurdes::pays($vis)) !== null) {
-            $ecrans[] = ['id' => 'pays', 'sur' => 'Le pays le plus vu', 'grand' => $p['nom'], 'long' => true, 'part' => (int) $p['part'],
+            $ecrans[] = ['id' => 'pays', 'sur' => 'Le pays le plus vu', 'grand' => $p['nom'], 'long' => true, 'part' => (int) $p['part'], 'decorCles' => $p['cles'],
                 'phrase' => 'de ' . $ton . ' temps vient de là, d\'après les pays de production des titres.'];
         }
         if (($a = Absurdes::annee($vis)) !== null) {
-            $ecrans[] = ['id' => 'annee', 'sur' => 'L\'année de sortie', 'grand' => (string) $a['annee'], 'affiches' => $rangee($a['cles'], 3),
+            $ecrans[] = ['id' => 'annee', 'sur' => 'L\'année de sortie', 'grand' => (string) $a['annee'], 'affiches' => $rangee($a['cles'], 3), 'decorCles' => $a['cles'],
                 'phrase' => "la plus regardée\u{00A0}: " . $a['titres'] . "\u{00A0}" . 'titres sortis cette année-là.'];
         }
         if (($c = Absurdes::acteur($vis)) !== null) {
             $photo = self::photo($c['p']);
-            $ecrans[] = ['id' => 'acteur', 'sur' => 'La tête la plus croisée', 'grand' => $c['nom'], 'long' => true, 'photo' => $photo, 'compo' => $photo !== null ? 'portrait' : 'mot',
+            $ecrans[] = ['id' => 'acteur', 'sur' => 'La tête la plus croisée', 'grand' => $c['nom'], 'long' => true, 'photo' => $photo, 'compo' => $photo !== null ? 'portrait' : 'mot', 'decorCles' => $c['cles'],
                 'phrase' => 'en tête d\'affiche de ' . $c['titres'] . ' de ' . ($moi ? 'tes' : 'ses') . ' titres de l\'année.'];
         }
         if ($note !== null) {
-            $ecrans[] = ['id' => 'note', 'sur' => 'Le mieux noté', 'affiche' => $note, 'compo' => $noteImage ? 'affiche' : 'geant',
+            $ecrans[] = ['id' => 'note', 'sur' => 'Le mieux noté', 'affiche' => $note, 'compo' => $noteImage ? 'affiche' : 'geant', 'decorCles' => [$note['media'] . ':' . $note['tmdb_id']], 'decorMeme' => true,
                 'grand' => str_replace('.', ',', (string) ($note['note'] / 2)), 'unite' => 'sur 5',
                 'phrase' => $note['titre'] . ', ' . ($moi ? 'ta' : 'sa') . ' meilleure note de l\'année.'];
         }
@@ -273,25 +275,51 @@ final class Recap
         if ($moi && ($ami = self::amiCompatible($membre, $depuis, $avant)) !== null) {
             $mien = Db::run('SELECT avatar FROM membres WHERE id = ?', [$membre])->fetchColumn();
             $ecrans[] = ['id' => 'ami', 'sur' => 'Ton âme sœur de l\'année', 'grand' => $ami['pourcent'] . "\u{00A0}%", 'avatar' => $ami,
-                'moi' => Profil::avatar($mien === false ? null : $mien, $membre),
+                'moi' => Profil::avatar($mien === false ? null : $mien, $membre), 'decorCles' => array_values(array_intersect(array_map('strval', array_keys($tous)), $ami['cles'])),
                 'phrase' => 'de compatibilité avec ' . $ami['pseudo'] . "\u{00A0}: " . $ami['nombre'] . ' ' . ($ami['nombre'] > 1 ? 'titres vus' : 'titre vu') . ' tous les deux cette année.'];
         }
         if ($annee === (int) date('Y', $t)) {
             if ($cim !== null && $cim['minutes'] > 0) {
-                $ecrans[] = ['id' => 'cimetiere', 'sur' => 'Le cimetière', 'grand' => self::heures($cim['minutes']), 'tombes' => $tombes,
+                $ecrans[] = ['id' => 'cimetiere', 'sur' => 'Le cimetière', 'grand' => self::heures($cim['minutes']), 'tombes' => $tombes, 'decorCles' => array_column($cim['titres'], 'cle'), 'decorMeme' => true,
                     'phrase' => 'pour finir ' . self::cimetierePhrase($cim, $moi) . '. Repose en paix.'];
             }
             $pile = Absurdes::pile($membre);
             if ($pile !== null && $pile['minutes'] > 0) {
                 $aVoir = array_map(static fn (array $l): string => $l['media'] . ':' . (int) $l['tmdb_id'],
                     Db::run("SELECT media, tmdb_id FROM suivis WHERE membre_id = ? AND statut = 'a_voir' ORDER BY COALESCE(ajoute_le, maj_le) DESC, id DESC LIMIT 40", [$membre])->fetchAll());
-                $ecrans[] = ['id' => 'pile', 'sur' => 'La pile de la honte', 'grand' => self::heures($pile['minutes']), 'affiches' => $rangee($aVoir, 4),
+                $ecrans[] = ['id' => 'pile', 'sur' => 'La pile de la honte', 'grand' => self::heures($pile['minutes']), 'affiches' => $rangee($aVoir, 4), 'decorCles' => $aVoir,
                     'phrase' => ($pile['inconnus'] > 0 ? 'au moins, ' : '') . 'pour vider ' . ($moi ? 'ta' : 'sa') . ' liste À voir (' . self::titresTexte($pile['titres']) . '). Bon courage.'];
+            }
+        }
+        // Décor de chaque écran : l'image de fond (sans texte incrusté) d'un de ses titres, jamais la même d'un écran à
+        // l'autre ; jamais celle d'un titre dont l'affiche est déjà sur l'écran, sauf pour un écran à un titre (decorMeme :
+        // le mieux noté, les tombes du cimetière, qui posent leur affiche sur leur propre image).
+        $prisFond = [];
+        foreach ([$tete, $termineeImage ? $terminee : null] as $o) {
+            if (($o['oeuvre_id'] ?? null) !== null) {
+                $prisFond[$o['oeuvre_id']] = true;
             }
         }
         foreach ($ecrans as &$e) {
             $e['compo'] ??= self::MISE[$e['id']][0] ?? 'geant';
             $e['duree'] = self::duree($e);
+            $ici = [];
+            if (empty($e['decorMeme'])) {
+                foreach ([...($e['affiches'] ?? []), ...array_column($e['tombes'] ?? [], 'affiche')] as $o) {
+                    if (($o['oeuvre_id'] ?? null) !== null) {
+                        $ici[$o['oeuvre_id']] = true;
+                    }
+                }
+            }
+            foreach (array_slice((array) ($e['decorCles'] ?? []), 0, 30) as $cle) {
+                $o = self::titre((string) $cle);
+                if ($o !== null && $o['oeuvre_id'] !== null && $o['fond'] !== null && !isset($prisFond[$o['oeuvre_id']]) && !isset($ici[$o['oeuvre_id']])) {
+                    $prisFond[$o['oeuvre_id']] = true;
+                    $e['decor'] = $o;
+                    break;
+                }
+            }
+            unset($e['decorCles'], $e['decorMeme']);
         }
         unset($e);
         $ecrans = self::tons($ecrans);
@@ -344,6 +372,13 @@ final class Recap
             }
         }
         return $ecrans;
+    }
+
+    /** Clés « media:tmdb_id » d'un relevé de temps, la plus regardée d'abord. @param array<string, int> $temps @return list<string> */
+    private static function parTemps(array $temps): array
+    {
+        arsort($temps);
+        return array_map('strval', array_keys($temps));
     }
 
     /** Une case par jour, remplie à sa part (4,5 jours : quatre pleines et une à moitié). @return list<float> */
@@ -442,7 +477,8 @@ final class Recap
 
     /**
      * Ami au plus fort pourcentage sur les titres vus dans la période par chacun (règle de Amis::chiffres), profil
-     * visible seulement, au moins un titre en commun. @return ?array{id: int, pseudo: string, avatar: string, pourcent: int, nombre: int}
+     * visible seulement, au moins un titre en commun ; cles : les titres vus par les deux.
+     * @return ?array{id: int, pseudo: string, avatar: string, pourcent: int, nombre: int, cles: list<string>}
      */
     private static function amiCompatible(int $membre, string $depuis, string $avant): ?array
     {
@@ -464,7 +500,8 @@ final class Recap
                 continue;
             }
             if ($mieux === null || [$c['pourcent'], $c['nombre']] > [$mieux['pourcent'], $mieux['nombre']]) {
-                $mieux = ['id' => (int) $a['id'], 'pseudo' => (string) $a['pseudo'], 'avatar' => (string) $a['avatar'], 'pourcent' => $c['pourcent'], 'nombre' => $c['nombre']];
+                $mieux = ['id' => (int) $a['id'], 'pseudo' => (string) $a['pseudo'], 'avatar' => (string) $a['avatar'], 'pourcent' => $c['pourcent'], 'nombre' => $c['nombre'],
+                    'cles' => array_map('strval', array_keys(array_intersect_key($miens, $vus((int) $a['id']))))];
             }
         }
         return $mieux;

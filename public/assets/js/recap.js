@@ -6,8 +6,10 @@
 // visible pendant la lecture (WCAG 2.2.2) ; pause aussi tant que le doigt reste posé, que le focus clavier est dans le
 // récap ou que l'onglet est caché ; une pause termine les entrées en cours (tout devient lisible) et fige l'ambiance.
 // Navigation manuelle gardée : toucher à gauche ou à droite, flèches du clavier, Début et Fin, boutons Précédent et
-// Suivant, Espace pour la pause. Mise en scène (recap.css) : volet, iris ou rideau entre deux écrans, titre en amorce au
-// centre puis à sa place, chiffre qui jaillit et compte, phrase mot à mot, ambiance lente pendant la lecture.
+// Suivant, Espace pour la pause. Mise en scène (recap.css) : rideau, volet, iris ou montée entre deux écrans, titre en
+// amorce au centre puis à sa place, chiffre qui jaillit et compte, phrase mot à mot, ambiance lente pendant la lecture,
+// parallaxe à la souris dans l'écran, teinte des halos tirée de l'image de l'écran ; Commencer lance d'abord le décompte
+// de l'amorce de pellicule (3, 2, 1), qu'un geste passe, et demande le plein écran du navigateur quand il le permet.
 // Mouvement réduit : ni défilement automatique ni animation, écrans manuels, pas de bouton Pause.
 // L'écran courant est annoncé une fois (titre, rang, chiffre, phrase). Les chiffres comptent jusqu'à leur valeur dans
 // une copie décorative, les noms arrivent lettre à lettre dans une copie décorative : le vrai texte reste lisible par
@@ -32,6 +34,8 @@
   const departBloc = racine.querySelector('[data-recap-depart]');
   const quitter = racine.querySelector('[data-recap-quitter]');
   const rideau = scene.querySelector('.recap__rideau');
+  const projecteur = scene.querySelector('[data-recap-projecteur]');
+  const compteur = racine.querySelector('[data-recap-compteur]');
   const dernier = ecrans.length - 1;
   const mouvement = matchMedia('(prefers-reduced-motion: reduce)');
   let auto = !mouvement.matches;
@@ -43,7 +47,6 @@
   // Temps de la mise en scène avant que le texte soit lisible (amorce du titre, recap.css --t3) : ajouté à la durée.
   const AMORCE = 1800;
 
-  const ton = (el) => ['ambre', 'rouge'].find((t) => el.classList.contains('recap__ecran--' + t)) || 'salle';
   const texte = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
   // Annonce de chaque écran, lue avant que les chiffres ne soient découpés pour compter.
@@ -164,14 +167,17 @@
   // ------------------------------------------------------------ lecture automatique
   // Écran plus haut que la scène (texte agrandi, petit écran) : il défile, donc il prend le focus au clavier pour défiler
   // aux flèches haut et bas (WCAG 2.1.1) et reste une fois et demie plus longtemps ; sinon il reste hors de la tabulation.
+  // Mesuré à l'arrivée de l'écran, avant ses entrées (une affiche qui vole en place dépasse un instant le cadre : ce
+  // n'est pas un écran qui défile) ; recap__ecran--defile lui rend sa barre de défilement, les autres n'en ont pas.
   const defile = (e) => {
     const oui = e.scrollHeight > e.clientHeight + 1;
     if (oui) e.setAttribute('tabindex', '0');
     else e.removeAttribute('tabindex');
+    e.classList.toggle('recap__ecran--defile', oui);
     return oui;
   };
   // Durée d'un écran : son temps de lecture (serveur), plus sa mise en scène quand elle joue.
-  const duree = (k) => ((Number(ecrans[k].dataset.duree) || 7000) + (racine.classList.contains('recap--anime') ? AMORCE : 0)) * (defile(ecrans[k]) ? 1.5 : 1);
+  const duree = (k) => ((Number(ecrans[k].dataset.duree) || 7000) + (racine.classList.contains('recap--anime') ? AMORCE : 0)) * (ecrans[k].classList.contains('recap__ecran--defile') ? 1.5 : 1);
   const appliquer = () => {
     const tourne = auto && joue && immersif && raisons.size === 0 && courant < dernier;
     racine.classList.toggle('recap--arret', !tourne);
@@ -183,6 +189,7 @@
     // Écran de départ dans la page : Commencer seul, sans Précédent ni Suivant à côté.
     prec.hidden = !immersif && courant === 0;
     suiv.hidden = prec.hidden;
+    compteur.hidden = prec.hidden;
   };
   // Pause : les entrées en cours (recap-e-*) se terminent, le compte aussi ; tout l'écran devient lisible.
   const terminerEntrees = () => {
@@ -209,7 +216,7 @@
   const jouer = (e, k, arriere, point) => {
     const sur = k > 0 && k < dernier ? e.querySelector(':scope > .recap__sur') : null;
     e.scrollTop = 0;
-    e.dataset.entree = k === 0 ? 'rideau' : arriere ? 'retour' : k % 4 === 0 ? 'rideau' : k % 2 ? 'volet' : 'iris';
+    e.dataset.entree = k === 0 ? 'rideau' : arriere ? 'retour' : ['rideau', 'volet', 'iris', 'monte'][k % 4];
     const rs = scene.getBoundingClientRect();
     e.style.setProperty('--ix', point ? Math.round(100 * (point.x - rs.left) / rs.width) + '%' : '50%');
     e.style.setProperty('--iy', point ? Math.round(100 * (point.y - rs.top) / rs.height) + '%' : '50%');
@@ -228,25 +235,78 @@
       void rideau.offsetWidth;
       rideau.classList.add('recap__rideau--joue');
     }
+    // Projecteur : son balayage repart à chaque écran (deux animations identiques en alternance : le faisceau reste
+    // affiché, il n'est jamais redessiné) ; il s'éteint sur la carte de fin.
+    projecteur.style.setProperty('--duree', Math.round(duree(k)) + 'ms');
+    const pair = projecteur.classList.contains('recap__projecteur--a');
+    projecteur.classList.toggle('recap__projecteur--a', !pair);
+    projecteur.classList.toggle('recap__projecteur--b', pair);
+    projecteur.classList.toggle('recap__projecteur--eteint', k === dernier);
     return sur ? 1300 : 250; // départ du chiffre (--t2 de recap.css)
   };
-  // Grand chiffre à la largeur de l'écran (jusqu'à 90 % de la colonne, un tiers de la hauteur au plus ; il grossit
-  // ensuite de 8 % pendant la lecture) : la taille du CSS est un minimum. Pas les noms, ni les chiffres posés dans un
-  // anneau, un macaron ou à côté d'une phrase.
+  // Scène large (recap.css, grand écran) : paysage et au moins 48 rem, comme la requête de conteneur.
+  const large = () => {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return scene.clientWidth >= 48 * rem && scene.clientWidth >= scene.clientHeight;
+  };
+  // Grand chiffre à la largeur de sa colonne (90 %, un tiers de la hauteur au plus sur téléphone, 42 % sur grand écran ;
+  // il grossit ensuite de 8 % pendant la lecture) : la taille du CSS est un minimum. Pas les noms, ni les chiffres posés
+  // dans un anneau ou un macaron ; à côté d'une phrase (mur des films), seulement sur grand écran, où ils s'empilent.
   const elargir = (e) => {
-    const g = e.querySelector(':scope > .recap__grand:not(.recap__grand--long)');
+    const grand = large();
+    const g = e.querySelector(':scope > .recap__grand:not(.recap__grand--long)' + (grand ? ', :scope > .recap-legende > .recap__grand' : ''));
+    e.querySelectorAll('.recap-legende > .recap__grand').forEach((x) => { if (x !== g) x.style.removeProperty('font-size'); });
     if (!g) return;
     g.style.removeProperty('font-size');
-    const st = getComputedStyle(e);
-    const dispo = e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    const dispo = g.clientWidth;
     const r = document.createRange();
     r.selectNodeContents(g);
     const l = r.getBoundingClientRect().width;
     const taille = parseFloat(getComputedStyle(g).fontSize);
     if (!l || !dispo) return;
-    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * 0.3);
+    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * (grand ? 0.42 : 0.3));
     if (cible > taille * 1.05) g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
   };
+  // Images de l'écran suivant chargées pendant que l'écran courant se lit : elles sont là quand il entre.
+  const precharger = (k) => {
+    if (k > dernier) return;
+    ecrans[k].querySelectorAll('img[loading="lazy"]').forEach((img) => { img.loading = 'eager'; });
+  };
+  // Teinte de l'écran tirée de son image (moyenne des couleurs vives sur une réduction à 24 px, ramenée à une couleur
+  // franche) : elle colore les halos (--e-teinte), jamais le fond sous le texte. Image illisible : la teinte de la charte reste.
+  // La réduction passe par createImageBitmap (décodage hors du fil principal) : dessiner l'image entière dans le canvas
+  // la décoderait sur le fil principal (une demi-seconde mesurée sur un téléphone moyen simulé, à chaque écran).
+  const teinter = async (img) => {
+    const ecran = img.closest('[data-ecran]');
+    if (!ecran || !img.naturalWidth || typeof createImageBitmap !== 'function') return;
+    try {
+      const petite = await createImageBitmap(img, { resizeWidth: 24, resizeHeight: 14, resizeQuality: 'low' });
+      const c = document.createElement('canvas');
+      c.width = 24;
+      c.height = 14;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(petite, 0, 0);
+      petite.close();
+      const px = ctx.getImageData(0, 0, 24, 14).data;
+      let r = 0; let v = 0; let b = 0; let poids = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        const max = Math.max(px[i], px[i + 1], px[i + 2]);
+        const p = (max - Math.min(px[i], px[i + 1], px[i + 2])) * max + 1;
+        r += px[i] * p; v += px[i + 1] * p; b += px[i + 2] * p; poids += p;
+      }
+      r /= poids * 255; v /= poids * 255; b /= poids * 255;
+      const max = Math.max(r, v, b);
+      const min = Math.min(r, v, b);
+      if (max - min < 0.04) return;
+      let h = max === r ? (v - b) / (max - min) : max === v ? 2 + (b - r) / (max - min) : 4 + (r - v) / (max - min);
+      h = Math.round(((h * 60) + 360) % 360);
+      ecran.style.setProperty('--e-teinte', `hsl(${h} 80% 56%)`);
+    } catch { /* image d'une autre origine ou canvas refusé : teinte de la charte */ }
+  };
+  scene.querySelectorAll('img[data-recap-teinte]').forEach((img) => {
+    if (img.complete) teinter(img);
+    else img.addEventListener('load', () => teinter(img), { once: true });
+  });
   // L'écran qui part reste dessous le temps de l'entrée du suivant (il recule), inerte, puis se cache.
   let sortant = null;
   let finSortie = 0;
@@ -273,6 +333,8 @@
     });
     const e = ecrans[cible];
     elargir(e);
+    defile(e);
+    precharger(cible + 1);
     if (anime && avant !== e) {
       sortant = avant;
       avant.hidden = false;
@@ -280,12 +342,11 @@
       avant.classList.add('recap__ecran--sort');
       finSortie = setTimeout(lacher, 800);
     }
-    scene.dataset.ton = ton(e);
-    racine.dataset.ton = scene.dataset.ton;
     if (cible === dernier) joue = false;
     const t2 = anime ? jouer(e, cible, arriere, point) : 0;
     demarrerBarre(cible);
     appliquer();
+    compteur.textContent = (cible + 1) + ' / ' + ecrans.length;
     prec.disabled = cible === 0;
     suiv.disabled = cible === dernier;
     if (annoncer) {
@@ -307,18 +368,36 @@
     immersif = true;
     for (let n = racine; n.parentElement && n !== document.body; n = n.parentElement) {
       [...n.parentElement.children].forEach((s) => {
-        if (s !== n && !s.inert && !s.matches('script, style, link')) { s.inert = true; inertes.push(s); }
+        // Cachée en plus d'inerte : la page sous le récap n'est plus dessinée à chaque image (mesuré à 1920 px : 26
+        // images par seconde quand elle l'est encore, 59 sinon).
+        if (s !== n && !s.inert && !s.matches('script, style, link')) { s.inert = true; s.setAttribute('data-recap-cache', ''); inertes.push(s); }
       });
     }
     document.documentElement.classList.add('recap-immersif');
     racine.classList.add('recap--immersif');
     quitter.hidden = false;
     departBloc.hidden = true;
+    // Plein écran du navigateur quand il le permet (barres du téléphone cachées ; seule la scène reste à dessiner :
+    // mesuré à 1920 px, 57 images par seconde au lieu de 26) ; sinon le récap couvre la fenêtre.
+    if (racine.requestFullscreen && !document.fullscreenElement) racine.requestFullscreen({ navigationUI: 'hide' }).catch(() => null);
   };
+  // Le navigateur quitte son plein écran lui-même sur Échap (la touche n'arrive pas à la page) : le récap le quitte aussi,
+  // sauf si Échap fermait la fenêtre de partage (elle se ferme, le récap reste en plein cadre, comme sans plein écran).
+  let plein = false;
+  let fenetreFermee = 0;
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement === racine) { plein = true; return; }
+    if (!plein) return;
+    plein = false;
+    // Décision un instant plus tard : selon le navigateur, la fenêtre se ferme avant ou après la sortie du plein écran.
+    setTimeout(() => { if (immersif && !document.querySelector('dialog[open]') && performance.now() - fenetreFermee > 600) sortir(); }, 250);
+  });
   const sortir = () => {
     if (!immersif) return;
     immersif = false;
-    inertes.forEach((s) => { s.inert = false; });
+    arreterDecompte();
+    if (plein && document.exitFullscreen) { plein = false; document.exitFullscreen().catch(() => null); }
+    inertes.forEach((s) => { s.inert = false; s.removeAttribute('data-recap-cache'); });
     inertes = [];
     document.documentElement.classList.remove('recap-immersif');
     racine.classList.remove('recap--immersif');
@@ -330,10 +409,28 @@
     (courant === 0 ? commencer : auto ? lecture : suiv).focus();
   };
   // Commencer (ou Lecture hors du plein écran) : plein écran, lecture automatique depuis l'écran $k, rideau au départ.
-  const demarrer = (k) => {
+  // Depuis Commencer, l'amorce de pellicule compte d'abord 3, 2, 1 (2,4 s, recap.css) ; un toucher, un clic ou une
+  // touche la passe ; Échap ou la croix l'arrêtent avec le plein écran.
+  let finDecompte = 0;
+  const arreterDecompte = () => {
+    clearTimeout(finDecompte);
+    const actif = scene.classList.contains('recap--decompte');
+    scene.classList.remove('recap--decompte');
+    return actif;
+  };
+  const passerDecompte = () => {
+    if (!arreterDecompte()) return false;
+    aller(0, { force: true });
+    return true;
+  };
+  const demarrer = (k, decompte = false) => {
     entrer();
     joue = auto;
-    aller(k, { force: true });
+    if (auto && decompte && k === 0) {
+      scene.classList.add('recap--decompte');
+      finDecompte = setTimeout(passerDecompte, 2400);
+      appliquer();
+    } else aller(k, { force: true });
     (auto ? lecture : suiv).focus({ preventScroll: true });
   };
   const basculer = () => {
@@ -400,6 +497,20 @@
   scene.addEventListener('pointerleave', relacher);
   scene.addEventListener('contextmenu', (ev) => { if (raisons.has('tenu') || appuiLong) ev.preventDefault(); });
 
+  // Parallaxe dans l'écran, à la souris seulement (une image par rafraîchissement) : --px et --py de -1 à 1.
+  let parallaxe = 0;
+  scene.addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'mouse' || !auto || parallaxe) return;
+    const x = ev.clientX;
+    const y = ev.clientY;
+    parallaxe = requestAnimationFrame(() => {
+      parallaxe = 0;
+      const r = scene.getBoundingClientRect();
+      scene.style.setProperty('--px', (2 * (x - r.left) / r.width - 1).toFixed(3));
+      scene.style.setProperty('--py', (2 * (y - r.top) / r.height - 1).toFixed(3));
+    });
+  });
+  scene.addEventListener('pointerleave', () => { scene.style.setProperty('--px', '0'); scene.style.setProperty('--py', '0'); });
   addEventListener('resize', () => { elargir(ecrans[courant]); defile(ecrans[courant]); });
   // Image absente (fiche sans image servie) : cachée plutôt qu'une icône d'image cassée ; son cadre reste.
   scene.querySelectorAll('img').forEach((img) => {
@@ -409,11 +520,12 @@
   });
   lecture.addEventListener('click', basculer);
   quitter.addEventListener('click', sortir);
-  commencer.addEventListener('click', () => demarrer(0));
-  prec.addEventListener('click', () => aller(courant - 1));
-  suiv.addEventListener('click', () => aller(courant + 1));
+  commencer.addEventListener('click', () => demarrer(0, true));
+  prec.addEventListener('click', () => { if (!passerDecompte()) aller(courant - 1); });
+  suiv.addEventListener('click', () => { if (!passerDecompte()) aller(courant + 1); });
   scene.addEventListener('click', (ev) => {
     const lien = ev.target.closest(interactif);
+    if (!lien && passerDecompte()) return;
     if (lien) {
       if (lien.matches('[data-recap-debut]')) { ev.preventDefault(); demarrer(0); }
       return;
@@ -425,6 +537,7 @@
   document.addEventListener('keydown', (ev) => {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if (ev.key === 'Escape' && immersif && !document.querySelector('dialog[open]')) { ev.preventDefault(); sortir(); return; }
+    if (!['Tab', 'Shift', ' ', 'Enter'].includes(ev.key) && passerDecompte()) { ev.preventDefault(); return; }
     const actif = document.activeElement;
     // Le clavier sert au récap quand le focus est dans le récap ou sur un conteneur du récap (page, contenu principal
     // après un toucher), pas dans un champ, un menu ou une fenêtre (celle du partage comprise).
@@ -441,6 +554,7 @@
   function preparerImage() { if (image) image.preparer().catch(() => null); }
   const fin = ecrans[dernier];
   const fenetre = racine.querySelector('[data-recap-partage]');
+  if (fenetre) fenetre.addEventListener('close', () => { fenetreFermee = performance.now(); });
   const ouvrir = fin.querySelector('[data-recap-ouvrir]');
   image = (() => {
     if (!fenetre || typeof fenetre.showModal !== 'function' || !('toBlob' in HTMLCanvasElement.prototype)) return null;

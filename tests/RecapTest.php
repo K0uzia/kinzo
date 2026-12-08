@@ -76,6 +76,8 @@ foreach ([[$s1, 4, 50], [$s2, 10, 30]] as [$o, $n, $min]) {
         Db::run('INSERT INTO episodes (saison_id, numero, duree) VALUES (?, ?, ?)', [$saison, $e, $min]);
     }
 }
+// Images de fond (décor des écrans) : tous les titres sauf la série inconnue.
+Db::run("UPDATE oeuvres SET fond = '/f' || tmdb_id || '.jpg' WHERE tmdb_id IN (10, 11, 20, 21)");
 $voir = static function (int $m, string $media, int $tmdb, ?int $s, ?int $e, string $le): void {
     Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le) VALUES (?, ?, ?, ?, ?, 1, ?)', [$m, $media, $tmdb, $s, $e, $le]);
 };
@@ -173,6 +175,18 @@ foreach ($r['ecrans'] as $e) {
     }
 }
 $ok(count($images) === count(array_unique($images)), 'récap : aucune affiche montrée deux fois (' . count($images) . ' images)');
+// Décor : une image de fond d'un titre du membre, jamais deux fois, jamais celle de l'ouverture, jamais celle d'un titre
+// dont l'affiche est déjà sur l'écran (sauf écran à un titre : le mieux noté pose son affiche sur sa propre image).
+$decors = [(int) $ecrans['ouverture']['fond']['oeuvre_id']];
+$ailleurs = true;
+foreach ($r['ecrans'] as $e) {
+    if (isset($e['decor'])) {
+        $decors[] = (int) $e['decor']['oeuvre_id'];
+        $ailleurs = $ailleurs && $e['decor']['fond'] !== null && !in_array($e['decor']['oeuvre_id'], array_column($e['affiches'] ?? [], 'oeuvre_id'), true);
+    }
+}
+$ok(count($decors) > 1 && count($decors) === count(array_unique($decors)) && $ailleurs, 'récap : décors tirés des titres du membre, aucun montré deux fois, jamais sur l\'affiche du même titre (' . (count($decors) - 1) . ' écrans)');
+$ok(!isset($ecrans['heures']['decor']) || $ecrans['heures']['decor']['titre'] !== $ecrans['ouverture']['fond']['titre'], 'récap : le compteur prend l\'image du titre suivant, pas celle de l\'ouverture');
 $ok(($ecrans['terminee']['compo'] ?? '') === 'geant' && ($ecrans['terminee']['grand'] ?? '') === "3\u{00A0}h\u{00A0}20", 'récap : série terminée qui est aussi le titre le plus regardé, sans son affiche (déjà à l\'ouverture), sa durée en grand');
 $voisins = true;
 foreach ($r['ecrans'] as $i => $e) {
@@ -211,8 +225,12 @@ $ok(preg_match('/<div class="recap__haut" hidden data-recap-haut>/', $html) === 
 $ok(str_contains($html, '>Mettre en pause<') && substr_count($html, 'class="recap__remplie"') === substr_count($html, ' data-ecran'), 'story : bouton Pause nommé, une barre par écran');
 $ok(preg_match('/id="ecran-ouverture".*?<p class="recap__depart" hidden data-recap-depart><button class="bouton recap__commencer" type="button" data-recap-commencer>Commencer<\/button>/s', $html) === 1
     && preg_match('/<button class="recap__lecture recap__quitter" type="button" hidden data-recap-quitter aria-label="Quitter le plein écran">/', $html) === 1
-    && substr_count($html, '<span class="recap__faisceau" aria-hidden="true"></span>') === substr_count($html, ' data-ecran'),
-    'plein écran : Commencer sur l\'ouverture et Quitter, cachés sans JavaScript ; faisceau décoratif sur chaque écran');
+    && substr_count($html, '<span class="recap__projecteur" aria-hidden="true" data-recap-projecteur></span>') === 1,
+    'plein écran : Commencer sur l\'ouverture et Quitter, cachés sans JavaScript ; un seul faisceau décoratif pour la scène');
+// Décor des écrans : l'image de fond d'un titre du membre, décorative, chargée à l'approche ; côtés alternés sur grand écran.
+preg_match_all('/<span class="recap__decor" aria-hidden="true"><img [^>]*>/', $html, $decors);
+$ok(array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
+    'décor : image de fond servie par Kinzo, décorative (alt vide), chargée à l\'approche (' . count($decors[0]) . ' écrans)');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
 $avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 5000 && (int) $m[1] <= 12000);
 $ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');
