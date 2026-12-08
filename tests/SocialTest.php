@@ -204,7 +204,13 @@ $ok(substr_count($html, 'href="/@alex/vs/"') === 1, 'profil d\'un ami : « Compa
 $ok(str_contains($html, 'Sa note : </span><strong>3,5</strong>'), 'profil d\'un ami : sa note sur ses derniers titres vus (déjà lisible sur les fiches)');
 $ok($e === null && str_contains($html, '<meta name="robots" content="noindex">') && str_contains($html, '<h1 id="t-profil">alex</h1>') && str_contains($html, 'Profil public'), 'profil public : affiché à un membre connecté, noindex');
 $ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'Ajouter en ami') && str_contains($html, 'films vus') && str_contains($html, 'href="/@alex/stats/"'), 'profil d\'un ami : « Vous êtes amis », chiffres, lien vers ses stats');
-$ok(str_contains($html, 'Derniers titres vus') && str_contains($html, 'Le Film') && str_contains($html, 'href="/film/500/"') && str_contains($html, 'Vu le'), 'profil : derniers titres vus, liens vers les fiches, date');
+$ok(str_contains($html, '>En ce moment</h2>') && str_contains($html, 'Le Film') && str_contains($html, 'href="/film/500/"') && str_contains($html, 'Vu le'), 'profil : « En ce moment », derniers titres vus, liens vers les fiches, date');
+// Séries en cours montrées à qui voit le profil (décision du 2026-12-08, G) : l'ami voit où alex en est.
+$statutSerie = (string) Db::run('SELECT statut FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$alex, 'serie', 100])->fetchColumn();
+Db::run('UPDATE suivis SET statut = ? WHERE membre_id = ? AND media = ? AND tmdb_id = ?', ['en_cours', $alex, 'serie', 100]);
+[$html] = $appeler([S::class, 'profil'], 'alex');
+$ok(str_contains($html, 'profil-titre__encours">En cours') && str_contains($html, 'S01 É02'), 'profil d\'un ami : ses séries en cours dans « En ce moment », avec le dernier épisode vu');
+Db::run('UPDATE suivis SET statut = ? WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$statutSerie, $alex, 'serie', 100]);
 $ok(!str_contains($html, 'alex@exemple.org'), 'profil : aucune adresse e-mail dans la page');
 [$html, $e] = $appeler([S::class, 'profilStats'], 'alex');
 $ok($e === null && str_contains($html, 'Stats d&#039;alex') && str_contains($html, 'Ses genres') && str_contains($html, '<span class="profil-genres__nom">Drame</span>') && str_contains($html, 'href="/@alex/vs/"'), 'stats d\'un profil visible : chiffres et genres, en lecture seule');

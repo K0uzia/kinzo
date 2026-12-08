@@ -4,15 +4,15 @@
  * Profil /@pseudo/ (F2, F11, F37 à F39 ; maquette docs/maquettes/refonte-parcours/@pseudo.md, petits changements du
  * 2026-12-08), montré seulement à qui peut le voir (sinon 404 identique à un pseudo inconnu). Haut compact rouge fauteuil :
  * avatar, pseudo, lien avec le lecteur, chiffres sur une ligne (lien vers les stats), récap, et l'action selon le lien
- * (Modifier, Comparer et menu « … », Accepter, Ajouter en ami) ; onglets du profil ; « En ce moment » (chez soi : séries
- * en cours puis derniers vus ; chez un autre : ses derniers titres vus) ; son top 10 (App\Avis\Blocs::profil) ; « Vous
+ * (Modifier, Comparer et menu « … », Accepter, Ajouter en ami) ; onglets du profil ; « En ce moment » (séries en cours
+ * puis derniers vus, chez soi comme pour qui voit le profil : décision du 2026-12-08, G) ; son top 10 (App\Avis\Blocs::profil) ; « Vous
  * deux » chez un ami ; ses derniers avis ; listes et favoris (App\Communaute\Blocs::profil) ; défis et badges.
  * Les stats détaillées sont dans l'onglet Stats (plus de résumé ici).
  * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var string $relation moi, amis, envoyee, recue, aucun
  * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>} $stats
  * @var ?int $compatibilite @var ?string $amisDepuis AAAA-MM-JJ @var array<string, int> $notes « media:tmdb_id » => note
  * @var list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, vu_le: string}> $derniers
- * @var list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, saison: ?int, episode: ?int}> $enCours chez soi seulement
+ * @var list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, saison: ?int, episode: ?int}> $enCours séries en cours
  * @var ?array{communs: int, genre: ?string, sorte: string, titres: list<array<string, mixed>>} $vousDeux chez un ami seulement
  * @var string $reglages adresse des réglages du compte
  * Facultatif : string $communaute blocs Listes et Favoris (App\Communaute\Blocs::profil, V3), déjà échappés.
@@ -51,7 +51,7 @@ $vousDeux = isset($vousDeux) && is_array($vousDeux) ? $vousDeux : null;
 $rien = $derniers === [] && $enCours === [];
 $lienStats = $moi ? '/stats/' : $adresse . 'stats/';
 $action = static fn (array $d): string => View::capture('social/action', $d);
-// « En ce moment » : en cours d'abord (chez soi), puis les derniers vus qui n'y sont pas, six au plus.
+// « En ce moment » : en cours d'abord, puis les derniers vus qui n'y sont pas, six au plus.
 $cles = array_flip(array_map(static fn (array $t): string => $t['media'] . ':' . $t['tmdb_id'], $enCours));
 $rangee = [
     ...array_map(static fn (array $t): array => $t + ['en_cours' => true], $enCours),
@@ -141,7 +141,7 @@ $carte = static function (array $t, string $dessous): string {
 <?php if ($rangee !== []): ?>
 <section class="conteneur profil-section" aria-labelledby="t-derniers">
   <div class="titre-ligne" data-apparition>
-    <h2 id="t-derniers"><?= $moi ? 'En ce moment' : 'Derniers titres vus' ?></h2>
+    <h2 id="t-derniers">En ce moment</h2>
 <?php if ($moi): ?>
     <a class="lien-fleche" href="/liste/">Ma liste<?php partial('icone', ['nom' => 'chevron']) ?></a>
 <?php endif ?>

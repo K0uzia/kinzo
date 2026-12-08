@@ -81,8 +81,9 @@ final class SocialController
         $lecteur = (int) $membre['id'];
         $p = self::profilVisible($lecteur, $pseudo);
         $relation = Profils::relation($lecteur, $p['id']);
-        // « En ce moment » chez soi : ses séries en cours d'abord, puis ses derniers titres vus (sans les doubler).
-        $enCours = $relation === 'moi' ? Profils::enCours($p['id']) : [];
+        // « En ce moment » : ses séries en cours d'abord, puis ses derniers titres vus (sans les doubler) ; montré à qui voit
+        // ce profil (Profils::visible : lui-même, ses amis, les membres si le profil est public ; décision du 2026-12-08, G).
+        $enCours = Profils::enCours($p['id']);
         $derniers = Profils::derniersVus($p['id'], Profils::GALERIE + count($enCours));
         $lien = $relation === 'amis' ? Amis::lien($lecteur, $p['id']) : null;
         self::page('social/profil', $p['pseudo'], [
