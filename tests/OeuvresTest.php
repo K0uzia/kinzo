@@ -291,11 +291,20 @@ if ($gd) {
     $ok(Affiches::attributs('oeuvre', $id, Affiches::FOND, '/x.jpg', '100vw') !== null, 'image : panne passée (fichier retiré ou de plus de 5 minutes), toutes les tailles proposées');
     $source->tailles = [];
     $avant = $source->appels;
+    Affiches::$apresEnvoi = true;
     $appeler(static fn () => O::image('oeuvre', (string) $id, 'f1920'));
-    $ok($source->tailles === ['original'] && $source->appels === $avant + 1 && is_file(Affiches::fichier('oeuvre', $id, 'f2560')),
-        'fond : 1920 et 2560 px tirés d\'une seule lecture de l\'image d\'origine');
+    $servie = is_file(Affiches::fichier('oeuvre', $id, 'f1920')) && !is_file(Affiches::fichier('oeuvre', $id, 'f2560'));
+    Affiches::finirDifferes();
+    $ok($servie && $source->tailles === ['original'] && $source->appels === $avant + 1 && is_file(Affiches::fichier('oeuvre', $id, 'f2560')),
+        'fond : 1920 servi d\'abord, 2560 tiré de la même lecture de l\'image d\'origine après l\'envoi (PHP-FPM)');
     @unlink(Affiches::fichier('oeuvre', $id, 'f1920'));
+    @unlink(Affiches::fichier('oeuvre', $id, 'f1440'));
     @unlink(Affiches::fichier('oeuvre', $id, 'f2560'));
+    Affiches::$apresEnvoi = false;
+    $appeler(static fn () => O::image('oeuvre', (string) $id, 'f1920'));
+    $ok(is_file(Affiches::fichier('oeuvre', $id, 'f1920')) && !is_file(Affiches::fichier('oeuvre', $id, 'f2560')),
+        'fond : sans fin de réponse anticipée (serveur de développement), les autres formats attendent leur première demande');
+    @unlink(Affiches::fichier('oeuvre', $id, 'f1920'));
     $source->tailles = [];
     $source->origineTropLourde = true;
     $appeler(static fn () => O::image('oeuvre', (string) $id, 'f1920'));

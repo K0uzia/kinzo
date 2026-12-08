@@ -89,6 +89,11 @@ final class Affiches
     /** Dossier des images (config tmdb.dossier_images ; les tests posent un dossier temporaire). */
     public static ?string $dossier = null;
 
+    /** Conversions remises après l'envoi (apresEnvoi) : null, décidé au premier besoin ; les tests le posent. */
+    public static ?bool $apresEnvoi = null;
+    /** @var list<array{0: string, 1: int, 2: list<string>, 3: string}> genre, identifiant, formats, octets de l'origine */
+    private static array $differes = [];
+
     /** Adresse publique de l'image, ou null si TMDB n'en a pas ; ?v= change quand TMDB change d'image. */
     public static function url(string $genre, int $id, string $format, ?string $chemin): ?string
     {
@@ -294,10 +299,10 @@ final class Affiches
                         $octets = Catalogue::source()->image($chemin, $colonne === 'affiche' ? 'w780' : 'w1280');
                         $ok = $octets !== null && self::convertir($octets, $largeur, $fichier);
                     }
-                    foreach (self::FORMATS as $autre => [$col, $l, $t]) {
-                        if ($ok && $autre !== $format && $col === $colonne && $t === 'original' && !is_file(self::fichier($genre, $id, $autre))) {
-                            self::convertir((string) $octets, $l, self::fichier($genre, $id, $autre));
-                        }
+                    $autres = array_keys(array_filter(self::FORMATS, static fn (array $d, string $autre): bool
+                        => $autre !== $format && $d[0] === $colonne && $d[2] === 'original', ARRAY_FILTER_USE_BOTH));
+                    if ($ok && $autres !== []) {
+                        self::apresEnvoi($genre, $id, $autres, (string) $octets);
                     }
                 }
             } catch (SourceIndisponible $e) {
@@ -324,6 +329,45 @@ final class Affiches
         }
         header('Content-Length: ' . (string) filesize($fichier));
         readfile($fichier);
+    }
+
+    /**
+     * Autres formats tirés de la même lecture de l'image d'origine que celui servi : convertis une fois la réponse close
+     * (PHP-FPM, LiteSpeed), pour que l'image demandée parte sans attendre leur conversion (environ 1,3 s pour un fond de
+     * 3840 px). Ailleurs (serveur de développement d'un seul processus, ligne de commande), rien : chacun est fait à sa
+     * première demande. Même protection que toute copie (fichier temporaire puis renommage), même conservation (6 mois).
+     * @param list<string> $formats
+     */
+    private static function apresEnvoi(string $genre, int $id, array $formats, string $octets): void
+    {
+        self::$apresEnvoi ??= PHP_SAPI !== 'cli' && (function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request'));
+        if (!self::$apresEnvoi) {
+            return;
+        }
+        if (self::$differes === []) {
+            register_shutdown_function(static function (): void {
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                } elseif (function_exists('litespeed_finish_request')) {
+                    litespeed_finish_request();
+                }
+                self::finirDifferes();
+            });
+        }
+        self::$differes[] = [$genre, $id, $formats, $octets];
+    }
+
+    /** Conversions en attente faites maintenant (fin de requête ; les tests l'appellent). */
+    public static function finirDifferes(): void
+    {
+        while (($attente = array_shift(self::$differes)) !== null) {
+            [$genre, $id, $formats, $octets] = $attente;
+            foreach ($formats as $f) {
+                if (!is_file(self::fichier($genre, $id, $f))) {
+                    self::convertir($octets, self::FORMATS[$f][1], self::fichier($genre, $id, $f));
+                }
+            }
+        }
     }
 
     /**
