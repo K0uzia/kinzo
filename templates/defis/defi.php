@@ -59,7 +59,8 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     $langue = Catalogue::langueTitre((string) $o['titre'], $o['langue'] ?? null);
     return '<li class="defi-comptes__titre"><a class="defi-comptes__lien" href="' . e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) . '">'
         . '<span class="affiche affiche--' . e((string) $o['type']) . ' defi-comptes__affiche">'
-        . ($image !== null ? '<img ' . $image . ' alt="" width="342" height="513" loading="lazy" decoding="async">' : '<span class="affiche__titre" aria-hidden="true">' . e((string) $o['titre']) . '</span>')
+        // Sous la mosaïque du haut : posée à l'approche (un chargement paresseux natif la prendrait avec la page).
+        . ($image !== null ? Affiches::differee('<img ' . $image . ' alt="" width="342" height="513" decoding="async">') : '<span class="affiche__titre" aria-hidden="true">' . e((string) $o['titre']) . '</span>')
         . ($compte ? '<span class="defi-comptes__coche" aria-hidden="true">' . $iconeCoche . '</span>' : '')
         . '</span><span class="defi-comptes__nom"' . ($langue !== null ? ' lang="' . e($langue) . '"' : '') . '>' . e((string) $o['titre']) . '</span>'
         . '<span class="p10-sous">' . e($sous) . ($compte ? '<span class="sr">, compté</span>' : '') . '</span></a></li>';
@@ -68,7 +69,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
 <?php partial('ariane', ['etapes' => $etapes]) ?>
 <div class="conteneur liste-genre defi-page">
   <div class="defi-haut">
-<?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $d['type'], 'classe' => 'defi-haut__mosaique', 'sizes' => '(min-width: 75rem) 13rem, (min-width: 48rem) 10rem, 22vw', 'zone' => 'defi-apercu']) ?>
+<?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $d['type'], 'classe' => 'defi-haut__mosaique', 'sizes' => '(min-width: 116.28rem) 19.5rem, (min-width: 69.77rem) calc(17.2vw - 1rem), (min-width: 62rem) 11.25rem, (min-width: 48rem) calc(20vw - 1.25rem), 22vw', 'zone' => 'defi-apercu']) ?>
   <div class="defi-haut__texte">
   <header class="defi-page__tete" data-zone="defi-tete">
 <?php if ($d['origine'] === 'kinzo'): ?>

@@ -23,7 +23,9 @@ final class Affiches
 {
     /**
      * format => [colonne de la base, largeur, taille TMDB], par largeur croissante dans chaque colonne. a240 et f300 :
-     * vignettes de téléphone (100 à 128 px affichés en densité 2), entre deux tailles de TMDB.
+     * vignettes de téléphone (100 à 128 px affichés en densité 2), entre deux tailles de TMDB. a1140 : haut plein cadre
+     * d'un téléphone de 360 à 390 px en densité 2 (environ 1 130 px utiles). f1440 : haut plein cadre d'un écran de
+     * 1 290 à 1 440 px (au lieu de f1920).
      */
     public const FORMATS = [
         'a92' => ['affiche', 92, 'w92'],
@@ -32,22 +34,29 @@ final class Affiches
         'a342' => ['affiche', 342, 'w342'],
         'a500' => ['affiche', 500, 'w500'],
         'a780' => ['affiche', 780, 'w780'],
+        'a1140' => ['affiche', 1140, 'original'],
         'a1280' => ['affiche', 1280, 'original'],
         'f300' => ['fond', 300, 'w300'],
         'f480' => ['fond', 480, 'w780'],
         'f780' => ['fond', 780, 'w780'],
         'f1280' => ['fond', 1280, 'w1280'],
+        'f1440' => ['fond', 1440, 'original'],
         'f1920' => ['fond', 1920, 'original'],
         'f2560' => ['fond', 2560, 'original'],
     ];
     /**
      * Formats proposés au navigateur (srcset), selon l'emplacement ; attributs() y ajoute les formats intermédiaires
-     * (a240 entre a185 et a342).
+     * (a240 entre a185 et a342, a1140, f1440).
      */
     public const AFFICHE = ['a185', 'a342', 'a500', 'a780'];
     public const AFFICHE_PETITE = ['a92', 'a185', 'a342'];
     /** Affiche plein écran (haut de page en portrait, téléphone à forte densité) : jusqu'à 1280 px, tirée de l'image d'origine. */
     public const AFFICHE_GRANDE = ['a342', 'a500', 'a780', 'a1280'];
+    /**
+     * Haut plein cadre en paysage, sizes="100vw" : sur un écran plus haut que 16:9, l'image en cover est agrandie d'environ
+     * 10 % (1 280 × 800 : 1 280 px pour 1 422 utiles). La taille juste (177,78vh) mesurée le 2026-12-08 : fond 27 % plus
+     * lourd à 1 280 px, sept fiches au-delà des 500 Ko au chargement ; gardé à 100vw.
+     */
     public const FOND = ['f780', 'f1280', 'f1920', 'f2560'];
     /** Image 16:9 d'une carte, de la vignette de téléphone (8 rem) à la carte large d'un grand écran. */
     public const FOND_CARTE = ['f300', 'f480', 'f780', 'f1280'];
@@ -69,6 +78,13 @@ final class Affiches
      * par largeur d'écran minimale en rem.
      */
     private const CONTENEUR = [[0.0, '100vw - 2rem'], [62.0, '60rem'], [69.77, '86vw'], [116.28, '100rem']];
+
+    /**
+     * Panne de TMDB constatée en servant une image (fichier panne-tmdb du dossier des images, daté) : pendant 5 minutes,
+     * les pages ne proposent que les formats servis sans TMDB ; sans aucun, pas de balise d'image (le cadre seul, aussi
+     * sans JavaScript) au lieu d'une image cassée.
+     */
+    private const PANNE_SECONDES = 300;
 
     /** Dossier des images (config tmdb.dossier_images ; les tests posent un dossier temporaire). */
     public static ?string $dossier = null;
@@ -94,6 +110,27 @@ final class Affiches
         return $aJour ? 'public, max-age=' . self::CACHE_SECONDES . ', immutable' : 'public, max-age=86400';
     }
 
+    /** Vrai pendant PANNE_SECONDES après un échec de TMDB au service d'une image. */
+    private static function enPanne(): bool
+    {
+        $f = self::racine() . '/panne-tmdb';
+        return is_file($f) && (int) filemtime($f) > time() - self::PANNE_SECONDES;
+    }
+
+    /**
+     * TMDB en panne : formats gardés seulement s'ils se servent sans elle (copie faite, ou tirée d'une copie locale plus
+     * grande) ; liste vide, pas d'image. Sinon la liste telle quelle (aucune lecture de fichier).
+     * @param list<string> $formats @return list<string>
+     */
+    private static function locaux(string $genre, int $id, array $formats): array
+    {
+        if (!isset(self::GENRES[$genre]) || $id < 1 || !self::enPanne()) {
+            return $formats;
+        }
+        return array_values(array_filter($formats, static fn (string $f): bool => isset(self::FORMATS[$f])
+            && (is_file(self::fichier($genre, $id, $f)) || self::copieLocale($genre, $id, $f) !== null)));
+    }
+
     /**
      * Liste de formats complétée des formats de la même colonne compris entre le plus petit et le plus grand demandés,
      * par largeur croissante : le navigateur choisit au plus près de la taille affichée.
@@ -116,7 +153,7 @@ final class Affiches
      */
     public static function attributs(string $genre, int $id, array $formats, ?string $chemin, string $sizes): ?string
     {
-        $formats = self::completer($formats);
+        $formats = self::locaux($genre, $id, self::completer($formats));
         $src = self::url($genre, $id, $formats[0] ?? '', $chemin);
         if ($src === null) {
             return null;
@@ -144,7 +181,7 @@ final class Affiches
      */
     public static function sourcesJson(string $genre, int $id, array $formats, ?string $chemin): ?array
     {
-        $formats = self::completer($formats);
+        $formats = self::locaux($genre, $id, self::completer($formats));
         $src = self::url($genre, $id, $formats[0] ?? '', $chemin);
         if ($src === null) {
             return null;
@@ -265,6 +302,9 @@ final class Affiches
                 }
             } catch (SourceIndisponible $e) {
                 error_log('Image TMDB indisponible : ' . $e->getMessage());
+                if (is_dir(self::racine()) || mkdir(self::racine(), 0775, true)) {
+                    touch(self::racine() . '/panne-tmdb');
+                }
                 header('Retry-After: 60');
                 throw new HttpException(503, 'Image indisponible pour le moment.');
             }

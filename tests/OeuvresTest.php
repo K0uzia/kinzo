@@ -279,6 +279,16 @@ if ($gd) {
     $info = getimagesize(Affiches::fichier('oeuvre', $id, 'a240'));
     $ok($source->appels === $avant && $info !== false && $info[0] === 240 && filemtime(Affiches::fichier('oeuvre', $id, 'a240')) === filemtime(Affiches::fichier('oeuvre', $id, 'a780')),
         'affiche : taille intermédiaire tirée de la plus grande copie locale, sans appel à TMDB, même âge que sa source (purge à 180 jours)');
+    $source->panne = true;
+    [, $e] = $appeler(static fn () => O::image('oeuvre', (string) $id, 'f300'));
+    $source->panne = false;
+    $marque = $images . '/panne-tmdb';
+    $attr = (string) Affiches::attributs('oeuvre', $id, ['a185', 'a342'], '/x.jpg', '8rem');
+    $ok($e !== null && $e->status === 503 && is_file($marque) && Affiches::attributs('oeuvre', $id, Affiches::FOND, '/x.jpg', '100vw') === null
+        && str_contains($attr, 'a185.webp') && str_contains($attr, 'a240.webp') && str_contains($attr, 'a342.webp'),
+        'image : TMDB en panne, la page ne propose que les copies servies sans elle (aucune : pas de balise, le cadre seul)');
+    unlink($marque);
+    $ok(Affiches::attributs('oeuvre', $id, Affiches::FOND, '/x.jpg', '100vw') !== null, 'image : panne passée (fichier retiré ou de plus de 5 minutes), toutes les tailles proposées');
     $source->tailles = [];
     $avant = $source->appels;
     $appeler(static fn () => O::image('oeuvre', (string) $id, 'f1920'));

@@ -32,7 +32,8 @@ $adresseListes = '/@' . $p . '/listes/';
 $adresse = ListesPerso::adresse($p, (string) $liste['slug']);
 $palier = Listes::palier($vus, $total);
 $compte = ['tous' => $total, 'pas-vus' => $total - $vus, 'vus' => $vus];
-$sizes = Affiches::sizesRemplissage(9.5, 1);
+// Téléphone de moins de 30 rem : trois affiches par rangée (communaute-pages.css), avant la grille commune.
+$sizes = '(max-width: 29.99rem) calc((100vw - 3rem) / 3), ' . Affiches::sizesRemplissage(9.5, 1);
 $iconeCoche = View::capture('partials/icone', ['nom' => 'coche']);
 $phrasePalier = $palier['prochain'] === null
     ? 'Liste complétée. Bravo !'

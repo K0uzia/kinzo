@@ -41,7 +41,8 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
   <section class="defis__bloc" aria-labelledby="t-mois" data-zone="defi-mois">
     <h2 class="sr" id="t-mois">Le défi du mois</h2>
     <article class="defi-vedette">
-<?= View::capture('defis/mosaique', ['apercu' => $apercus[DefisController::cle($moisCourant)] ?? [], 'type' => $moisCourant['type'], 'classe' => 'defi-vedette__mosaique', 'sizes' => '(min-width: 75rem) 9rem, (min-width: 48rem) 7rem, 22vw']) ?>
+<?php // sizes : case de la mosaïque mesurée (defis.css, 4 colonnes sur téléphone, 2 dans la colonne 6fr ailleurs), par largeur du conteneur. ?>
+<?= View::capture('defis/mosaique', ['apercu' => $apercus[DefisController::cle($moisCourant)] ?? [], 'type' => $moisCourant['type'], 'classe' => 'defi-vedette__mosaique', 'sizes' => '(min-width: 116.28rem) 21rem, (min-width: 69.77rem) calc(18.9vw - 1.7rem), (min-width: 62rem) 11.5rem, (min-width: 48rem) calc(22vw - 2rem), calc((100vw - 6.5rem) / 4)']) ?>
       <div class="defi-vedette__texte">
         <p class="defi-vedette__sur">Le défi du mois · <?= e(Defis::mois($moisCourant)) ?></p>
         <h3 class="defi-vedette__nom"><a href="<?= e((string) $moisCourant['adresse']) ?>"><?= e((string) $moisCourant['nom']) ?></a></h3>

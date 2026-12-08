@@ -32,7 +32,8 @@ $niveau = isset($titre) && in_array($titre, ['h2', 'h3'], true) ? $titre : 'h3';
 $progression = isset($progression) && is_array($progression) && $progression['total'] > 0 ? $progression : null;
 // Score montré seulement s'il dit quelque chose (une liste publique, au moins un vote net).
 $score = isset($score) && is_int($score) && ($score !== 0 || !empty($scoreZero)) && $liste['visibilite'] === 'public' && $liste['masquee_le'] === null ? $score : null;
-$sizes = $grande || !empty($podium) ? '(min-width: 48rem) 8rem, 24vw' : '(min-width: 48rem) 6rem, 24vw';
+// sizes des affiches de la pile, d'après les largeurs mesurées (grande carte et podium : 84 à 223 px selon l'écran).
+$sizes = $grande || !empty($podium) ? '(min-width: 116.28rem) 14rem, (min-width: 48rem) 10rem, 27vw' : '(min-width: 48rem) 6rem, 24vw';
 $rang = isset($rang) && is_int($rang) && $rang > 0 ? $rang : null;
 $fond = null;
 if ($grande) {
