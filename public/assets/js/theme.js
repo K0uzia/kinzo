@@ -10,6 +10,9 @@
   try {
     if (localStorage.getItem(CLE) === 'light') racine.setAttribute('data-theme', 'light');
   } catch (e) { /* stockage indisponible : thème sombre */ }
+  /* JavaScript présent, posé avant le premier affichage : l'en-tête d'un haut plein cadre est transparent dès la première
+     image (site.css), au lieu de passer de plein à transparent quand site.js arrive. */
+  racine.classList.add('js');
 
   document.addEventListener('DOMContentLoaded', function () {
     if (racine.dataset.themePret) return;

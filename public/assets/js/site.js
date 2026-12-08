@@ -21,8 +21,7 @@
     mesurer();
     if (window.ResizeObserver) new ResizeObserver(mesurer).observe(entete);
     // Défilement de la page (fenêtre ou .defile sur téléphone) : ombre dès qu'on a défilé ; haut plein cadre : en-tête
-    // transparent tant qu'on n'a pas défilé.
-    const heros = document.body.classList.contains('avec-heros');
+    // transparent tant que data-defile est absent (site.css, dès la première image).
     let image = 0;
     const suivre = (e) => {
       if (e && e.target !== document && e.target !== defile) return;
@@ -30,11 +29,15 @@
       image = requestAnimationFrame(() => {
         const haut = Math.max(window.scrollY, defile ? defile.scrollTop : 0) < 8;
         entete.toggleAttribute('data-defile', !haut);
-        if (heros) entete.toggleAttribute('data-transparent', haut);
       });
     };
     document.addEventListener('scroll', suivre, { capture: true, passive: true });
     suivre();
+    // Fondu de l'en-tête (site.css, data-anime) seulement après le chargement : la position que le navigateur rend à une
+    // page rouverte (retour arrière) se pose sans fondu.
+    const animer = () => requestAnimationFrame(() => requestAnimationFrame(() => entete.setAttribute('data-anime', '')));
+    if (document.readyState === 'complete') animer();
+    else window.addEventListener('load', animer, { once: true });
   }
 
   /* ------------------------------------------------------------ images à l'approche */

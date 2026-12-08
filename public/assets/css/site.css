@@ -83,19 +83,20 @@ small { font-size: 0.45em; font-weight: 600; }
 .evitement:focus { top: 1rem; }
 
 /* En-tête collant, une ligne. site.js : ombre dès qu'on a défilé (data-defile) ; haut plein cadre : transparent tant
-   qu'on n'a pas défilé (data-transparent). Nommé : immobile pendant une transition entre pages. */
+   qu'on n'a pas défilé, avec JavaScript (classe js posée par theme.js avant le premier affichage). Nommé : immobile
+   pendant une transition entre pages, au-dessus de l'affiche qui grandit (plus bas). */
 .entete {
   position: sticky;
   top: 0;
   border-bottom: 1px solid var(--color-line);
   color: var(--color-text);
   background: var(--color-surface);
-  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-base) var(--ease);
   z-index: 20;
   view-transition-name: entete;
 }
-/* Haut plein cadre : en-tête transparent d'un côté, plein de l'autre ; fondu avec la page plutôt qu'immobile. */
-.avec-heros .entete { view-transition-name: none; }
+/* Fondu réservé au défilement (data-anime, posé par site.js après le chargement) : une page rouverte déjà défilée pose
+   son en-tête plein sans fondu depuis le transparent. */
+.entete[data-anime] { transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), box-shadow var(--duration-base) var(--ease); }
 .entete[data-defile] { box-shadow: var(--shadow-entete); }
 /* flex-wrap : la ligne tient à toutes les largeurs ; seul un texte agrandi à 200 % envoie les actions à la ligne (WCAG 1.4.4). */
 .entete__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1rem, 4vw - 1rem, 2rem); min-height: 4.5rem; }
@@ -124,6 +125,9 @@ small { font-size: 0.45em; font-weight: 600; }
 .icone-bouton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); }
 button.icone-bouton { padding: 0; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .icone-bouton[hidden] { display: none; }
+/* Bouton du thème : là dès la première image avec JavaScript (classe js, theme.js), sans attendre que theme.js retire
+   hidden à la fin de la lecture de la page (les icônes voisines bougeaient). Sans JavaScript : masqué. */
+.js .icone-bouton[data-theme-bascule] { display: grid; }
 .icone-bouton:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .icone-bouton .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
 .icone-bouton:hover .ico { transform: scale(1.12); }
@@ -456,11 +460,13 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 h1, h2, h3, .logo, .avatar, .chiffre, .episode__num { font-weight: 700; }
 h1 { font-size: var(--step-3); line-height: 1.05; }
 .avec-heros main { margin-top: calc(-1 * var(--entete-h)); }
-.entete[data-transparent] { border-bottom-color: transparent; color: var(--color-text); background: transparent; }
-:root[data-theme="light"] .entete[data-transparent] { color: var(--color-bg); }
-.entete[data-transparent] .menu a, .entete[data-transparent] .menu a:hover, .entete[data-transparent] .menu a[aria-current="page"] { color: inherit; }
-.entete[data-transparent] :focus-visible { outline-color: currentColor; }
-.entete[data-transparent] .icone-bouton:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+/* En-tête transparent : haut plein cadre, JavaScript présent, page pas encore défilée (data-defile, site.js). Vrai dès la
+   première image, sans attendre site.js ; :where garde la spécificité d'un attribut. */
+.entete:where(.js .avec-heros *):not([data-defile]) { border-bottom-color: transparent; color: var(--color-text); background: transparent; }
+:root[data-theme="light"] .entete:where(.js .avec-heros *):not([data-defile]) { color: var(--color-bg); }
+.entete:where(.js .avec-heros *):not([data-defile]) :is(.menu a, .menu a:hover, .menu a[aria-current="page"]) { color: inherit; }
+.entete:where(.js .avec-heros *):not([data-defile]) :focus-visible { outline-color: currentColor; }
+.entete:where(.js .avec-heros *):not([data-defile]) .icone-bouton:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 
 .image169 { position: relative; display: flex; align-items: flex-end; aspect-ratio: 16 / 9; padding: 1.5rem; border-radius: var(--radius-grand); background: var(--color-surface-2); overflow: hidden; }
 .image169--serie { background: color-mix(in srgb, var(--color-type-serie) 40%, var(--color-bg)); }
@@ -563,6 +569,9 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 ::view-transition-old(affiche) { animation: vt-sortie 90ms linear both; }
 ::view-transition-new(affiche) { animation: none; }
 ::view-transition-group(trait-menu), ::view-transition-group(trait-onglet), ::view-transition-group(trait-page) { animation-duration: var(--duration-base); animation-timing-function: var(--ease-ressort); }
+/* En-tête et son trait au-dessus de l'affiche, nommée par la seule page qui arrive (son groupe passerait devant) : l'en-tête
+   ne disparaît plus le temps de la transition vers une fiche. */
+::view-transition-group(entete), ::view-transition-group(trait-menu) { z-index: 1; }
 @keyframes vt-sortie { to { opacity: 0; } }
 
 /* Images qui arrivent (theme.js) : fondu au chargement, sauf l'image principale. */

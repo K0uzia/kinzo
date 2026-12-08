@@ -86,6 +86,22 @@ if ($flashes !== []) {
     $sousTitre = preg_replace('#</h1>#', '</h1>' . PHP_EOL . $phrases, (string) $content, 1, $n);
     $content = $n === 1 ? (string) $sousTitre : $phrases . $content;
 }
+// Feuilles posées par un bloc dans le contenu (avis, communauté, défis du profil) : remontées dans l'en-tête, après celles
+// de la page (même rang dans la cascade), une seule fois. Laissées dans le corps, Firefox dessine le bloc sans son style
+// puis le redessine (saut visible) et Chromium suspend l'affichage de la suite de la page jusqu'à leur arrivée.
+$remontees = [];
+$content = (string) preg_replace_callback('#<link rel="stylesheet" href="([^"<>]+)">\R?#', static function (array $m) use (&$remontees): string {
+    $remontees[] = html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5);
+    return '';
+}, (string) $content);
+$remontees = array_values(array_diff(array_unique($remontees), array_map('asset', ['/assets/css/charte.css', '/assets/css/site.css', ...array_map('strval', $styles)])));
+// Polices de la charte (charte.css, seule source de leurs adresses) : demandées dès l'en-tête avec les feuilles, là au
+// premier affichage ; sinon le texte paraît dans la police de repli puis change de largeur (lignes qui sautent).
+$polices = [];
+if (is_file(ROOT . '/public/assets/css/charte.css')) {
+    preg_match_all('#url\("(/assets/polices/[a-z0-9/._-]+\.woff2)"\)#', (string) file_get_contents(ROOT . '/public/assets/css/charte.css'), $m);
+    $polices = array_values(array_unique($m[1]));
+}
 ?>
 <!doctype html>
 <html lang="fr" data-theme="dark">
@@ -124,10 +140,16 @@ if ($flashes !== []) {
 <?php if (class_exists('App\Notifications\Appli') && \App\Notifications\Appli::retirerServiceWorker()): // page qui suit la déconnexion : site.js retire service worker, abonnement et Cache Storage ?>
 <meta name="kinzo-appli" content="retirer">
 <?php endif ?>
+<?php foreach ($polices as $police): ?>
+<link rel="preload" href="<?= e($police) ?>" as="font" type="font/woff2" crossorigin>
+<?php endforeach ?>
 <link rel="stylesheet" href="<?= e(asset('/assets/css/charte.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('/assets/css/site.css')) ?>">
 <?php foreach ($styles as $href): ?>
 <link rel="stylesheet" href="<?= e(asset((string) $href)) ?>">
+<?php endforeach ?>
+<?php foreach ($remontees as $href): ?>
+<link rel="stylesheet" href="<?= e($href) ?>">
 <?php endforeach ?>
 <?php foreach ($scripts as $src): $module = is_array($src) && !empty($src['module']); $src = is_array($src) ? (string) $src['src'] : (string) $src; ?>
 <script src="<?= e(asset($src)) ?>"<?= $module ? ' type="module"' : ' defer' ?>></script>
