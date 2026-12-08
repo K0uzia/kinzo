@@ -133,6 +133,12 @@ final class FausseSource implements Source
         if ($serie !== 95396 || !in_array($numero, [0, 1, 2], true)) {
             return null;
         }
+        if ($this->saisonSansEpisodes) {
+            return ['name' => 'Saison ' . $numero];
+        }
+        if ($this->saisonVide) {
+            return ['name' => 'Saison ' . $numero, 'episodes' => [['episode_number' => 1, 'name' => 'Épisode 1', 'overview' => ''], ['episode_number' => 2, 'name' => 'Épisode 2', 'overview' => '', 'still_path' => null]]];
+        }
         return ['name' => 'Saison ' . $numero, 'episodes' => [
             ['episode_number' => 1, 'name' => 'Bonjour, Mme Cobel', 'overview' => 'Mark revient.', 'runtime' => 57, 'air_date' => '2025-01-17', 'still_path' => $this->still],
             ['episode_number' => 2, 'name' => '<script>alert(1)</script>', 'overview' => '', 'runtime' => null, 'air_date' => null],
@@ -141,6 +147,10 @@ final class FausseSource implements Source
     }
 
     public bool $origineTropLourde = false;
+    /** Saison rendue sans liste d'épisodes (réponse incomplète). */
+    public bool $saisonSansEpisodes = false;
+    /** Saison rendue sans image ni résumé d'épisode (TMDB pas encore complété en français). */
+    public bool $saisonVide = false;
     /** Image (still_path) de l'épisode 1 de chaque saison de Severance. */
     public ?string $still = '/ep1.jpg';
 
@@ -249,6 +259,38 @@ $sa = Catalogue::saison($s, 2);
 $ok((int) $sa['episodes'][0]['id'] === $ep1 && $sa['episodes'][0]['image'] === '/ep1-autre.jpg' && !is_file($copie), 'saison relue : image changée chez TMDB, ancienne copie supprimée');
 file_put_contents($copie, 'copie');
 $ok(Catalogue::saison($s, 7) === null, 'saison absente de la série : null (404)');
+// Saison marquée à jour seulement si TMDB a vraiment répondu ; saison lue vide (ni image ni résumé) relue le lendemain.
+$s1 = static fn (): mixed => Db::run('SELECT episodes_le FROM saisons WHERE oeuvre_id = ? AND numero = 1', [$s['id']])->fetchColumn();
+$dater = static fn (int $heures): mixed => Db::run('UPDATE saisons SET episodes_le = ? WHERE oeuvre_id = ? AND numero = 1', [date('Y-m-d H:i:s', time() - $heures * 3600), $s['id']]);
+Db::run('UPDATE saisons SET episodes_le = NULL WHERE oeuvre_id = ? AND numero = 1', [$s['id']]); // jamais lue ($vieillir datait toutes les saisons)
+$source->saisonSansEpisodes = true;
+try {
+    Catalogue::saison($s, 1);
+    $ok(false, 'saison : réponse de TMDB sans liste d\'épisodes refusée');
+} catch (SourceIndisponible) {
+    $ok($s1() === null, 'saison : réponse de TMDB sans liste d\'épisodes, rien écrit, saison jamais marquée à jour');
+}
+$source->saisonSansEpisodes = false;
+$source->saisonVide = true;
+$sv = Catalogue::saison($s, 1);
+$ok(count($sv['episodes']) === 2 && $sv['episodes'][0]['resume'] === null && $sv['episodes'][0]['image'] === null, 'saison : lue sans image ni résumé (TMDB incomplet)');
+$dater(2);
+$avant = $source->appels;
+Catalogue::saison($s, 1);
+$ok($source->appels === $avant, 'saison vide lue il y a 2 heures : servie depuis la base');
+$source->saisonVide = false;
+$dater(25);
+$sv = Catalogue::saison($s, 1);
+$ok($source->appels === $avant + 1 && $sv['episodes'][0]['image'] === '/ep1-autre.jpg' && $sv['episodes'][0]['resume'] === 'Mark revient.', 'saison sans image ni résumé : relue le lendemain, complétée');
+$dater(25);
+Catalogue::saison($s, 1);
+$ok($source->appels === $avant + 1, 'saison complète : pas relue avant 7 jours');
+$dater(8 * 24);
+$le = $s1();
+$source->panne = true;
+$sv = Catalogue::saison($s, 1);
+$source->panne = false;
+$ok($sv !== null && count($sv['episodes']) === 2 && $s1() === $le, 'TMDB en panne : saison servie depuis la base, date inchangée (relue à la visite suivante)');
 $a = Catalogue::serie(1429);
 $ok($a !== null && $a['type'] === 'anime' && (int) $a['annee_fin'] === 2023, 'anime : série japonaise d\'animation, années de diffusion');
 
@@ -530,6 +572,36 @@ if ($gd) {
     $source->fondsDune = [];
     $source->images = [];
 }
+
+// ---------------------------------------------------------------- base sans la migration 545 (colonne episodes.image)
+// Serveur pas encore migré : la fiche s'affiche sans miniatures, jamais d'erreur fatale.
+$sans545 = sys_get_temp_dir() . '/oeuvres-migrations-' . bin2hex(random_bytes(4));
+mkdir($sans545);
+foreach (glob(ROOT . '/migrations/*.sql') ?: [] as $f) {
+    if (basename($f) < '545') {
+        copy($f, $sans545 . '/' . basename($f));
+    }
+}
+(new ReflectionProperty(Db::class, 'pdo'))->setValue(null, null);
+$_ENV['DB_DSN'] = 'sqlite:' . $base . '-sans545';
+Migrator::run($sans545);
+(new ReflectionProperty(Catalogue::class, 'imagesEpisodes'))->setValue(null, null);
+$colonnes = array_column(Db::run('PRAGMA table_info(episodes)')->fetchAll(), 'name');
+$ok(!in_array('image', $colonnes, true) && !Catalogue::imagesEpisodes(), 'base sans la migration 545 : colonne image absente, détectée');
+MembreAuth::deconnexion();
+$_SERVER['REQUEST_URI'] = '/serie/95396/';
+[$html, $e] = $appeler(static fn () => O::serie('95396'));
+$ok($e === null && str_contains($html, 'Bonjour, Mme Cobel') && !str_contains($html, '/images/episode/'), 'sans la migration 545 : fiche série affichée avec ses épisodes, sans miniatures');
+$s = Catalogue::serie(95396);
+Db::run('UPDATE saisons SET episodes_le = ? WHERE oeuvre_id = ?', [date('Y-m-d H:i:s', time() - 8 * 86400), $s['id']]);
+$sa = Catalogue::saison($s, (int) $s['saisons'][1]['numero']);
+$ok($sa !== null && $sa['episodes'] !== [] && !array_key_exists('image', $sa['episodes'][0]), 'sans la migration 545 : saison relue et réécrite sans la colonne image');
+[, $e] = $appeler(static fn () => Affiches::servir('episode', (string) $sa['episodes'][0]['id'], 'e185'));
+$ok($e !== null && $e->status === 404, 'sans la migration 545 : miniature d\'épisode demandée, 404');
+$ok(Catalogue::purger() >= 0, 'sans la migration 545 : purge sans erreur');
+(new ReflectionProperty(Db::class, 'pdo'))->setValue(null, null);
+array_map('unlink', glob($sans545 . '/*.sql') ?: []);
+rmdir($sans545);
 
 // ---------------------------------------------------------------- nettoyage
 // Base temporaire : sous Windows, encore ouverte par PDO jusqu'à la fin du processus ; son effacement y est seulement tenté.

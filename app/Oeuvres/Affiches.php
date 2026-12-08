@@ -272,7 +272,7 @@ final class Affiches
      */
     public static function servir(string $genre, string $id, string $format): void
     {
-        if (!self::accepte($genre, $format) || preg_match('/^[1-9][0-9]{0,9}$/', $id) !== 1) {
+        if (!self::accepte($genre, $format) || preg_match('/^[1-9][0-9]{0,9}$/', $id) !== 1 || ($genre === 'episode' && !Catalogue::imagesEpisodes())) {
             throw HttpException::notFound();
         }
         $id = (int) $id;

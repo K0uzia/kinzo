@@ -18,6 +18,8 @@ return [
 
     // Fiche relue chez TMDB à la visite si elle a plus de ce nombre de jours (sinon servie depuis la base).
     'rafraichir_jours' => 7,
+    // Saison dont aucun épisode n'a ni image ni résumé : relue après ce nombre de jours (TMDB complété entre-temps).
+    'rafraichir_vides_jours' => 1,
     // Tâche planifiée : fiches de plus de ce nombre de jours rafraîchies, par lots, avant la limite de conservation.
     'cron_rafraichir_jours' => 150,
     'cron_lot' => 40,

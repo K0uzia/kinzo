@@ -40,6 +40,21 @@ final class Catalogue
         return self::$source ??= Tmdb::depuisConfig();
     }
 
+    private static ?bool $imagesEpisodes = null;
+
+    /** Vrai une fois la migration 545 appliquée (colonne episodes.image) ; sans elle, épisodes sans miniature. */
+    public static function imagesEpisodes(): bool
+    {
+        if (self::$imagesEpisodes === null) {
+            try {
+                self::$imagesEpisodes = Db::run('SELECT 1 FROM schema_migrations WHERE name = ?', ['545_images_episodes.sql'])->fetchColumn() !== false;
+            } catch (\PDOException) {
+                self::$imagesEpisodes = false;
+            }
+        }
+        return self::$imagesEpisodes;
+    }
+
     /** @param list<int|string> $genres identifiants de genres TMDB */
     public static function estAnime(array $genres, ?string $langue): bool
     {
@@ -594,7 +609,7 @@ final class Catalogue
         if (!$saison) {
             return null;
         }
-        if ($saison['episodes_le'] === null || $saison['episodes_le'] < self::avant($jours ?? (int) config('tmdb.rafraichir_jours', 7))) {
+        if (self::saisonARelire($saison, $jours ?? (int) config('tmdb.rafraichir_jours', 7))) {
             try {
                 $brut = self::source()->saison((int) $oeuvre['tmdb_id'], $numero);
                 if ($brut === null) {
@@ -613,6 +628,25 @@ final class Catalogue
         }
         $saison['episodes'] = Db::run('SELECT * FROM episodes WHERE saison_id = ? ORDER BY numero', [$saison['id']])->fetchAll();
         return $saison;
+    }
+
+    /**
+     * Épisodes de $saison jamais lus, ou lus il y a plus de $jours. Saison lue sans aucune image ni aucun résumé
+     * d'épisode (TMDB encore incomplet, ou lecture d'avant la migration 545) : relue après tmdb.rafraichir_vides_jours.
+     * @param array<string, mixed> $saison
+     */
+    private static function saisonARelire(array $saison, int $jours): bool
+    {
+        if ($saison['episodes_le'] === null || $saison['episodes_le'] < self::avant($jours)) {
+            return true;
+        }
+        $vides = (int) config('tmdb.rafraichir_vides_jours', 1);
+        if ($vides >= $jours || $saison['episodes_le'] >= self::avant($vides)) {
+            return false;
+        }
+        $rempli = 'resume IS NOT NULL' . (self::imagesEpisodes() ? ' OR image IS NOT NULL' : '');
+        return Db::run('SELECT 1 FROM episodes WHERE saison_id = ? LIMIT 1', [$saison['id']])->fetchColumn() !== false
+            && Db::run("SELECT 1 FROM episodes WHERE saison_id = ? AND ($rempli) LIMIT 1", [$saison['id']])->fetchColumn() === false;
     }
 
     /** @return ?array<string, mixed> */
@@ -693,7 +727,8 @@ final class Catalogue
             self::poserExtraits($id, $extraits);
             return $id;
         });
-        if ($joindre && is_array($brut['season/' . $saison] ?? null)) {
+        // Saison jointe sans liste d'épisodes (TMDB l'a omise ou en erreur) : rien n'est posé, saison() la relira seule.
+        if ($joindre && is_array($brut['season/' . $saison]['episodes'] ?? null)) {
             $saisonId = Db::run('SELECT id FROM saisons WHERE oeuvre_id = ? AND numero = ?', [$id, $saison])->fetchColumn();
             if ($saisonId !== false) {
                 self::poserSaison((int) $saisonId, $brut['season/' . $saison]);
@@ -1169,14 +1204,22 @@ final class Catalogue
         }
     }
 
-    /** @param array<string, mixed> $brut réponse « season » de TMDB */
+    /**
+     * Épisodes de la saison réécrits, saison datée du jour. Réponse sans liste d'épisodes : SourceIndisponible, rien
+     * n'est écrit (la saison n'est marquée à jour que si TMDB a vraiment répondu).
+     * @param array<string, mixed> $brut réponse « season » de TMDB
+     */
     private static function poserSaison(int $saisonId, array $brut): void
     {
-        Db::transaction(static function () use ($saisonId, $brut): void {
+        if (!is_array($brut['episodes'] ?? null)) {
+            throw new SourceIndisponible('Saison TMDB sans liste d\'épisodes.');
+        }
+        $images = self::imagesEpisodes();
+        Db::transaction(static function () use ($saisonId, $brut, $images): void {
             // Un épisode relu garde sa ligne (même identifiant) et la copie de sa miniature (Affiches, genre episode) ;
-            // image changée chez TMDB ou épisode retiré : la copie part.
+            // image changée chez TMDB ou épisode retiré : la copie part. Migration 545 absente : ni image ni copie.
             $avant = [];
-            foreach (Db::run('SELECT id, numero, image FROM episodes WHERE saison_id = ?', [$saisonId])->fetchAll() as $l) {
+            foreach (Db::run('SELECT id, numero, ' . ($images ? 'image' : 'NULL AS image') . ' FROM episodes WHERE saison_id = ?', [$saisonId])->fetchAll() as $l) {
                 $avant[(int) $l['numero']] = $l;
             }
             $vus = [];
@@ -1193,14 +1236,17 @@ final class Catalogue
                     self::date($ep['air_date'] ?? null),
                     self::cheminImage($ep['still_path'] ?? null),
                 ];
+                if (!$images) {
+                    array_pop($valeurs);
+                }
                 $ancien = $avant[$n] ?? null;
                 unset($avant[$n]);
                 if ($ancien === null) {
-                    Db::run('INSERT INTO episodes (saison_id, numero, titre, resume, duree, date_diffusion, image) VALUES (?, ?, ?, ?, ?, ?, ?)', [$saisonId, $n, ...$valeurs]);
+                    Db::run('INSERT INTO episodes (saison_id, numero, titre, resume, duree, date_diffusion' . ($images ? ', image) VALUES (?, ?, ?, ?, ?, ?, ?)' : ') VALUES (?, ?, ?, ?, ?, ?)'), [$saisonId, $n, ...$valeurs]);
                     continue;
                 }
-                Db::run('UPDATE episodes SET titre = ?, resume = ?, duree = ?, date_diffusion = ?, image = ? WHERE id = ?', [...$valeurs, $ancien['id']]);
-                if ($ancien['image'] !== $valeurs[4]) {
+                Db::run('UPDATE episodes SET titre = ?, resume = ?, duree = ?, date_diffusion = ?' . ($images ? ', image = ?' : '') . ' WHERE id = ?', [...$valeurs, $ancien['id']]);
+                if ($images && $ancien['image'] !== $valeurs[4]) {
                     Affiches::supprimer('episode', (int) $ancien['id']);
                 }
             }
@@ -1240,6 +1286,9 @@ final class Catalogue
     /** Copies des miniatures des épisodes d'une saison supprimées (avant que la saison ou ses épisodes partent). */
     private static function supprimerMiniatures(int $saisonId): void
     {
+        if (!self::imagesEpisodes()) {
+            return;
+        }
         foreach (Db::run('SELECT id FROM episodes WHERE saison_id = ? AND image IS NOT NULL', [$saisonId])->fetchAll(\PDO::FETCH_COLUMN) as $e) {
             Affiches::supprimer('episode', (int) $e);
         }
