@@ -204,8 +204,12 @@ $ok(array_filter($refuses, [Abonnements::class, 'hoteAccepte']) === [], 'liste b
 $p256dh = Vapid::b64("\x04" . random_bytes(64));
 $auth = Vapid::b64(random_bytes(16));
 $abo = static fn (string $endpoint, ?string $a = null): array => ['endpoint' => $endpoint, 'p256dh' => $p256dh, 'auth' => $a ?? $auth];
-$ok(Abonnements::valider($abo($acceptes[0])) !== null && Abonnements::valider(['endpoint' => $acceptes[0], 'p256dh' => Vapid::b64(random_bytes(65)), 'auth' => $auth]) === null
-    && Abonnements::valider($abo($acceptes[0], Vapid::b64(random_bytes(8)))) === null, 'clés du navigateur : point P-256 de 65 octets et secret de 16 octets exigés');
+// Clés refusées écrites octet par octet : 65 octets tirés au hasard commencent par 0x04 une fois sur 256 et formaient
+// alors un point valide (test qui échouait au hasard).
+$point = static fn (string $octets): array => ['endpoint' => $acceptes[0], 'p256dh' => Vapid::b64($octets), 'auth' => $auth];
+$ok(Abonnements::valider($abo($acceptes[0])) !== null && Abonnements::valider($point("\x02" . random_bytes(64))) === null
+    && Abonnements::valider($point("\x04" . random_bytes(63))) === null && Abonnements::valider($point("\x04" . random_bytes(65))) === null
+    && Abonnements::valider($abo($acceptes[0], Vapid::b64(random_bytes(8)))) === null, 'clés du navigateur : point P-256 non compressé (0x04, 65 octets) et secret de 16 octets exigés');
 $ok(Abonnements::appareil($_SERVER['HTTP_USER_AGENT']) === 'Chrome sur Android' && Abonnements::appareil('Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1') === 'Safari sur iPhone'
     && Abonnements::appareil('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0') === 'Firefox sur Windows', 'nom de l\'appareil : navigateur et système, jamais l\'agent entier');
 
