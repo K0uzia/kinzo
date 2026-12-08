@@ -251,9 +251,12 @@ $post(['sorte' => 'liste', 'id' => (string) $publique['id'], 'valeur' => '-1', '
 $ok($e !== null && $e->status === 303 && $e->location === '/' && Votes::mien($tom, 'liste', $publique['id']) === -1, 'vote : envoi enregistré, retour vers un autre site ramené à l\'accueil');
 $get('/@alex/listes/soirees-frissons/');
 [$html] = $appeler([L::class, 'liste'], 'alex', 'soirees-frissons');
-$ok(preg_match('#<div class="vote-bloc">\s*<form class="vote".*?</form>\s*<p class="message message--fait vote__message" role="status" tabindex="-1" autofocus data-sans-focus>.*?Ton vote contre est compté\.</p>#s', $html) === 1
-    && str_contains($html, 'aria-pressed="true"'),
-    'vote : confirmé sous les boutons (coche, phrase annoncée), bouton enfoncé ; focus au chargement sans JavaScript, gardé sur le bouton avec');
+$ok(preg_match('#<div class="vote-bloc">\s*<form class="vote".*?</form>\s*<p class="message message--fait vote__message" tabindex="-1" autofocus data-sans-focus>.*?Ton vote contre est compté\.</p>#s', $html) === 1
+    && str_contains($html, 'aria-pressed="true"') && preg_match('#<p [^>]*vote__message[^>]*role=#', $html) === 0,
+    'vote : confirmé sous les boutons (coche, phrase), bouton enfoncé ; focus au chargement sans JavaScript, gardé sur le bouton avec ; sans role="status" (lue une seule fois, par la région d\'annonce)');
+$zonesJs = (string) file_get_contents(ROOT . '/public/assets/js/zones.js');
+$ok(str_contains($zonesJs, "!message.hasAttribute('data-sans-focus')") && str_contains($zonesJs, 'annonce.textContent = texte.textContent.trim()'),
+    'vote avec JavaScript : la phrase data-sans-focus ne prend pas le focus et passe une fois par la région d\'annonce');
 [$html] = $appeler([L::class, 'liste'], 'alex', 'soirees-frissons');
 $ok(!str_contains($html, 'Ton vote contre est compté.'), 'vote : confirmation lue une seule fois');
 Votes::voter($tom, 'liste', $publique['id'], 1);

@@ -49,6 +49,7 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
 <?php if ($message !== null): ?>
 <?php partial('messages', ['messages' => [$message], 'classe' => 'avis__message', 'confirmation' => true]) ?>
 <?php endif ?>
+<?php if (!$mien || $reactions['jaime'] > 0 || $reactions['reponses'] !== []): ?>
   <div class="avis__reactions">
 <?php if ($mien): ?>
 <?php if ($reactions['jaime'] > 0): ?>
@@ -82,23 +83,26 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
 <?php endforeach ?>
     </ul>
 <?php endif ?>
+<?php if (!$mien): // On ne se répond pas à soi-même ; les réponses des amis sous son avis restent lisibles. ?>
 <?php $champ = 'reponse-texte-' . (int) $a['id']; $erreur = $saisie['erreur'] ?? null; ?>
     <details class="avis__volet"<?= $erreur !== null ? ' open' : '' ?>>
-      <summary><?= $reactions['reponses'] === [] ? 'Répondre' : 'Répondre aussi' ?><span class="sr"> <?= $mien ? 'sous ton avis' : 'à ' . e($p) ?></span></summary>
+      <summary><?= $reactions['reponses'] === [] ? 'Répondre' : 'Répondre aussi' ?><span class="sr"> à <?= e($p) ?></span></summary>
     <form class="avis__repondre" method="post" action="/suivi/avis/repondre/">
 <?= Csrf::field() ?>
       <input type="hidden" name="avis" value="<?= (int) $a['id'] ?>">
       <input type="hidden" name="retour" value="<?= e($retour) ?>">
-      <label class="avis__libelle" for="<?= e($champ) ?>"><?= $mien ? 'Répondre sous ton avis' : 'Répondre à ' . e($p) ?><span class="sr"> (une ligne, <?= Avis::REPONSE_MAX ?> caractères au plus)</span></label>
+      <label class="avis__libelle" for="<?= e($champ) ?>">Répondre à <?= e($p) ?><span class="sr"> (une ligne, <?= Avis::REPONSE_MAX ?> caractères au plus)</span></label>
 <?php if ($erreur !== null): ?>
       <p class="avis__erreur" id="<?= e($champ) ?>-erreur"><?= e((string) $erreur) ?></p>
 <?php endif ?>
       <div class="avis__ligne">
         <input class="avis__champ" type="text" id="<?= e($champ) ?>" name="texte" maxlength="<?= Avis::REPONSE_MAX ?>" autocomplete="off" value="<?= e((string) ($saisie['texte'] ?? '')) ?>"<?= $erreur !== null ? ' aria-invalid="true" aria-describedby="' . e($champ) . '-erreur"' . autofocus_erreur(true) : '' ?>>
-        <button class="bouton-secondaire" type="submit">Envoyer<span class="sr"> la réponse <?= $mien ? 'sous ton avis' : 'à ' . e($p) ?></span></button>
+        <button class="bouton-secondaire" type="submit">Envoyer<span class="sr"> la réponse à <?= e($p) ?></span></button>
       </div>
     </form>
     </details>
+<?php endif ?>
   </div>
+<?php endif ?>
 <?php endif ?>
 </li>

@@ -343,9 +343,14 @@ $ok(str_contains($html, '<fieldset class="etoiles-saisie" id="note-500">'), 'P10
 $ok(S::noter($lea, 500) === ['href' => '/film/500/#note-500', 'texte' => 'Noter', 'detail' => ' Le Film'], 'P10 : même lien « Noter » dans la réponse JSON, d\'où qu\'on coche (recherche, Ma liste, accueil)');
 [, $e] = $poster(['media' => 'film', 'id' => '500', 'note' => '7', 'retour' => '/film/500/'], [S::class, 'note']);
 $g = $_SESSION['geste'] ?? [];
-$ok($g['message'] === 'Noté 3,5 sur 5.' && ($g['lien']['href'] ?? '') === '/film/500/#avis-moi' && $g['jeton'] === null, 'P10 : film noté sans avis, « Écrire ton avis » proposé');
+$ok($g['message'] === 'Noté 3,5 sur 5.' && ($g['lien']['href'] ?? '') === '/film/500/#avis-ecrire' && $g['jeton'] === null, 'P10 : film noté sans avis, « Écrire ton avis » proposé');
 $html = $film();
-$ok(str_contains($html, '<p class="geste" data-geste tabindex="-1" autofocus>Noté 3,5 sur 5. <a class="geste__lien" href="/film/500/#avis-moi">Écrire ton avis<span class="sr"> sur ce film</span></a></p>') && str_contains($html, 'id="avis-moi"'), 'P10 : phrase de la note avec « Écrire ton avis » vers la carte de l\'avis');
+$ok(str_contains($html, '<p class="geste" data-geste tabindex="-1" autofocus>Noté 3,5 sur 5. <a class="geste__lien" href="/film/500/#avis-ecrire">Écrire ton avis<span class="sr"> sur ce film</span></a></p>'), 'P10 : phrase de la note avec « Écrire ton avis » vers le formulaire de l\'avis');
+$ok(substr_count($html, 'Écrire ton avis') === 1 && !str_contains($html, '<details class="avis-ecrire">') && preg_match('#data-geste[^>]*>Noté 3,5 sur 5\..*?</p>\s*<form class="avis-form" id="avis-ecrire" method="post" action="/suivi/avis/ecrire/">#s', $html) === 1,
+    'P10 : juste après la note, un seul « Écrire ton avis » (le lien de la phrase), formulaire de l\'avis déplié juste dessous');
+$_SESSION['geste'] = null;
+$html = $film();
+$ok(substr_count($html, '<summary>Écrire ton avis</summary>') === 1 && !str_contains($html, 'geste__lien') && !str_contains($html, 'id="avis-ecrire"'), 'P10 : page suivante, le formulaire vide se replie derrière son « Écrire ton avis »');
 $_SESSION['geste'] = null;
 $poster(['media' => 'film', 'id' => '500', 'portee' => 'film', 'revu' => '1', 'retour' => '/film/500/'], [S::class, 'vu']);
 $g = $_SESSION['geste'] ?? [];

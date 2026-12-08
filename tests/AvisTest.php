@@ -257,7 +257,11 @@ $ok(Avis::repondre($tom, $avisAlex, 'coucou')['etat'] === 'introuvable', 'répon
 $ok(Avis::repondre($lea, $avisAlex, str_repeat('x', 201))['etat'] === 'erreur' && Avis::repondre($lea, $avisAlex, ' ')['etat'] === 'erreur', 'réponse : trop longue ou vide, erreur de saisie');
 $ok(Avis::repondre($lea, $avisAlex, "Pas d'accord\navec toi")['etat'] === 'ok' && Avis::repondre($lea, $avisAlex, "Pas d'accord avec toi")['etat'] === 'ok'
     && Db::run('SELECT texte FROM avis_reponses WHERE avis_id = ?', [$avisAlex])->fetchAll(PDO::FETCH_COLUMN) === ['Pas d\'accord avec toi'], 'réponse : une ligne, double envoi ignoré');
-$ok(Avis::repondre($alex, $avisAlex, 'Tu verras.')['etat'] === 'ok' && Avis::repondre($sam, $avisAlex, 'Moi aussi <b>')['etat'] === 'ok', 'réponse : l\'auteur de l\'avis et un autre ami répondent');
+$ok(Avis::repondre($alex, $avisAlex, 'Tu verras.')['etat'] === 'refuse' && Db::run('SELECT COUNT(*) FROM avis_reponses WHERE avis_id = ? AND membre_id = ?', [$avisAlex, $alex])->fetchColumn() == 0,
+    'réponse : l\'auteur ne se répond pas sous son propre avis, refusé par le serveur');
+// Réponse de l'auteur sous son avis écrite avant cette règle : toujours lue, et supprimable.
+Db::run('INSERT INTO avis_reponses (avis_id, membre_id, texte, cree_le) VALUES (?, ?, ?, ?)', [$avisAlex, $alex, 'Tu verras.', now()]);
+$ok(Avis::repondre($sam, $avisAlex, 'Moi aussi <b>')['etat'] === 'ok', 'réponse : un autre ami répond');
 $reps = Avis::reactions($lea, [$avisAlex => $alex])[$avisAlex]['reponses'];
 $ok(array_column($reps, 'pseudo') === ['lea', 'alex', 'sam'] && array_column($reps, 'supprimable') === [true, false, false], 'réponse : lea ne peut supprimer que la sienne');
 $ok(array_column(Avis::reactions($alex, [$avisAlex => $alex])[$avisAlex]['reponses'], 'supprimable') === [true, true, true], 'réponse : alex peut supprimer toutes les réponses sur son avis');
@@ -463,6 +467,17 @@ $repAlex = (int) Db::run('SELECT id FROM avis_reponses WHERE membre_id = ? ORDER
 $post(['reponse' => (string) $repAlex, 'avis' => (string) $avisAlex, 'retour' => '/film/500/']);
 [, $e] = $appeler([A::class, 'supprimerReponse']);
 $ok($e !== null && $e->status === 404 && Db::run('SELECT 1 FROM avis_reponses WHERE id = ?', [$repAlex])->fetchColumn() !== false, 'droits : lea ne supprime pas la réponse d\'alex sur l\'avis d\'alex, 404');
+// Son propre avis : les réponses des amis se lisent dessous, sans « Répondre » (on ne se répond pas à soi-même).
+$connecter('alex');
+$html = $fiche('film', 500);
+$mienHtml = preg_match('~<li class="avis avis--mien" id="avis-' . $avisAlex . '">.*?<div class="avis-moi__pied">~s', $html, $mm) === 1 ? $mm[0] : '';
+$ok($mienHtml !== '' && str_contains($mienHtml, '<ul class="avis__reponses" aria-label="Réponses à ton avis">') && str_contains($mienHtml, 'Bien vu')
+    && !str_contains($mienHtml, 'avis__volet') && !str_contains($mienHtml, 'action="/suivi/avis/repondre/"') && !str_contains($mienHtml, 'Répondre'),
+    'son avis : réponses des amis lisibles, aucun « Répondre » dessous');
+$post(['avis' => (string) $avisAlex, 'texte' => 'Merci', 'retour' => '/film/500/']);
+$appeler([A::class, 'repondre']);
+$ok(Db::run('SELECT COUNT(*) FROM avis_reponses WHERE avis_id = ? AND texte = ?', [$avisAlex, 'Merci'])->fetchColumn() == 0, 'son avis : réponse postée à la main sous son propre avis, refusée sans écriture');
+$connecter('lea');
 // Top par formulaire : toujours la liste du membre connecté, jamais celle d'un autre.
 $suivre($lea, 'film', 501, 6, 1);
 $html = $fiche('film', 501);
@@ -507,7 +522,7 @@ $ok(str_contains($html, 'class="stats-duos stats-duos--seul"') && !str_contains(
 Db::run('DELETE FROM rate_limits');
 $refus = null;
 for ($i = 1; $i <= Avis::REPONSES_PAR_HEURE + 1; $i++) {
-    $r = Avis::repondre($alex, $avisAlex, 'Réponse ' . $i);
+    $r = Avis::repondre($lea, $avisAlex, 'Réponse ' . $i);
     if ($r['etat'] !== 'ok') {
         $refus = [$i, $r['message']];
         break;

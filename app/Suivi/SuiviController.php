@@ -92,14 +92,24 @@ final class SuiviController
             json_response(['ok' => false, 'message' => $r['message']], 422);
         }
         // Phrase posée à côté du formulaire de la note (le focus y revient), sans « Annuler » : la note se change.
-        // P10 : film noté sans avis écrit, « Écrire ton avis » mène à sa carte, juste après dans la fiche.
+        // P10 : film noté sans avis écrit, « Écrire ton avis » mène au formulaire de l'avis, juste dessous dans la même carte ;
+        // la fiche déplie alors le formulaire au lieu de doubler le lien par son propre « Écrire ton avis » (avis/fiche).
         $avis = $r['etat'] === 'ok' && $media === 'film' && $note !== '' && (Avis::mien($membre, 'film', (int) $id, 0)['texte'] ?? null) === null
-            ? ['href' => Catalogue::lien('film', (int) $id) . '#avis-moi', 'texte' => 'Écrire ton avis', 'detail' => ' sur ce film'] : null;
+            ? ['href' => self::lienAvis((int) $id), 'texte' => 'Écrire ton avis', 'detail' => ' sur ce film'] : null;
         Geste::retenir((string) Geste::cible('/suivi/note/', $_POST), $r['message'], null, $retour, $avis);
         if (wants_json()) {
             json_response(['ok' => true, 'recharger' => true]);
         }
         throw HttpException::redirect($retour);
+    }
+
+    /**
+     * Lien « Écrire ton avis » de la phrase de la note d'un film : le formulaire de l'avis de sa fiche, déplié et repéré
+     * (#avis-ecrire) seulement sur la page qui suit la note (avis/fiche) ; suivi.js pose le focus sur son champ.
+     */
+    public static function lienAvis(int $tmdb): string
+    {
+        return Catalogue::lien('film', $tmdb) . '#avis-ecrire';
     }
 
     /** POST /suivi/annuler/ : « Annuler » posé à côté du bouton utilisé (F27). Le jeton d'un autre membre : 403. */

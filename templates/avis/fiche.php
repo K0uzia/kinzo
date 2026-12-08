@@ -6,7 +6,8 @@
  * En tête, les moyennes en grand chiffre (tes amis à partir de deux notes ; saison : Kinzo dès la première note, décision
  * du 2026-12-08, jamais qui a noté ; une seule note d'ami : la sienne, nommée). Une seule grille dans tous les états :
  * avis des amis (ou invitation à en ajouter) à gauche, ta carte et ton top à droite ; sur téléphone, toujours ta carte,
- * puis les amis, puis ton top. Formulaire replié derrière « Écrire ton avis » tant qu'il est vide (colonnes équilibrées).
+ * puis les amis, puis ton top. Formulaire replié derrière « Écrire ton avis » tant qu'il est vide (colonnes équilibrées),
+ * sauf juste après la note d'un film : déplié, la phrase de la note porte alors le seul « Écrire ton avis ».
  * Ta carte « Ta note et ton avis », la même sur toutes les fiches (décision du 2026-12-08) : ta note en demi-étoiles (titre :
  * suivi/note ; saison : même formulaire, envoyé à /suivi/avis/noter/), puis ton avis de 500
  * caractères avec la case « contient des spoilers », et sur une fiche ton top 10 (un bouton par top où le titre peut
@@ -30,7 +31,9 @@ use App\Core\Csrf;
 use App\Core\View;
 use App\Oeuvres\Catalogue;
 use App\Oeuvres\OeuvresController;
+use App\Suivi\Geste;
 use App\Suivi\Notes;
+use App\Suivi\SuiviController;
 
 $media = (string) $oeuvre['media'];
 $tmdb = (int) $oeuvre['tmdb_id'];
@@ -60,12 +63,15 @@ $erreurAvis = $saisieAvis['erreur'] ?? null;
 // Note d'une saison saisie avec un avis refusé (envoi commun encore accepté par /suivi/avis/ecrire/) : rendue telle quelle.
 $noteSaisie = isset($saisieAvis['note']) ? ($saisieAvis['note'] === '' ? null : (int) $saisieAvis['note']) : ($mien['note'] ?? null);
 $etoiles = static fn (int $demiPoints): string => '<span class="avis-etoiles avis-etoiles--' . max(1, min(10, $demiPoints)) . '" aria-hidden="true"></span>';
+// Film tout juste noté : la phrase de la note porte « Écrire ton avis » vers le champ ; le formulaire est alors déplié,
+// sans son propre « Écrire ton avis » juste dessous (un seul chemin, maquette film-fiche).
+$suiteNote = $saison === 0 && $media === 'film' && (Geste::courant()['lien']['href'] ?? null) === SuiviController::lienAvis($tmdb);
 /** Avis (titre ou saison) : formulaire entier replié tant qu'il est vide, bouton dedans. La note a son propre formulaire. */
-$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis): void {
-    $replie = !$aUnAvis && $erreurAvis === null && $texteSaisi === '';
+$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis, $suiteNote): void {
+    $replie = !$aUnAvis && $erreurAvis === null && $texteSaisi === '' && !$suiteNote;
     $boutonDedans = $replie;
 ?>
-      <form class="avis-form" method="post" action="/suivi/avis/ecrire/">
+      <form class="avis-form"<?= $suiteNote ? ' id="avis-ecrire"' : '' ?> method="post" action="/suivi/avis/ecrire/">
 <?= $champsCible ?>
 <?php if ($replie): ?>
         <details class="avis-ecrire">

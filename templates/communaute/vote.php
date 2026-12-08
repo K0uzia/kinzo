@@ -5,8 +5,8 @@
  * le score entre les deux. Le bouton déjà choisi annule le vote (valeur 0). Sans JavaScript, retour sur la page ; avec,
  * envoi sans rechargement (zones.js). Générique : liste et défi.
  * Confirmation (décision du 2026-12-08) : après un vote, une phrase sous les boutons (« Ton vote pour est compté. »,
- * coche) en plus du bouton enfoncé et du nouveau score ; annoncée (role="status") ; sans JavaScript elle prend le focus
- * au chargement, avec, le focus reste sur le bouton utilisé.
+ * coche) en plus du bouton enfoncé et du nouveau score ; sans JavaScript elle prend le focus au chargement (lue une
+ * fois), avec, le focus reste sur le bouton utilisé et la région d'annonce de la page la lit une fois (zones.js).
  * Un refus s'écrit au même endroit (role="alert").
  * @var string $sorte @var int $id @var string $nom @var string $retour @var int $mien -1, 0 ou 1 @var int $score
  * @var ?array{message: string, type: string} $message refus (Blocs::refus) ; la réussite est relue ici (Blocs::reussite)

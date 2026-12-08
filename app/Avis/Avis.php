@@ -261,6 +261,10 @@ final class Avis
         if ($a === null) {
             return ['etat' => 'introuvable', 'message' => self::INTROUVABLE];
         }
+        // On ne se répond pas à soi-même : sous son avis, on lit les réponses des amis, on modifie son texte.
+        if ((int) $a['membre_id'] === $membre) {
+            return ['etat' => 'refuse', 'message' => 'Pas de réponse sous ton propre avis : modifie-le plutôt.'];
+        }
         $n = self::nettoyer($brut, self::REPONSE_MAX, true);
         if ($n['erreur'] !== null || $n['texte'] === null) {
             return ['etat' => 'erreur', 'message' => $n['erreur'] ?? 'Écris ta réponse avant de l\'envoyer.'];

@@ -41,6 +41,8 @@
   --ease-sortie: cubic-bezier(0.3, 0, 0.8, 0.15);
   --ease-ressort: cubic-bezier(0.34, 1.3, 0.64, 1);
 }
+/* Thème clair : --shadow, tirée du fond, y devenait un halo blanc autour des panneaux posés sur une image sombre. */
+:root[data-theme="light"] { --shadow: none; }
 @supports (transition-timing-function: linear(0, 1)) {
   :root { --ease-ressort: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067 22%, 1.087 24.6%, 1.085 27.5%, 1.048 33.8%, 1.011 41.3%, 0.997 49.8%, 1); }
 }
