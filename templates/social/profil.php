@@ -103,7 +103,7 @@ $carte = static function (array $t, string $dessous): string {
 <?php if ($moi): ?>
       <a class="bouton-secondaire" href="<?= e($reglages) ?>#profil">Modifier mon profil</a>
 <?php elseif ($relation === 'amis'): ?>
-      <a class="bouton" href="<?= e($adresse) ?>vs/">Comparer<span class="sr"> tes titres avec <?= e($p) ?></span></a>
+<?php // « Comparer » une seule fois, dans les onglets (décision du 2026-12-08). ?>
       <details class="ami-menu profil-scene__menu" data-amis-menu data-menu><summary class="ami-menu__bouton"><?= $points ?><span class="sr">Plus d'actions pour <?= e($p) ?></span></summary>
         <div class="ami-menu__panneau">
 <?= $action(['action' => '/amis/retirer/', 'pseudo' => $p, 'bouton' => 'ami-menu__entree', 'libelle' => 'Retirer de mes amis', 'sr' => ' : ' . $p]) ?>
@@ -166,7 +166,6 @@ $carte = static function (array $t, string $dessous): string {
 <section class="conteneur profil-section profil-vous" aria-labelledby="t-vous">
   <div class="titre-ligne" data-apparition>
     <h2 id="t-vous">Vous deux</h2>
-    <a class="lien-fleche" href="<?= e($adresse) ?>vs/">Voir la comparaison<?php partial('icone', ['nom' => 'chevron']) ?></a>
   </div>
   <div class="profil-vous__corps">
   <p class="profil-vous__phrase" data-apparition><?php if ($vousDeux['communs'] > 0): ?>Vous avez <?= $vousDeux['communs'] ?> <?= $pluriel($vousDeux['communs'], 'titre', 'titres') ?> en commun<?= $vousDeux['genre'] !== null ? ', surtout en ' . e(mb_strtolower((string) $vousDeux['genre'])) : '' ?>.<?php else: ?>Pas encore de titre en commun, mais des envies partagées.<?php endif ?></p>

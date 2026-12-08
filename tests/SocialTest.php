@@ -200,6 +200,7 @@ $get('/@alex/');
 Db::run('UPDATE suivis SET note = 7 WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$alex, 'film', 500]);
 [$html, $e] = $appeler([S::class, 'profil'], 'alex');
 $ok(str_contains($html, 'aria-label="Profil de alex"') && str_contains($html, 'href="/@alex/top/"') && str_contains($html, '>Comparer</a>') && str_contains($html, 'aria-current="page">Profil'), 'profil d\'un ami : onglets Profil, Stats, Top 10, Comparer (vrais liens, page courante marquée)');
+$ok(substr_count($html, 'href="/@alex/vs/"') === 1, 'profil d\'un ami : « Comparer » une seule fois, dans les onglets');
 $ok(str_contains($html, 'Sa note : </span><strong>3,5</strong>'), 'profil d\'un ami : sa note sur ses derniers titres vus (déjà lisible sur les fiches)');
 $ok($e === null && str_contains($html, '<meta name="robots" content="noindex">') && str_contains($html, '<h1 id="t-profil">alex</h1>') && str_contains($html, 'Profil public'), 'profil public : affiché à un membre connecté, noindex');
 $ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'Ajouter en ami') && str_contains($html, 'films vus') && str_contains($html, 'href="/@alex/stats/"'), 'profil d\'un ami : « Vous êtes amis », chiffres, lien vers ses stats');
