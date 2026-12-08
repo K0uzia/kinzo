@@ -3,7 +3,8 @@
 /**
  * Onglets de la famille du profil (maquette docs/maquettes/profil.md, « Refonte 2026-12-06 ») : vrais liens, page
  * courante soulignée (aria-current et trait ambre).
- * « Comparer » seulement entre amis (la comparaison répond 404 sinon). Chez soi : Mes stats (la page complète) et Mon top.
+ * « Comparer » seulement entre amis (la comparaison répond 404 sinon). Chez soi : Mes stats (la page complète), Mon top,
+ * Mes listes, Mes favoris.
  * View::capture('social/profil-onglets', ['pseudo' => $p, 'moi' => false, 'ami' => true, 'courante' => 'stats']);
  * @var string $pseudo @var bool $moi @var bool $ami @var string $courante profil, stats, top, listes, favoris, vs
  */
@@ -14,10 +15,8 @@ $onglets['top'] = [$adresse . 'top/', $moi ? 'Mon top 10' : 'Top 10'];
 // Listes perso (F20, V3) : une fois la migration 490 appliquée.
 if (App\Communaute\Blocs::actif()) {
     $onglets['listes'] = [$adresse . 'listes/', $moi ? 'Mes listes' : 'Listes'];
-    // Chez soi : ses favoris (/favoris/), retirés de la vue d'ensemble du profil (refonte des parcours, 2026-12-08).
-    if ($moi) {
-        $onglets['favoris'] = ['/favoris/', 'Mes favoris'];
-    }
+    // Favoris du profil (/@pseudo/favoris/, refonte des parcours, question F) : un onglet chez soi comme chez un autre.
+    $onglets['favoris'] = [$adresse . 'favoris/', $moi ? 'Mes favoris' : 'Favoris'];
 }
 // Téléphone, chez soi : libellés courts (« Listes » pour « Mes listes »), la rangée tient sans être coupée.
 $courts = ['profil' => 'Profil', 'stats' => 'Stats', 'top' => 'Top 10', 'listes' => 'Listes', 'favoris' => 'Favoris'];

@@ -9,7 +9,7 @@ use App\Defis\Defis;
 use App\Defis\DefisController;
 
 /**
- * Mes favoris (/favoris/), Explorer (/explorer/) et les envois génériques du contenu des membres : cœur, vote,
+ * Favoris d'un profil (/@pseudo/favoris/, ancienne adresse /favoris/), Explorer (/explorer/) et les envois génériques du contenu des membres : cœur, vote,
  * signalement (maquettes docs/maquettes/favoris.md, explorer.md, admin-signalements.md). Un objet est une sorte et un
  * identifiant (Objets) : les défis (F24) passent par les mêmes envois.
  */
@@ -18,25 +18,48 @@ final class CommunauteController
     /** Classements d'Explorer : valeur de l'adresse (?tri=) => libellé. */
     public const TRIS = ['mieux' => 'Les mieux notées', 'recentes' => 'Les plus récentes'];
 
-    /** GET /favoris/?type=film|serie|anime|liste|defi&tout=1 */
+    /**
+     * GET /favoris/ : ancienne adresse de Mes favoris (refonte des parcours, question F) ; un membre part en 301 vers
+     * /@<son pseudo>/favoris/ (filtre gardé), un visiteur vers la connexion.
+     */
     public static function favoris(): void
     {
         $membre = Acces::membre();
-        $id = (int) $membre['id'];
-        $tous = Favoris::tous($id, $id);
+        $q = array_filter(['type' => self::typeFavoris() !== 'tous' ? self::typeFavoris() : null, 'tout' => ($_GET['tout'] ?? null) === '1' ? '1' : null]);
+        throw HttpException::redirect('/@' . rawurlencode((string) $membre['pseudo']) . '/favoris/' . ($q !== [] ? '?' . http_build_query($q) : ''), 301);
+    }
+
+    /**
+     * GET /@{pseudo}/favoris/?type=film|serie|anime|liste|defi&tout=1 : favoris d'un profil, montrés seulement à qui voit
+     * ce profil (sinon la même 404 qu'un pseudo inconnu, Profils::visible), et seulement ceux que le lecteur peut voir
+     * (Favoris::tous : liste privée ou masquée, auteur bloqué, absents). Tête et onglets du profil.
+     */
+    public static function favorisProfil(string $pseudo): void
+    {
+        $membre = Acces::membre();
+        $lecteur = (int) $membre['id'];
+        $p = preg_match(\App\Social\Amis::PSEUDO, $pseudo) === 1 ? \App\Social\Profils::visible($lecteur, $pseudo) : null;
+        if ($p === null) {
+            throw HttpException::notFound(\App\Social\Profils::INTROUVABLE);
+        }
+        $relation = \App\Social\Profils::relation($lecteur, $p['id']);
+        $tous = Favoris::tous($p['id'], $lecteur);
         $comptes = array_count_values(array_column($tous, 'groupe'));
         $comptes = array_intersect_key(array_replace(array_fill_keys(array_keys(Favoris::GROUPES), 0), $comptes), $comptes);
-        $type = is_string($_GET['type'] ?? null) && in_array($_GET['type'], ['film', 'serie', 'anime', 'liste', 'defi'], true) ? $_GET['type'] : 'tous';
+        $type = self::typeFavoris();
         $oeuvres = array_values(array_filter($tous, static fn (array $o): bool => in_array($o['groupe'], ['film', 'serie', 'anime'], true) && ($type === 'tous' || $o['groupe'] === $type)));
         $listes = array_values(array_filter($tous, static fn (array $o): bool => $o['groupe'] === 'liste'));
         $ids = array_map(static fn (array $o): int => (int) $o['id'], $listes);
-        // Défis en favori (F24) : seulement ceux que Objets::decrire ouvre encore au membre (Favoris::tous).
+        // Défis en favori (F24) : seulement ceux que Objets::decrire ouvre encore au lecteur (Favoris::tous).
         $defis = array_values(array_map(static fn (array $o): array => $o['defi'], array_filter($tous, static fn (array $o): bool => $o['groupe'] === 'defi' && is_array($o['defi'] ?? null))));
-        Acces::page('communaute/favoris', 'Mes favoris', [
+        Acces::page('communaute/favoris', $relation === 'moi' ? 'Mes favoris' : 'Favoris de ' . $p['pseudo'], [
+            'profil' => $p,
+            'relation' => $relation,
+            'compatibilite' => $relation === 'moi' ? null : \App\Social\Amis::compatibilite($lecteur, $p['id']),
             'defis' => $defis,
-            'resumes' => array_map(static fn (array $d): array => DefisController::resume($id, $d), $defis),
-            'apercusDefis' => array_map(static fn (array $d): array => Defis::apercu($d, $id), $defis),
-            'moi' => $id,
+            'resumes' => array_map(static fn (array $d): array => DefisController::resume($lecteur, $d), $defis),
+            'apercusDefis' => array_map(static fn (array $d): array => Defis::apercu($d, $lecteur), $defis),
+            'moi' => $lecteur,
             'oeuvres' => $oeuvres,
             'comptes' => $comptes,
             'listes' => $listes,
@@ -44,9 +67,15 @@ final class CommunauteController
             'pseudo' => (string) $membre['pseudo'],
             'nombres' => ListesPerso::nombres($ids),
             'apercus' => ListesPerso::apercus($ids),
-            'progressions' => ListesPerso::progressions($id, $ids),
+            'progressions' => ListesPerso::progressions($lecteur, $ids),
             'tout' => ($_GET['tout'] ?? null) === '1',
-        ], ['/assets/css/listes.css', '/assets/css/profil.css', ...($defis !== [] ? ['/assets/css/defis.css'] : [])]);
+        ], ['/assets/css/listes.css', '/assets/css/profil.css', '/assets/css/profil-onglets.css', ...($defis !== [] ? ['/assets/css/defis.css'] : [])]);
+    }
+
+    /** Filtre des favoris (?type=), « tous » par défaut. */
+    private static function typeFavoris(): string
+    {
+        return is_string($_GET['type'] ?? null) && in_array($_GET['type'], ['film', 'serie', 'anime', 'liste', 'defi'], true) ? $_GET['type'] : 'tous';
     }
 
     /** GET /explorer/?tri=mieux|recentes&page=n */

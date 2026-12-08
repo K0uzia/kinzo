@@ -445,8 +445,8 @@ $ok(str_contains($html, $public['adresse']) && !str_contains($html, $inc['adress
 Amis::debloquer($cyd, $ben);
 $ok(Favoris::basculer($ben, 'defi', $public['id'], true)['etat'] === 'ok', 'favori : ben garde le défi public d\'ana');
 $favorisBen = static function (array $query = []) use ($get, $appeler): string {
-    $get('/favoris/', $query);
-    [$html, $e] = $appeler([C::class, 'favoris']);
+    $get('/@ben/favoris/', $query);
+    [$html, $e] = $appeler([C::class, 'favorisProfil'], 'ben');
     return $e === null ? $html : '';
 };
 $html = $favorisBen();
@@ -458,7 +458,7 @@ $ok(str_contains($blocProfil, 'Défis en favori') && str_contains($blocProfil, '
     && !str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), 'Défis en favori'), 'profil : le défi en favori montré à un ami, onglet Mes favoris chez soi');
 Defis::modifier($ana, $public['id'], ['nom' => 'Frissons', 'visibilite' => 'prive', 'sur_profil' => '1']);
 $html = $favorisBen();
-$ok(str_contains($html, '<h1>Mes favoris</h1>') && !str_contains($html, $public['adresse']) &&!str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), $public['adresse']) && Favoris::est($ben, 'defi', $public['id']),
+$ok(str_contains($html, '>Mes favoris</h1>') && !str_contains($html, $public['adresse']) &&!str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), $public['adresse']) && Favoris::est($ben, 'defi', $public['id']),
     'favori : défi devenu privé retiré de Mes favoris et du profil d\'un autre, sans être effacé');
 Defis::modifier($ana, $public['id'], ['nom' => 'Frissons', 'visibilite' => 'public', 'sur_profil' => '1']);
 

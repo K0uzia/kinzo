@@ -32,6 +32,8 @@ return static function (Router $router): void {
     $router->post('/suivi/listes/retirer/', [L::class, 'retirer']);
     $router->post('/suivi/listes/deplacer/', [L::class, 'deplacer']);
     $router->post('/suivi/listes/titre/', [L::class, 'titre']);
+    $router->get('/@{pseudo}/favoris/', [C::class, 'favorisProfil']);
+    // Ancienne adresse de Mes favoris (refonte des parcours, 2026-12-08) : 301 vers celle du profil.
     $router->get('/favoris/', [C::class, 'favoris']);
     $router->get('/explorer/', [C::class, 'explorer']);
     $router->post('/suivi/favori/', [C::class, 'favori']);

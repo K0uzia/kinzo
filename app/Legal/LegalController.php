@@ -69,7 +69,7 @@ final class LegalController
         $groupes = [
             ['Ton suivi', [['/', 'Accueil'], ['/liste/', 'Ma liste'], ['/ce-soir/', 'Ce soir'], ['/calendrier/', 'Calendrier'], ['/stats/', 'Mes stats'], ...$recaps]],
             ['Découvrir', [['/recherche/', 'Recherche'], ['/incontournables/', 'Incontournables'], ...($communaute ? [['/explorer/', 'Explorer']] : []), ...(\App\Defis\Defis::actif() ? [['/defis/', 'Défis']] : [])]],
-            ['Toi et tes amis', [['/amis/', 'Amis'], [$profil, 'Mon profil'], [$profil . 'top/', 'Mon top'], ...($communaute ? [[$profil . 'listes/', 'Mes listes'], ['/favoris/', 'Mes favoris']] : [])]],
+            ['Toi et tes amis', [['/amis/', 'Amis'], [$profil, 'Mon profil'], [$profil . 'top/', 'Mon top'], ...($communaute ? [[$profil . 'listes/', 'Mes listes'], [$profil . 'favoris/', 'Mes favoris']] : [])]],
             ['Ton compte', [
                 [\App\Membre\MembreMails::page(), 'Réglages'], [\App\Import\ImportController::page(), 'Importer mon historique'], ['/bienvenue/', 'Choisir mes premiers titres'],
                 ...($communaute && \App\Communaute\Moderation::estAdmin($id) ? [['/admin/signalements/', 'Signalements']] : []),

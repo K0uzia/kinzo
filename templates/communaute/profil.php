@@ -1,8 +1,9 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Blocs du profil /@pseudo/ (V3) : ses listes montrées sur le profil (quatre au plus, lien vers toutes) et ses favoris
- * (affiches des titres, listes et défis en liens), ce que le lecteur peut en voir ; masqués sans contenu, sauf chez soi (une
+ * Blocs du profil /@pseudo/ (V3) : ses listes montrées sur le profil (quatre au plus, lien vers toutes) et, chez un autre,
+ * ses favoris (six affiches, listes et défis en liens, lien vers l'onglet Favoris), ce que le lecteur peut en voir ;
+ * masqués sans contenu, sauf chez soi (une
  * phrase et le lien qui crée la première liste).
  * @var array{id: int, pseudo: string} $profil @var bool $moi @var list<array<string, mixed>> $listes @var int $nombreListes
  * @var array<int, int> $nombres @var array<int, list<array<string, mixed>>> $apercus @var array<int, array{vus: int, total: int}> $progressions
@@ -41,14 +42,12 @@ $nombreFavoris = array_sum(array_map('count', $favoris));
 <?php endif ?>
 </section>
 <?php endif ?>
-<?php // Chez soi, les favoris ont leur onglet (social/profil-onglets, vers /favoris/) : la vue d'ensemble ne les répète pas. ?>
+<?php // Favoris : un onglet du profil (/@pseudo/favoris/) ; chez soi la vue d'ensemble ne les répète pas, chez un autre une rangée de six et le lien vers l'onglet. ?>
 <?php if ($nombreFavoris > 0 && !$moi): ?>
 <section class="conteneur profil-section" aria-labelledby="t-favoris">
   <div class="titre-ligne" data-apparition>
-    <h2 id="t-favoris"><?= $moi ? 'Mes favoris' : 'Ses favoris' ?></h2>
-<?php if ($moi): ?>
-    <a class="lien-fleche" href="/favoris/">Tous mes favoris (<?= $nombreFavoris ?>)<?php partial('icone', ['nom' => 'chevron']) ?></a>
-<?php endif ?>
+    <h2 id="t-favoris">Ses favoris</h2>
+    <a class="lien-fleche" href="/@<?= e(rawurlencode($p)) ?>/favoris/">Tous ses favoris (<?= $nombreFavoris ?>)<?php partial('icone', ['nom' => 'chevron']) ?></a>
   </div>
 <?php if ($oeuvres !== []): ?>
   <ul class="profil-rail profil-rail--n<?= min(6, count($oeuvres)) ?>">

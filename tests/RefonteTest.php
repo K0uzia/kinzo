@@ -99,6 +99,28 @@ foreach ([['/incontournables/', [ListesController::class, 'index'], 'Incontourna
 }
 $ok(!str_contains($entre($html, '<nav class="menu"', '</nav>'), '/defis/'), 'en-tête : « Défis » n\'y est plus (rangé sous Découvrir)');
 
+// ---------------------------------------------------------------- F : favoris d'un profil
+$id = static fn (string $p): int => (int) Db::run('SELECT id FROM membres WHERE pseudo = ?', [$p])->fetchColumn();
+[, $e] = $page('/favoris/', [CommunauteController::class, 'favoris'], ['type' => 'film']);
+$ok($e !== null && $e->status === 301 && $e->location === '/@alex/favoris/?type=film', '/favoris/ : 301 vers /@alex/favoris/ pour le membre, filtre gardé');
+[$html, $e] = $page('/@alex/favoris/', static fn () => CommunauteController::favorisProfil('alex'));
+$ok($e === null && str_contains($html, '>Mes favoris</h1>') && str_contains($html, 'Rien de côté pour l\'instant') && str_contains($html, '<a href="/@alex/favoris/" aria-current="page">'),
+    '/@alex/favoris/ chez soi : « Mes favoris », tête et onglet courant du profil');
+[, $e] = $page('/@lea/favoris/', static fn () => CommunauteController::favorisProfil('lea'));
+$ok($e !== null && $e->status === 404, '/@lea/favoris/ : profil réservé aux amis, 404 pour un membre qui n\'est pas son ami');
+[, $e] = $page('/@inconnu/favoris/', static fn () => CommunauteController::favorisProfil('inconnu'));
+$ok($e !== null && $e->status === 404 && $e->getMessage() === App\Social\Profils::INTROUVABLE, '/@inconnu/favoris/ : même 404 qu\'un profil fermé');
+App\Social\Amis::demander($id('alex'), 'lea');
+App\Social\Amis::repondre($id('lea'), $id('alex'), true);
+[$html, $e] = $page('/@lea/favoris/', static fn () => CommunauteController::favorisProfil('lea'));
+$ok($e === null && str_contains($html, '>Favoris de lea</h1>') && str_contains($html, 'lea n\'a encore rien mis de côté') && str_contains($html, '<a href="/@lea/vs/">Comparer'),
+    '/@lea/favoris/ entre amis : « Favoris de lea », état vide propre, onglets d\'un ami');
+$ok(str_contains($entre($html, '<nav class="menu"', '</nav>'), '<a href="/amis/" aria-current="true">Amis'), 'favoris d\'un ami : « Amis » courante dans l\'en-tête');
+Db::run("UPDATE membres SET visibilite = 'prive' WHERE pseudo = 'lea'");
+[, $e] = $page('/@lea/favoris/', static fn () => CommunauteController::favorisProfil('lea'));
+$ok($e !== null && $e->status === 404, '/@lea/favoris/ : profil devenu privé, 404 même pour un ami');
+Db::run("UPDATE membres SET visibilite = 'amis' WHERE pseudo = 'lea'");
+
 // ---------------------------------------------------------------- nettoyage
 set_error_handler(static fn (): bool => true);
 foreach (glob($base . '*') ?: [] as $fichier) {

@@ -1,7 +1,9 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Mes favoris /favoris/ (maquette docs/maquettes/favoris.md) : phrase qui résume, puis une seule grille de titres (films,
+ * Favoris d'un profil /@pseudo/favoris/ (maquettes docs/maquettes/favoris.md, refonte-parcours/@pseudo-sous-pages.md ;
+ * « Mes favoris » chez soi, ancienne adresse /favoris/ en 301) : tête compacte et onglets du profil (social/profil-entete),
+ * phrase qui résume, puis une seule grille de titres (films,
  * séries et anime mêlés, du plus récent au plus ancien, type et année sous l'affiche, affiches à la taille du profil),
  * filtrée par des liens (Tous, Films, Séries, Anime, Listes : ?type=, vrais liens, page courante marquée), et les listes en
  * favori en cartes de listes. Le dernier titre mis en favori en grand, sur son image de fond (« Dernier coup de cœur ») ;
@@ -13,6 +15,8 @@
  * @var array<int, array{vus: int, total: int}> $progressions @var bool $tout
  * Défis en favori (?type=defi) : cartes de templates/defis/carte.php, ta progression si tu y participes.
  * @var list<array<string, mixed>> $defis @var array<int, array<string, mixed>> $resumes @var array<int, list<array<string, mixed>>> $apercusDefis @var int $moi
+ * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var string $relation moi, amis, envoyee, recue, aucun
+ * @var ?int $compatibilite ; $pseudo : le lecteur
  */
 use App\Communaute\Favoris;
 use App\Core\View;
@@ -40,17 +44,23 @@ $montres = $tout ? $grille : array_slice($grille, 0, 24);
 $peu = count($montres) <= 2;
 $sizes = $peu ? '14rem' : Affiches::sizesRemplissage(10.5, 1.5);
 $coeur = View::capture('communaute/icone', ['nom' => 'coeur', 'plein' => true]);
-$adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . (($q = http_build_query(array_filter(['type' => $t !== 'tous' ? $t : null, 'tout' => $tout ? '1' : null]))) !== '' ? '?' . $q : '');
+$chezMoi = $relation === 'moi';
+$profilAdresse = '/@' . rawurlencode((string) $profil['pseudo']) . '/';
+$adresse = static fn (string $t, bool $tout = false): string => $profilAdresse . 'favoris/' . (($q = http_build_query(array_filter(['type' => $t !== 'tous' ? $t : null, 'tout' => $tout ? '1' : null]))) !== '' ? '?' . $q : '');
 ?>
-<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/favoris/', 'Mes favoris']]]) ?>
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$profilAdresse, (string) $profil['pseudo']], [$profilAdresse . 'favoris/', 'Favoris']]]) ?>
+<?= View::capture('social/profil-entete', ['profil' => $profil, 'relation' => $relation, 'compatibilite' => $compatibilite, 'titre' => $chezMoi ? 'Mes favoris' : 'Favoris de ' . $profil['pseudo'], 'courante' => 'favoris', 'retour' => $profilAdresse . 'favoris/']) ?>
 <div class="conteneur favoris">
-  <header class="listes-perso__tete">
-    <h1>Mes favoris</h1>
 <?php if ($total > 0): ?>
-    <p class="listes-perso__resume"><?= $total ?> <?= $total > 1 ? 'favoris' : 'favori' ?> : <?= e(implode(', ', $parties)) ?>. <?= $total > 1 ? 'Ils se' : 'Il se' ?> montre<?= $total > 1 ? 'nt' : '' ?> sur <a class="lien" href="/@<?= e(rawurlencode($pseudo)) ?>/">ton profil</a>, à qui peut le voir.</p>
+  <p class="listes-perso__resume favoris__resume"><?= $total ?> <?= $total > 1 ? 'favoris' : 'favori' ?> : <?= e(implode(', ', $parties)) ?>.<?php if ($chezMoi): ?> <?= $total > 1 ? 'Ils se' : 'Il se' ?> montre<?= $total > 1 ? 'nt' : '' ?> sur <a class="lien" href="<?= e($profilAdresse) ?>">ton profil</a>, à qui peut le voir.<?php endif ?></p>
 <?php endif ?>
-  </header>
-<?php if ($total === 0): ?>
+<?php if ($total === 0 && !$chezMoi): ?>
+  <section class="favoris__vide" aria-labelledby="t-vide">
+    <span class="favoris__vide-coeur" aria-hidden="true"><?= $coeur ?></span>
+    <h2 id="t-vide"><?= e((string) $profil['pseudo']) ?> n'a encore rien mis de côté</h2>
+    <p>Ses films, séries, anime, listes et défis en favori apparaîtront ici.</p>
+  </section>
+<?php elseif ($total === 0): ?>
   <section class="favoris__vide" aria-labelledby="t-vide">
     <span class="favoris__vide-coeur" aria-hidden="true"><?= $coeur ?></span>
     <h2 id="t-vide">Rien de côté pour l'instant</h2>
@@ -93,13 +103,13 @@ $adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . ((
       </span>
     </a>
   </section>
-<?php if ($grille === [] && $listes === [] && $defis === []): ?>
+<?php if ($chezMoi && $grille === [] && $listes === [] && $defis === []): ?>
   <p class="favoris__suite">Touche le cœur d'autres fiches pour les garder ici. <a class="lien-fleche" href="/recherche/">Chercher un titre<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
 <?php endif ?>
 <?php endif ?>
 <?php if ($grille !== []): ?>
   <section class="favoris__groupe" id="favoris-titres" aria-labelledby="t-favoris-titres">
-    <h2 id="t-favoris-titres"<?= ($listes === [] || $type !== 'tous') && $une === null ? ' class="sr"' : '' ?>><?= $une !== null ? 'Tes autres favoris' : 'Titres en favori' ?></h2>
+    <h2 id="t-favoris-titres"<?= ($listes === [] || $type !== 'tous') && $une === null ? ' class="sr"' : '' ?>><?= $une !== null ? ($chezMoi ? 'Tes autres favoris' : 'Ses autres favoris') : 'Titres en favori' ?></h2>
     <ul class="favoris__affiches<?= $peu ? ' favoris__affiches--peu' : '' ?>">
 <?php foreach ($montres as $o):
     $image = Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], ['a185', 'a342', 'a500'], $o['affiche'], $sizes);
