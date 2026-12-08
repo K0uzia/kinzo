@@ -577,6 +577,37 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 .p10-saisons a[aria-current="page"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
 .p10-saisons a[aria-current="page"] small { color: inherit; }
 
+/* Commande segmentée (vrais liens) : choix courant en pastille claire dans un rail sombre (aria-current). Réglages de Ma
+   liste, type et affichage de la recherche ; sortie de liste.css le 2026-12-08. */
+.segment { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
+.segment a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-small);
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+.segment a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.segment a[aria-current] { color: var(--color-bg); background: var(--color-text); box-shadow: 0 0.25rem 0.75rem -0.375rem color-mix(in srgb, var(--color-ombre) 80%, transparent); }
+.segment a .ico { flex: none; }
+.segment__nombre { font-variant-numeric: tabular-nums; font-weight: 700; }
+.segment__vide .segment__nombre { font-weight: 400; }
+@media (max-width: 47.99rem) {
+  .segment li { flex: 1 1 auto; }
+  .segment a { padding-inline: var(--space-2); }
+}
+@media (prefers-reduced-motion: reduce) { .segment a { transition: none; } }
+
 @media (max-width: 63.99rem) {
   .p10-panneau { grid-area: auto; margin: -2rem 1rem 0; }
   .p10-vs__lien { grid-column: 1 / -1; justify-self: start; }
