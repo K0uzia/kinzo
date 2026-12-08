@@ -80,6 +80,19 @@
 .recherche__aide { max-width: var(--measure); font-size: var(--step--1); color: var(--color-text-muted); }
 /* Aucun résultat : rien à afficher autrement, le choix d'affichage se retire. */
 .recherche__tete:has(~ .resultats[hidden]) .recherche__affichage { display: none; }
+/* Cartes (16 rem au moins) : un nombre par ligne qui ne tient pas dans la zone se retire, et celui qui s'applique alors
+   (le plus grand qui tient) est marqué ; le choix gardé revient quand la fenêtre s'élargit. Moins de 3 : choix retiré. */
+@container (max-width: 85.99rem) {
+  .recherche__tete:has(~ .resultats--cartes) li:has(> [data-par="5"]) { display: none; }
+  .recherche__tete:has(~ .resultats--cartes) .segment:has([data-par="5"][aria-current]) [data-par="4"] { color: var(--color-bg); background: var(--color-text); }
+}
+@container (max-width: 68.49rem) {
+  .recherche__tete:has(~ .resultats--cartes) li:has(> [data-par="4"]) { display: none; }
+  .recherche__tete:has(~ .resultats--cartes) .segment:has(:is([data-par="4"], [data-par="5"])[aria-current]) [data-par="3"] { color: var(--color-bg); background: var(--color-text); }
+}
+@container (max-width: 50.99rem) {
+  .recherche__tete:has(~ .resultats--cartes) .recherche__groupe--par { display: none; }
+}
 
 /* Titres par ligne : au plus --par colonnes, jamais plus étroites que --min-colonne (téléphone : ce qui tient). */
 .resultats {
@@ -227,6 +240,8 @@
 }
 
 .etat-oeuvres { max-width: var(--measure); margin: var(--space-5) auto; text-align: center; color: var(--color-text-muted); }
+/* Phrase d'erreur sous le titre de la zone : sur son axe, à gauche, à toutes les largeurs. */
+.recherche__compte.etat-oeuvres { margin: 0; text-align: start; }
 
 @media (max-width: 47.99rem) {
   /* Téléphone : type et affichage sur toute la largeur ; genre puis années sur leur rangée, tri et initiale côte à côte

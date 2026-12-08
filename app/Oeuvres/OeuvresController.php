@@ -84,7 +84,8 @@ final class OeuvresController
         // Page au-delà de la dernière (adresse modifiée à la main, liste raccourcie chez TMDB) : la page le dit.
         $auDela = $nb === 0 && $pages > 0 && $page > $pages && !$erreur && !$limite;
         $titre = $erreur ? 'Recherche indisponible pour le moment' : ($limite ? 'Recherche en pause' : ($auDela ? 'Page ' . $page . ' : au-delà des résultats' : null));
-        $titre ??= $texte !== '' ? ($vide ? 'Rien trouvé pour « ' : 'Résultats pour « ') . $texte . ' »' : ($vide ? 'À découvrir : rien avec ces filtres' : 'À découvrir');
+        // Filtres appliqués à la page reçue qui écartent tout : TMDB a trouvé des titres, la page n'en garde aucun.
+        $titre ??= $texte !== '' ? ($vide ? ($de !== null || $a !== null || $lettre !== null ? 'Rien sur cette page pour « ' : 'Rien trouvé pour « ') : 'Résultats pour « ') . $texte . ' »' : ($vide ? 'À découvrir : rien avec ces filtres' : 'À découvrir');
         $annees = match (true) {
             $de !== null && $de === $a => 'sortis en ' . $de,
             $de !== null && $a !== null => 'sortis de ' . $de . ' à ' . $a,
