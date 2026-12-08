@@ -256,6 +256,9 @@ final class Suivi
             if ($cibles === []) {
                 return ['etat' => 'introuvable'];
             }
+            // Saisons relues après leur lecture : sinon l'état calculé après la coche compte, pour une saison jamais ouverte,
+            // le nombre d'épisodes annoncé par TMDB (épisodes à venir compris) ; « Tout vu » laissait alors la série En cours.
+            $oeuvre['saisons'] = Db::run('SELECT * FROM saisons WHERE oeuvre_id = ? ORDER BY numero', [$oeuvre['id']])->fetchAll();
         }
         $titre = (string) $oeuvre['titre'];
         try {

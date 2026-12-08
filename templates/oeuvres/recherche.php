@@ -47,16 +47,17 @@ partial('icone', ['nom' => 'coche']);
 $iconeCoche = (string) ob_get_clean();
 $iconeAjout = App\Core\View::capture('communaute/icone', ['nom' => 'ajout']);
 /**
- * Un résultat. $r : ligne d'œuvre, ou null pour le modèle vide de recherche.js (marques data-r-*).
+ * Un résultat. $r : ligne d'œuvre, ou null pour le modèle vide de recherche.js (marques data-r-*). $rang : place dans la
+ * page ; à partir du 7e (sous la première vue), l'affiche est posée à l'approche (Affiches::differee, poids de la page).
  * @param ?array<string, mixed> $r
  */
-$resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $retour, $iconeCoche, $iconeAjout): void {
+$resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, $entrees, $retour, $iconeCoche, $iconeAjout): void {
     $modele = $r === null;
     $sorte = $modele ? 'film' : (string) $r['type'];
     $titre = $modele ? '' : (string) $r['titre'];
     $media = $modele ? 'film' : (string) $r['media'];
     $tmdb = $modele ? 0 : (int) $r['tmdb_id'];
-    $image = $modele ? null : Affiches::attributs('oeuvre', (int) $r['id'], Affiches::AFFICHE_PETITE, is_string($r['affiche']) ? $r['affiche'] : null, '5rem');
+    $image = $modele ? null : Affiches::attributs('oeuvre', (int) $r['id'], Affiches::AFFICHE_PETITE, is_string($r['affiche']) ? $r['affiche'] : null, '(min-width: 48rem) 9rem, 6.5rem');
     $original = !$modele && is_string($r['titre_original']) && $r['titre_original'] !== $r['titre'] ? $r['titre_original'] : '';
     $langueTitre = $modele ? null : Catalogue::langueTitre($titre, $r['langue'] ?? null);
     $langueOriginal = $original !== '' ? Catalogue::langueTitre($original, $r['langue'] ?? null) : null;
@@ -68,8 +69,10 @@ $resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $reto
     <li class="resultats__ligne">
       <a class="resultat" href="<?= e($modele ? '/recherche/' : Catalogue::lien($sorte, $tmdb)) ?>" data-r="lien">
         <span class="affiche affiche--<?= e($sorte) ?> resultat__affiche" data-r="affiche">
-<?php if ($image !== null || $modele): ?>
-          <img <?= $image ?? 'src="data:," hidden' ?> alt="" width="154" height="231" loading="lazy" decoding="async">
+<?php if ($modele): ?>
+          <img src="data:," hidden alt="" width="154" height="231" loading="lazy" decoding="async">
+<?php elseif ($image !== null): $img = '<img ' . $image . ' alt="" width="154" height="231" loading="lazy" decoding="async">' ?>
+          <?= $rang >= 6 ? Affiches::differee($img) : $img ?>
 <?php endif ?>
         </span>
         <span class="resultat__texte">
@@ -175,7 +178,7 @@ $resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $reto
       </ul>
     </nav>
     <ul class="resultats" data-r-liste<?= $nb === 0 ? ' hidden' : '' ?>>
-<?php foreach ($resultats as $r) { $resultat($r); } ?>
+<?php foreach ($resultats as $i => $r) { $resultat($r, (int) $i); } ?>
     </ul>
     <nav class="recherche__pages" aria-label="Pages de résultats" data-r-pages<?= $pages > 1 ? '' : ' hidden' ?>>
       <a class="bouton-secondaire" href="<?= e($adresse($type, max(1, $page - 1))) ?>" rel="prev" data-r-precedente<?= $page > 1 ? '' : ' hidden' ?>>Page précédente</a>

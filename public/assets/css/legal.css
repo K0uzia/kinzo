@@ -53,6 +53,15 @@
 .legal--erreur h2 { font-size: var(--step-1); }
 .legal__suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
 
+/* Plan du site : groupes répartis en colonnes équilibrées (aucun trou en fin de grille), empilés sur téléphone ; titres
+   de groupe à l'échelle des titres de section des pages légales ; liens à la couleur du texte, l'ambre au survol. */
+.legal.plan { padding-bottom: 2rem; }
+.plan__groupes { columns: 3 12rem; column-gap: 2.5rem; margin-top: 2.5rem; }
+.legal .plan__groupes section { margin-bottom: 2.5rem; padding-top: 0; break-inside: avoid; }
+.legal .plan__groupes a { color: var(--color-text); }
+.legal .plan__groupes a:hover, .legal .plan__groupes a:focus-visible { color: var(--color-marque-sur-fond); }
+.plan__note { margin-top: 1.5rem; color: var(--color-text-muted); }
+
 /* Logo approuvé de TMDB dans les crédits : à sa petite taille, moins visible que celui de Kinzo ; cible de 24 px. */
 .legal__tmdb { display: inline-flex; align-items: center; min-height: 1.5rem; }
 @media (max-width: 47.99rem) {

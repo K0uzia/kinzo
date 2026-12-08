@@ -124,7 +124,9 @@ small { font-size: 0.45em; font-weight: 600; }
 }
 /* flex-wrap : avec le texte à 200 % sur téléphone, « Se connecter » passe sous les icônes au lieu de sortir de l'écran. */
 .entete__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 1rem; margin-left: auto; }
-.icone-bouton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); }
+/* Bouton icône (loupe, thème, menu) : jamais marqué comme page courante, ni filet ni soulignement (règle « Menu sobre » :
+   seuls les liens texte du menu reçoivent le trait de la page courante). */
+.icone-bouton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); text-decoration: none; }
 button.icone-bouton { padding: 0; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .icone-bouton[hidden] { display: none; }
 /* Bouton du thème : là dès la première image avec JavaScript (classe js, theme.js), sans attendre que theme.js retire
@@ -369,6 +371,10 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .pied__tmdb-logo { display: inline-flex; align-items: center; vertical-align: middle; min-height: 1.5rem; }
 /* Dernière ligne : copyright à gauche, crédit du prestataire à droite ; l'un sous l'autre quand la place manque. */
 .pied__bas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+/* Plan du site après le copyright, séparé du même petit rond que les liens légaux ; lien haut de 24 px au moins. */
+.pied__droits { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.pied__plan { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 1.5rem; }
+.pied__plan::before { content: ""; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: var(--color-text-muted); }
 
 /* Menu du téléphone : bouton « Menu » dans l'en-tête, toutes les pages dans un panneau (le menu du haut y est masqué). */
 .menu-mobile { position: relative; display: none; }
@@ -532,7 +538,6 @@ h1 { font-size: var(--step-3); line-height: 1.05; }
 
 /* Piste 10 : soirée, thème Salle (sombre) ; jaune réservé au bouton « Vu ». Tout en grilles, aucune rangée qui défile. */
 main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-text)); }
-.icone-bouton[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--color-marque-sur-fond); }
 .p10-sous { font-size: var(--step--1); color: var(--color-text-muted); }
 .p10-carte { padding: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
 .p10-carte h2, .p10-bloc h2 { font-size: var(--step-1); }

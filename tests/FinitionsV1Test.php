@@ -98,6 +98,25 @@ $ok((int) Import::reglage('conservation_jours') === 30 && str_contains($texte, '
 $ok((int) Calendrier::reglage('desinscription_jours') === 60 && str_contains($texte, 'Récap du calendrier par e-mail') && str_contains($texte, 'marche 60 jours') && str_contains($texte, 'Sur quelle base') && str_contains($texte, 'ta demande'), 'confidentialité : récap (finalité, base : ta demande, adresse du compte, liens de 60 jours comme config/calendrier.php)');
 $ok(str_contains($texte, 'raccourcis clavier') && !str_contains($texte, "\u{2014}") && !str_contains($texte, "\u{2013}"), 'confidentialité : préférence des raccourcis dans le navigateur ; aucun tiret cadratin ni demi-cadratin');
 
+// ---------------------------------------------------------------- Plan du site (retour de l'humain du 2026-12-08)
+$_SERVER['REQUEST_URI'] = '/plan-du-site/';
+[$html] = $appeler([LegalController::class, 'plan']);
+$ok(str_contains($html, '<meta name="robots" content="noindex">') && str_contains($html, 'href="/liste/">Ma liste</a>') && str_contains($html, 'href="/@alex/">Mon profil</a>') && str_contains($html, 'href="/reglages/import/">Importer mon historique</a>'),
+    'plan du site, membre : ses pages (Ma liste, profil, import), page en noindex');
+$ok(str_contains($html, '<a class="pied__plan" href="/plan-du-site/" aria-current="page">Plan du site</a>'), 'pied de page : lien « Plan du site », marqué page courante sur le plan');
+$session = $_SESSION;
+$_SESSION = [];
+[$html] = $appeler([LegalController::class, 'plan']);
+$_SESSION = $session;
+$ok(preg_match('#<link rel="canonical" href="[^"]*/plan-du-site/">#', $html) === 1 && !str_contains($html, 'noindex') && str_contains($html, '>Créer mon compte</a>') && str_contains($html, 'href="/mentions/">Mentions légales</a>') && !str_contains($html, 'href="/liste/">'),
+    'plan du site, visiteur : pages publiques et entrées du compte, indexable (canonique)');
+ob_start();
+LegalController::sitemap();
+$ok(str_contains((string) ob_get_clean(), '/plan-du-site/</loc>'), 'plan du site : dans sitemap.xml, comme les pages légales');
+$_SERVER['REQUEST_URI'] = '/page-inexistante/';
+[$html] = $appeler(static fn () => LegalController::errorPage(404));
+$ok(substr_count($html, 'href="/plan-du-site/"') === 2, 'page 404 : « Plan du site » dans les suggestions et au pied de page');
+
 // ---------------------------------------------------------------- nettoyage
 set_error_handler(static fn (): bool => true);
 foreach (glob($base . '*') ?: [] as $fichier) {

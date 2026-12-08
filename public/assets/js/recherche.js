@@ -88,7 +88,7 @@
     if (r.affiche && typeof r.affiche.src === 'string' && r.affiche.src.startsWith('/images/')) {
       img.src = r.affiche.src;
       img.srcset = r.affiche.srcset || '';
-      img.sizes = '5rem';
+      img.sizes = '(min-width: 48rem) 9rem, 6.5rem';
       img.hidden = false;
     } else if (img) {
       img.remove();

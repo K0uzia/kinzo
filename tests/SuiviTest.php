@@ -438,6 +438,32 @@ $ok($e !== null && $e->location === '/compte/connexion/', 'revu sans session : a
 $_SESSION = $session;
 $_SERVER['REQUEST_METHOD'] = 'POST';
 
+// ---------------------------------------------------------------- vu toujours dans Ma liste (retour de l'humain du 2026-12-08)
+// Toute coche d'un titre absent de la liste (film, épisode, saison, série entière, statut « Vu ») le fait entrer dans Ma
+// liste, sur l'onglet de son statut : Vu, ou En cours pour une série vue en partie. Recherche, accueil, fiches, défis et
+// import passent tous par Suivi::cocher ou Suivi::changerStatut.
+foreach (['sam', 'tom'] as $pseudo) {
+    Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+        [$pseudo . '@exemple.org', $pseudo, now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+}
+$sam = (int) Db::run('SELECT id FROM membres WHERE pseudo = ?', ['sam'])->fetchColumn();
+$tom = (int) Db::run('SELECT id FROM membres WHERE pseudo = ?', ['tom'])->fetchColumn();
+$dansOnglet = static fn (int $m, string $statut, string $media, int $id): bool => in_array($media . ':' . $id,
+    array_map(static fn (array $t): string => $t['media'] . ':' . $t['tmdb'], App\Suivi\Liste::lire($m, $statut, 'tout', null, true)['titres']), true);
+Suivi::cocher($sam, $d('film', 500, 'film'));
+$ok($dansOnglet($sam, 'vu', 'film', 500), 'vu dans Ma liste : film coché « Vu » hors de la liste, onglet Vu');
+Suivi::cocher($sam, $d('serie', 100, 'episode', 1, 1));
+$ok($dansOnglet($sam, 'en_cours', 'serie', 100), 'vu dans Ma liste : un épisode coché hors de la liste, série dans En cours');
+Suivi::cocher($sam, $d('serie', 300, 'serie'));
+$ok($dansOnglet($sam, 'vu', 'serie', 300), 'vu dans Ma liste : « Tout vu » hors de la liste (épisodes diffusés), série dans Vu');
+Suivi::cocher($tom, $d('serie', 100, 'saison', 1));
+$ok($dansOnglet($tom, 'en_cours', 'serie', 100), 'vu dans Ma liste : saison cochée hors de la liste, série dans En cours');
+Suivi::changerStatut($tom, 'serie', 300, 'vu', $cle());
+Suivi::changerStatut($tom, 'film', 500, 'vu', $cle());
+$ok($dansOnglet($tom, 'vu', 'serie', 300) && $dansOnglet($tom, 'vu', 'film', 500), 'vu dans Ma liste : statut « Vu » choisi hors de la liste, film et série dans Vu');
+$orphelins = (int) Db::run('SELECT COUNT(*) FROM visionnages v WHERE v.membre_id IN (?, ?) AND NOT EXISTS (SELECT 1 FROM suivis s WHERE s.membre_id = v.membre_id AND s.media = v.media AND s.tmdb_id = v.tmdb_id)', [$sam, $tom])->fetchColumn();
+$ok($orphelins === 0, 'vu dans Ma liste : aucun visionnage sans son titre dans la liste');
+
 // ---------------------------------------------------------------- export et purge
 $export = Suivi::exporter($alex);
 $ok(count($export['visionnages']) === $nbVus($alex) && count($export['suivis']) === 3, 'export : suivis et visionnages du membre');

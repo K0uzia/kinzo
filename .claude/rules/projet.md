@@ -86,6 +86,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Confidentialité | `/confidentialite/` | indexable | sans objet |
 | Crédits | `/credits/` | indexable | sans objet |
 | Accessibilité | `/accessibilite/` | indexable (exigée par les règles d'accessibilité, absente du cahier des charges fourni) | sans objet |
+| Plan du site | `/plan-du-site/` | indexable (version visiteur, comme les pages légales ; version d'un membre en noindex) | sans objet |
 
 ## Décisions validées
 

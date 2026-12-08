@@ -39,6 +39,49 @@ final class LegalController
     }
 
     /**
+     * Plan du site (retour de l'humain du 2026-12-08) : toutes les pages de l'arborescence qu'on peut ouvrir, groupées.
+     * Visiteur : pages publiques et entrées du compte, page indexable comme les pages légales (dans sitemap.xml, canonique
+     * exacte : le robot lit cette version). Membre connecté : ses pages (profil, listes, récaps), noindex et jamais en cache.
+     * Les fiches, saisons, comparaisons et listes d'un autre membre ont une adresse par titre ou par membre : une phrase
+     * dit d'où les ouvrir.
+     */
+    public static function plan(): void
+    {
+        $compte = \App\Membre\MembreAuth::current();
+        $legal = ['À propos de Kinzo', [['/mentions/', 'Mentions légales'], ['/confidentialite/', 'Confidentialité'], ['/credits/', 'Crédits'], ['/accessibilite/', 'Accessibilité']]];
+        if ($compte === null) {
+            $groupes = [
+                ['Découvrir', [['/', 'Accueil'], ['/recherche/', 'Recherche']]],
+                ['Ton compte', [
+                    [\App\Membre\MembreMails::chemin('inscription/'), 'Créer mon compte'],
+                    [\App\Membre\MembreMails::chemin('connexion/'), 'Se connecter'],
+                    [\App\Membre\MembreMails::chemin('mot-de-passe-oublie/'), 'Mot de passe oublié'],
+                ]],
+                $legal,
+            ];
+            self::page('legal/plan', self::titre('plan-du-site'), 'plan-du-site', '/plan-du-site/', ['groupes' => $groupes, 'membre' => false]);
+            return;
+        }
+        $id = (int) $compte['id'];
+        $profil = '/@' . rawurlencode((string) $compte['pseudo']) . '/';
+        $communaute = class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
+        $recaps = array_map(static fn (int $a): array => ['/stats/recap/' . $a . '/', 'Mon récap ' . $a], \App\Recap\Recap::annees($id));
+        $groupes = [
+            ['Ton suivi', [['/', 'Accueil'], ['/liste/', 'Ma liste'], ['/ce-soir/', 'Ce soir'], ['/calendrier/', 'Calendrier'], ['/stats/', 'Mes stats'], ...$recaps]],
+            ['Découvrir', [['/recherche/', 'Recherche'], ['/incontournables/', 'Incontournables'], ...($communaute ? [['/explorer/', 'Explorer']] : []), ...(\App\Defis\Defis::actif() ? [['/defis/', 'Défis']] : [])]],
+            ['Toi et tes amis', [['/amis/', 'Amis'], [$profil, 'Mon profil'], [$profil . 'top/', 'Mon top'], ...($communaute ? [[$profil . 'listes/', 'Mes listes'], ['/favoris/', 'Mes favoris']] : [])]],
+            ['Ton compte', [
+                [\App\Membre\MembreMails::page(), 'Réglages'], [\App\Import\ImportController::page(), 'Importer mon historique'], ['/bienvenue/', 'Choisir mes premiers titres'],
+                ...($communaute && \App\Communaute\Moderation::estAdmin($id) ? [['/admin/signalements/', 'Signalements']] : []),
+            ]],
+            $legal,
+        ];
+        header('Cache-Control: no-store');
+        header('X-Robots-Tag: noindex');
+        self::page('legal/plan', self::titre('plan-du-site'), 'plan-du-site', '/plan-du-site/', ['groupes' => $groupes, 'membre' => true, 'noindex' => true]);
+    }
+
+    /**
      * llms.txt (rule web-seo) : résumé en Markdown et une ligne par page indexable, lus dans config/legal.php comme les
      * pages elles-mêmes (titres, descriptions, éditeur) : mêmes faits que le site.
      */

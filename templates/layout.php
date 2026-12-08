@@ -244,7 +244,8 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
   </div>
 <?php $debut = (int) config('legal.annee_debut', (int) date('Y')); $annee = (int) date('Y') ?>
   <div class="conteneur pied__bas">
-    <p>© <?= $annee > $debut ? $debut . '-' . $annee : $debut ?> <?= e((string) config('legal.nom', 'Kinzo')) ?>. Tous droits réservés.</p>
+<?php // Plan du site (retour de l'humain du 2026-12-08) : sur la ligne du copyright, sans rallonger le pied court. ?>
+    <p class="pied__droits"><span>© <?= $annee > $debut ? $debut . '-' . $annee : $debut ?> <?= e((string) config('legal.nom', 'Kinzo')) ?>. Tous droits réservés.</span><a class="pied__plan" href="/plan-du-site/"<?= $chemin === '/plan-du-site/' ? ' aria-current="page"' : '' ?>>Plan du site</a></p>
 <?php if (is_array($credit)): ?>
     <p class="pied__credit"><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e(str_replace(' EI', "\u{00A0}EI", (string) $credit['apres']) . (string) $credit['fin']) ?></p>
 <?php endif ?>

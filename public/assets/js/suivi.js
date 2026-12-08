@@ -287,8 +287,9 @@
     absents.forEach((f) => {
       const lien = f.previousElementSibling;
       if (!lien || !lien.matches('[data-suivi-dans-liste]')) return;
-      // Onglet de Ma liste : À voir après « Ajouter », Vu après « Vu » ou « Tout vu ».
-      lien.href = `/liste/?statut=${form.elements.statut ? form.elements.statut.value : 'vu'}`;
+      // Onglet de Ma liste : celui du statut renvoyé par le serveur (Vu, ou En cours pour une série vue en partie).
+      const statut = typeof e.statut === 'string' && /^[a-z_]+$/.test(e.statut) ? e.statut : (form.elements.statut ? form.elements.statut.value : 'vu');
+      lien.href = `/liste/?statut=${statut}`;
       lien.hidden = false;
       relais = relais || lien;
       // La phrase vient après « Dans Ma liste » quand l'action venait d'un autre bouton du même bloc.

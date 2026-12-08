@@ -338,9 +338,11 @@ final class SuiviController
      */
     private static function etat(int $membre, array $d): array
     {
+        // statut : onglet de Ma liste où le titre se trouve maintenant (lien « Dans Ma liste » posé par suivi.js).
         if ($d['media'] === 'film') {
             $oeuvre = Catalogue::film($d['tmdb']);
-            return ['oeuvre' => 'film:' . $d['tmdb'], 'libelle' => $oeuvre !== null ? Suivi::etatFilm($membre, $oeuvre)['libelle'] : 'Vu', 'semaine' => self::semaine($membre)];
+            $f = $oeuvre !== null ? Suivi::etatFilm($membre, $oeuvre) : null;
+            return ['oeuvre' => 'film:' . $d['tmdb'], 'libelle' => $f['libelle'] ?? 'Vu', 'statut' => $f['statut'] ?? 'vu', 'semaine' => self::semaine($membre)];
         }
         $oeuvre = Catalogue::serie($d['tmdb']);
         if ($oeuvre === null) {
@@ -351,6 +353,7 @@ final class SuiviController
         return [
             'oeuvre' => 'serie:' . $d['tmdb'],
             'libelle' => $e['libelle'],
+            'statut' => $e['statut'],
             'vus' => $e['vus'],
             'total' => $e['total'],
             'part' => $e['total'] > 0 ? (int) round(100 * $e['vus'] / $e['total']) : 0,

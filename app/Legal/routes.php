@@ -10,6 +10,7 @@ return static function (Router $router): void {
     $router->get('/confidentialite/', [LegalController::class, 'privacy']);
     $router->get('/credits/', [LegalController::class, 'credits']);
     $router->get('/accessibilite/', [LegalController::class, 'accessibility']);
+    $router->get('/plan-du-site/', [LegalController::class, 'plan']);
     $router->get('/sitemap.xml', [LegalController::class, 'sitemap']);
     $router->get('/llms.txt', [LegalController::class, 'llms']);
 };

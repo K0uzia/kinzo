@@ -92,11 +92,12 @@ return [
             ['url' => '/', 'label' => 'Accueil'],
             ['url' => '/confidentialite/', 'label' => 'Confidentialité'],
             ['url' => '/credits/', 'label' => 'Crédits'],
+            ['url' => '/plan-du-site/', 'label' => 'Plan du site'],
         ],
     ],
 
     // Pages indexables (rule web-seo) : elles seules vont dans sitemap.xml.
-    'sitemap' => ['/', '/mentions/', '/confidentialite/', '/credits/', '/accessibilite/'],
+    'sitemap' => ['/', '/mentions/', '/confidentialite/', '/credits/', '/accessibilite/', '/plan-du-site/'],
 
     // Titre et description des pages indexables (clé : 'accueil' pour /, sinon le chemin sans barres) : lus par les pages,
     // llms.txt et Open Graph.
@@ -106,6 +107,7 @@ return [
         'confidentialite' => 'Confidentialité',
         'credits' => 'Crédits',
         'accessibilite' => 'Accessibilité',
+        'plan-du-site' => 'Plan du site',
     ],
     'meta' => [
         'accueil' => 'Kinzo tient le journal de tes films, séries et anime : coche chaque épisode vu, garde tes stats et compare-toi à tes amis. Gratuit, sans pub ni traceur.',
@@ -113,5 +115,6 @@ return [
         'confidentialite' => 'Ce que Kinzo garde de toi, pourquoi et combien de temps : aucun traceur, aucune publicité, tes données exportables et supprimables à tout moment.',
         'credits' => 'Crédits de Kinzo : fiches et affiches fournies par TMDB, polices sous licence libre, design et développement par Kouzia, code sous licence GPL.',
         'accessibilite' => 'Accessibilité de Kinzo : référentiel WCAG 2.2, niveau prouvé par audit, limites connues et adresse pour signaler un problème d\'accès au site.',
+        'plan-du-site' => 'Plan du site de Kinzo : la recherche des films, séries et anime, la création de ton compte, la connexion et les pages légales (mentions, confidentialité).',
     ],
 ];
