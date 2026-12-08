@@ -10,12 +10,17 @@
  * par suivi.js pour le temps restant de la saison après une coche sans rechargement.
  * @var list<array<string, mixed>> $episodes @var array<string, mixed> $suivi état de Suivi::etatSerie()
  * @var int $tmdb @var int $saison numéro de la saison @var string $retour @var int $dureeDefaut durée d'un épisode sans durée
- * Facultatif : ?string $inscription (visiteur sans compte) : chaque case est un lien vers la création de compte, sans formulaire.
+ * Facultatif : ?string $inscription (visiteur sans compte) : chaque case est un lien vers la création de compte, sans
+ * formulaire, qui garde l'épisode (App\Suivi\GesteAttente : coché une fois le compte confirmé, sur cette page) ;
+ * string $titreOeuvre (titre et phrase de la fenêtre du compte).
  */
 use App\Oeuvres\Format;
+use App\Suivi\GesteAttente;
 
 $cleOeuvre = 'serie:' . $tmdb;
 $inscription = isset($inscription) && is_string($inscription) ? $inscription : null;
+$titreOeuvre = isset($titreOeuvre) && is_string($titreOeuvre) ? $titreOeuvre : '';
+$pageVisiteur = $inscription !== null ? App\Membre\MembreController::retour(current_path()) : null;
 $suivant = $inscription === null ? ($suivi['suivant'] ?? null) : null; // visiteur : aucun « À suivre »
 $aujourdhui = date('Y-m-d');
 ob_start();
@@ -42,7 +47,7 @@ $iconeCoche = (string) ob_get_clean();
 ?>
   <li class="<?= $classes ?>" data-duree="<?= $duree ?? (int) $dureeDefaut ?>" data-episode="<?= e($k) ?>">
 <?php if ($inscription !== null): ?>
-    <div class="episode__coche"><a class="case" href="<?= e($inscription) ?>" aria-label="Marquer l'épisode <?= $n ?> comme vu : crée ton compte"><?= $iconeCoche ?></a></div>
+    <div class="episode__coche"><a class="case"<?= GesteAttente::invite('episode-' . $saison . '-' . $n, $pageVisiteur, $titreOeuvre) ?> aria-label="Marquer l'épisode <?= $n ?> comme vu : crée ton compte"><?= $iconeCoche ?></a></div>
 <?php else: ?>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'episode__coche',

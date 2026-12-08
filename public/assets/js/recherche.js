@@ -106,6 +106,14 @@
     if (toutVu && (r.media === 'film' || (membre && !r.toutVu))) toutVu.remove();
     else if (toutVu) toutVu.dataset.suiviConfirmer = 'Tout cocher ' + r.titre + ' ?';
     if (ajout && membre && !r.ajout) ajout.remove();
+    // Visiteur : liens de création de compte qui gardent le geste, titre et phrase repris par la fenêtre du compte.
+    if (!membre && r.gestes) {
+      [[vu, r.gestes.vu], [toutVu, r.gestes.vu], [ajout, r.gestes.ajout]].forEach(([a, g]) => {
+        if (!a || a.tagName !== 'A' || !g || typeof g.href !== 'string' || !/^\/[^/\\]/.test(g.href)) return;
+        a.href = g.href;
+        if (g.titre) { a.dataset.gesteTitre = g.titre; a.dataset.gesteAnnonce = g.annonce || ''; }
+      });
+    }
     // « Dans Ma liste » : onglet du statut du titre ; caché avant l'ajout (suivi.js le montre).
     if (dans) {
       dans.dataset.suiviDansListe = r.media + ':' + r.id;

@@ -85,14 +85,18 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
         </span>
       </a>
       <div class="resultat__actions" data-r="actions">
-<?php if ($visiteur): ?>
+<?php if ($visiteur):
+    // Geste gardé pendant l'inscription, fait sur la fiche du résultat (App\Suivi\GesteAttente) ; modèle : recherche.js
+    // pose le lien, le titre et la phrase reçus dans le JSON (gestes).
+    $invite = static fn (string $geste): string => $modele ? ' href="' . e($entrees['inscription']) . '"' : App\Suivi\GesteAttente::invite($geste, Catalogue::lien($sorte, $tmdb), $titre);
+?>
 <?php if ($media === 'film'): ?>
-        <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="vu"><?= $iconeCoche ?>Vu<span class="sr"> : <?= $nomSr ?>, crée ton compte pour le cocher</span></a>
+        <a class="bouton-secondaire"<?= $invite('vu') ?> data-r="vu"><?= $iconeCoche ?>Vu<span class="sr"> : <?= $nomSr ?>, crée ton compte pour le cocher</span></a>
 <?php endif ?>
 <?php if ($modele || $media !== 'film'): ?>
-        <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="tout-vu"><?= $iconeCoche ?>Tout vu<span class="sr"> : <?= $nomSr ?>, crée ton compte pour cocher tous ses épisodes</span></a>
+        <a class="bouton-secondaire"<?= $invite('vu') ?> data-r="tout-vu"><?= $iconeCoche ?>Tout vu<span class="sr"> : <?= $nomSr ?>, crée ton compte pour cocher tous ses épisodes</span></a>
 <?php endif ?>
-        <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="ajout"><?= $iconeAjout ?>Ajouter à Ma liste<span class="sr"> : <?= $nomSr ?>, crée ton compte</span></a>
+        <a class="bouton-secondaire"<?= $invite('ajout') ?> data-r="ajout"><?= $iconeAjout ?>Ajouter à Ma liste<span class="sr"> : <?= $nomSr ?>, crée ton compte</span></a>
 <?php else: ?>
 <?php if ($media === 'film'): ?>
 <?php partial('suivi/formulaire', [

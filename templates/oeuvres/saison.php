@@ -82,7 +82,7 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
     </div>
 <?= View::capture('oeuvres/morceaux/saisons', ['oeuvre' => $oeuvre, 'ouverte' => $numero, 'suivi' => $suivi, 'visiteur' => $visiteur]) ?>
 <?php if ($saison['episodes'] !== []): ?>
-<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $saison['episodes'], 'suivi' => $suivi, 'tmdb' => $id, 'saison' => $numero, 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null]) ?>
+<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $saison['episodes'], 'suivi' => $suivi, 'tmdb' => $id, 'saison' => $numero, 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null, 'titreOeuvre' => (string) $oeuvre['titre']]) ?>
 <?php if (!$visiteur): ?>
     <div class="fiche-episodes__pied">
 <?php partial('suivi/formulaire', [

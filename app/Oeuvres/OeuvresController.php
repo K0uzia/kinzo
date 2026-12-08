@@ -120,6 +120,12 @@ final class OeuvresController
             $r['toutVu'] = $o['media'] === 'serie' && ($ligne === false || $ligne['statut'] !== 'vu');
             $r['statut'] = $ligne === false ? null : (string) $ligne['statut'];
             $r['ajout'] = $ligne === false;
+        } else {
+            // Visiteur : liens de création de compte qui gardent le geste, faits sur la fiche (App\Suivi\GesteAttente).
+            $r['gestes'] = [
+                'vu' => \App\Suivi\GesteAttente::donnees('vu', $r['lien'], $r['titre']),
+                'ajout' => \App\Suivi\GesteAttente::donnees('ajout', $r['lien'], $r['titre']),
+            ];
         }
         return $r;
     }

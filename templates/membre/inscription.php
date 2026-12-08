@@ -46,7 +46,7 @@ $annonce = isset($annonce) && is_string($annonce) ? $annonce : null;
     <form class="mbr-form" method="post" action="<?= e(M::chemin('inscription/')) ?>" novalidate>
       <?= FormGuard::fields('membre-inscription') ?>
       <?php if ($retour !== null): ?><input type="hidden" name="retour" value="<?= e($retour) ?>"><?php endif ?>
-      <?php if ($geste !== null): ?><input type="hidden" name="geste" value="<?= e($geste['geste']) ?>"><?php endif ?>
+      <?php if ($geste !== null): ?><input type="hidden" name="geste" value="<?= e(\App\Suivi\GesteAttente::valeur($geste)) ?>"><?php endif ?>
       <?php partial('membre/champ', ['id' => 'i-pseudo', 'name' => 'pseudo', 'label' => 'Pseudo', 'value' => $v('pseudo'), 'autocomplete' => 'nickname', 'brut' => true, 'hint' => '3 à 20 caractères : lettres sans accent, chiffres ou _. Tes amis te trouvent avec.', 'error' => $erreurs['pseudo'] ?? null]) ?>
       <?php partial('membre/champ', ['id' => 'i-email', 'name' => 'email', 'label' => 'Adresse e-mail', 'type' => 'email', 'value' => $v('email'), 'autocomplete' => 'email', 'hint' => 'Un lien de confirmation y part. Personne d\'autre ne la voit.', 'error' => $erreurs['email'] ?? null]) ?>
       <?php partial('password', ['id' => 'i-mdp', 'name' => 'password', 'label' => 'Mot de passe', 'autocomplete' => 'new-password', 'hint' => 'Une courte phrase de plusieurs mots : facile à retenir, dure à deviner.', 'force' => true, 'identifiantId' => 'i-email', 'error' => $erreurs['password'] ?? null]) ?>

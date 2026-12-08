@@ -62,7 +62,7 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 <?php if ($saison !== null): ?>
 <?= View::capture('oeuvres/morceaux/progression', ['oeuvre' => $oeuvre, 'saison' => $saison, 'suivi' => $suivi, 'visiteur' => $visiteur, 'dureeDefaut' => $dureeDefaut]) ?>
 <?php if ($episodes !== []): ?>
-<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $episodes, 'suivi' => $suivi, 'tmdb' => $id, 'saison' => (int) $saison['numero'], 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null]) ?>
+<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $episodes, 'suivi' => $suivi, 'tmdb' => $id, 'saison' => (int) $saison['numero'], 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null, 'titreOeuvre' => (string) $oeuvre['titre']]) ?>
 <?php else: ?>
     <p class="etat-oeuvres">Pas encore d'épisode annoncé pour cette saison.</p>
 <?php endif ?>

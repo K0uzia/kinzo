@@ -30,6 +30,7 @@ use App\Membre\MembreAuth;
 use App\Oeuvres\Catalogue;
 use App\Oeuvres\OeuvresController as O;
 use App\Oeuvres\Source;
+use App\Suivi\GesteAttente;
 use App\Suivi\Suivi;
 use App\Suivi\SuiviController as S;
 
@@ -475,6 +476,50 @@ $avant = $nbVus($alex);
 $ok(Suivi::purger() > 0 && (int) Db::run('SELECT COUNT(*) FROM suivi_actions')->fetchColumn() === 0 && $nbVus($alex) === $avant, 'purge : actions de plus d\'un jour supprimées, visionnages gardés');
 Db::run('DELETE FROM membres WHERE id = ?', [$alex]);
 $ok($nbVus($alex) === 0 && Suivi::ligne($alex, 'serie', 100) === null, 'compte supprimé : son suivi part avec lui');
+
+// ---------------------------------------------------------------- geste d'un visiteur gardé : recherche et cases d'épisodes (question H)
+$ok(GesteAttente::depuis('episode-1-3', '/serie/100/saison/1/') === ['geste' => 'episode', 'media' => 'serie', 'tmdb' => 100, 'retour' => '/serie/100/saison/1/', 'saison' => 1, 'episode' => 3]
+    && GesteAttente::valeur(GesteAttente::depuis('episode-1-3', '/serie/100/')) === 'episode-1-3' && GesteAttente::depuis('vu', '/serie/100/saison/2/')['geste'] === 'ajout',
+    'geste : un épisode gardé depuis la fiche ou la page de sa saison');
+$ok(GesteAttente::depuis('episode-1-3', '/film/500/') === null && GesteAttente::depuis('vu', '/film/500/saison/1/') === null && GesteAttente::depuis('episode-1-0', '/serie/100/') === null
+    && GesteAttente::depuis('episode-1-3-4', '/serie/100/') === null && GesteAttente::depuis('episode-x-3', '/serie/100/') === null,
+    'geste : épisode d\'un film, saison d\'un film, épisode 0 ou mal écrit refusés');
+MembreAuth::deconnexion();
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_GET = ['q' => 'serie'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=serie';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'href="/compte/inscription/?retour=%2Ffilm%2F500%2F&amp;geste=vu" data-geste-titre="Crée ton compte pour cocher Le Film"')
+    && str_contains($html, 'href="/compte/inscription/?retour=%2Fserie%2F100%2F&amp;geste=vu" data-geste-titre="Crée ton compte pour ajouter La Série"')
+    && str_contains($html, 'href="/compte/inscription/?retour=%2Ffilm%2F500%2F&amp;geste=ajout" data-geste-titre="Crée ton compte pour ajouter Le Film"'),
+    'recherche, visiteur : Vu, Tout vu (rangé en Ajouter) et Ajouter mènent à la création de compte qui garde le geste, fait sur la fiche du résultat');
+[$json] = $appeler(static fn () => O::rechercheJson());
+$film = array_values(array_filter((array) (json_decode($json, true)['resultats'] ?? []), static fn (array $r): bool => $r['media'] === 'film'))[0] ?? [];
+$ok(($film['gestes']['vu']['href'] ?? '') === '/compte/inscription/?retour=%2Ffilm%2F500%2F&geste=vu' && str_starts_with((string) ($film['gestes']['vu']['annonce'] ?? ''), 'Ton « Vu » sur Le Film')
+    && !isset($film['etat']), 'recherche sans rechargement, visiteur : lien, titre et phrase du geste dans le JSON, aucune donnée de membre');
+$_GET = [];
+$_SERVER['REQUEST_URI'] = '/serie/100/saison/1/';
+[$html] = $appeler(static fn () => O::saison('100', '1'));
+$ok(str_contains($html, '<a class="case" href="/compte/inscription/?retour=%2Fserie%2F100%2Fsaison%2F1%2F&amp;geste=episode-1-3" data-geste-titre="Crée ton compte pour cocher S01 É03 de La Série" data-geste-annonce="Ton « Vu » sur S01 É03 de La Série sera fait dès que tu auras confirmé ton adresse." aria-label="Marquer l\'épisode 3 comme vu : crée ton compte">'),
+    'page de saison, visiteur : chaque case garde son épisode');
+$_SERVER['REQUEST_URI'] = '/serie/100/';
+[$html] = $appeler(static fn () => O::serie('100'));
+$ok(preg_match('#<a class="case" href="/compte/inscription/\?retour=%2Fserie%2F100%2F&amp;geste=episode-[0-9]+-1" data-geste-titre="Crée ton compte pour cocher S0[0-9] É01 de La Série"#', $html) === 1,
+    'fiche d\'une série, visiteur : les cases d\'épisodes gardent leur épisode');
+$_GET = ['retour' => '/serie/100/saison/1/', 'geste' => 'episode-1-3'];
+$_SERVER['REQUEST_URI'] = '/compte/inscription/';
+[$html] = $appeler(static fn () => App\Membre\MembreController::inscription());
+$ok(str_contains($html, '<input type="hidden" name="geste" value="episode-1-3">') && str_contains($html, 'Ton « Vu » sur S01 É03 de La Série sera fait'), 'page Créer ton compte (sans JavaScript) : épisode gardé dans le formulaire');
+$_GET = [];
+Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)', ['neo@exemple.org', 'neo', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+$neo = (int) Db::run('SELECT id FROM membres WHERE pseudo = ?', ['neo'])->fetchColumn();
+GesteAttente::garder('episode-1-3', '/serie/100/saison/1/');
+$ok((GesteAttente::attente()['episode'] ?? null) === 3, 'inscription envoyée : l\'épisode gardé dans la session');
+$_SESSION['geste'] = null;
+$ok(GesteAttente::appliquer($neo) === '/serie/100/saison/1/' && (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND tmdb_id = 100 AND saison = 1 AND episode = 3', [$neo])->fetchColumn() === 1
+    && ($_SESSION['geste']['message'] ?? '') === 'C\'est noté : S01 É03 de La Série est coché.' && Suivi::ligne($neo, 'serie', 100)['statut'] === 'en_cours',
+    'confirmation : l\'épisode est coché, retour sur la page de sa saison, « C\'est noté : S01 É03 de La Série est coché. », série dans En cours');
+$_SERVER['REQUEST_METHOD'] = 'POST';
 
 // ---------------------------------------------------------------- nettoyage
 set_error_handler(static fn (): bool => true);
