@@ -43,10 +43,22 @@ $valeurs = is_array($saisie['valeurs'] ?? null) ? $saisie['valeurs'] : ['nom' =>
 $retourRanger = L::adresse($liste, 'tous', false, true);
 // Volet « Ajouter des titres » ouvert pour une liste vide, une recherche ou après un ajout.
 $ouvrirAjout = $moi && ($total === 0 || ($recherche['texte'] ?? '') !== '' || $messageAjout !== null);
+// Scène de la tête : image de fond d'un titre hors de la première rangée de la grille (rang 7 et plus), choisie par le
+// numéro de la liste, pour que la même œuvre ne revienne pas au premier écran ; liste courte : le dernier titre.
+$bandeau = null;
+$avecFond = array_values(array_filter(ListesPerso::titres((int) $liste['id']), static fn (array $t): bool => ($t['oeuvre']['fond'] ?? null) !== null));
+$candidats = array_values(array_filter($avecFond, static fn (array $t): bool => $t['rang'] > 6)) ?: array_slice($avecFond, -1);
+if ($candidats !== []) {
+    $a = $candidats[(int) $liste['id'] % count($candidats)]['oeuvre'];
+    $bandeau = Affiches::attributs('oeuvre', (int) $a['id'], Affiches::FOND, (string) $a['fond'], '(min-width: 100rem) 100rem, 92vw');
+}
 ?>
 <?php partial('ariane', ['etapes' => $etapes]) ?>
 <div class="conteneur liste-genre liste-perso-page" data-listes data-listes-total="<?= $total ?>">
-  <header class="liste-genre__tete" data-zone="liste-tete" data-zone-json>
+  <header class="liste-genre__tete liste-perso-page__tete<?= $bandeau !== null ? ' liste-perso-page__scene' : '' ?>" data-zone="liste-tete" data-zone-json>
+<?php if ($bandeau !== null): ?>
+    <span class="liste-perso-page__fond" aria-hidden="true"><img <?= $bandeau ?> alt="" width="1280" height="720" decoding="async" fetchpriority="high"></span>
+<?php endif ?>
     <p class="liste-perso-page__auteur"><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $liste['avatar']]) ?></span><?php if ($moi): ?><span>Ta liste</span><?php elseif ($auteurVisible): ?><span>par <a class="lien" href="/@<?= e(rawurlencode($p)) ?>/">@<?= e($p) ?></a></span><?php else: ?><span>par @<?= e($p) ?></span><?php endif ?></p>
     <h1><?= e((string) $liste['nom']) ?></h1>
 <?php if ($liste['description'] !== null): ?>
@@ -79,8 +91,6 @@ $ouvrirAjout = $moi && ($total === 0 || ($recherche['texte'] ?? '') !== '' || $m
 <?= View::capture('communaute/vote', ['sorte' => 'liste', 'id' => (int) $liste['id'], 'nom' => (string) $liste['nom'], 'retour' => $retour] + $vote) ?>
 <?php elseif ($moi && $score !== null && $score !== 0): ?>
     <p class="liste-perso-page__score"><span class="liste-perso__score"><span class="sr">Score : </span><?= View::capture('communaute/icone', ['nom' => 'haut', 'plein' => true]) ?><?= e(Votes::texte($score)) ?></span><span class="p10-sous">score des votes des membres</span></p>
-<?php elseif ($moi && $score === 0): ?>
-    <p class="p10-sous liste-perso-page__score">Publique, pas encore de vote.</p>
 <?php endif ?>
 <?php if ($signaler !== null): ?>
 <?= View::capture('communaute/signaler', ['sorte' => 'liste', 'id' => (int) $liste['id'], 'nom' => (string) $liste['nom'], 'retour' => $retour] + $signaler) ?>
@@ -197,6 +207,7 @@ $ouvrirAjout = $moi && ($total === 0 || ($recherche['texte'] ?? '') !== '' || $m
 <?php endforeach ?>
     </ol>
 <?php else: ?>
+<?php if ($total > 1): ?>
     <nav class="liste-genre__filtres" aria-label="Filtrer les titres">
       <ul>
 <?php foreach (L::FILTRES as $cle => $libelle): ?>
@@ -204,11 +215,16 @@ $ouvrirAjout = $moi && ($total === 0 || ($recherche['texte'] ?? '') !== '' || $m
 <?php endforeach ?>
       </ul>
     </nav>
+<?php endif ?>
 <?php if ($titres === []): ?>
     <p class="liste-genre__etat" role="status"><?= $filtre === 'vus' ? 'Aucun titre de cette liste coché pour l\'instant.' : 'Tu as tout vu. Liste complétée !' ?> <a class="lien" href="<?= e(L::adresse($liste)) ?>#titres">Voir toute la liste</a></p>
 <?php else: ?>
+<?php if ($total > 1): ?>
     <p class="liste-genre__consigne">Touche une affiche pour la cocher.<?= $nombre > count($titres) ? ' Les ' . count($titres) . ' premiers titres sur ' . $nombre . ' sont affichés.' : '' ?></p>
-    <ol class="listes-grille<?= count($titres) === 1 ? ' listes-grille--seul' : '' ?>">
+<?php endif ?>
+<?php // Un ou deux titres : cartes mises en avant en largeur (affiche, nom, résumé, lien vers la fiche), jamais une affiche seule dans le vide. ?>
+<?php $enAvant = count($titres) <= 2; ?>
+    <ol class="listes-grille<?= $enAvant ? ' listes-grille--en-avant listes-grille--n' . count($titres) : '' ?>">
 <?php foreach ($titres as $t):
     $o = $t['oeuvre'];
     $cle = $t['media'] . ':' . $t['tmdb_id'];
@@ -242,6 +258,12 @@ $ouvrirAjout = $moi && ($total === 0 || ($recherche['texte'] ?? '') !== '' || $m
 <?php endif ?>
           <span class="statut-titre<?= $etat['statut'] !== null ? ' statut-titre--' . e($etat['statut']) : '' ?>" data-suivi-libelle="<?= e($cle) ?>"><?= e($etat['libelle']) ?></span>
         </span>
+<?php if ($enAvant): ?>
+<?php if (($o['resume'] ?? null) !== null && trim((string) $o['resume']) !== ''): ?>
+        <p class="liste-titre__resume"><?= e((string) $o['resume']) ?></p>
+<?php endif ?>
+        <a class="lien-fleche liste-titre__fiche" href="<?= e(Catalogue::lien($type, (int) $t['tmdb_id'])) ?>">Voir la fiche<span class="sr"> de <?= e($nom) ?></span><?php partial('icone', ['nom' => 'chevron']) ?></a>
+<?php endif ?>
       </li>
 <?php endforeach ?>
     </ol>

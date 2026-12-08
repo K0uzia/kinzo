@@ -4,7 +4,8 @@
  * Mes favoris /favoris/ (maquette docs/maquettes/favoris.md) : phrase qui résume, puis une seule grille de titres (films,
  * séries et anime mêlés, du plus récent au plus ancien, type et année sous l'affiche, affiches à la taille du profil),
  * filtrée par des liens (Tous, Films, Séries, Anime, Listes : ?type=, vrais liens, page courante marquée), et les listes en
- * favori en cartes de listes. Un ou deux titres : affiches agrandies et centrées. Au-delà de 24 titres : « Tout afficher »
+ * favori en cartes de listes. Le dernier titre mis en favori en grand, sur son image de fond (« Dernier coup de cœur ») ;
+ * un ou deux titres après lui : affiches agrandies et centrées. Au-delà de 24 titres : « Tout afficher »
  * (?tout=1). Vide : état centré.
  * @var list<array<string, mixed>> $oeuvres titres du filtre @var array<string, int> $comptes groupe => nombre
  * @var list<array<string, mixed>> $listes listes en favori @var string $type filtre (tous, film, serie, anime)
@@ -30,7 +31,10 @@ foreach (['film', 'serie', 'anime', 'liste'] as $g) {
         $filtres[$g] = [Favoris::GROUPES[$g], $comptes[$g]];
     }
 }
-$montres = $tout ? $oeuvres : array_slice($oeuvres, 0, 24);
+// Le titre mis en favori en dernier en grand (« Dernier coup de cœur », sur son image de fond), les autres en grille.
+$une = $oeuvres[0] ?? null;
+$grille = $une !== null ? array_slice($oeuvres, 1) : $oeuvres;
+$montres = $tout ? $grille : array_slice($grille, 0, 24);
 $peu = count($montres) <= 2;
 $sizes = $peu ? '14rem' : Affiches::sizesRemplissage(10.5, 1.5);
 $coeur = View::capture('communaute/icone', ['nom' => 'coeur', 'plein' => true]);
@@ -61,9 +65,39 @@ $adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . ((
       </ul>
     </nav>
 <?php endif ?>
-<?php if ($oeuvres !== []): ?>
+<?php if ($une !== null):
+    $t = (string) $une['type'];
+    $fond = ($une['fond'] ?? null) !== null ? Affiches::attributs('oeuvre', (int) $une['oeuvre_id'], Affiches::FOND, (string) $une['fond'], '(min-width: 75rem) 64rem, (min-width: 48rem) 80vw, 100vw') : null;
+    $affiche = Affiches::attributs('oeuvre', (int) $une['oeuvre_id'], Affiches::AFFICHE, $une['affiche'], '(min-width: 48rem) 12rem, 8rem');
+    $langue = Catalogue::langueTitre($une['nom'], $une['langue'] ?? null);
+?>
+  <section class="favoris-une" aria-labelledby="t-favoris-une" data-apparition>
+    <a class="favoris-une__lien<?= $fond !== null ? ' favoris-une__lien--fond' : '' ?>" href="<?= e((string) $une['adresse']) ?>">
+<?php if ($fond !== null): ?>
+      <span class="favoris-une__fond" aria-hidden="true"><img <?= $fond ?> alt="" width="1280" height="720" decoding="async" fetchpriority="high"></span>
+<?php endif ?>
+      <span class="affiche affiche--<?= e($t) ?> favoris-une__affiche" aria-hidden="true">
+<?php if ($affiche !== null): ?>
+        <img <?= $affiche ?> alt="" width="342" height="513" decoding="async">
+<?php else: ?>
+        <span class="affiche__titre"><?= e((string) $une['nom']) ?></span>
+<?php endif ?>
+      </span>
+      <span class="favoris-une__texte">
+        <span class="listes-vedette__sur favoris-une__sur"><?= $coeur ?>Dernier coup de cœur</span>
+        <h2 class="favoris-une__nom" id="t-favoris-une"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e((string) $une['nom']) ?></h2>
+        <span class="favoris-une__meta"><?= e(Format::type($t)) ?><?= $une['annee'] !== null ? ' · ' . (int) $une['annee'] : '' ?></span>
+        <span class="bouton-secondaire favoris-une__ouvrir" aria-hidden="true">Voir la fiche</span>
+      </span>
+    </a>
+  </section>
+<?php if ($grille === [] && $listes === []): ?>
+  <p class="favoris__suite">Touche le cœur d'autres fiches pour les garder ici. <a class="lien-fleche" href="/recherche/">Chercher un titre<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
+<?php endif ?>
+<?php endif ?>
+<?php if ($grille !== []): ?>
   <section class="favoris__groupe" id="favoris-titres" aria-labelledby="t-favoris-titres">
-    <h2 id="t-favoris-titres"<?= $listes === [] || $type !== 'tous' ? ' class="sr"' : '' ?>>Titres en favori</h2>
+    <h2 id="t-favoris-titres"<?= ($listes === [] || $type !== 'tous') && $une === null ? ' class="sr"' : '' ?>><?= $une !== null ? 'Tes autres favoris' : 'Titres en favori' ?></h2>
     <ul class="favoris__affiches<?= $peu ? ' favoris__affiches--peu' : '' ?>">
 <?php foreach ($montres as $o):
     $image = Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], ['a185', 'a342', 'a500'], $o['affiche'], $sizes);
@@ -87,7 +121,7 @@ $adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . ((
       </li>
 <?php endforeach ?>
     </ul>
-<?php if (count($montres) < count($oeuvres)): ?>
+<?php if (count($montres) < count($grille)): ?>
     <p class="listes-perso__tout"><a class="bouton-secondaire" href="<?= e($adresse($type, true)) ?>#favoris-titres">Tout afficher (<?= count($oeuvres) ?> titres)</a></p>
 <?php endif ?>
   </section>
@@ -99,7 +133,7 @@ $adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . ((
 <?php foreach ($listes as $o): $l = $o['liste']; ?>
       <li<?= count($listes) === 1 ? ' class="listes-perso__vedette"' : '' ?> data-apparition>
 <?= View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => $nombres[$l['id']] ?? 0, 'apercu' => $apercus[$l['id']] ?? [], 'progression' => $progressions[$l['id']] ?? null,
-    'auteur' => true, 'moi' => $l['pseudo'] === $pseudo, 'gestion' => false, 'grande' => count($listes) === 1]) ?>
+    'auteur' => true, 'moi' => $l['pseudo'] === $pseudo, 'gestion' => false, 'grande' => count($listes) === 1, 'sur' => count($listes) === 1 ? 'Liste en favori' : '']) ?>
       </li>
 <?php endforeach ?>
     </ul>

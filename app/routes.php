@@ -40,6 +40,7 @@ $router->get('/', static function (): void {
 (require __DIR__ . '/Avis/routes.php')($router);
 (require __DIR__ . '/Notifications/routes.php')($router);
 (require __DIR__ . '/Communaute/routes.php')($router);
+(require __DIR__ . '/Defis/routes.php')($router);
 (require __DIR__ . '/Recap/routes.php')($router);
 
 $router->notFound = static fn () => App\Legal\LegalController::errorPage(404);

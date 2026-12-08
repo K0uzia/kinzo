@@ -1,0 +1,208 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Défis (F24) et badges (F18) : page /defis/, page d'un défi, bloc du profil. Composants de site.css, listes.css et
+   communaute.css repris (barre à paliers, grille d'affiches, classement, formulaire de liste) ; ajouts en var(--…). */
+
+/* Page des défis : grandes sections espacées comme les Incontournables. */
+.defis { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-3); }
+.defis__bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.defis__bloc > h2, .defis__bloc .titre-ligne { margin: 0; }
+.defis__bloc .titre-ligne p { margin: 0; }
+.defis__zone, .defi-page__zone { display: contents; }
+.defis__vide--centre { justify-self: center; text-align: center; }
+.defis__volet.defis__volet--centre { justify-self: center; text-align: center; }
+.defis-mois__etat .ico { width: 1em; height: 1em; }
+.defis__vide { max-width: var(--measure); margin: 0; color: var(--color-text-muted); }
+.defis__synthese { margin: 0; }
+
+/* Défi du mois : carte vedette, texte à gauche, trois médailles à droite. */
+.defi-vedette { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: var(--space-5); padding: clamp(1.5rem, 1rem + 2vw, 3rem); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.defi-vedette__texte { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
+.defi-vedette__texte > * { max-width: 100%; margin: 0; }
+.defi-vedette__sur { font-size: var(--step--1); font-weight: 700; letter-spacing: var(--etiquette-espacement); text-transform: uppercase; color: var(--color-marque-sur-fond); }
+.defi-vedette__nom { font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem); overflow-wrap: anywhere; }
+.defi-vedette__nom a { text-decoration: none; color: inherit; }
+.defi-vedette__nom a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3rem; }
+.defi-vedette__phrase { max-width: 50ch; font-size: var(--step-1); color: var(--color-text-muted); }
+.defi-vedette__meta, .defi-carte__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-weight: 600; }
+.defi-vedette__compte { font-size: var(--step-1); font-weight: 700; color: var(--color-text-muted); }
+.defi-vedette__chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+.defi-vedette .listes-barre { width: min(100%, 26rem); padding-inline: 0; }
+.defi-vedette .message { margin: 0; }
+.defi-vedette__mosaique { align-self: stretch; }
+.defi-vedette__rang { margin-left: var(--space-3); font-size: var(--step--1); font-weight: 600; }
+.defi-medailles--vedette { justify-items: start; width: min(100%, 24rem); }
+.defi-medailles--vedette .defi-medailles__une { justify-items: center; }
+
+/* Médailles des paliers (25, 50, 100 %) : à gagner en contour pointillé, gagnées pleines ; le texte dit l'état. */
+.defi-medailles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.defi-medailles__une { display: grid; justify-items: center; gap: var(--space-2); text-align: center; }
+.defi-medailles__texte { display: grid; gap: 0.125rem; }
+.defi-medailles__texte strong { font: 800 var(--step-1)/1 var(--font-titres); }
+.medaille { width: clamp(3.5rem, 3rem + 2vw, 4.5rem); height: auto; transition: transform var(--duration-base) var(--ease-ressort); }
+.medaille__ruban { fill: var(--color-marque-2); }
+.medaille__disque { fill: color-mix(in srgb, var(--color-bouton) 50%, var(--color-marque-2)); stroke: var(--color-text-muted); stroke-dasharray: 4 4; stroke-width: 2; }
+.medaille__anneau { fill: none; stroke: color-mix(in srgb, var(--color-bouton-texte) 35%, transparent); stroke-width: 1.5; }
+.medaille__texte { font-family: var(--font-titres); fill: var(--color-bouton-texte); }
+.medaille--50 .medaille__disque { fill: color-mix(in srgb, var(--color-text-muted) 60%, var(--color-surface)); }
+.medaille--100 .medaille__disque { fill: var(--color-bouton); }
+.medaille:not(.medaille--gagnee) { opacity: 0.6; }
+.medaille:not(.medaille--gagnee) .medaille__disque { fill: transparent; }
+.medaille:not(.medaille--gagnee) .medaille__ruban { fill: var(--color-text-muted); }
+.medaille:not(.medaille--gagnee) .medaille__texte { fill: var(--color-text-muted); }
+.medaille--gagnee .medaille__disque { stroke: none; }
+.defi-medailles__une--gagnee .medaille { transform: rotate(-6deg); }
+
+/* Cartes de défis (mes défis, défis des membres, profil). */
+.defis-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.defis-grille > li { display: grid; }
+.defi-carte { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); text-decoration: none; color: inherit; background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.defi-carte:hover, .defi-carte:focus-visible { border-color: var(--color-text); transform: translateY(-3px); }
+.defi-carte:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.defi-carte--fini { border-style: dashed; }
+.defi-carte__sur { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--step--1); font-weight: 700; color: var(--color-text-muted); }
+.defi-carte__sur .avatar { width: 1.75rem; height: 1.75rem; }
+.defi-carte__nom { font: 700 var(--step-1)/1.2 var(--font-titres); overflow-wrap: anywhere; }
+.defi-carte__meta { font-size: var(--step--1); color: var(--color-text-muted); }
+.defi-carte__compte { font-weight: 600; color: var(--color-text-muted); }
+.defi-carte__chiffre { font: 800 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+.defi-carte .listes-barre { width: 100%; padding-inline: 0; }
+.defi-carte__mosaique { margin-bottom: var(--space-1); padding: 0; border: 0; background: none; }
+.defi-carte__kinzo { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-pill); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.defi-carte__kinzo .ico { width: 1rem; height: 1rem; }
+.defi-carte__reussi { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--color-marque-sur-fond); }
+.defi-carte__reussi .medaille { width: 2rem; }
+.defi-carte__bientot { padding: 0 var(--space-2); border: 1px solid var(--color-marque-sur-fond); border-radius: var(--radius-pill); color: var(--color-text); }
+
+.defi-carte__pied { margin-top: auto; }
+.defi-carte__public { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); padding-top: var(--space-1); }
+
+/* Calendrier de Kinzo : grille de mois, le mois en cours marqué (bord, fond et mot « en cours »). */
+.defis-calendrier { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(8.5rem, 6rem + 10vw, 15rem)), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.defis-calendrier > li { display: grid; }
+.defis-mois { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); text-decoration: none; color: inherit; transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+.defis-mois:hover, .defis-mois:focus-visible { border-color: var(--color-text); transform: translateY(-3px); }
+.defis-mois:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.defis-mois--courant { border-color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
+.defis-mois__quand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--step--1); font-weight: 700; letter-spacing: var(--etiquette-espacement); text-transform: uppercase; color: var(--color-text-muted); }
+.defis-mois__etat { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; margin-top: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--color-bg); background: var(--color-marque-sur-fond); }
+.defis-mois__nom { font: 700 var(--step-0)/1.25 var(--font-titres); overflow-wrap: anywhere; }
+
+.defis__bande { padding: clamp(1.5rem, 1rem + 2vw, 3rem); border-radius: var(--radius-grand); background: var(--color-surface); }
+.defis__bande .defis-mois { background: var(--color-bg); }
+.defis__bande .defis-mois--courant { background: var(--color-marque-soft); }
+.defis__bande-tete { display: grid; justify-items: start; gap: var(--space-2); }
+.defis__bande-tete > * { max-width: 60ch; margin: 0; }
+.defis__bande-tete p { color: var(--color-text-muted); }
+
+/* Lancer un défi : volet en fin des défis des membres, bouton centré. */
+.defis__lancer { justify-items: center; }
+.defis__volet { justify-self: start; width: min(100%, var(--measure)); }
+.defis__volet[open] .defi-form { text-align: left; }
+.defis__volet > .liste-gestion__ouvrir { justify-content: center; border-color: var(--color-marque-sur-fond); }
+.defi-form { display: grid; gap: var(--space-3); }
+.defi-form__ligne { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
+.defi-form select { width: 100%; min-height: var(--target); }
+.defi-form :is(input, select) { min-width: 0; max-width: 100%; }
+.defi-page__tableau { max-width: 100%; overflow-x: auto; }
+
+/* Badges : médaille et texte, en grille. */
+.badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.badge { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.badge .medaille { flex: none; width: 4.5rem; }
+.badge__texte { display: grid; gap: 0.125rem; min-width: 0; }
+.badge__palier { font: 800 var(--step-1)/1 var(--font-titres); color: var(--color-marque-sur-fond); }
+.badge__nom { font-weight: 700; overflow-wrap: anywhere; }
+a.badge__nom { text-decoration: none; color: var(--color-text); }
+a.badge__nom:hover { text-decoration: underline; }
+.defis-profil__compte { margin: 0 0 var(--space-3); }
+.defis-profil__titre { margin: var(--space-5) 0 var(--space-3); font-size: var(--step-1); }
+.defis-profil .defis-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 24rem)); }
+
+/* Page d'un défi : affiches à gauche, défi à droite (empilés sur téléphone) ; tout le reste sur le même axe, à gauche. */
+.defi-haut { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-4); }
+.defi-haut__texte { display: grid; justify-items: start; gap: var(--space-4); min-width: 0; }
+.defi-page__tete { display: grid; justify-items: start; gap: var(--space-2); }
+.defi-page__tete > * { max-width: 100%; margin: 0; }
+.defi-page__tete h1 { overflow-wrap: anywhere; }
+.defi-page__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--step--1); color: var(--color-text-muted); }
+.defi-page__regle { max-width: 60ch; margin: var(--space-1) 0 0; }
+.defi-page__progres { display: grid; justify-items: start; gap: var(--space-2); width: min(100%, 30rem); margin-top: var(--space-2); }
+.defi-page__progres > * { margin: 0; }
+.defi-page__progres .listes-barre { width: 100%; padding-inline: 0; }
+.defi-page__progres .liste-genre__compte { justify-content: flex-start; }
+.defi-reussi__titre { font: 700 var(--step-2)/1.1 var(--font-titres); color: var(--color-marque-sur-fond); }
+.defi-reussi__texte { max-width: 50ch; color: var(--color-text-muted); }
+.defi-page__badges { width: min(100%, 30rem); }
+.defi-medailles--ligne { width: 100%; }
+.defi-page__actions { display: flex; justify-self: stretch; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-2) var(--space-3); }
+.defi-page__actions .signaler { flex-basis: auto; justify-items: start; }
+.defi-page__actions .signaler:has(details[open]) { flex-basis: 100%; }
+.defi-page__actions .message { flex-basis: 100%; margin: 0; }
+.defi-page__actions .liste-gestion__ouvrir { width: auto; }
+.defi-page__actions .liste-gestion__volet--danger:not([open]) { margin-left: 0; }
+.defi-page__actions .liste-gestion__volet--danger > .liste-gestion__ouvrir { padding-inline: 0; }
+.defi-page__actions .liste-gestion__volet[open] { justify-items: start; }
+.defi-page__actions > .defi-quitter { order: 9; }
+.defi-page__actions .defi-quitter__bouton { padding-inline: 0; }
+.defi-page .liste-amis :is(th, td):last-child { width: 6rem; text-align: right; }
+.defi-amis__barre { width: 45%; text-align: left; }
+.defi-amis__barre .listes-barre { width: 100%; padding-inline: 0; }
+.defi-page .liste-amis__rang { font: 700 var(--step-2)/1 var(--font-titres); color: var(--color-text); }
+.defi-page .liste-amis__qui { flex-wrap: nowrap; overflow-wrap: normal; }
+.defi-page .liste-amis td:last-child { font: 700 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-marque-sur-fond); }
+.defi-comptes__case { display: grid; place-content: center; gap: var(--space-1); aspect-ratio: 2 / 3; padding: var(--space-2); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-small); text-align: center; color: var(--color-text-muted); transition: border-color var(--duration-fast) var(--ease); }
+.defi-comptes__case strong { font: 700 var(--step-0)/1.2 var(--font-titres); color: var(--color-text); }
+a.defi-comptes__suite:hover .defi-comptes__case { border-color: var(--color-marque-sur-fond); }
+.defi-page .liste-amis .p10-sous { white-space: nowrap; }
+.defi-page__bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-5); }
+.defi-page__bloc > * { margin: 0; }
+.defi-page__bloc > .liste-genre__tout { margin-top: var(--space-3); }
+.defi-page__bloc .liste-genre__consigne { text-align: left; }
+.defi-page .liste-genre__amis { max-width: none; margin: var(--space-5) 0 0; padding: clamp(1rem, 0.5rem + 2vw, 2rem); border-radius: var(--radius-grand); background: var(--color-surface); }
+.defi-page__inscrits { margin: 0; }
+.defi-comptes__coche { position: absolute; right: var(--space-2); bottom: var(--space-2); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-pill); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.defi-comptes__coche .ico { width: 1em; height: 1em; }
+
+/* Page d'un défi. */
+.defi-reussi__titre { margin: 0; font: 700 var(--step-2)/1.1 var(--font-titres); color: var(--color-marque-sur-fond); }
+.defi-reussi__texte { max-width: 50ch; margin: 0; color: var(--color-text-muted); }
+.defi-page__temps--en_cours { font-weight: 700; color: var(--color-text); }
+.defi-page__actions .message { flex-basis: 100%; margin: 0; text-align: center; }
+.defi-rejoindre, .defi-quitter { display: flex; justify-content: center; }
+.defi-quitter__bouton { min-height: var(--target); padding: 0 var(--space-2); border: 0; font: 600 var(--step--1)/1.2 var(--font-ui); text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text-muted); background: none; cursor: pointer; }
+.defi-quitter__bouton:hover { color: var(--color-text); }
+.defi-quitter__bouton:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.defi-page__bloc > * { margin: 0; }
+.defi-page__bloc .liste-genre__consigne { text-align: left; }
+.defi-comptes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.defi-comptes__lien { display: grid; align-content: start; gap: var(--space-1); text-decoration: none; color: inherit; }
+.defi-comptes__affiche { border-radius: var(--radius-small); transition: transform var(--duration-fast) var(--ease); }
+.defi-comptes__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+a.defi-comptes__lien:hover .defi-comptes__affiche { transform: translateY(-3px); }
+a.defi-comptes__lien:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.defi-comptes__nom { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; font-size: var(--step--1); font-weight: 600; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+
+@media (min-width: 48rem) {
+  .defi-haut { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-5); }
+  .defi-haut__mosaique, .defi-vedette__mosaique { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .defis-grille--deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 47.99rem) {
+  .defi-amis__barre { display: none; }
+  .defi-page__actions > .bouton, .defi-page__actions > .defi-rejoindre, .defi-page__actions > .defi-rejoindre .bouton { flex-basis: 100%; justify-content: center; width: 100%; }
+  .defi-comptes__titre--suite:nth-child(odd) { grid-column: 1 / -1; }
+  .defi-comptes__titre--suite:nth-child(odd) .defi-comptes__case { aspect-ratio: auto; min-height: 5rem; }
+  .defi-page .liste-genre__amis { padding: var(--space-3) var(--space-2); }
+  .defi-page .liste-amis :is(th, td) { padding-inline: var(--space-1); }
+  .defi-page .liste-amis__rang { width: 2rem; }
+  .defi-page .liste-amis .avatar { display: none; }
+  .defi-vedette { grid-template-columns: minmax(0, 1fr); }
+  .defi-vedette__rang { display: block; margin-left: 0; }
+  .defi-medailles { width: min(100%, 24rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .defi-carte, .defis-mois, .medaille, .defi-comptes__affiche { transition: none; }
+  .defi-carte:hover, .defi-carte:focus-visible, .defis-mois:hover, .defis-mois:focus-visible, a.defi-comptes__lien:hover .defi-comptes__affiche, .defi-medailles__une--gagnee .medaille { transform: none; }
+}

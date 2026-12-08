@@ -17,3 +17,9 @@ Liens entrants : menu du téléphone et pied (Mes pages), profil (bloc Favoris, 
 ## Corrections après la première revue (2026-12-07)
 
 Une seule grille de titres, films, séries et anime mêlés du plus récent au plus ancien, pastille du type sur l'affiche, affiches à la taille de celles du profil, filtrée par des liens (Tous, Films, Séries, Anime, avec leur nombre et la page courante marquée) ; un ou deux titres : affiches agrandies et centrées ; puis « Listes en favori » en cartes de listes (une seule : en largeur).
+
+## Reprise visuelle (2026-12-08)
+
+1) Le dernier titre mis en favori en grand, dès un favori : « Dernier coup de cœur », sur son image de fond (dégradé sous le texte, scène sombre dans les deux thèmes), affiche, nom, type et année, « Voir la fiche » ; sur téléphone, l'image en haut, l'affiche à cheval, le texte dessous sur l'aplat. 2) Les autres titres en grille sous « Tes autres favoris », un petit cœur sur chaque affiche, type et année au-dessus du nom. 3) Un seul favori : la carte en grand et une phrase qui invite à en ajouter (« Chercher un titre »). 4) « Listes en favori » en cartes de listes (bande de quatre affiches entières).
+
+Deuxième passage (2026-12-08) : le cœur sur chaque affiche retiré (toute la page est faite de favoris) ; type et année au-dessus du nom ; plus d'air après le coup de cœur.

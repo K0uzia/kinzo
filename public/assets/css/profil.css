@@ -306,3 +306,13 @@
 .profil-top__titre { display: grid; }
 .profil-top__titre:not(.profil-top__titre--premier) :is(.profil-top__nom, .profil-top__phrase) { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .profil-top__meta, .profil-titre__date { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+
+/* Lien vers le récap annuel (F19), dans le bandeau : couleur du bandeau, soulignement au survol ; années passées à côté. */
+.profil-scene__recap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin: var(--space-1) 0 0; }
+.profil-scene__recap a { min-height: var(--target); color: inherit; }
+.profil-scene__recap .lien-fleche { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.profil-scene__recap .lien-fleche:hover, .profil-scene__annee:hover { text-decoration-thickness: var(--filet-fort); }
+.profil-scene__annee { display: inline-flex; align-items: center; font-weight: 600; text-underline-offset: 0.25em; }
+@media (max-width: 47.99rem) {
+  .profil-scene__recap { justify-content: center; }
+}

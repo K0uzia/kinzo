@@ -73,6 +73,11 @@ $part = static function (int $minutes) use ($totalTypes): string {
 <?php endif ?>
     </dl>
 <?php endif ?>
+<?php // Récap annuel (F19) : années ouvertes avec des données (Recap::annees) ; ce profil est déjà visible du lecteur (Profils::visible). ?>
+<?php $recaps = App\Recap\Recap::annees($profil['id']); ?>
+<?php if ($recaps !== []): ?>
+    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($moi ? '/stats/recap/' . $recaps[0] . '/' : $adresse . 'recap/' . $recaps[0] . '/') ?>"><?= $moi ? 'Ton récap ' : 'Son récap ' ?><?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($moi ? '/stats/recap/' . $a . '/' : $adresse . 'recap/' . $a . '/') ?>"><span class="sr">Récap </span><?= $a ?></a><?php endforeach ?></p>
+<?php endif ?>
   </div>
   <div class="profil-scene__relation">
 <?php if (!$moi && $compatibilite === 0 && !$rien): ?>
@@ -186,3 +191,4 @@ $part = static function (int $minutes) use ($totalTypes): string {
 <?php endif ?>
 <?= Blocs::profil($profil, 'avis') ?>
 <?= isset($communaute) && is_string($communaute) ? $communaute : '' ?>
+<?= View::capture('defis/badges', ['profil' => $profil]) ?>

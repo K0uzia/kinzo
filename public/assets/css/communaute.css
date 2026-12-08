@@ -64,10 +64,33 @@
 .ajout-liste__case { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); overflow-wrap: anywhere; }
 .ajout-liste__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 
-/* Cartes de listes perso : carte des Incontournables (mosaïque, nom), plus auteur, visibilité, score, progression. */
-.mosaique__case--serie { background: color-mix(in srgb, var(--color-type-serie) 30%, var(--color-surface)); }
-.mosaique__case--anime { background: color-mix(in srgb, var(--color-type-anime) 30%, var(--color-surface)); }
-.liste-perso { align-content: start; height: 100%; }
+/* Cartes de listes perso : bande de quatre affiches entières (moins de quatre : centrées à la même place), nom, auteur,
+   visibilité, score, progression. Disposition selon la largeur de la cellule (requête de conteneur) : en ligne (affiches
+   à gauche, texte à droite) dans une cellule large, en colonne dans une cellule étroite ou quand le texte est agrandi. */
+.listes-perso__grille > li, .listes-perso__une { container-type: inline-size; }
+.liste-perso { --carte-pad: var(--space-3); align-content: start; gap: var(--space-3) var(--space-4); height: 100%; padding: var(--carte-pad); border: 1px solid var(--color-line); border-radius: var(--radius-grand); color: var(--color-text); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); }
+.liste-perso:is(:hover, :focus-visible) { border-color: var(--color-line-strong); }
+.liste-perso__scene { position: relative; display: flex; align-items: flex-end; gap: var(--space-2); min-width: 0; }
+.pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1)) / 4); position: relative; display: flex; flex: none; justify-content: center; align-items: flex-end; gap: var(--space-1); width: calc(4 * var(--pile-l) + 3 * var(--space-1)); }
+.pile__affiche { position: relative; flex: none; width: var(--pile-l); aspect-ratio: 2 / 3; border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent); border-radius: var(--radius-small); background: color-mix(in srgb, var(--color-type-film) 30%, var(--color-surface)); box-shadow: 0 0.5rem 1rem -0.5rem color-mix(in srgb, var(--color-ombre) 90%, transparent); transition: translate var(--duration-fast) var(--ease); overflow: hidden; }
+.pile__affiche--serie { background: color-mix(in srgb, var(--color-type-serie) 30%, var(--color-surface)); }
+.pile__affiche--anime { background: color-mix(in srgb, var(--color-type-anime) 30%, var(--color-surface)); }
+.pile__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pile__affiche--vide { display: grid; place-items: center; border: 1px dashed var(--color-line-strong); color: var(--color-text-muted); background: transparent; box-shadow: none; }
+.pile__affiche--vide .ico { width: 1.75rem; height: 1.75rem; }
+/* Une ou deux affiches : posées sur l'image de fond d'un des titres, qui tient la place des quatre. */
+.pile__fond { position: absolute; inset: 0; border-radius: var(--radius-small); overflow: hidden; }
+.pile__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.pile__fond::after { position: absolute; inset: 0; content: ""; background: color-mix(in srgb, var(--color-ombre) 62%, transparent); }
+.pile--fond .pile__affiche { box-shadow: 0 0.5rem 1.25rem -0.25rem color-mix(in srgb, var(--color-ombre) 95%, transparent); }
+/* Survol et focus : les affiches montent l'une après l'autre. */
+.liste-carte:is(:hover, :focus-visible) .pile__affiche { translate: 0 -0.25rem; }
+.liste-carte:is(:hover, :focus-visible) .pile__affiche:nth-child(2) { transition-delay: 30ms; }
+.liste-carte:is(:hover, :focus-visible) .pile__affiche:nth-child(3) { transition-delay: 60ms; }
+.liste-carte:is(:hover, :focus-visible) .pile__affiche:nth-child(4) { transition-delay: 90ms; }
+/* Classement d'Explorer (listes qui ont des votes) : la place en grand chiffre, dans une colonne de largeur fixe. */
+.liste-perso__rang { flex: none; width: 4rem; font: 700 calc(var(--step-3) * 2)/0.8 var(--font-titres); font-variant-numeric: tabular-nums; text-align: center; color: var(--color-marque-sur-fond); }
+.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1) - 4rem - var(--space-2)) / 4); }
 .liste-perso__texte { gap: var(--space-2); min-width: 0; overflow-wrap: anywhere; }
 .liste-perso .liste-carte__nom { margin: 0; overflow-wrap: anywhere; }
 .liste-perso__auteur { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
@@ -75,34 +98,67 @@
 .liste-perso .liste-carte__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .liste-perso__score { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0.125rem var(--space-2); border-radius: var(--radius-pill); font: 700 var(--step-0)/1.2 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
 .liste-perso__score .ico { width: 0.9em; height: 0.9em; }
-/* Moins de quatre affiches : celles qui existent, centrées, à la taille d'une case ; aucune : une case en pointillé. */
-.liste-perso__mosaique { justify-content: center; }
-.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3 { justify-self: start; justify-content: start; grid-template-columns: repeat(auto-fit, calc((100% - 3 * var(--space-1)) / 4)); }
-/* Moins de quatre affiches dans une carte de grille : la bande à la largeur de ses affiches, calée à gauche. */
-.liste-perso:not(.liste-perso--grande) :is(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1) { grid-template-columns: minmax(0, 1fr); width: 27%; }
-.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 51%; }
-.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 76%; }
 .liste-perso__case-vide { display: grid; place-items: center; border: 1px dashed var(--color-line-strong); color: var(--color-text-muted); background: transparent; }
 .liste-perso__case-vide .ico { width: 1.75rem; height: 1.75rem; }
-.liste-perso__visibilite { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.liste-perso__visibilite .ico { width: 1.1em; height: 1.1em; }
+.liste-perso__visibilite { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.liste-perso__visibilite .ico { flex: none; width: 1.1em; height: 1.1em; }
 .liste-perso__visibilite--masquee { color: var(--color-danger); }
 .liste-perso__progres { font-weight: 600; color: var(--color-text-muted); }
-.liste-perso__chiffre { font: 800 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
+.liste-perso__chiffre { font: 800 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
 .liste-perso .listes-barre { width: 100%; padding-inline: 0; }
-/* Liste seule (ou première d'Explorer) : en largeur, mosaïque à gauche, texte à droite. */
-.liste-perso--grande { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
-.liste-perso--grande .liste-carte__nom { font-size: var(--step-2); }
+/* Podium d'Explorer (places 2 et 3) : cartes en colonne, grandes affiches. */
+.liste-perso--podium { --carte-pad: var(--space-4); }
+.liste-perso--podium .liste-carte__nom { font-size: var(--step-2); }
+
+/* Vedette (liste modifiée en dernier, en tête du classement, liste seule) : en largeur, posée sur l'image de fond d'un des
+   premiers titres (dégradé sous le texte, décision du 2026-12-04), texte à gauche, les affiches en grand à droite. Scène
+   sombre dans les deux thèmes, comme le haut des fiches. */
+.liste-perso--grande { --carte-pad: var(--space-5); position: relative; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "texte scene"; align-items: center; gap: var(--space-5); min-height: clamp(19rem, 14rem + 9vw, 25rem); isolation: isolate; overflow: hidden; }
+.liste-perso--grande .liste-perso__texte { grid-area: texte; gap: var(--space-3); max-width: 28rem; }
+.liste-perso--grande .liste-perso__scene { grid-area: scene; justify-self: end; }
+.liste-perso--grande .pile { --pile-l: clamp(6rem, 2rem + 9vw, 11rem); width: auto; }
+.liste-perso--grande :is(.pile--n1, .pile--n2) { --pile-l: clamp(7rem, 4rem + 7vw, 11rem); }
+.liste-perso--grande .liste-perso__rang { width: auto; font-size: calc(var(--step-3) * 2.6); }
+.liste-perso--grande .liste-carte__nom { font-size: var(--step-3); line-height: 1.05; }
+.liste-perso--grande .liste-perso__chiffre { font-size: var(--step-3); }
+.liste-perso--grande .listes-barre { max-width: 24rem; }
+.liste-perso__fond { position: absolute; inset: 0; z-index: -1; }
+.liste-perso__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.liste-perso__fond::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 85%, transparent) 35%, color-mix(in srgb, var(--color-surface) 55%, transparent) 60%, color-mix(in srgb, var(--color-surface) 60%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--color-surface) 60%, transparent), transparent 50%); }
+.liste-perso--fond .liste-perso__texte { text-shadow: 0 0.0625rem 0.5rem var(--color-surface); }
+/* Thème clair : la scène garde ses couleurs sombres (tokens de la page repris à l'envers, comme heros.css). */
+:root[data-theme="light"] :is(.listes-perso__vedette, .favoris-une, .liste-perso-page) { --s-fond: var(--color-text); --s-texte: var(--color-bg); --s-ambre: var(--color-marque); }
+:root[data-theme="light"] :is(.liste-perso--fond, .favoris-une__lien--fond, .liste-perso-page__scene) { --color-surface: var(--s-fond); --color-bg: var(--s-fond); --color-text: var(--s-texte); --color-text-muted: color-mix(in srgb, var(--s-texte) 80%, var(--s-fond)); --color-marque-sur-fond: var(--s-ambre); --color-marque-soft: color-mix(in srgb, var(--s-ambre) 20%, transparent); --color-line: color-mix(in srgb, var(--s-texte) 16%, transparent); --color-line-strong: color-mix(in srgb, var(--s-texte) 32%, transparent); --color-border: color-mix(in srgb, var(--s-texte) 50%, transparent); --color-focus: var(--s-ambre); color: var(--color-text); }
+@container (max-width: 40rem) {
+  .liste-perso--grande { --carte-pad: var(--space-4); grid-template-columns: minmax(0, 1fr); grid-template-areas: "scene" "texte"; gap: var(--space-4); min-height: 0; }
+  .liste-perso--grande .liste-perso__scene { justify-self: stretch; }
+  .liste-perso--grande .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1)) / 4); }
+  .liste-perso--grande.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1) - 3.5rem - var(--space-2)) / 4); }
+  .liste-perso--grande .liste-perso__rang { width: 3.5rem; font-size: calc(var(--step-3) * 1.8); }
+  .liste-perso--fond .liste-perso__scene { padding-top: max(3rem, calc(100cqi * 9 / 16 - 7rem)); }
+  .liste-perso--grande .liste-carte__nom { font-size: var(--step-2); }
+  .liste-perso__fond { inset: 0 0 auto; height: calc(100cqi * 9 / 16); }
+  .liste-perso__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 40%, transparent) 55%, color-mix(in srgb, var(--color-surface) 15%, transparent) 100%); }
+}
 
 /* Pages de listes (listes d'un profil, Mes favoris, Explorer, modération) : tête centrée, grilles de deux colonnes. */
 .listes-perso, .favoris, .explorer, .moderation { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-4) var(--space-5); }
 .listes-perso__tete { display: grid; justify-items: center; gap: var(--space-2); width: min(100%, var(--measure)); margin-inline: auto; text-align: center; }
 .listes-perso__tete > * { max-width: 100%; margin: 0; overflow-wrap: anywhere; }
 .listes-perso__resume { max-width: 55ch; text-wrap: balance; font-size: var(--step-1); color: var(--color-text-muted); }
-.listes-perso__grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--space-5) var(--space-4); list-style: none; margin: 0; padding: 0; }
+.listes-perso__grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(22rem, calc((100% - var(--space-4)) / 2))), 1fr)); gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+/* Nombre impair de cartes (règle « grille sans orphelin » de web-ui-states) : la dernière prend toute la rangée, en ligne
+   (affiches à la taille des autres à gauche, texte à droite). */
+.listes-perso__grille:not(.listes-perso__grille--compacte, .listes-perso__grille--podium) > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@container (min-width: 40rem) {
+  .listes-perso__grille:not(.listes-perso__grille--compacte, .listes-perso__grille--podium) > li:last-child:nth-child(odd) > .liste-perso:not(.liste-perso--grande) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .listes-perso__grille:not(.listes-perso__grille--compacte, .listes-perso__grille--podium) > li:last-child:nth-child(odd) > .liste-perso:not(.liste-perso--grande) .pile { --pile-l: calc((50cqi - var(--space-2) - 2 * var(--carte-pad) - 2px - 3 * var(--space-1)) / 4); }
+}
 .listes-perso__grille--n1 { grid-template-columns: minmax(0, 1fr); }
-/* Deux listes : deux colonnes, jamais deux tiers de rangée vides. */
-.listes-perso__grille--n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.listes-perso__grille--podium { grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.listes-perso__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.listes-perso__section > h2 { margin: 0; font-size: var(--step-2); }
+.listes-perso__tete h1 { font-size: clamp(2.75rem, 2rem + 3vw, 4rem); }
 /* La vedette (première carte) prend toute la rangée ; les suivantes vont en grille régulière. */
 .listes-perso__vedette { grid-column: 1 / -1; }
 .listes-perso__tout { display: flex; justify-content: center; margin: 0; }
@@ -191,15 +247,21 @@
 .liste-rangement__bouton:disabled { border-style: dashed; opacity: 0.35; cursor: default; }
 .liste-rangement__retirer { min-height: var(--target); padding: 0 var(--space-2); border: 0; font: 600 var(--step--1)/1.2 var(--font-ui); text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-danger); background: none; cursor: pointer; }
 .liste-rangement :is(button):focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-/* Un seul titre : grande affiche centrée plutôt qu'une case dans une grille vide. */
-.listes-grille--seul { grid-template-columns: minmax(0, 14rem); justify-content: center; }
 
 /* Mes favoris : une grille de titres filtrée, puis les listes. */
 .favoris__groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); scroll-margin-top: calc(var(--entete-h) + var(--space-3)); }
 .favoris__groupe h2 { font-size: var(--step-2); }
-.favoris__affiches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: var(--space-4) var(--space-3); list-style: none; margin: 0; padding: 0; }
+/* Rangées d'affiches de même largeur, la dernière centrée (aucune rangée à moitié vide d'un seul côté). */
+.favoris__affiches { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4) var(--space-3); list-style: none; margin: 0; padding: 0; }
+.favoris__affiches > li { flex: 0 0 calc((100% - 5 * var(--space-3)) / 6); min-width: 0; }
+@media (max-width: 63.99rem) {
+  .favoris__affiches > li { flex-basis: calc((100% - 3 * var(--space-3)) / 4); }
+}
+@media (max-width: 47.99rem) {
+  .favoris__affiches > li { flex-basis: calc((100% - 2 * var(--space-3)) / 3); }
+}
 /* Un ou deux titres : affiches agrandies, centrées. */
-.favoris__affiches--peu { grid-template-columns: repeat(auto-fit, minmax(0, 14rem)); justify-content: center; }
+.favoris__affiches--peu > li { flex-basis: min(100%, 14rem); }
 .favoris__vide { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); margin: var(--space-4) auto 0; text-align: center; }
 .favoris__vide > * { margin: 0; }
 .favoris__vide p { color: var(--color-text-muted); }
@@ -213,37 +275,26 @@
 .explorer__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 
 /* Modération : une carte par contenu signalé, décisions côte à côte. */
-.moderation__bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.moderation__bloc { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .moderation__bloc h2 { font-size: var(--step-2); }
 .moderation__liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
-.moderation__carte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
-.moderation__carte--masque .liste-genre__type { color: var(--color-danger); }
 .moderation__contenu { display: grid; align-content: start; gap: var(--space-2); }
 .moderation__contenu > * { margin: 0; }
 .moderation__texte { white-space: pre-line; overflow-wrap: anywhere; }
 .moderation__signalements { display: grid; align-content: start; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .moderation__signalements li { display: grid; gap: 0.125rem; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); }
 .moderation__precision { white-space: pre-line; overflow-wrap: anywhere; }
-.moderation__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); grid-column: 1 / -1; gap: var(--space-4); }
 .moderation__decision { display: grid; align-content: start; justify-items: start; gap: var(--space-2); }
 .moderation__decision .champ { width: min(100%, 65ch); }
 .moderation__effet { font-size: var(--step--1); color: var(--color-text-muted); }
-.moderation__journal { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-.moderation__journal li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
-.moderation__journal-date { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.moderation__journal .moderation__precision { flex-basis: 100%; }
 .moderation__bloc > p:not(.moderation__vide) { max-width: var(--measure); }
 
 /* Téléphone : trois affiches par rangée dans la page d'une liste (au lieu de deux), comme une liste de Letterboxd. */
 @media (max-width: 29.99rem) {
   .liste-perso-page .listes-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
   .liste-perso-page .liste-titre__coche { right: var(--space-1); bottom: var(--space-1); }
-  .liste-perso-page .listes-grille--seul { grid-template-columns: minmax(0, 12rem); }
 }
 @media (max-width: 47.99rem) {
-  .listes-perso__grille { grid-template-columns: minmax(0, 1fr); }
-  .liste-perso--grande { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); }
-  .moderation__carte { grid-template-columns: minmax(0, 1fr); }
   .liste-rangement__ligne { grid-template-columns: 2rem 2.5rem minmax(0, 1fr); }
   .liste-rangement__affiche { width: 2.5rem; }
   .liste-rangement__actions { grid-column: 2 / -1; }
@@ -269,33 +320,19 @@
 /* Deuxième revue : finitions communes. */
 .liste-perso__vus { font-weight: 800; color: var(--color-marque-sur-fond); }
 .liste-perso__ouvrir { justify-self: start; margin-top: var(--space-1); }
-/* Vedette d'une liste de moins de quatre titres : la bande d'affiches à la taille de ses affiches, pas un grand cadre vide. */
-.liste-perso--grande .liste-perso__mosaique--n0, .liste-perso--grande .liste-perso__mosaique--n1 { justify-self: start; grid-template-columns: minmax(0, 1fr); width: min(100%, 11rem); }
-.liste-perso--grande .liste-perso__mosaique--n2 { justify-self: start; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 21rem); }
-.liste-perso--grande .liste-perso__mosaique--n3 { justify-self: start; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 31rem); }
 /* Méta d'une liste : un petit point plein entre deux éléments, collé à celui qui suit (jamais seul en bout de ligne). */
 .liste-perso-page__meta > span + span::before { content: ""; display: inline-block; vertical-align: middle; width: 0.3rem; height: 0.3rem; margin-right: var(--space-3); border-radius: var(--radius-pill); background: currentColor; corner-shape: round; }
 /* Barre d'outils de l'auteur : le volet ouvert passe sous les autres boutons, la barre reste entière ; « Supprimer » à part. */
 .liste-gestion__volet[open] { order: 9; }
 .liste-gestion__volet--danger:not([open]) { margin-left: var(--space-4); }
-.listes-perso__tout--telephone { display: none; }
 .explorer__numeros { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
 .explorer__numeros a { display: grid; place-items: center; min-width: var(--target); min-height: var(--target); border-radius: var(--radius); font-weight: 700; text-decoration: none; color: var(--color-text-muted); }
 .explorer__numeros a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .explorer__numeros a[aria-current] { color: var(--color-bouton-texte); background: var(--color-bouton); }
 .moderation .listes-perso__tete { justify-items: start; margin-inline: 0; text-align: left; }
 .moderation__vide { padding: var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; color: var(--color-text-muted); }
-.moderation__mosaique { width: min(100%, 16rem); }
 .favoris__filtres ul { justify-content: center; }
 @media (max-width: 47.99rem) {
-  /* Cartes de listes compactes sur téléphone : deux affiches à gauche, le texte à droite (pages trois fois moins longues). */
-  .liste-perso:not(.liste-perso--grande) { grid-template-columns: 4.5rem minmax(0, 1fr); align-items: start; gap: var(--space-3); }
-  .liste-perso:not(.liste-perso--grande) .liste-perso__mosaique { grid-template-columns: minmax(0, 1fr); width: 100%; }
-  .liste-perso:not(.liste-perso--grande) .mosaique__case:nth-child(n + 2) { display: none; }
-  .liste-perso:not(.liste-perso--grande) .liste-perso__case-vide { aspect-ratio: 2 / 3; }
-  .liste-perso:not(.liste-perso--grande) .liste-carte__nom { font-size: var(--step-0); }
-  .listes-perso__grille--repli > li:nth-child(n + 9) { display: none; }
-  .listes-perso__tout--telephone { display: flex; }
   .liste-gestion__outils > * { flex: 1 1 8rem; }
   .liste-gestion__ouvrir { justify-content: center; width: 100%; }
   .liste-gestion__volet--danger:not([open]) { margin-left: 0; }
@@ -308,22 +345,9 @@
 .liste-perso-page__vide:hover { border-color: var(--color-accent); color: var(--color-text); }
 .liste-perso-page__vide .liste-perso__case-vide { display: grid; width: 4rem; aspect-ratio: 2 / 3; border-radius: var(--radius-small); }
 .liste-perso__score--neutre { color: var(--color-text-muted); background: var(--color-surface-2); }
-/* Vedette de moins de quatre titres : la bande à sa largeur, le texte juste à côté (aucun vide au milieu). */
-.liste-perso--grande:has(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { grid-template-columns: auto minmax(0, 1fr); }
-.liste-perso--grande .liste-perso__mosaique--n0, .liste-perso--grande .liste-perso__mosaique--n1 { width: min(100%, 11rem); }
-.liste-perso--grande .liste-perso__mosaique--n2 { width: min(100%, 21rem); }
-.liste-perso--grande .liste-perso__mosaique--n3 { width: min(100%, 31rem); }
-@media (max-width: 47.99rem) {
-  .liste-perso--grande:has(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { grid-template-columns: minmax(0, 1fr); }
-  .liste-perso--grande :is(.liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { width: 100%; }
-}
 
 /* Quatrième revue : finitions. */
 .liste-gestion > #ajout { order: 0; }
-/* Bande de moins de quatre affiches : chaque affiche à la largeur d'une case de la bande de quatre (cadres alignés). */
-.liste-perso:not(.liste-perso--grande) :is(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1) { width: calc((100% - 5 * var(--space-1) - 2px) / 4 + 2 * var(--space-1) + 2px); }
-.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n2 { width: calc(2 * (100% - 5 * var(--space-1) - 2px) / 4 + 3 * var(--space-1) + 2px); }
-.liste-perso:not(.liste-perso--grande) .liste-perso__mosaique--n3 { width: calc(3 * (100% - 5 * var(--space-1) - 2px) / 4 + 4 * var(--space-1) + 2px); }
 .liste-nouvelle:not(div) { text-align: center; }
 .liste-nouvelle > form { text-align: left; }
 .liste-nouvelle__ouvrir { width: auto; }
@@ -331,10 +355,333 @@
 .vote__bouton { width: 2.5rem; height: 2.5rem; }
 .liste-gestion__volet--danger > .liste-gestion__ouvrir { border-color: transparent; text-decoration: underline; text-underline-offset: 0.25rem; }
 .liste-perso__score--neutre { padding: 0; font: 600 var(--step--1)/1.2 var(--font-ui); background: none; }
-.moderation__journal li > span + span::before { content: ""; display: inline-block; vertical-align: middle; width: 0.3rem; height: 0.3rem; margin-right: var(--space-3); border-radius: var(--radius-pill); background: currentColor; corner-shape: round; }
-.moderation__carte--masque .moderation__actions { grid-column: auto; }
+.moderation__journal li > span + span:not(.moderation__precision)::before { content: ""; display: inline-block; vertical-align: middle; width: 0.3rem; height: 0.3rem; margin-right: var(--space-3); border-radius: var(--radius-pill); background: currentColor; corner-shape: round; }
 @media (max-width: 47.99rem) {
-  .liste-perso:not(.liste-perso--grande) :is(.liste-perso__mosaique--n0, .liste-perso__mosaique--n1, .liste-perso__mosaique--n2, .liste-perso__mosaique--n3) { width: 100%; }
   .liste-gestion__outils > .liste-gestion__volet--danger { flex-basis: 100%; }
-  .moderation__carte--masque .moderation__actions { grid-column: 1 / -1; }
+}
+
+/* Reprise visuelle (2026-12-07) : texte des titres d'une liste sur plusieurs lignes sur téléphone (texte agrandi). */
+@media (max-width: 47.99rem) {
+  .liste-perso-page .liste-titre__meta { flex-wrap: wrap; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pile__affiche { transition: none; }
+  .liste-carte:is(:hover, :focus-visible) .pile__affiche { translate: none; }
+}
+
+/* Modération (reprise 2026-12-07) : compteurs en tête, une carte par contenu (pile d'affiches, contenu, motifs, puis les
+   deux décisions), la plus ancienne mise en avant ; journal en frise (un point par décision, filet entre deux). */
+.moderation__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.moderation__tete .listes-perso__tete { width: auto; }
+.moderation__compteurs { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+.moderation__compteur { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); min-width: 9rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.moderation__compteur dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.moderation__compteur dd { margin: 0; font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.moderation__compteur--attente { border-color: var(--color-marque-sur-fond); }
+.moderation__compteur--attente dt { color: var(--color-text); }
+.moderation__compteur--attente dd { color: var(--color-marque-sur-fond); }
+.moderation__carte { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "pile contenu motifs" "actions actions actions"; align-items: start; gap: var(--space-4) var(--space-5); padding: var(--space-5); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.moderation__carte--premier { border-color: var(--color-marque-sur-fond); }
+.moderation__pile { --pile-l: min(5.5rem, calc((100vw - 6rem) / 4.4)); grid-area: pile; width: auto; }
+.moderation__contenu { grid-area: contenu; }
+.moderation__motifs { display: grid; grid-area: motifs; align-content: start; gap: var(--space-3); }
+.moderation__sur { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.moderation__sur .liste-genre__type { margin: 0; }
+.moderation__ordre { padding: 0.125rem var(--space-2); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; color: var(--color-bouton-texte); background: var(--color-bouton); }
+.moderation__nom { font-size: var(--step-2); overflow-wrap: anywhere; }
+.moderation__nombre { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0; }
+.moderation__nombre strong { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.moderation__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); grid-area: actions; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+.moderation__carte--masque .liste-genre__type { color: var(--color-danger); }
+.moderation__journal { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; }
+.moderation__journal li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: 0 0 var(--space-4) var(--space-5); }
+.moderation__journal li::before { position: absolute; top: 0.35em; left: 0.25rem; content: ""; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-pill); background: var(--color-text-muted); corner-shape: round; }
+.moderation__journal li::after { position: absolute; top: calc(0.35em + 1rem); bottom: 0.25rem; left: 0.5938rem; content: ""; width: 1px; background: var(--color-line-strong); }
+.moderation__journal li:last-child::after { display: none; }
+.moderation__journal .moderation__entree--masquer::before { background: var(--color-danger); }
+.moderation__journal .moderation__entree--retablir::before { background: var(--color-marque-sur-fond); }
+.moderation__journal-date { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.moderation__journal .moderation__precision { flex-basis: 100%; max-width: calc(65ch + 15.5rem + 2 * var(--space-3)); }
+@container (max-width: 64rem) {
+  .moderation__carte, .moderation__carte--masque { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pile contenu" "motifs motifs" "actions actions"; align-items: start; }
+}
+@container (max-width: 48rem) {
+  .moderation__carte, .moderation__carte--masque { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pile" "contenu" "motifs" "actions"; padding: var(--space-4); }
+}
+@media (max-width: 47.99rem) {
+  .moderation__compteurs { width: 100%; }
+}
+
+
+/* Mes favoris (reprise 2026-12-07) : le dernier coup de cœur en grand sur son image de fond (dégradé sous le texte,
+   scène sombre dans les deux thèmes), puis la grille ; un petit cœur sur chaque affiche. */
+.favoris-une { container-type: inline-size; }
+.favoris-une__lien { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--space-5); min-height: clamp(18rem, 12rem + 10vw, 24rem); padding: var(--space-5); border: 1px solid var(--color-line); border-radius: var(--radius-grand); text-decoration: none; color: var(--color-text); isolation: isolate; background: var(--color-surface); overflow: hidden; }
+.favoris-une__lien:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.favoris-une__fond { position: absolute; inset: 0; z-index: -1; }
+.favoris-une__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.favoris-une__fond::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 85%, transparent) 35%, color-mix(in srgb, var(--color-surface) 50%, transparent) 65%, color-mix(in srgb, var(--color-surface) 30%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--color-surface) 70%, transparent), transparent 55%); }
+.favoris-une__affiche { width: clamp(7rem, 4rem + 6vw, 11rem); padding: 0; border-radius: var(--radius); box-shadow: var(--shadow-levee); transition: transform var(--duration-fast) var(--ease-ressort); }
+.favoris-une__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.favoris-une__texte { display: grid; justify-items: start; gap: var(--space-3); max-width: 34rem; min-width: 0; text-shadow: 0 0.0625rem 0.5rem var(--color-surface); }
+.favoris-une__sur { display: inline-flex; align-items: center; gap: var(--space-2); }
+.favoris-une__sur .ico { flex: none; width: 1.1em; height: 1.1em; }
+.favoris-une__nom { margin: 0; font-size: var(--step-3); line-height: 1.05; overflow-wrap: anywhere; }
+.favoris-une__meta { font-weight: 600; color: var(--color-text-muted); }
+.favoris-une__lien:is(:hover, :focus-visible) .favoris-une__affiche { transform: translateY(-0.375rem); }
+.favoris-une__lien:hover .favoris-une__nom { text-decoration: underline; text-underline-offset: 0.2em; }
+.favoris__suite { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2) var(--space-3); margin: 0; text-align: center; color: var(--color-text-muted); }
+/* Colonne étroite (téléphone, texte agrandi) : l'image de fond en haut, l'affiche à cheval, le texte dessous sur l'aplat. */
+@container (max-width: 40rem) {
+  .favoris-une__lien { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-height: 0; padding: var(--space-4); }
+  .favoris-une__lien--fond { padding-top: 4rem; }
+  .favoris-une__affiche { width: 7rem; }
+  .favoris-une__fond { inset: 0 0 auto; height: 10rem; }
+  .favoris-une__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 40%, transparent) 60%, color-mix(in srgb, var(--color-surface) 15%, transparent) 100%); }
+  .favoris-une__nom { font-size: var(--step-2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .favoris-une__affiche { transition: none; }
+  .favoris-une__lien:is(:hover, :focus-visible) .favoris-une__affiche { transform: none; }
+}
+.favoris__carte .profil-titre__date { order: -1; }
+
+/* Page d'une liste (reprise 2026-12-07) : tête en scène (image de fond d'un des premiers titres, dégradé sous le texte,
+   sombre dans les deux thèmes), texte à gauche, progression à droite ; actions et outils de l'auteur alignés dessous ;
+   un seul titre : carte en ligne. */
+.liste-perso-page > .liste-perso-page__tete { position: relative; grid-template-columns: minmax(0, 1fr) auto; justify-items: start; align-items: end; gap: var(--space-2) var(--space-5); width: 100%; max-width: none; margin: 0; padding: var(--space-5); border: 1px solid var(--color-line); border-radius: var(--radius-grand); text-align: left; color: var(--color-text); isolation: isolate; background: var(--color-surface); overflow: hidden; }
+.liste-perso-page__tete > :not(.liste-genre__progres, .liste-perso-page__fond) { grid-column: 1; }
+.liste-perso-page__tete > .liste-genre__progres { grid-column: 2; grid-row: 1 / span 6; align-self: end; justify-items: end; width: min(28rem, 40vw); text-align: right; }
+.liste-perso-page__tete .liste-genre__compte { justify-content: flex-end; }
+.liste-perso-page__tete .liste-perso-page__meta { justify-content: flex-start; }
+.liste-perso-page__tete .liste-perso-page__description { max-width: 60ch; }
+.liste-perso-page__scene { align-content: end; min-height: clamp(17rem, 12rem + 8vw, 22rem); text-shadow: 0 0.0625rem 0.5rem var(--color-surface); }
+.liste-perso-page__fond { position: absolute; inset: 0; z-index: -1; }
+.liste-perso-page__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+.liste-perso-page__fond::after { position: absolute; inset: 0; content: ""; background: linear-gradient(90deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 80%, transparent) 40%, color-mix(in srgb, var(--color-surface) 45%, transparent) 72%, color-mix(in srgb, var(--color-surface) 65%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--color-surface) 75%, transparent), transparent 60%); }
+.liste-perso-page .liste-perso-page__actions { justify-content: flex-start; }
+.liste-perso-page .liste-perso-page__actions .signaler { justify-items: start; }
+.liste-perso-page .liste-perso-page__actions .signaler__form { margin-inline: 0; }
+.liste-perso-page .liste-gestion { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-2) var(--space-3); }
+.liste-perso-page .liste-gestion > #ajout { width: auto; }
+.liste-perso-page .liste-gestion > #ajout[open] { flex-basis: 100%; justify-items: start; }
+.liste-perso-page .liste-gestion > #ajout > .liste-gestion__ouvrir { width: auto; }
+.liste-perso-page .liste-gestion__outils { display: contents; }
+.liste-perso-page .liste-gestion__volet[open] { justify-items: start; }
+.liste-perso-page .liste-gestion__volet[open] > :is(form, .liste-ajout) { margin-inline: 0; }
+.liste-perso-page .liste-gestion__ouvrir--principal { border-color: var(--color-bouton); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.liste-perso-page .liste-gestion__ouvrir--principal:hover { border-color: var(--color-bouton); background: color-mix(in srgb, var(--color-bouton) 88%, var(--color-text)); }
+.liste-perso-page .liste-gestion__volet--danger:not([open]) { margin-left: auto; }
+.liste-perso-page .liste-titre--vu .statut-titre--vu { display: none; }
+@media (max-width: 47.99rem) {
+  .liste-perso-page > .liste-perso-page__tete { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .liste-perso-page__tete > .liste-genre__progres { grid-column: 1; grid-row: auto; justify-items: start; width: 100%; text-align: left; }
+  .liste-perso-page__tete .liste-genre__compte { justify-content: flex-start; }
+  .liste-perso-page__scene { padding-top: 8rem; }
+  .liste-perso-page__fond { inset: 0 0 auto; height: 12rem; }
+  .liste-perso-page__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 45%, transparent) 55%, color-mix(in srgb, var(--color-surface) 20%, transparent) 100%); }
+  .liste-perso-page .liste-gestion__volet--danger:not([open]) { margin-left: 0; }
+  }
+
+/* Modération, deuxième passage : compteur avec ses signalements, règle sous le titre, décisions alignées (aide sur deux
+   lignes réservées), chaque décision nommée ; sur téléphone, un filet sépare les deux choix. */
+.moderation__compteur dt { display: grid; gap: 0.125rem; }
+.moderation__compteur-suite { font-weight: 400; color: var(--color-text-muted); }
+.moderation__regle { max-width: 60ch; margin: 0; color: var(--color-text-muted); }
+@media (max-width: 47.99rem) {
+  .moderation__decision + .moderation__decision { padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+}
+
+/* Explorer : décompte collé aux onglets ; pages en pavés de même forme. */
+.explorer__synthese { margin-top: calc(var(--space-5) * -0.5); }
+.explorer__numeros a { border: 1px solid var(--color-line-strong); }
+.explorer__numeros a[aria-current] { border-color: var(--color-bouton); }
+/* Actions d'une liste : « Signaler » sur la même rangée que le cœur et le vote tant que son volet est fermé. */
+.liste-perso-page .liste-perso-page__actions { align-items: center; }
+.liste-perso-page .liste-perso-page__actions .signaler { flex-basis: auto; }
+.liste-perso-page .liste-perso-page__actions .signaler:has(.signaler__volet[open]) { flex-basis: 100%; }
+/* Listes d'un profil : un seul axe, à gauche, comme les onglets du profil (tête, « Nouvelle liste », tri) ; « Nouvelle
+   liste » en bouton plein tant que son volet est fermé (le volet ouvert a son propre bouton « Créer la liste »). */
+.listes-perso:has(.listes-perso__une, .listes-perso__grille) > .listes-perso__tete { justify-items: start; margin-inline: 0; text-align: left; }
+.listes-perso:has(.listes-perso__une, .listes-perso__grille) > .liste-nouvelle { margin-inline: 0; text-align: left; }
+.listes-perso .liste-genre__filtres ul { justify-content: flex-start; }
+.liste-nouvelle:not([open]) > .liste-nouvelle__ouvrir { border-color: var(--color-bouton); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.liste-nouvelle:not([open]) > .liste-nouvelle__ouvrir:hover { background: color-mix(in srgb, var(--color-bouton) 88%, var(--color-text)); }
+.explorer__places { margin-left: var(--space-3); font: 600 var(--step-0)/1.2 var(--font-ui); color: var(--color-text-muted); }
+/* Modération, troisième passage : l'étiquette nomme la décision, boutons de même hauteur, carte masquée sans vide,
+   compteurs de même largeur, journal à colonne de date fixe. */
+.moderation__decision { gap: var(--space-3); }
+.moderation__decision .champ label { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.moderation__decision button { min-height: 3rem; }
+.moderation__compteur { flex: 1 1 0; min-width: 12rem; }
+.moderation__pile { justify-self: start; justify-content: flex-start; }
+.moderation__journal-date { flex: none; width: 10.5rem; }
+.moderation__journal li > strong { flex: none; width: 5rem; }
+@media (max-width: 47.99rem) {
+  .moderation__journal-date, .moderation__journal li > strong { width: auto; }
+  .moderation__journal li > span + span:not(.moderation__precision)::before { display: none; }
+}
+/* Page d'une liste, troisième passage : texte sous l'image sur téléphone, année et état sous le titre, état discret. */
+.liste-perso-page .liste-titre__meta { padding-left: calc(1.5rem + var(--space-2)); }
+.liste-perso-page .liste-titre__nom { min-height: 0; }
+.liste-perso-page .liste-titre .statut-titre { font-weight: 600; color: var(--color-text-muted); }
+@media (max-width: 47.99rem) {
+  .liste-perso-page > .liste-perso-page__scene { padding-top: 12.5rem; }
+  .liste-perso-page__fond { height: 12rem; }
+  .liste-perso-page__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 30%, transparent) 40%, transparent 100%); }
+}
+/* Mes favoris, troisième passage : plus d'air après le coup de cœur ; sur téléphone, image de fond en 16:9 et grand titre. */
+.favoris-une + .favoris__groupe { margin-top: var(--space-4); }
+@container (max-width: 40rem) {
+  .favoris-une__lien--fond { padding-top: max(3rem, calc(100cqi * 9 / 16 - 6rem)); }
+  .favoris-une__fond { height: calc(100cqi * 9 / 16); }
+  .favoris-une__nom { font-size: var(--step-3); }
+}
+
+/* Quatrième passage. Listes d'un profil : tri en boutons segmentés (comme Amis), distinct des onglets du profil ;
+   « Nouvelle liste » sur la ligne du titre. */
+.listes-perso__tris { display: flex; flex-wrap: wrap; justify-self: start; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-pill); }
+.listes-perso__tri { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease); }
+.listes-perso__tri:hover { color: var(--color-text); }
+.listes-perso__tri:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.listes-perso__tri[aria-current] { font-weight: 700; color: var(--color-text); background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
+@media (min-width: 48rem) {
+  .listes-perso:has(.listes-perso__une, .listes-perso__grille) { grid-template-columns: minmax(0, 1fr) auto; }
+  .listes-perso:has(.listes-perso__une, .listes-perso__grille) > * { grid-column: 1 / -1; }
+  .listes-perso:has(.listes-perso__une, .listes-perso__grille) > .listes-perso__tete { grid-column: 1; }
+  .listes-perso:has(.listes-perso__une, .listes-perso__grille) > .liste-nouvelle:not([open]) { grid-column: 2; grid-row: 1; align-self: end; width: auto; }
+}
+/* Explorer : la suite du classement en grille plus serrée (trois colonnes) après les deux grandes cartes du podium. */
+.listes-perso__grille--dense { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.listes-perso__grille--dense .liste-carte__nom { font-size: var(--step-0); }
+/* Page d'une liste : un seul titre, carte posée sur son image de fond (jamais une carte à moitié vide) ; barres
+   d'actions et d'outils compactes sur téléphone. */
+@media (max-width: 47.99rem) {
+  .liste-perso-page .liste-perso-page__actions { gap: var(--space-2); }
+  .liste-perso-page .liste-gestion > * { flex: 1 1 auto; }
+  .liste-perso-page .liste-gestion > #ajout:not([open]) { flex-basis: 100%; }
+  .liste-perso-page .liste-gestion > #ajout:not([open]) > .liste-gestion__ouvrir { width: 100%; }
+  .liste-perso-page .liste-gestion__outils > * { flex: 1 1 0; min-width: 0; }
+  .liste-perso-page .liste-gestion__outils > .liste-gestion__volet--danger:not([open]) { flex: 0 0 auto; }
+    }
+/* Modération : contenu masqué en gris (l'état se voit sur les affiches), compteurs côte à côte sur téléphone, raison du
+   journal alignée sous l'objet. */
+.moderation__carte--masque .pile__affiche img { filter: grayscale(1); opacity: 0.7; }
+.moderation__journal .moderation__precision { padding-left: calc(15.5rem + 2 * var(--space-3)); }
+@media (max-width: 47.99rem) {
+  .moderation__compteur { min-width: 0; }
+  .moderation__compteurs { flex-wrap: nowrap; }
+  .moderation__journal .moderation__precision { padding-left: 0; }
+}
+
+/* Cinquième passage. Longues suites : après les premières cartes, des cartes compactes sans cadre (quatre colonnes, sans
+   barre ; sur téléphone, affiches à gauche et texte à droite) ; tri posé à côté du titre de la section qu'il range. */
+.listes-perso__section-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.listes-perso__section-tete h2 { margin: 0; font-size: var(--step-2); }
+.listes-perso__grille--compacte { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-5) var(--space-4); margin-top: var(--space-3); }
+.liste-perso--compacte { --carte-pad: 0px; gap: var(--space-2); padding: 0; border: 0; background: none; }
+.liste-perso--compacte .liste-carte__nom { font-size: var(--step-0); }
+.liste-perso--compacte .liste-perso__chiffre { font-size: var(--step-0); }
+.liste-perso--compacte .liste-perso__texte { gap: var(--space-1); }
+.liste-perso__date { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+@container (min-width: 20rem) and (max-width: 30rem) {
+  .liste-perso--compacte { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+  .liste-perso--compacte .pile { --pile-l: 2.5rem; }
+}
+/* Podium et vedette en colonne étroite : la place au-dessus des affiches, qui gardent toute la largeur. */
+@container (max-width: 30rem) {
+  .liste-perso--podium.liste-perso--rang .liste-perso__scene { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .liste-perso--podium.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1)) / 4); }
+}
+@container (max-width: 40rem) {
+  .liste-perso--grande.liste-perso--rang .liste-perso__scene { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+  .liste-perso--grande.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1)) / 4); }
+}
+/* Mes favoris : l'affiche du coup de cœur au moins aussi grande que celles de la grille ; voile sur toute la largeur. */
+.favoris-une__affiche { width: clamp(8rem, 4rem + 9vw, 13rem); }
+.favoris-une__fond::after { background: linear-gradient(90deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 85%, transparent) 35%, color-mix(in srgb, var(--color-surface) 55%, transparent) 65%, color-mix(in srgb, var(--color-surface) 45%, transparent) 100%), linear-gradient(0deg, color-mix(in srgb, var(--color-surface) 70%, transparent), transparent 55%); }
+/* Page d'une liste : la progression sous la méta, dans la même colonne (un seul point focal, l'image reste libre à droite). */
+.liste-perso-page > .liste-perso-page__tete { grid-template-columns: minmax(0, 40rem); }
+.liste-perso-page__tete > .liste-genre__progres { grid-column: 1; grid-row: auto; justify-items: start; width: min(100%, 28rem); margin-top: var(--space-2); text-align: left; }
+.liste-perso-page__tete .liste-genre__compte { justify-content: flex-start; }
+/* Mes favoris, colonne étroite : l'image de fond sur toute la largeur en haut (dégradé vers le bas), l'affiche du coup de
+   cœur plus grande que celles de la grille. */
+@container (max-width: 40rem) {
+  .favoris-une__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 40%, transparent) 60%, color-mix(in srgb, var(--color-surface) 15%, transparent) 100%); }
+  .favoris-une__affiche { width: min(13rem, 55cqi); }
+}
+.favoris-une__affiche { width: clamp(9rem, 4rem + 11vw, 15rem); }
+@container (max-width: 40rem) {
+  .favoris-une__affiche { width: min(13rem, 55cqi); }
+}
+/* Page d'une liste, un ou deux titres (règle « Pas de vide déséquilibré » de web-design) : cartes mises en avant en
+   largeur, affiche à gauche, nom, année, état, résumé et lien vers la fiche à droite ; deux titres côte à côte. */
+.liste-perso-page .listes-grille--en-avant { grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--space-4); }
+.liste-perso-page .listes-grille--en-avant > .liste-titre { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; align-content: start; gap: var(--space-2) var(--space-5); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.liste-perso-page .listes-grille--n1 > .liste-titre { grid-template-columns: minmax(0, 16rem) minmax(0, 1fr); }
+.liste-perso-page .listes-grille--en-avant .liste-titre__formulaire { grid-row: 1 / -1; }
+.liste-perso-page .listes-grille--en-avant :is(.liste-titre__ligne, .liste-titre__meta, .liste-titre__resume, .liste-titre__fiche) { grid-column: 2; }
+.liste-perso-page .listes-grille--en-avant .liste-titre__ligne { margin-top: var(--space-2); }
+.liste-perso-page .listes-grille--en-avant .liste-titre__nom { font: 700 var(--step-2)/1.1 var(--font-titres); }
+.liste-perso-page .listes-grille--en-avant .liste-titre__rang { font-size: var(--step-2); }
+.liste-perso-page .listes-grille--en-avant .liste-titre__meta { padding-left: 0; }
+/* Deux titres côte à côte : nom d'un cran plus petit, 3 lignes au plus à 1280 px (web-design, « Tailles bornées »). */
+.liste-perso-page .listes-grille--n2 .liste-titre__nom { font-size: var(--step-1); }
+.liste-titre__resume { display: -webkit-box; -webkit-box-orient: vertical; max-width: 65ch; margin: var(--space-2) 0 0; -webkit-line-clamp: 5; line-clamp: 5; color: var(--color-text-muted); overflow: hidden; }
+.liste-titre__fiche { justify-self: start; align-self: start; margin-top: var(--space-2); }
+@media (max-width: 47.99rem) {
+  .liste-perso-page .listes-grille--en-avant > .liste-titre, .liste-perso-page .listes-grille--n1 > .liste-titre { grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-3); }
+  .liste-perso-page .listes-grille--en-avant .liste-titre__nom { font-size: var(--step-1); }
+  .liste-titre__resume { -webkit-line-clamp: 4; line-clamp: 4; }
+}
+/* Signalements, sixième passage : une seule grille pour les deux sortes de carte (affiches, contenu, motifs ou raison,
+   puis les décisions) ; page compacte pour que la décision sur le premier signalement se voie sans défiler à 1280 × 800. */
+.moderation { gap: var(--space-3); padding-top: var(--space-3); }
+.moderation .listes-perso__tete h1 { font-size: var(--step-3); }
+.moderation .moderation__regle { max-width: 72ch; }
+.moderation .moderation__regle strong { color: var(--color-text); }
+.moderation__bloc { gap: var(--space-3); }
+.moderation__bloc h2 { font-size: var(--step-1); }
+.moderation__carte { gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5) var(--space-4); }
+/* Colonne d'affiches de largeur fixe (place de quatre) : texte et motifs aux mêmes abscisses dans toutes les cartes. */
+.moderation__pile { --pile-l: min(4.5rem, calc((100vw - 6rem) / 4.4)); width: calc(4 * var(--pile-l) + 3 * var(--space-1)); }
+.moderation__signalements li:last-child { padding-bottom: 0; border-bottom: 0; }
+.moderation__compteur { padding: var(--space-2) var(--space-4); }
+.moderation__compteur dd { font-size: var(--step-2); }
+@container (max-width: 48rem) {
+  .moderation__carte { padding: var(--space-3) var(--space-4) var(--space-4); }
+}
+/* Carte mise en avant en colonne étroite (texte agrandi) : l'affiche au-dessus du texte. */
+.liste-perso-page .listes-grille--en-avant { container-type: inline-size; }
+@container (max-width: 20rem) {
+  .liste-perso-page .listes-grille--en-avant > .liste-titre { grid-template-columns: minmax(0, 1fr); }
+  .liste-perso-page .listes-grille--en-avant .liste-titre__formulaire { grid-row: auto; width: min(100%, 12rem); }
+  .liste-perso-page .listes-grille--en-avant :is(.liste-titre__ligne, .liste-titre__meta, .liste-titre__resume, .liste-titre__fiche) { grid-column: 1; }
+}
+/* Septième passage. Explorer : la suite en cartes légères (sans cadre, affiches entières, progression en petit) ; le
+   podium en trois grandes affiches, la place au-dessus ; un compteur à 0 en gris (l'ambre reste au classement). */
+.liste-perso__chiffre--zero { color: var(--color-text-muted); }
+.liste-perso--legere { --carte-pad: 0px; padding: 0; border: 0; background: none; }
+.liste-perso--legere .liste-perso__chiffre { font-size: var(--step-0); }
+.liste-perso--podium .liste-perso__scene { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.liste-perso--podium .pile__affiche:nth-child(n + 4) { display: none; }
+.liste-perso--podium .pile, .liste-perso--podium.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 2 * var(--space-1)) / 3); width: calc(3 * var(--pile-l) + 2 * var(--space-1)); }
+.liste-perso--podium .liste-perso__rang { width: auto; font-size: calc(var(--step-3) * 1.6); line-height: 0.9; }
+/* Signalements : de l'air entre les sections, deux niveaux de titre (section, puis carte), étiquettes en texte gras ;
+   formulaire d'un contenu masqué sur toute la largeur. */
+.moderation { gap: var(--space-5); }
+.moderation__bloc h2 { font-size: var(--step-2); }
+.moderation__nom { font-size: var(--step-1); }
+.moderation__decision .champ label { font: 700 var(--step-0)/1.3 var(--font-ui); }
+.moderation__carte--masque .moderation__decision .champ { width: 100%; }
+.moderation__carte--masque .moderation__decision { justify-items: stretch; }
+.moderation__carte--masque .moderation__decision button { justify-self: start; }
+.moderation__decision textarea { height: 4rem; min-height: 4rem; }
+.moderation__actions { padding-top: var(--space-2); }
+/* Page d'une liste : aucun titre coupé (le nom passe à la ligne en entier) ; sur téléphone, le rang au-dessus du nom
+   pour lui laisser toute la largeur de la colonne. */
+.liste-perso-page .liste-titre__nom { display: block; min-height: 0; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+@media (max-width: 29.99rem) {
+  .liste-perso-page .listes-grille:not(.listes-grille--en-avant) .liste-titre__ligne { flex-direction: column; gap: 0; }
+  .liste-perso-page .listes-grille:not(.listes-grille--en-avant) .liste-titre__meta { padding-left: 0; }
 }

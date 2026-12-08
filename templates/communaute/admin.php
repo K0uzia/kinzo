@@ -48,55 +48,60 @@ $formulaire = static function (array $o, string $decision, string $bouton, bool 
 <?php
     return (string) ob_get_clean();
 };
-// Bande d'affiches d'une liste (reconnue d'un coup d'œil), rien pour une autre sorte.
+// Pile d'affiches d'une liste (reconnue d'un coup d'œil), rien pour une autre sorte.
 $bande = static function (array $o): string {
     if ($o['sorte'] !== 'liste') {
         return '';
     }
     $apercu = ListesPerso::apercus([(int) $o['id']])[(int) $o['id']] ?? [];
-    $html = '';
-    foreach ($apercu as $a) {
-        $img = Affiches::attributs('oeuvre', (int) $a['id'], Affiches::AFFICHE_PETITE, $a['affiche'], '3.5rem');
-        $html .= '<span class="mosaique__case">' . ($img !== null ? '<img ' . $img . ' alt="" width="92" height="138" loading="lazy" decoding="async">' : '') . '</span>';
-    }
-    return $html === '' ? '' : '<span class="mosaique liste-perso__mosaique liste-perso__mosaique--n' . count($apercu) . ' moderation__mosaique" aria-hidden="true">' . $html . '</span>';
+    return View::capture('communaute/pile', ['apercu' => $apercu, 'sizes' => '6rem', 'differee' => false, 'classe' => 'moderation__pile']);
 };
+$signalements = array_sum(array_map(static fn (array $x): int => count($x['signalements']), $ouverts));
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/admin/signalements/', 'Signalements']]]) ?>
 <div class="conteneur moderation">
-  <header class="listes-perso__tete">
-    <h1>Signalements</h1>
-    <p class="listes-perso__resume"><?= $n === 0 ? 'Aucun signalement ouvert' : $n . ($n > 1 ? ' contenus signalés attendent une décision' : ' contenu signalé attend une décision') ?><?= $masques !== [] ? ', ' . count($masques) . (count($masques) > 1 ? ' contenus masqués.' : ' contenu masqué.') : '.' ?></p>
+  <header class="moderation__tete">
+    <div class="listes-perso__tete">
+      <h1>Signalements</h1>
+      <p class="moderation__regle"><strong><?= $n === 0 ? "Rien à traiter : aucun signalement n'attend de décision." : ($n > 1 ? "Le plus ancien d'abord : décide, puis passe au suivant." : 'Un contenu attend ta décision.') ?></strong> Chaque décision s'appuie sur les <a class="lien" href="/mentions/#publier">conditions de publication</a> ou sur la loi : nomme la règle dans la raison.</p>
+    </div>
+    <dl class="moderation__compteurs">
+      <div class="moderation__compteur<?= $n > 0 ? ' moderation__compteur--attente' : '' ?>"><dt><?= $n > 1 ? 'contenus à décider' : 'contenu à décider' ?><?php if ($signalements > 0): ?><span class="moderation__compteur-suite"><?= $signalements > 1 ? $signalements . ' signalements' : 'un signalement' ?></span><?php endif ?></dt><dd><?= $n ?></dd></div>
+      <div class="moderation__compteur"><dt><?= count($masques) > 1 ? 'contenus masqués' : 'contenu masqué' ?></dt><dd><?= count($masques) ?></dd></div>
+    </dl>
   </header>
   <section class="moderation__bloc" aria-labelledby="t-ouverts">
     <h2 id="t-ouverts">Signalements ouverts</h2>
 <?php if ($n === 0): ?>
-    <p class="moderation__vide">Rien à traiter : aucun signalement n'attend de décision.</p>
+    <p class="moderation__vide">Aucun signalement n'attend de décision. Les prochains arriveront ici, le plus ancien d'abord.</p>
 <?php else: ?>
-    <p class="p10-sous">Le plus ancien d'abord.</p>
     <ol class="moderation__liste">
-<?php foreach ($ouverts as ['objet' => $o, 'signalements' => $s]):
+<?php foreach ($ouverts as $i => ['objet' => $o, 'signalements' => $s]):
     $saisie = $saisies[$o['sorte'] . '-' . $o['id']] ?? [];
     $l = $o['liste'] ?? null;
+    $premier = min(array_column($s, 'cree_le'));
 ?>
-      <li class="moderation__carte" id="objet-<?= e($o['sorte'] . '-' . $o['id']) ?>">
-        <div class="moderation__contenu">
-          <p class="liste-genre__type"><?= e($sorte($o)) ?></p>
-          <h3><a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a></h3>
+      <li class="moderation__carte<?= $i === 0 ? ' moderation__carte--premier' : '' ?>" id="objet-<?= e($o['sorte'] . '-' . $o['id']) ?>">
 <?= $bande($o) ?>
+        <div class="moderation__contenu">
+          <p class="moderation__sur"><span class="liste-genre__type"><?= e($sorte($o)) ?></span><?php if ($i === 0 && $n > 1): ?><span class="moderation__ordre">À traiter d'abord</span><?php endif ?></p>
+          <h3 class="moderation__nom"><a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a></h3>
           <p>par <a class="lien" href="/@<?= e(rawurlencode((string) ($o['auteur_pseudo'] ?? ''))) ?>/">@<?= e((string) ($o['auteur_pseudo'] ?? '')) ?></a><?= $l !== null ? ' · ' . ($nb = count(ListesPerso::titres((int) $l['id']))) . ($nb > 1 ? ' titres' : ' titre') . ' · mise à jour le ' . e(Format::date(substr((string) $l['maj_le'], 0, 10))) : '' ?></p>
 <?php if (($o['texte'] ?? null) !== null): ?>
           <p class="moderation__texte"><?= e((string) $o['texte']) ?></p>
 <?php endif ?>
         </div>
+        <div class="moderation__motifs">
+        <p class="moderation__nombre"><strong><?= count($s) > 1 ? count($s) . ' signalements' : 'Un signalement' ?></strong><span class="p10-sous">depuis le <?= e($date($premier)) ?></span></p>
         <ul class="moderation__signalements" aria-label="<?= count($s) > 1 ? count($s) . ' signalements' : 'Un signalement' ?>">
 <?php foreach ($s as $x): ?>
           <li><strong><?= e(Moderation::MOTIFS[$x['motif']] ?? $x['motif']) ?></strong> <span class="p10-sous">par <?= e($x['pseudo']) ?>, le <?= e($date($x['cree_le'])) ?></span><?php if ($x['precision'] !== null): ?><span class="moderation__precision"><?= e($x['precision']) ?></span><?php endif ?></li>
 <?php endforeach ?>
         </ul>
+        </div>
         <div class="moderation__actions">
-<?= $formulaire($o, 'masquer', 'Masquer', true, 'Raison du masquage', 'La règle enfreinte et ce qui la montre, ' . Moderation::RAISON_MAX . ' caractères au plus.', 'Le contenu disparaît pour les autres membres ; son auteur reçoit la raison par e-mail et la lit sur son contenu.', $saisie) ?>
-<?= $formulaire($o, 'garder', 'Garder', false, 'Note pour le journal', 'Pour toi seul, jamais envoyée.', 'Le contenu reste en ligne ; les membres qui ont signalé reçoivent la décision.', $saisie) ?>
+<?= $formulaire($o, 'masquer', 'Masquer', true, 'Masquer ce contenu : la raison', 'La règle enfreinte et ce qui la montre (' . Moderation::RAISON_MAX . ' caractères).', 'Le contenu disparaît pour les autres membres ; son auteur reçoit la raison par e‑mail et la lit sur son contenu.', $saisie) ?>
+<?= $formulaire($o, 'garder', 'Garder', false, 'Le garder en ligne : une note', 'Pour toi seul, jamais envoyée.', 'Le contenu reste en ligne ; les membres qui ont signalé reçoivent la décision.', $saisie) ?>
         </div>
       </li>
 <?php endforeach ?>
@@ -109,15 +114,18 @@ $bande = static function (array $o): string {
     <ul class="moderation__liste">
 <?php foreach ($masques as $o): $saisie = $saisies[$o['sorte'] . '-' . $o['id']] ?? []; ?>
       <li class="moderation__carte moderation__carte--masque" id="objet-<?= e($o['sorte'] . '-' . $o['id']) ?>">
-        <div class="moderation__contenu">
-          <p class="liste-genre__type">Masqué<?= $o['sorte'] === 'liste' ? 'e' : '' ?></p>
-          <h3><a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a></h3>
 <?= $bande($o) ?>
+        <div class="moderation__contenu">
+          <p class="moderation__sur"><span class="liste-genre__type">Masqué<?= $o['sorte'] === 'liste' ? 'e' : '' ?></span></p>
+          <h3 class="moderation__nom"><a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a></h3>
           <p>par <a class="lien" href="/@<?= e(rawurlencode((string) ($o['auteur_pseudo'] ?? ''))) ?>/">@<?= e((string) ($o['auteur_pseudo'] ?? '')) ?></a></p>
-          <p class="moderation__texte"><strong>Raison du masquage :</strong> <?= e((string) $o['raison']) ?></p>
+        </div>
+        <div class="moderation__motifs">
+          <p class="moderation__nombre"><strong>Raison du masquage</strong></p>
+          <p class="moderation__texte"><?= e((string) $o['raison']) ?></p>
         </div>
         <div class="moderation__actions">
-<?= $formulaire($o, 'retablir', 'Rétablir', false, 'Motif du rétablissement', 'Pour le journal.', 'Le contenu redevient visible ; son auteur est prévenu par e-mail.', $saisie) ?>
+<?= $formulaire($o, 'retablir', 'Rétablir', false, 'Le rétablir : le motif', 'Pour le journal.', 'Le contenu redevient visible ; son auteur est prévenu par e‑mail.', $saisie) ?>
         </div>
       </li>
 <?php endforeach ?>
@@ -132,13 +140,9 @@ $bande = static function (array $o): string {
     <p class="p10-sous">Les 20 dernières, en ajout seul : identifiants seulement, gardées un an.</p>
     <ol class="moderation__journal">
 <?php foreach ($journal as $j): ?>
-      <li><span class="moderation__journal-date"><?= e($date($j['cree_le'])) ?></span><strong><?= e(Moderation::DECISIONS[$j['decision']] ?? $j['decision']) ?></strong><?php $vise = Objets::decrire($j['sorte'], $j['objet_id'], $admin); ?><span><?php if ($vise !== null): ?><a class="lien" href="<?= e((string) $vise['adresse']) ?>"><?php endif ?><?= e(ucfirst(Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . ' n° ' . $j['objet_id']) ?><?php if ($vise !== null): ?></a><?php endif ?><?= e(', auteur n° ' . $j['auteur_id']) ?></span><span><?= $j['signalements'] > 1 ? (int) $j['signalements'] . ' signalements' : ((int) $j['signalements'] === 1 ? 'un signalement' : 'aucun signalement ouvert') ?></span><?php if ($j['raison'] !== null): ?><span class="moderation__precision"><?= e((string) $j['raison']) ?></span><?php endif ?></li>
+      <li class="moderation__entree moderation__entree--<?= e((string) $j['decision']) ?>"><span class="moderation__journal-date"><?= e($date($j['cree_le'])) ?></span><strong><?= e(Moderation::DECISIONS[$j['decision']] ?? $j['decision']) ?></strong><?php $vise = Objets::decrire($j['sorte'], $j['objet_id'], $admin); ?><span><?php if ($vise !== null): ?><a class="lien" href="<?= e((string) $vise['adresse']) ?>"><?php endif ?><?= $vise !== null ? '« ' . e((string) $vise['nom']) . ' » (' . e((Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . ' n° ' . $j['objet_id']) . ')' : e(ucfirst(Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . ' n° ' . $j['objet_id']) ?><?php if ($vise !== null): ?></a><?php endif ?><?= e(', auteur n° ' . $j['auteur_id']) ?></span><span><?= $j['signalements'] > 1 ? (int) $j['signalements'] . ' signalements' : ((int) $j['signalements'] === 1 ? 'un signalement' : 'aucun signalement ouvert') ?></span><?php if ($j['raison'] !== null): ?><span class="moderation__precision"><?= e((string) $j['raison']) ?></span><?php endif ?></li>
 <?php endforeach ?>
     </ol>
 <?php endif ?>
-  </section>
-  <section class="moderation__bloc" aria-labelledby="t-conditions">
-    <h2 id="t-conditions">Conditions de publication</h2>
-    <p>Chaque décision s'appuie sur les <a class="lien" href="/mentions/#publier">conditions de publication</a> ou sur la loi : nomme la règle dans la raison.</p>
   </section>
 </div>

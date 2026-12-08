@@ -350,6 +350,26 @@ $post(['media' => 'film', 'tmdb' => '500', 'montrees' => ['abc'], 'retour' => '/
 [, $e] = $appeler([L::class, 'titre']);
 $ok($e !== null && $e->status === 400, 'fiche : identifiant de liste invalide, 400');
 
+// ---------------------------------------------------------------- reprise visuelle : pile, classement, récap du profil
+$ok($connecter('lea'), 'compte lea connecté');
+$get('/explorer/');
+[$html] = $appeler([C::class, 'explorer']);
+$ok(str_contains($html, 'class="pile pile--n') && str_contains($html, 'liste-perso__rang') && str_contains($html, 'Numéro 1 du classement'), 'Explorer : piles d\'affiches et place au classement (lue par un lecteur d\'écran)');
+$get('/explorer/', ['tri' => 'recentes']);
+[$html] = $appeler([C::class, 'explorer']);
+$ok(str_contains($html, 'class="pile pile--n') && !str_contains($html, 'liste-perso__rang'), 'Explorer, les plus récentes : pas de place au classement');
+$get('/@alex/listes/');
+[$html] = $appeler([L::class, 'index'], 'alex');
+$ok(str_contains($html, 'class="pile pile--n') && !str_contains($html, 'mosaique'), 'listes d\'un profil : piles d\'affiches, plus de mosaïque');
+Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, passage, vu_le) VALUES (?, ?, ?, 1, ?)', [$alex, 'film', 500, '2025-06-01 20:00:00']);
+$get('/@alex/');
+[$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
+$ok(str_contains($html, 'href="/@alex/recap/2025/"') && str_contains($html, 'Son récap 2025'), 'profil d\'un ami : lien vers son récap d\'une année passée avec des données');
+$get('/@tom/');
+[$html] = $appeler([App\Social\SocialController::class, 'profil'], 'tom');
+$ok($html !== '' && !str_contains($html, '/recap/'), 'profil sans visionnage : aucun lien de récap');
+Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$alex]);
+
 // ---------------------------------------------------------------- export, suppression du compte
 $export = MembreAuth::exporter($alex);
 $ok(isset($export['listes'], $export['favoris'], $export['votes'], $export['signalements']) && in_array('Soirées frissons', array_column($export['listes'], 'nom'), true) && count($export['listes'][0]['titres']) > 0, 'export : listes (et titres), favoris, votes, signalements');

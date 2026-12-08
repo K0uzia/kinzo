@@ -3,9 +3,9 @@
 /**
  * Listes d'un profil /@pseudo/listes/ (F20 ; maquette docs/maquettes/@pseudo-listes.md) : onglets du profil, phrase qui
  * résume, volet « Nouvelle liste » chez soi (ouvert sans liste ou après une erreur), cartes des listes. Volumes : une
- * liste, carte en largeur ; deux, deux colonnes ; trois et plus, la dernière modifiée en vedette (carte en largeur,
- * comme « La plus avancée » des Incontournables) puis une grille régulière ; dès 6 listes, tri en vrais liens (récentes,
- * plus avancées, par nom) ; au-delà de 24 : « Tout afficher », vrai lien vers ?tout=1.
+ * liste, en vedette ; deux, deux cartes côte à côte ; trois et plus, la dernière modifiée en vedette (sur son image de
+ * fond) puis une grille de cartes ; dès 6 listes, tri en vrais liens (récentes, plus avancées, par nom) ; au-delà de 12
+ * cartes : « Tout afficher », vrai lien vers ?tout=1 (même nombre sur téléphone et sur grand écran).
  * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var bool $moi @var bool $ami
  * @var list<array<string, mixed>> $listes déjà triées @var string $tri @var array<int, int> $nombres
  * @var array<int, list<array<string, mixed>>> $apercus @var array<int, array{vus: int, total: int}> $progressions
@@ -19,13 +19,12 @@ $p = $profil['pseudo'];
 $adresse = '/@' . $p . '/';
 $n = count($listes);
 $titres = array_sum(array_intersect_key($nombres, array_flip(array_column($listes, 'id'))));
-$vedette = $n >= 3 && ($tri ?? 'recentes') !== 'nom';
-// Grand écran : la vedette puis 24 cartes (8 rangées pleines de 3).
-$montrees = $tout ? $listes : array_slice($listes, 0, $vedette ? 25 : 24);
 $erreurs = is_array($saisie['erreurs'] ?? null) ? $saisie['erreurs'] : [];
 $valeurs = is_array($saisie['valeurs'] ?? null) ? $saisie['valeurs'] : [];
 $ouvert = $n === 0 || $saisie !== [];
-$vedette = $n >= 3 && $tri !== 'nom';
+$vedette = ($n >= 3 && $tri !== 'nom') || $n === 1;
+// La vedette puis 12 cartes (6 rangées de 2).
+$montrees = $tout ? $listes : array_slice($listes, 0, $vedette ? 13 : 12);
 $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p], [$adresse . 'listes/', 'Listes']]]) ?>
@@ -35,9 +34,6 @@ $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
     <h1><?= $moi ? 'Mes listes' : 'Listes de ' . e($p) ?></h1>
 <?php if ($n > 0): ?>
     <p class="listes-perso__resume"><?= $n . ($n > 1 ? ' listes, ' : ' liste, ') . $titres . ($titres > 1 ? ' titres.' : ' titre.') ?></p>
-<?php if ($moi): ?>
-    <p class="listes-perso__lien"><a class="lien-fleche" href="/explorer/">Explorer les listes des autres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
-<?php endif ?>
 <?php endif ?>
   </header>
 <?php if ($n === 0 && $moi): ?>
@@ -66,26 +62,54 @@ $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
   </<?= $n === 0 ? 'div' : 'details' ?>>
 <?php endif ?>
 <?php if ($n > 0): ?>
+<?php
+$carte = static fn (array $l, bool $grande, bool $compacte = false): string => View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => $nombres[$l['id']] ?? 0, 'apercu' => $apercus[$l['id']] ?? [],
+    'progression' => $progressions[$l['id']] ?? null, 'score' => $scores[$l['id']] ?? 0, 'moi' => $moi, 'grande' => $grande, 'compacte' => $compacte, 'sur' => $grande && $n > 1 ? $sur : '', 'titre' => $grande ? 'h2' : 'h3', 'prioritaire' => $grande]);
+$grille = $vedette ? array_slice($montrees, 1) : $montrees;
+// Beaucoup de listes : les quatre premières en cartes, les suivantes en cartes compactes (autre densité, autre rythme).
+$cartes = count($grille) > 6 ? array_slice($grille, 0, 4) : $grille;
+$compactes = count($grille) > 6 ? array_slice($grille, 4) : [];
+?>
+<?php if ($vedette): ?>
+  <div class="listes-perso__une listes-perso__vedette" data-apparition>
+<?= $carte($montrees[0], true) ?>
+  </div>
+<?php endif ?>
+<?php if ($grille !== []): ?>
+  <section class="listes-perso__section" aria-labelledby="t-autres-listes">
+    <div class="listes-perso__section-tete">
+      <h2 id="t-autres-listes"<?= $vedette || $n >= 6 ? '' : ' class="sr"' ?>><?= $vedette ? ($moi ? 'Tes autres listes' : 'Ses autres listes') : ($moi ? 'Tes listes' : 'Ses listes') ?></h2>
 <?php if ($n >= 6): ?>
-  <nav class="liste-genre__filtres" aria-label="Classer les listes">
-    <ul>
+      <nav class="listes-perso__tris" aria-label="Classer les listes">
 <?php foreach (L::TRIS as $cle => $libelle): ?>
-      <li><a href="<?= e($adresse . 'listes/' . ($cle !== 'recentes' ? '?tri=' . $cle : '')) ?>"<?= $cle === $tri ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+        <a class="listes-perso__tri" href="<?= e($adresse . 'listes/' . ($cle !== 'recentes' ? '?tri=' . $cle : '')) ?>"<?= $cle === $tri ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a>
+<?php endforeach ?>
+      </nav>
+<?php endif ?>
+    </div>
+    <ul class="listes-perso__grille">
+<?php foreach ($cartes as $l): ?>
+      <li data-apparition>
+<?= $carte($l, false) ?>
+      </li>
 <?php endforeach ?>
     </ul>
-  </nav>
-<?php endif ?>
-  <ul class="listes-perso__grille listes-perso__grille--n<?= min(3, $vedette ? $n - 1 : $n) ?><?= !$tout && $n > 8 ? ' listes-perso__grille--repli' : '' ?>">
-<?php foreach ($montrees as $i => $l): $grande = $n === 1 || ($vedette && $i === 0); ?>
-    <li<?= $grande ? ' class="listes-perso__vedette"' : '' ?> data-apparition>
-<?= View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => $nombres[$l['id']] ?? 0, 'apercu' => $apercus[$l['id']] ?? [],
-    'progression' => $progressions[$l['id']] ?? null, 'score' => $scores[$l['id']] ?? 0, 'moi' => $moi, 'grande' => $grande, 'sur' => $n > 1 ? $sur : '', 'titre' => 'h2']) ?>
-    </li>
+<?php if ($compactes !== []): ?>
+    <ul class="listes-perso__grille listes-perso__grille--compacte">
+<?php foreach ($compactes as $l): ?>
+      <li data-apparition>
+<?= $carte($l, false, true) ?>
+      </li>
 <?php endforeach ?>
-  </ul>
-<?php if (count($montrees) < $n || (!$tout && $n > 8)): ?>
-<?php // Téléphone : 8 cartes, puis ce lien (les autres restent dans le HTML) ; grand écran : le lien seulement au-delà de 24. ?>
-  <p class="listes-perso__tout<?= count($montrees) < $n ? '' : ' listes-perso__tout--telephone' ?>"><a class="bouton-secondaire" href="<?= e($adresse . 'listes/?' . http_build_query(array_filter(['tri' => $tri !== 'recentes' ? $tri : null, 'tout' => '1']))) ?>">Tout afficher (<?= $n ?> listes)</a></p>
+    </ul>
+<?php endif ?>
+  </section>
+<?php endif ?>
+<?php if (count($montrees) < $n): ?>
+  <p class="listes-perso__tout"><a class="bouton-secondaire" href="<?= e($adresse . 'listes/?' . http_build_query(array_filter(['tri' => $tri !== 'recentes' ? $tri : null, 'tout' => '1']))) ?>">Tout afficher (<?= $n ?> listes)</a></p>
+<?php endif ?>
+<?php if ($moi): ?>
+  <p class="listes-perso__tout"><a class="lien-fleche" href="/explorer/">Explorer les listes des autres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
 <?php endif ?>
 <?php endif ?>
 </div>

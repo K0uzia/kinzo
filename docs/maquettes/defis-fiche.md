@@ -1,12 +1,24 @@
-Page : Un défi  ·  URL : /defis/:slug/  ·  public : spectateur connecté (V3)  ·  intention : « où j'en suis dans l'Octobre de l'horreur »
-Action principale : cocher les films du défi.
-Références : https://letterboxd.com/dave/list/imdb-top-250/ ; https://myanimelist.net/topanime.php ; on retient la liste numérotée ; on ajoute le classement entre amis et le badge.
-1. En-tête : menu (Accueil, Ma liste, Listes, Stats, Amis) ; logo Kinzo à gauche, lien vers l'accueil ; loupe qui ouvre la recherche, avatar : bouton « Mon compte » qui ouvre le menu du compte (Mon profil, Réglages, Se déconnecter) ; page réservée aux comptes : un visiteur non connecté est renvoyé vers la connexion ; sur téléphone : logo, loupe et avatar, le menu passe dans la barre du bas ; Listes et Amis entrent en V1 ; briques elements/sections/en-tete-menu + elements/composants/lien-evitement + elements/composants/menu-deroulant ; adaptation : une seule ligne, page courante soulignée en ambre, aucun fond derrière le lien, logo kinzo-mark
-2. Fil d'Ariane : Accueil › Défis › Octobre de l'horreur ; brique elements/composants/fil-ariane ; adaptation : texte discret, séparateur en chevron, page courante non liée
-3. Résumé du défi : nom, période, progression « 12 / 31 », badge à gagner ; brique elements/sections/haut-de-page ; adaptation : badge dessiné, progression en ambre
-4. Classement des amis : rang, avatar, pseudo, « 17 / 31 » ; lien « Tout voir » ; brique elements/composants/tableau-donnees ; adaptation : ma ligne mise en avant
-5. Galerie des films du défi : affiches à cocher ; message « Annuler » pendant 5 secondes ; nouveau bloc : affiche à cocher reprise de la liste d'un genre ; briques elements/composants/grille-cartes + elements/composants/envoi-sans-rechargement ; adaptation : coche ambre et mot Vu, jamais la couleur seule
-6. Barre d'onglets du bas : sur téléphone seulement, cinq onglets (Accueil, Chercher, Ma liste, Listes, Stats) avec icône et libellé, onglet courant en ambre ; Listes entre en V1 ; place réservée en bas de page, rien de posé sur le contenu ; nouveau bloc : barre d'onglets mobile absente de la boîte ; brique elements/composants/icones-font-awesome ; adaptation : cibles de 44 px, fond de surface surélevée, filet du haut, marge basse du contenu égale à sa hauteur
-7. Pied de page : quatre colonnes (Kinzo, Mes pages, Légal, Données des œuvres) empilées sur téléphone ; liens Mentions légales, Confidentialité, Crédits, Accessibilité ; ligne « Design et développement : Kouzia, Alexandre Kouziaeff EI » avec son lien ; logo de TMDB et phrase « Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB. » ; brique elements/sections/pied-de-page ; adaptation : fond salle plus sombre que le contenu, logo TMDB moins visible que celui de Kinzo
-Masqué faute de donnée : Classement des amis sans ami inscrit au défi.
-Liens entrants : Défis  ·  liens sortants : fiches, profils
+Page : Un défi  ·  URL : /defis/:slug/  ·  public : spectateur connecté (V3, décision du 2026-12-07)  ·  intention : « où j'en suis dans l'Octobre de l'horreur »
+Action principale : rejoindre le défi, puis avancer (cocher les titres qui comptent).
+Références : https://www.strava.com/challenges (page d'un défi : badge, période, progression, classement des amis) ; https://letterboxd.com/dave/list/imdb-top-250/ (grille d'affiches numérotées à cocher) ; on retient de Strava le badge et le classement, de Letterboxd la grille ; on ajoute la règle écrite en clair et les paliers de 25, 50 et 100 %.
+
+Point focal : la progression (« 12 / 31 films », grande barre à paliers) ou, pas encore rejoint, le bouton « Rejoindre le défi ».
+
+1. En-tête, fil d'Ariane (Accueil › Défis › nom du défi), onglets du bas, pied : socle commun.
+2. Tête centrée : sur-titre « Défi de Kinzo » ou auteur (avatar, « par @pseudo » lié si son profil est visible, « Ton défi »), nom, phrase ou description, méta (visibilité d'un défi de membre, période, « Encore n jours » ou « Commence dans n jours » ou « Fini le… »).
+3. Règle en clair : « Ce qui compte : chaque film (horreur) vu pendant le défi, une fois. » et l'objectif.
+4. Progression (rejoint) : « 12 / 31 films » en grand, barre à paliers 25, 50 et 100 %, phrase « Prochain badge : 50 %, encore 4 films. » ou « Défi réussi. Bravo ! » ; heures : « 12 h / 40 h ».
+5. Badges à gagner : trois médailles (25, 50, 100 %) avec le seuil (« 8 films »), pleines et « Gagné » une fois atteintes (jamais la couleur seule).
+6. Actions : pas rejoint : bouton principal « Rejoindre le défi » ; rejoint : « Quitter le défi » en lien discret (les badges restent) ; défi de membre : cœur ; défi public d'un autre : vote et « Signaler ». Message de l'envoi en phrase sous les actions.
+7. Entre amis (masqué sans ami dans le défi) : tableau rang, pseudo avec avatar, valeur (« 17 / 31 ») ; ta ligne marquée « (toi) ».
+8. À cocher (défi tiré d'un Incontournable ou d'une liste visible, pas fini) : grille d'affiches des titres pas encore vus, chacune bouton « Vu » d'un vrai formulaire (même geste que les Incontournables), 24 puis « Tout afficher ».
+9. Ce qui compte déjà (rejoint) : petites affiches des titres comptés, du plus récent au plus ancien, chacune liée à sa fiche ; vide : « Rien encore : le premier film vu pendant le défi comptera ici. »
+10. Chez l'auteur : volet « Modifier » (nom, description, qui le voit, case du profil ; la règle ne change plus) et « Supprimer » (les badges gagnés restent).
+11. Défi masqué par la modération : encadré avec la raison (auteur), « Contester la décision » ; plus de « Rejoindre ».
+12. Page réservée aux comptes, noindex, jamais en cache ; défi inconnu, privé ou d'un membre bloqué : même 404, même phrase.
+Masqué faute de donnée : progression et « Ce qui compte » sans participation ; Entre amis sans ami dans le défi ; À cocher sans source visible.
+Liens entrants : Défis, profil (badges, défis montrés)  ·  liens sortants : fiches, profils, Incontournable ou liste de la règle.
+
+## Corrections après les revues (2026-12-08)
+
+1) Haut en deux colonnes à partir de 48 rem : quatre affiches en 2 × 2 à gauche (jamais celles montrées plus bas), défi à droite (sur-titre, titre, description, période, règle, compte, barre, « Défi réussi ! » en ambre avec le dépassement écrit, médailles, actions) ; sur téléphone, bande de quatre affiches au-dessus. 2) Actions : défi rejoint, bouton plein « Cocher la suite » (ou « Voir des idées ») ; puis cœur, vote, Signaler ; « Quitter le défi » en lien discret en fin de rangée (jamais pour l'auteur) ; Modifier et Supprimer de l'auteur juste dessous. 3) « Entre amis » sur un panneau en surface, score aligné à droite ; défi à venir : « Déjà dans le défi : @pseudo » sous les actions. 4) « Ce qui compte déjà » avec la pastille « Compté » sur chaque affiche, avant « À cocher » ; masquée tant qu'elle est vide et que des titres sont à cocher. 5) « Des idées pour ce défi » (défi sans liste à cocher) : titres du type et du genre déjà ouverts sur Kinzo, absents du suivi du membre. 6) Tout sur un seul axe, à gauche ; « Prochain palier » comme les Incontournables.

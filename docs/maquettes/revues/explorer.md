@@ -1,13 +1,16 @@
-Page : /explorer/  ·  revue du 2026-12-07 (relecteur indépendant, quatrième passage)  ·  captures du dossier de travail revue4 (390 et 1280 px, sombre et clair) : explorer, explorer-page2, explorer-recentes ; références reference-incontournables-*, reference-amis-*
-Hiérarchie : égale : introduction, conditions, deux onglets, « 30 listes publiques, page 1 sur 2 », carte « En tête du classement » avec son score en pastille ambre.
-Rythme : égale : vedette puis grille de 3 colonnes ; pagination nette.
-Images : égale : bandeau de 4 affiches ; vignette unique à 390 px.
-Typographie : égale : « 0 vote » en pastille grasse répétée, bruyant.
-Identité : égale : avatars des auteurs, progression du lecteur (« Tu en as vu 7 sur 12 »).
-Finition : égale : carte à une affiche légèrement décalée ; pages 1 et 2 cohérentes.
+Page : /explorer/  ·  revue du 2026-12-08 (relecteur indépendant, septième passage de la reprise visuelle)  ·  captures du dossier de travail revue10 (390 et 1280 px, sombre et clair) : explorer, explorer-recentes, explorer-page2 ; références ref-incontournables-*, ref-amis-*
+Hiérarchie : meilleure : un héros « En tête du classement » avec son grand « 1 », puis le podium « Juste derrière » (2 et 3), puis « La suite du classement 4 à 25 » ; un seul point focal en haut de chaque écran ; « Les plus récentes » garde la même structure.
+Rythme : égale : le haut alterne trois traitements (héros sur image, cartes du podium, grille légère) ; ensuite 11 rangées identiques, rayées par les barres de progression ; 10 400 px sur téléphone.
+Images : égale : affiches du podium d'environ 160 px, plus grandes que dans les références ; liste d'un titre posée sur son image de fond ; mais affiches du héros posées sur le personnage de l'image de fond à 1280, et plus petites que celles de la suite sur téléphone (74 contre 86 px).
+Typographie : égale : grands chiffres 1, 2, 3, puis « N° 4 » minuscule sans transition ; quatre lignes de petit texte par élément.
+Identité : meilleure : grands chiffres ambre façon top 10, image de fond de l'œuvre, affiches en rangée : on reconnaît Kinzo.
+Finition : égale : en-tête, onglets, décompte et pagination propres ; trois conteneurs pour un même objet ; « 1 » collé aux affiches ; avatar répété.
 Écarts :
-- P2 : décalage de la carte à une affiche ; « 0 vote » en pastille ; vignette unique à 390 px.
-Corrections : 1) Même correction de cadre que les listes d'un profil. 2) Score nul en texte discret. 3) Bande de 4 affiches à 390 px au moins pour la vedette.
-Corrections appliquées après la revue (2026-12-07) : 1) cadres alignés ; 2) « 0 vote » en texte discret, pastille réservée aux scores non nuls ; la vedette garde sa bande de 4 affiches à 390 px.
-Historique : passages précédents « à reprendre » (score absent des cartes, grande carte donnée à la dernière liste impaire, carte de sa propre liste au format différent, élision « de essai_… », page 1 coupée sur une rangée incomplète), corrigés. Cinquième passage interrompu : non fait.
-Verdict : à reprendre (aucun critère « moins bonne », aucun P0 ni P1 ; pas de critère meilleur que la référence)
+- P1 : héros à 1280 : affiches posées sur le personnage de l'image de fond ; « 1 » collé à la première affiche.
+- P1 : suite de 22 éléments de même forme, 10 400 px sur téléphone.
+- P1 : barre de progression pleine largeur sous chaque élément, trop lourde pour une information secondaire.
+- P2 : trois conteneurs (héros, cartes du podium, éléments sans cadre) ; saut des grands chiffres au « N° 4 » ; affiches du n° 1 plus petites que la suite sur téléphone ; page 2 sans élément mis en avant.
+Corrections : 1) Recadrer le héros (personnage visible à côté des affiches), décoller le « 1 », agrandir les affiches du héros sur téléphone. 2) Casser la suite : rangée « Top 10 » compacte avec les chiffres 4 à 10, puis liste dense de 11 à 25. 3) Petite jauge dans la ligne « vus par toi » à la place de la barre pleine largeur, même conteneur pour tous.
+Règles qui tranchent les avis contradictoires : web-ui-states, « Listes à tous les volumes » (grille sans orphelin) : nombre impair, la dernière carte prend la rangée, en ligne ; la page 2 tombe juste. web-design, « Un seul bouton principal par écran » : « Ouvrir la liste » reste un contour (pas de bouton plein sur une page de consultation). Choix validé du mode d'emploi : score affiché seulement s'il n'est pas nul. Le grand chiffre ambre est réservé au classement (compteur à 0 en gris).
+Historique (2026-12-07 et 08) : cinq passages « à reprendre » avant celui-ci (éventail qui coupait les titres, classement invisible, vignettes de 38 px sur téléphone, taille des cartes liée à la page, rangée à moitié vide). Changé au dernier tour : vignettes compactes retirées, suite en cartes légères aux affiches entières (environ 120 px à 1280, 80 px à 390) à toute page, podium en trois grandes affiches avec la place au-dessus, dernière carte impaire en largeur, « N titres » retiré quand la progression le dit, compteur à 0 en gris. Les relecteurs se sont contredits sur le rang (partout, puis seulement avec des votes) et sur la densité de la suite (cartes compactes demandées, puis jugées illisibles).
+Verdict : à reprendre

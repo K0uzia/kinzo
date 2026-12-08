@@ -115,7 +115,7 @@ final class Objets
     /** Œuvre du cache des fiches (ouverte au moins une fois) ; null si TMDB ne l'a pas ou si elle est sortie du cache. @return ?array<string, mixed> */
     private static function oeuvre(string $media, int $tmdb): ?array
     {
-        $o = Db::run('SELECT id, type, titre, affiche, annee, langue FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdb])->fetch();
+        $o = Db::run('SELECT id, type, titre, affiche, fond, annee, langue FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdb])->fetch();
         if (!$o) {
             return null;
         }
@@ -123,7 +123,7 @@ final class Objets
             'sorte' => $media, 'id' => $tmdb, 'nom' => (string) $o['titre'], 'type' => (string) $o['type'],
             'adresse' => Catalogue::lien((string) $o['type'], $tmdb), 'auteur' => null, 'public' => false, 'masque' => false,
             'raison' => null, 'texte' => null, 'oeuvre_id' => (int) $o['id'], 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null,
-            'annee' => $o['annee'] !== null ? (int) $o['annee'] : null, 'langue' => $o['langue'],
+            'fond' => is_string($o['fond']) ? $o['fond'] : null, 'annee' => $o['annee'] !== null ? (int) $o['annee'] : null, 'langue' => $o['langue'],
         ];
     }
 }

@@ -1,13 +1,13 @@
-Page : /favoris/  ·  revue du 2026-12-07 (relecteur indépendant, quatrième passage)  ·  captures du dossier de travail revue4 (390 et 1280 px, sombre et clair) : favoris-zero, favoris-un, favoris-beaucoup, favoris-films ; références reference-incontournables-*, reference-amis-*
-Hiérarchie : égale : titre centré, phrase de synthèse, onglets par type avec leurs nombres.
-Rythme : moins bonne : grille de titres sans titre de section à côté de « Listes en favori » titrée ; une seule liste en favori dans une carte pleine largeur à moitié vide.
-Images : égale : affiches à leur taille, 6 colonnes, un favori seul centré à 224 px.
-Typographie : égale : même gabarit de carte que le reste (« Film · 1994 »).
-Identité : égale : le cœur n'apparaît que dans l'état vide.
-Finition : égale : état vide soigné ; nombres des onglets retirés à 390 px.
+Page : /favoris/  ·  relecture indépendante du 2026-12-08 (dernière passe, sans boucle)  ·  captures du dossier de travail revue11 (390 et 1280 px, sombre et clair) : favoris, favoris-un, favoris-zero ; références ref-incontournables-*, ref-amis-*
+Hiérarchie : meilleure : titre centré, synthèse, onglets à compteurs, puis le point focal « Dernier coup de cœur » (affiche, sur-titre ambre, image de fond), plus fort que « La plus avancée ».
+Rythme : meilleure : trois traitements distincts (héros, grille d'affiches sans cadre, cartes de listes) ; états à un et à zéro favori qui changent de disposition.
+Images : meilleure : affiches de 170 px, image de fond dans le héros, liste d'un titre posée entre deux tranches de son image de fond.
+Typographie : égale : même système que le site ; type et année au-dessus du titre, à l'inverse des autres grilles ; titres de grille petits.
+Identité : égale : cœur ambre, sur-titre calqué sur « La plus avancée », avatars ; cohérent, sans signe nouveau.
+Finition : égale : alignements propres, thème clair net ; dernière rangée centrée sous un titre aligné à gauche ; « par essai_un » sans @.
 Écarts :
-- P2 : grille sans titre de section ; carte de liste seule à moitié vide ; deux écritures de la progression d'une liste selon que c'est la sienne ou celle d'un autre.
-Corrections : 1) Titrer la grille « Titres en favori ». 2) Carte de liste à la largeur de son contenu. 3) Une seule écriture de la progression.
-Corrections appliquées après la revue (2026-12-07) : 1) « Titres en favori » en titre visible quand des listes suivent ; 2) vedette d'une liste de moins de 4 titres : la bande à sa largeur, le texte juste à côté, sans vide au milieu. Reste ouvert : « 7 / 12 vus » chez soi, « Tu en as vu 7 sur 12 » sur la liste d'un autre (voulu : la phrase dit à qui est le compteur).
-Historique : passages précédents « à reprendre » (sections à moitié vides par type, compteurs contradictoires, onglets coupés à 390 px, pastille sur le titre de l'affiche, accord « 1 favori… Ils »), corrigés. Cinquième passage interrompu : non fait.
-Verdict : à reprendre (le rythme était « moins bon » ; corrigé après la revue, sans nouvelle revue pour le confirmer)
+- P2 : dernière rangée de « Tes autres favoris » centrée (axe gauche des autres grilles) ; ordre type puis titre inversé ; « par » sans @ sur les cartes de listes.
+Règle qui tranche : web-ui-states, « Listes à tous les volumes » (grille sans orphelin) : rangées d'affiches de même largeur, la dernière centrée, plus de rangée à moitié vide d'un seul côté (même règle que la carte impaire en largeur des grilles de listes).
+Changé à cette passe : grille d'affiches en rangées centrées (6 à 1280, 4 entre 768 et 1024, 3 sur téléphone : 9 titres font trois rangées pleines).
+Historique (2026-12-07 et 08) : « meilleure » aux revues 3, 4, 7, 8 et à celle-ci ; « à reprendre » aux revues 5 (régression corrigée), 6 (feuille de style cassée, réparée), 9 et 10.
+Verdict : meilleure

@@ -70,6 +70,7 @@ return [
     'sauvegarde' => require __DIR__ . '/sauvegarde.php',
     'notifications' => require __DIR__ . '/notifications.php',
     'recap' => require __DIR__ . '/recap.php',
+    'defis' => require __DIR__ . '/defis.php',
 
     // Mention de crédit du prestataire (source unique : .claude/kouzia.json).
     'credit' => json_decode((string) file_get_contents(dirname(__DIR__) . '/.claude/kouzia.json'), true)['credit'] ?? null,

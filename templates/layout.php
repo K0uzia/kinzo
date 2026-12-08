@@ -36,7 +36,7 @@ $pages = $compte
     ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/ce-soir/' => 'Ce soir', '/incontournables/' => 'Incontournables'] + ($communaute ? ['/explorer/' => 'Explorer'] : [])
         + ['/amis/' => 'Amis', '/calendrier/' => 'Calendrier', '/stats/' => 'Stats', '/recherche/' => 'Recherche', '/@' . rawurlencode((string) $compte['pseudo']) . '/' => 'Mon profil']
         + ($communaute ? ['/@' . rawurlencode((string) $compte['pseudo']) . '/listes/' => 'Mes listes'] + \App\Communaute\Blocs::pages($compte) : [])
-        + [\App\Membre\MembreMails::page() => 'Réglages']
+        + (\App\Defis\Defis::actif() ? ['/defis/' => 'Défis'] : []) + [\App\Membre\MembreMails::page() => 'Réglages']
     : ['/' => 'Accueil', '/recherche/' => 'Recherche', '/compte/inscription/' => 'Créer mon compte', '/compte/connexion/' => 'Se connecter'];
 $credit = config('credit');
 // Trait de la page courante (menu du haut, onglets du bas) : élément à part pour glisser d'un lien à l'autre pendant la

@@ -71,3 +71,7 @@ Liens entrants : Amis, accueil, fiches (avis des amis), menu du compte  ·  lien
 - Téléphone : bandeau du profil plus bas (avatar 4 rem, chiffres sur une rangée, anneau réduit à côté de son libellé) pour que les onglets restent dans le premier écran.
 - Comparaison : légende de camp (carré ambre pour toi, couleur du texte pour l'ami) sous les avatars, chiffres du billet sur une même ligne.
 - Poids : la famille du profil a sa feuille, profil.css (anneau et menu « … » partagés avec la page Amis) ; le profil et ses stats ne chargent ni social.css, ni oeuvres.css, ni espace-membre.css, ni avis.css, ni stats.css.
+
+## Lien vers le récap annuel (2026-12-08)
+
+- Dans le bandeau du profil, sous les chiffres : « Son récap 2026 » (chez soi « Ton récap 2026 », vers /stats/recap/2026/), lien vers /@pseudo/recap/2026/, puis les années passées en petits liens (trois au plus). Années tirées du récap (App\Recap\Recap::annees : l'année en cours à partir du 1er décembre, une année passée dès qu'elle a des visionnages) ; rien sans année ouverte. Même règle de visibilité que le profil (Profils::visible) : qui voit le profil voit le lien, la page du récap vérifie de nouveau. Couleur du bandeau, souligné.

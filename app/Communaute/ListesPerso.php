@@ -138,7 +138,7 @@ final class ListesPerso
      */
     public static function titres(int $liste): array
     {
-        $lignes = Db::run('SELECT t.rang, t.media, t.tmdb_id, o.id AS oeuvre_id, o.type, o.titre, o.titre_original, o.langue, o.annee, o.affiche'
+        $lignes = Db::run('SELECT t.rang, t.media, t.tmdb_id, o.id AS oeuvre_id, o.type, o.titre, o.titre_original, o.langue, o.annee, o.affiche, o.fond, o.resume'
             . ' FROM listes_perso_titres t LEFT JOIN oeuvres o ON o.media = t.media AND o.tmdb_id = t.tmdb_id WHERE t.liste_id = ? ORDER BY t.rang', [$liste])->fetchAll();
         return array_map(static fn (array $l): array => [
             'rang' => (int) $l['rang'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'],
@@ -146,6 +146,7 @@ final class ListesPerso
                 'id' => (int) $l['oeuvre_id'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'], 'type' => (string) $l['type'],
                 'titre' => (string) $l['titre'], 'titre_original' => $l['titre_original'], 'langue' => $l['langue'],
                 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
+                'fond' => is_string($l['fond']) ? $l['fond'] : null, 'resume' => is_string($l['resume']) ? $l['resume'] : null,
             ] : null,
         ], $lignes);
     }
@@ -172,12 +173,12 @@ final class ListesPerso
             return [];
         }
         $sortie = array_fill_keys($ids, []);
-        $lignes = Db::run('SELECT t.liste_id, o.id, o.type, o.affiche FROM listes_perso_titres t JOIN oeuvres o ON o.media = t.media AND o.tmdb_id = t.tmdb_id'
+        $lignes = Db::run('SELECT t.liste_id, o.id, o.type, o.affiche, o.fond FROM listes_perso_titres t JOIN oeuvres o ON o.media = t.media AND o.tmdb_id = t.tmdb_id'
             . ' WHERE t.liste_id IN (' . self::marques($ids) . ') AND t.rang <= 8 ORDER BY t.liste_id, t.rang', $ids)->fetchAll();
         foreach ($lignes as $l) {
             $id = (int) $l['liste_id'];
             if (count($sortie[$id]) < 4) {
-                $sortie[$id][] = ['id' => (int) $l['id'], 'type' => (string) $l['type'], 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null];
+                $sortie[$id][] = ['id' => (int) $l['id'], 'type' => (string) $l['type'], 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null, 'fond' => is_string($l['fond']) ? $l['fond'] : null];
             }
         }
         return $sortie;

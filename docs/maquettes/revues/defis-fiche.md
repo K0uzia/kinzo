@@ -1,0 +1,12 @@
+Page : /defis/:slug/  ·  revue du 2026-12-08 (relecteur indépendant, neuvième passage)  ·  captures du dossier de travail cap24 (390 et 1280 px, sombre et clair) : defi-kinzo, defi-membre, defi-auteur, defi-a-venir ; références reference-incontournable-*
+Hiérarchie : meilleure : mosaïque 2 × 2 à gauche, titre, objectif, compteur, barre, médailles et un seul bouton principal à droite (« Voir des idées », « Cocher la suite » ou « Rejoindre le défi » selon l'état) ; « Défi réussi ! » en ambre fait une vraie récompense ; la référence n'a qu'un en-tête centré sans image.
+Rythme : meilleure : en-tête à deux colonnes, panneau « Entre amis » sur fond surélevé avec une barre par ami, « Ce qui compte déjà » avec coches et case « Encore 2 films », puis les idées ; la référence est un en-tête et une longue grille.
+Images : meilleure : grande mosaïque d'affiches nettes, grilles à la taille de la maison, coches ambre lisibles ; à 390 px, bande de 4 affiches comme la référence.
+Typographie : égale : mêmes tokens que la référence ; « Défi réussi ! » ajoute un palier sans sortir de l'échelle.
+Identité : meilleure : médailles à ruban rouge fauteuil en trois états, ligne « toi » ambre, avatars pop-corn : c'est Kinzo dans les deux thèmes.
+Finition : égale : petits défauts du même ordre que la référence (colonne de texte plus courte que la mosaïque, 6e place vide après la case en pointillés, barres pleines pour un défi dépassé, rangée d'actions chargée sur le défi d'un membre, « Encore 83 jours » seul à la ligne à 390 px).
+Écarts :
+- P2 : vide sous la colonne de texte à 1280 px ; barres du classement toutes pleines au-delà de l'objectif ; rangée d'actions dense (défi d'un membre) ; sur-titre différent entre défi de Kinzo et défi de membre ; « Encore 83 jours » orphelin à 390 px ; 6e case vide dans « Ce qui compte déjà ».
+Corrections : 1) Équilibrer l'en-tête à deux colonnes. 2) Même structure d'en-tête pour toutes les sortes de défi ; Signaler et Quitter sur une ligne discrète. 3) Montrer le dépassement dans « Entre amis ».
+Historique : passages 1 à 8 « à reprendre » (affiches trop petites ou absentes en haut, « Ce qui compte déjà » calé à gauche, médaille répétée, actions éparpillées et hors de l'axe, mosaïque qui répétait les grilles du dessous, tableau rogné à 390 px, panneau « Entre amis » trop étroit, premier écran mobile sans progression ni action, bouton principal de largeur variable), corrigés ; neuvième passage « meilleure ». Non repris pour l'instant : les P2 ci-dessus.
+Verdict : meilleure
