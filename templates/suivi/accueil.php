@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Accueil du membre connecté (maquette docs/maquettes/accueil.md, « Refonte 2026-12-06 ») : haut de page plein écran
- * « Pour toi » (partials/oeuvres/heros, socle), puis :
- * - « À cocher » : une carte de reprise par série en cours (épisode suivant, progression, bouton « Vu ») ; la plus récente
- *   en carte large en tête, les autres en grille dont le nombre de colonnes laisse la dernière rangée pleine ou presque ;
+ * « Pour toi » (partials/oeuvres/heros, socle), avec sous le h1 la ligne « Reprendre » de la série en cours la plus
+ * récente (petite affiche, épisode suivant, bouton plein « Vu », zone « reprendre » ; refonte des parcours, accueil.md),
+ * puis :
+ * - « À cocher » : une carte de reprise par autre série en cours (épisode suivant, progression, bouton « Vu ») ; la
+ *   première en carte large en tête, les autres en grille dont le nombre de colonnes laisse la dernière rangée pleine ou presque ;
  *   lignes compactes sur téléphone (suivi.css, « Accueil connecté »). Après une coche, suivi.js met la carte à jour
  *   (data-suivi-champ) et pose la phrase du geste après le formulaire : la carte le confirme en CSS (:has(> .geste)).
  * - « Cette semaine » : chiffres des 7 derniers jours et sorties des 7 prochains jours, côte à côte ; une seule des deux
@@ -36,6 +38,10 @@ $iconeChevron = (string) ob_get_clean();
 $suivis = array_sum($statuts);
 $vide = $encours === [] && $avoir === [] && $suivis === 0;
 $langue = static fn (array $o): string => ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '';
+// « Reprendre » dans le haut plein cadre (décision du 2026-12-08, question C) : la série la plus récente et son bouton
+// « Vu », dans le premier écran ; elle n'est pas répétée dans « À cocher ».
+$reprendre = $encours[0] ?? null;
+$encours = array_slice($encours, 1);
 ob_start();
 ?>
 <p class="p10-pastille">Salut <?= e($pseudo) ?></p>
@@ -44,6 +50,26 @@ ob_start();
 <p class="heros__intro">Voici ce que tout le monde regarde en ce moment. Ajoute ce qui te tente, ou remplis ta liste en deux minutes juste en dessous.</p>
 <?php else: ?>
 <h1 id="heros-titre">Pour toi ce soir</h1>
+<?php if ($reprendre !== null):
+    $o = $reprendre['oeuvre'];
+    $s = $reprendre['etat']['suivant'];
+    $cleOeuvre = 'serie:' . (int) $o['tmdb_id'];
+    $champ = static fn (string $nom): string => ' data-suivi-champ="' . $nom . '" data-suivi-oeuvre="' . e($cleOeuvre) . '"';
+    $affiche = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE_PETITE, is_string($o['affiche']) ? $o['affiche'] : null, '3rem');
+?>
+<div class="heros-reprendre" data-zone="reprendre" data-zone-json>
+  <a class="heros-reprendre__lien" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>">
+    <span class="affiche affiche--<?= e((string) $o['type']) ?> heros-reprendre__affiche"><?php if ($affiche !== null): ?><img <?= $affiche ?> alt="" width="92" height="138" decoding="async"><?php endif ?></span>
+    <span class="heros-reprendre__texte"><span class="heros-reprendre__sur">Reprendre</span><span class="heros-reprendre__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?></span><span class="heros-reprendre__suivant"><span class="insecable"<?= $champ('code') ?>><?= e($s['code']) ?></span><?php if ((int) $reprendre['etat']['reste'] > 0): ?> · <span class="insecable"<?= $champ('reste') ?>><?= e(Suivi::reste((int) $reprendre['etat']['reste'])) ?></span><?php endif ?></span></span>
+  </a>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true, 'classe' => 'heros-reprendre__coche',
+    'champs' => ['media' => 'serie', 'id' => (int) $o['tmdb_id'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
+    'bouton' => 'bouton-vu heros-reprendre__vu',
+    'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e((string) $o['titre'] . ' ' . $s['code']) . '</span>',
+]) ?>
+</div>
+<?php endif ?>
 <p class="heros__intro">Trouvés d'après ce que tu regardes, jamais un titre déjà dans ta liste.</p>
 <p><a class="lien-fleche" href="/ce-soir/">Que regarder ce soir avec tes amis<?= $iconeChevron ?></a></p>
 <?= App\Recap\Recap::raccourci($iconeChevron) ?>
@@ -53,7 +79,7 @@ $accroche = (string) ob_get_clean();
 ?>
 <?php partial('oeuvres/heros', [
     'diapos' => $pourToi, 'nom' => $vide ? 'Tendances de la semaine' : 'Pour toi', 'accroche' => $accroche,
-    'variante' => 'membre', 'court' => $encours !== [], 'retour' => $retour,
+    'variante' => 'membre', 'retour' => $retour,
 ]) ?>
 <?php if ($vide): ?>
 <section class="banniere conteneur" aria-labelledby="t-vide">
@@ -69,7 +95,8 @@ $accroche = (string) ob_get_clean();
   <div class="banniere__decor"><?php partial('couverture') ?></div>
 </section>
 <?php else: ?>
-<?php if ($encours === []): ?>
+<?php if ($encours === [] && $reprendre !== null): // une seule série en cours : déjà dans le haut ?>
+<?php elseif ($encours === []): ?>
 <section class="conteneur suivi-salut" aria-labelledby="t-salut" data-zone="a-cocher" data-zone-json>
   <h2 id="t-salut">Rien en cours</h2>
 <?php if ($avoir !== []): ?>
@@ -99,7 +126,7 @@ $accroche = (string) ob_get_clean();
     $tailleCarte = $n === 2 ? '(min-width: 80rem) 26vw, (min-width: 48rem) 52vw, 7rem' : '(min-width: 64rem) ' . (int) floor(86 / $colonnes) . 'vw, (min-width: 48rem) 45vw, 7rem';
 ?>
 <section class="conteneur reprise-bloc" aria-labelledby="t-reprendre" data-zone="a-cocher" data-zone-json>
-  <div class="titre-ligne"><h2 id="t-reprendre">À cocher</h2><?php if (($statuts['en_cours'] ?? 0) > $n): ?><a class="lien-fleche" href="/liste/?statut=en_cours">Tout voir<span class="sr"> : séries en cours</span><?= $iconeChevron ?></a><?php endif ?></div>
+  <div class="titre-ligne"><h2 id="t-reprendre">À cocher</h2><?php if (($statuts['en_cours'] ?? 0) > $n + 1): ?><a class="lien-fleche" href="/liste/?statut=en_cours">Tout voir<span class="sr"> : séries en cours</span><?= $iconeChevron ?></a><?php endif ?></div>
   <ul class="reprise <?= e($disposition) ?>">
 <?php foreach ($encours as $i => $a):
     $o = $a['oeuvre'];

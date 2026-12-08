@@ -383,8 +383,11 @@ foreach (['visionnages', 'suivis'] as $table) {
 }
 Suivi::cocher($lea, $d('serie', 100, 'episode', 1, 1));
 $html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
-$ok(str_contains($html, '<h2 id="t-reprendre">À cocher</h2>') && str_contains($html, 'La Série') && str_contains($html, 'S01 É02') && str_contains($html, 'name="portee" value="episode"') && str_contains($html, 'name="episode" value="2"') && str_contains($html, 'heros--court'), 'accueil : série en cours, épisode suivant et sa case dans « À cocher », visible sous la scène raccourcie');
-$ok(str_contains($html, "reste\u{00A0}2\u{00A0}h\u{00A0}30"), 'accueil : temps restant à côté de la série en cours');
+$haut = (string) strstr((string) strstr($html, '<div class="heros-reprendre"'), '</div>', true);
+$ok(str_contains($haut, 'La Série') && str_contains($haut, 'S01 É02') && str_contains($haut, 'name="portee" value="episode"') && str_contains($haut, 'name="episode" value="2"') && str_contains($haut, 'class="bouton-vu heros-reprendre__vu"') && !str_contains($html, 'heros--court'),
+    'accueil : série en cours, épisode suivant et son bouton « Vu » dans le haut plein cadre, l\'image en grand (refonte des parcours, C)');
+$ok(!str_contains($html, '<h2 id="t-reprendre">À cocher</h2>') && !str_contains($html, 'Rien en cours'), 'accueil : une seule série en cours, pas répétée dans « À cocher », jamais « Rien en cours »');
+$ok(str_contains($haut, "reste\u{00A0}2\u{00A0}h\u{00A0}30"), 'accueil : temps restant à côté de la série en cours');
 $ok(!str_contains($html, 'Tout voir<span class="sr"> : séries en cours'), 'accueil : pas de « Tout voir » quand toutes les séries en cours sont montrées');
 
 $_SERVER['REQUEST_URI'] = '/serie/100/';
