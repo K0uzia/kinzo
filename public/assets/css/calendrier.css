@@ -17,7 +17,7 @@
 .calendrier__vide { display: grid; gap: var(--space-2); padding: var(--space-5) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); font-size: var(--step-1); text-align: center; color: var(--color-text-muted); background: var(--color-surface); }
 .calendrier__attente { margin-top: var(--space-2); }
 .calendrier__jours { display: grid; gap: var(--space-3); }
-.calendrier__cote { display: grid; gap: var(--space-5); min-width: 0; }
+.calendrier__cote { container: cal-cote / inline-size; display: grid; gap: var(--space-5); min-width: 0; }
 
 /* Un jour : la date à gauche (Aujourd'hui en grand et en ambre, point focal ; les autres jours en texte clair), ses
    sorties à droite en rangées séparées d'un filet, comme Ma liste. */
@@ -86,6 +86,14 @@
 @media (max-width: 47.99rem) {
   .cal-jour { grid-template-columns: minmax(0, 1fr); }
   .cal-jour__titre time { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+}
+
+/* Colonne très étroite (texte agrandi à 200 % sur téléphone) : la date du premier envoi revient à la ligne, carte du
+   récap moins rembourrée ; rien ne dépasse de la colonne. */
+@container cal-cote (max-width: 17rem) {
+  .calendrier__recap { padding: var(--space-3) var(--space-2); }
+  .calendrier__recap .insecable { white-space: normal; }
+  .cal-case { column-gap: var(--space-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

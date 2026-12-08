@@ -390,7 +390,7 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .menu-compte > summary { list-style: none; cursor: pointer; }
 .menu-compte > summary::-webkit-details-marker { display: none; }
 .menu-compte[open] > summary { outline: var(--filet-fort) solid var(--color-marque-sur-fond); outline-offset: 0.125rem; }
-.menu-compte__panneau { position: absolute; top: calc(100% + 0.5rem); right: 0; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
+.menu-compte__panneau { position: absolute; top: calc(100% + 0.5rem); right: 0; width: max-content; min-width: min(13rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
 .menu-compte__qui { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); font: 700 var(--step-0)/1.2 var(--font-titres); overflow-wrap: anywhere; }
 .menu-compte__panneau ul { padding-block: 0.25rem; border-bottom: 1px solid var(--color-line); }
 .menu-compte__panneau :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius-small); font: 600 var(--step-0)/1.2 var(--font-ui); text-align: left; text-decoration: none; color: inherit; background: transparent; cursor: pointer; }

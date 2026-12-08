@@ -115,7 +115,7 @@
 .defi-page__tableau { max-width: 100%; overflow-x: auto; }
 
 /* Badges : médaille et texte, en grille. */
-.badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.badges { container: badges / inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
 .badge { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
 .badge .medaille { flex: none; width: 4.5rem; }
 .badge__texte { display: grid; gap: 0.125rem; min-width: 0; }
@@ -123,6 +123,11 @@
 .badge__nom { font-weight: 700; overflow-wrap: anywhere; }
 a.badge__nom { text-decoration: none; color: var(--color-text); }
 a.badge__nom:hover { text-decoration: underline; }
+/* Colonne très étroite (texte agrandi à 200 % sur téléphone) : la médaille au-dessus de son texte, plus petite. */
+@container badges (max-width: 17rem) {
+  .badge { flex-direction: column; align-items: flex-start; padding: var(--space-3); }
+  .badge .medaille { width: 3.5rem; }
+}
 .defis-profil__compte { margin: 0 0 var(--space-3); }
 .defis-profil__titre { margin: var(--space-5) 0 var(--space-3); font-size: var(--step-1); }
 .defis-profil .defis-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 24rem)); }
