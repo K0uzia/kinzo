@@ -95,6 +95,16 @@
 .fiche-heros[data-ancre] .fiche-heros__panneau { align-content: start; padding-top: var(--panneau-haut); }
 .fiche-heros[data-ancre] .fiche-heros__texte { align-content: start; padding-top: var(--texte-haut); }
 .fiche-heros .p10-panneau { grid-area: auto; width: min(100%, var(--h-panneau)); margin: 0; box-shadow: var(--shadow); }
+/* « Ton suivi » posé sur l'image (grand écran) : fond translucide sur un flou léger, l'image se devine derrière. Opacité
+   tenue pour le pire cas mesuré (image toute blanche en thème sombre, toute noire en thème clair) : texte atténué à 4,5:1
+   au moins dans les deux thèmes. Sans flou (navigateur qui ne le sait pas), fond plein comme avant. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media (min-width: 64rem) {
+    @container fiche (min-width: 60rem) {
+      .fiche-heros .p10-panneau { background: color-mix(in srgb, var(--color-surface) 86%, transparent); -webkit-backdrop-filter: blur(0.75rem) saturate(1.2); backdrop-filter: blur(0.75rem) saturate(1.2); }
+    }
+  }
+}
 .fiche-heros--saison .fiche-heros__texte { padding-right: 0; }
 .fiche-heros--saison .oeuvre-saison { grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: 0; }
 .fiche-heros--saison .oeuvre-saison__serie a { color: inherit; }
