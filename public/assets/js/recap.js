@@ -19,6 +19,12 @@
 
   const ton = (el) => ['ambre', 'rouge'].find((t) => el.classList.contains('recap__ecran--' + t)) || 'salle';
 
+  // Écran plus haut que la scène (texte agrandi, petit écran) : il défile, donc il prend le focus au clavier pour défiler
+  // aux flèches haut et bas (WCAG 2.1.1) ; sinon il reste hors de l'ordre de tabulation.
+  const defile = (e) => {
+    if (e.scrollHeight > e.clientHeight + 1) e.setAttribute('tabindex', '0');
+    else e.removeAttribute('tabindex');
+  };
   const aller = (i, { annoncer = true } = {}) => {
     const cible = Math.max(0, Math.min(ecrans.length - 1, i));
     if (annoncer && cible === courant) return;
@@ -29,6 +35,7 @@
     barres.forEach((b, k) => b.classList.toggle('recap__barre--faite', k <= cible));
     scene.dataset.ton = ton(ecrans[cible]);
     racine.dataset.ton = scene.dataset.ton;
+    defile(ecrans[cible]);
     prec.disabled = cible === 0;
     suiv.disabled = cible === ecrans.length - 1;
     const titre = ecrans[cible].querySelector('h1, h2');
@@ -48,6 +55,7 @@
   const depart = ecrans.findIndex((e) => '#' + e.id === location.hash);
   aller(depart > 0 ? depart : 0, { annoncer: false });
 
+  addEventListener('resize', () => defile(ecrans[courant]));
   prec.addEventListener('click', () => aller(courant - 1));
   suiv.addEventListener('click', () => aller(courant + 1));
   scene.addEventListener('click', (ev) => {

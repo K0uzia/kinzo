@@ -1,4 +1,16 @@
+Page : /stats/ (compte essai_plein, « Depuis toujours »)  ·  revue du 2026-12-08 (troisième relecteur indépendant neuf de la reprise ; contremarque du récap et bande « Les absurdes »)  ·  captures : scratchpad de la session, v3-recap2/s3/ (stats-{390,1280}-{sombre,clair}.png, absurdes-{390,1280}-{sombre,clair}.png, haut-390.png) face à v3-recap/cap12/ (stats-{390,1280}-sombre.png, abs.png, abs-clair.png, avant-stats-{390,1280}.png)
+Références : Letterboxd (stats annuelles), Spotify Wrapped, Apple Fitness.
+Mesuré : axe-core (wcag2a, wcag2aa, wcag22aa) sans écart à 390 et 1280 px, sombre et clair ; aucun défilement horizontal à 390 et 1280 px ; chiffres de la bande à deux paliers (68 et 36 px à 1280, 38 et 23 px à 390, mesurés par le relecteur).
+Hiérarchie : meilleure : deux paliers de chiffres au lieu de trois ; ordre de lecture plus clair (équivalences et binge, puis série terminée et remords, puis les habitudes en bandeau de clôture) ; à 390 px, « 23 fois » s'impose peu face aux autres chiffres.
+Rythme : égale : rangées variées à 1280 px (deux tiers et un tiers, puis l'inverse, puis pleine largeur), mais rangées 2 et 3 au même motif de colonnes à filets ; à 390 px, cinq cartes sombres empilées.
+Images : meilleure : l'affiche de Severance n'apparaît plus qu'une fois ; elle reste une vignette (128 × 192 px à 1280, 96 × 144 à 390).
+Typographie : meilleure : échelle cohérente, sous-libellés homogènes, plus de chiffres perdus dans les listes ; restent « La plus / longue terminée » sur deux lignes et « 19 » séparé de « épisodes » (corrigé depuis : espace insécable).
+Identité : égale : billet perforé et contremarque restent le signe propre à Kinzo ; la bande, hors de l'aplat ambre perforé, garde des cartes de tableau de bord.
+Finition : meilleure : bas des cartes alignés dans chaque rangée, plus de mot seul en fin de ligne dans la bande, bouton du récap pleine largeur à 390 px ; restent un écart plus grand entre l'intitulé et le chiffre du binge (calé en bas de sa carte étirée), « Sans les pauses. » sur une troisième ligne, « à garder. » en fin de ligne de la contremarque, bande toujours longue à 390 px (environ 1 590 px).
+Corrections : 1) même écart intitulé-chiffre partout, ou carte du binge remplie (frise des épisodes de la soirée) ; 2) à 390 px, bande plus courte (binge et série terminée dans une carte à deux colonnes, habitudes en grille serrée) et « 23 fois » plus fort ; 3) affiche de la série terminée plus grande et colonne de texte plus large à 1280 px.
 Verdict : meilleure
+
+Relectures de la reprise (même jour) : la première (captures v3-recap2/s1/) et la deuxième (s2/) ont rendu « à reprendre » : rythme et finition moins bons (bas des cartes non alignés, carte « binge » plus courte que sa voisine, « Robert / Downey Jr. » sur deux lignes, vides creusés par l'étirement des cartes, deux logiques d'alignement à 390 px, pile toujours longue). Corrigé avant la troisième : cartes étirées à la hauteur de leur rangée avec le chiffre et la phrase calés en bas, « Tes habitudes » en bandeau pleine largeur à trois colonnes à la largeur de leur valeur (le nom tient sur une ligne), remords sur deux colonnes, binge sans l'affiche de la série terminée, fins de phrase insécables, phrase de la pile raccourcie, contremarque pleine largeur à 390 px.
 
 ## Refonte du 2026-12-06 (relecteur indépendant neuf)
 

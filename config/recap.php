@@ -28,9 +28,10 @@ return [
         // https://routing.openstreetmap.de/routed-foot/route/v1/driving/2.3488,48.8534;-3.7469,48.3636?overview=false
         'huelgoat' => [
             'minutes' => 7062,
-            'sur' => 'Paris-Huelgoat à pied',
-            'fois' => 'Tu aurais pu faire Paris-Huelgoat à pied %s. Sans les pauses.',
-            'part' => 'Tu aurais fait %s du chemin Paris-Huelgoat à pied. Courage pour la suite.',
+            // Espaces insécables (\u{00A0}) : « à pied » et le dernier mot ne restent jamais seuls en bout de ligne.
+            'sur' => "Paris-Huelgoat à\u{00A0}pied",
+            'fois' => "Tu aurais pu faire Paris-Huelgoat à\u{00A0}pied %s. Sans les\u{00A0}pauses.",
+            'part' => "Tu aurais fait %s du chemin Paris-Huelgoat à\u{00A0}pied. Courage pour la\u{00A0}suite.",
             'minimum' => 0.1,
         ],
         // Harry Potter à l'école des sorciers, texte original anglais : 76 944 mots (wordcounter.net, « How Many Words Are

@@ -78,7 +78,7 @@ final class MembreController
         // Cache du navigateur effacé ; Cache Storage et service worker retirés par la page qui suit (Appli::effacerNavigateur).
         \App\Notifications\Appli::effacerNavigateur();
         Session::flash('Tu es déconnecté. À bientôt.', 'info');
-        redirect(MembreMails::chemin('connexion/'));
+        redirect('/');
     }
 
     // ---------------------------------------------------------------- inscription

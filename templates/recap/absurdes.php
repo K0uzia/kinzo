@@ -21,6 +21,8 @@ $habitudes = array_filter([
 ]);
 $noms = $cimetiere !== null ? array_map(static fn (array $t): string => $t['titre'], $cimetiere['titres']) : [];
 $titreBinge = $binge !== null ? Recap::titre((string) $binge['cle']) : null;
+// Une affiche ne revient pas d'une carte à l'autre : le binge de la série terminée garde le titre, sans son affiche.
+$afficheBinge = $titreBinge !== null && !($terminee !== null && $terminee['oeuvre_id'] !== null && $terminee['oeuvre_id'] === $titreBinge['oeuvre_id']) ? $titreBinge : null;
 /** Affiche d'une carte (titre du cache), ou son cadre de repli. @param ?array<string, mixed> $o */
 $affiche = static function (?array $o, string $classe, string $sizes): string {
     if ($o === null) {
@@ -45,52 +47,52 @@ $quoi = $binge !== null ? implode(' et ', array_filter([$binge['episodes'] > 0 ?
 <?php foreach ($equivalences as $e): ?>
         <div class="stats-absurde__partie">
           <p class="stats-absurde__grand"><?= e($e['grand']) ?></p>
-          <p class="stats-absurde__phrase"><?= e($e['phrase']) ?></p>
+          <p class="stats-absurde__phrase"><?= preg_replace('/(\S+-\S+)/u', '<span class="stats-absurde__insec">$1</span>', e($e['phrase'])) ?></p>
         </div>
 <?php endforeach ?>
       </li>
 <?php endif ?>
 <?php if ($binge !== null): ?>
-      <li class="stats-absurde<?= $titreBinge !== null ? ' stats-absurde--affiche' : '' ?>">
-        <?= $affiche($titreBinge, 'stats-absurde__affiche', '6rem') ?>
+      <li class="stats-absurde stats-absurde--binge<?= $afficheBinge !== null ? ' stats-absurde--affiche' : '' ?>">
+        <?= $affiche($afficheBinge, 'stats-absurde__affiche', '6rem') ?>
         <div class="stats-absurde__texte">
           <h3 class="stats-absurde__sur">Ton plus gros binge</h3>
           <p class="stats-absurde__grand"><?= e(Recap::heures((int) $binge['minutes'])) ?></p>
-          <p class="stats-absurde__phrase">Le <?= e(Stats::dateLongue((string) $binge['jour'])) ?>, <?= e($quoi) ?> cochés<?= $titreBinge !== null ? ', surtout ' . e((string) $titreBinge['titre']) : '' ?>. Le canapé s'en souvient.</p>
+          <p class="stats-absurde__phrase">Le <?= e(Stats::dateLongue((string) $binge['jour'])) ?>, <?= e($quoi) ?> cochés<?= $titreBinge !== null ? ', surtout ' . e((string) $titreBinge['titre']) : '' ?>. Le canapé s'en&nbsp;souvient.</p>
         </div>
       </li>
 <?php endif ?>
 <?php if ($terminee !== null): ?>
-      <li class="stats-absurde stats-absurde--affiche stats-absurde--haute">
+      <li class="stats-absurde stats-absurde--affiche stats-absurde--terminee">
         <?= $affiche($terminee, 'stats-absurde__affiche', '(min-width: 66rem) 8rem, 6rem') ?>
         <div class="stats-absurde__texte">
           <h3 class="stats-absurde__sur">La plus longue terminée</h3>
           <p class="stats-absurde__grand"><?= e(Recap::heures((int) $terminee['minutes'])) ?></p>
-          <p class="stats-absurde__phrase"><?= e((string) $terminee['titre']) ?>, <?= (int) $terminee['episodes'] ?> <?= $terminee['episodes'] > 1 ? 'épisodes' : 'épisode' ?> jusqu'au bout. Respect.</p>
+          <p class="stats-absurde__phrase"><?= e((string) $terminee['titre']) ?>, <?= (int) $terminee['episodes'] ?>&nbsp;<?= $terminee['episodes'] > 1 ? 'épisodes' : 'épisode' ?> jusqu'au bout. Respect.</p>
         </div>
       </li>
 <?php endif ?>
+<?php if ($cimetiere !== null || $pile !== null): ?>
+      <li class="stats-absurde stats-absurde--remords">
+        <h3 class="stats-absurde__sur">Tes remords du moment</h3>
+        <dl class="stats-absurde__liste">
+<?php if ($cimetiere !== null): ?>
+          <div><dt>Le cimetière</dt><dd><span class="stats-absurde__valeur"><?= e(Recap::heures((int) $cimetiere['minutes'])) ?></span> <span class="stats-absurde__detail">pour finir <?= count($noms) > 1 ? 'tes ' . count($noms) . ' séries abandonnées, dont « ' . e($noms[0]) . ' »' : '« ' . e((string) ($noms[0] ?? '')) . ' », abandonnée en&nbsp;route' ?>.</span>
+          </dd></div>
+<?php endif ?>
+<?php if ($pile !== null): ?>
+          <div><dt>La pile de la honte</dt><dd><span class="stats-absurde__valeur"><?= e(Recap::heures((int) $pile['minutes'])) ?></span> <span class="stats-absurde__detail"><?= $pile['inconnus'] > 0 ? 'au moins ' : 'soit ' ?><?= e(Recap::jours((int) $pile['minutes'])) ?> sans dormir pour vider ta liste À voir (<?= e(Recap::titresTexte((int) $pile['titres'])) ?>).<?php if ($pile['inconnus'] > 0): ?> <?= $pile['inconnus'] > 1 ? $pile['inconnus'] . ' séries sans nombre d\'épisodes attendront leur&nbsp;tour.' : 'Une série sans nombre d\'épisodes attendra son&nbsp;tour.' ?><?php endif ?></span></dd></div>
+<?php endif ?>
+        </dl>
+      </li>
+<?php endif ?>
 <?php if ($habitudes !== []): ?>
-      <li class="stats-absurde">
+      <li class="stats-absurde stats-absurde--habitudes">
         <h3 class="stats-absurde__sur">Tes habitudes</h3>
         <dl class="stats-absurde__liste">
 <?php foreach ($habitudes as [$libelle, $valeur, $detail]): ?>
           <div><dt><?= e($libelle) ?></dt><dd><span class="stats-absurde__valeur"><?= e($valeur) ?></span> <span class="stats-absurde__detail"><?= e($detail) ?></span></dd></div>
 <?php endforeach ?>
-        </dl>
-      </li>
-<?php endif ?>
-<?php if ($cimetiere !== null || $pile !== null): ?>
-      <li class="stats-absurde">
-        <h3 class="stats-absurde__sur">Tes remords du moment</h3>
-        <dl class="stats-absurde__liste">
-<?php if ($cimetiere !== null): ?>
-          <div><dt>Le cimetière</dt><dd><span class="stats-absurde__valeur"><?= e(Recap::heures((int) $cimetiere['minutes'])) ?></span> <span class="stats-absurde__detail">pour finir <?= count($noms) > 1 ? 'tes ' . count($noms) . ' séries abandonnées, dont « ' . e($noms[0]) . ' »' : '« ' . e((string) ($noms[0] ?? '')) . ' », abandonnée en route' ?>.</span>
-          </dd></div>
-<?php endif ?>
-<?php if ($pile !== null): ?>
-          <div><dt>La pile de la honte</dt><dd><span class="stats-absurde__valeur"><?= e(Recap::heures((int) $pile['minutes'])) ?></span> <span class="stats-absurde__detail"><?= $pile['inconnus'] > 0 ? 'au moins ' : 'soit ' ?><?= e(Recap::jours((int) $pile['minutes'])) ?> sans dormir pour vider ta liste À voir (<?= e(Recap::titresTexte((int) $pile['titres'])) ?>).<?php if ($pile['inconnus'] > 0): ?> <?= $pile['inconnus'] > 1 ? $pile['inconnus'] . ' séries n\'ont pas encore leur nombre d\'épisodes : elles attendront.' : 'Une série n\'a pas encore son nombre d\'épisodes : elle attendra.' ?><?php endif ?></span></dd></div>
-<?php endif ?>
         </dl>
       </li>
 <?php endif ?>

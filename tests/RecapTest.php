@@ -61,8 +61,8 @@ Db::run('INSERT INTO amities (membre_a, membre_b, demandeur_id, etat, cree_le, m
 // Cache des fiches : deux films (l'un sans pays ni distribution), une série de 4 épisodes de 50 min, une série de 10
 // épisodes de 30 min (abandonnée), une série sans nombre d'épisodes (à voir).
 $oeuvre = static function (string $media, int $tmdb, string $type, string $titre, ?int $duree, ?int $annee, ?string $pays, ?array $distribution, ?int $nb = null): int {
-    return Db::insert('INSERT INTO oeuvres (media, tmdb_id, type, titre, annee, duree, genres, pays, details, nb_episodes, complet, recupere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
-        [$media, $tmdb, $type, $titre, $annee, $duree, json_encode(['Drame']), $pays, $distribution !== null ? json_encode(['distribution' => $distribution]) : null, $nb, now()]);
+    return Db::insert('INSERT INTO oeuvres (media, tmdb_id, type, titre, annee, duree, genres, pays, details, nb_episodes, affiche, complet, recupere_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)',
+        [$media, $tmdb, $type, $titre, $annee, $duree, json_encode(['Drame']), $pays, $distribution !== null ? json_encode(['distribution' => $distribution]) : null, $nb, '/' . $tmdb . '.jpg', now()]);
 };
 $acteur = ['p' => 77, 'nom' => 'Une Actrice', 'role' => 'Elle'];
 $oeuvre('film', 10, 'film', 'Film A', 120, 2014, '["FR"]', [$acteur]);
@@ -134,17 +134,42 @@ $ecrans = array_column($r['ecrans'], null, 'id');
 $ok($r['minutes'] === 4 * 50 + 120 + 90 + 2 * 30, 'récap : temps de l\'année (4 × 50 + 120 + 90 + 2 × 30 min)');
 $ok(array_key_first($ecrans) === 'ouverture' && ($ecrans['ouverture']['grand'] ?? '') === '2026' && ($ecrans['films']['grand'] ?? '') === '2' && ($ecrans['episodes']['grand'] ?? '') === '6', 'récap : ouverture, 2 films, 6 épisodes');
 $ok(isset($ecrans['binge']) && str_contains($ecrans['binge']['phrase'], '14 mars') && str_contains($ecrans['binge']['phrase'], '4 épisodes'), 'récap : plus gros binge le 14 mars, 4 épisodes');
-$ok(($ecrans['terminee']['affiche']['titre'] ?? '') === 'Série Longue' && str_contains($ecrans['terminee']['phrase'], "4 épisodes, 3\u{00A0}h\u{00A0}20"), 'récap : série la plus longue terminée (statut Vu), 4 épisodes, 3 h 20');
+$ok(($ecrans['terminee']['affiche']['titre'] ?? '') === 'Série Longue' && str_contains($ecrans['terminee']['phrase'], '4 épisodes jusqu') && ($ecrans['terminee']['grand'] ?? '') === "3\u{00A0}h\u{00A0}20", 'récap : série la plus longue terminée (statut Vu), 4 épisodes, 3 h 20');
 $ok(($ecrans['pays']['grand'] ?? '') === 'États-Unis', 'récap : pays le plus vu en temps, d\'après le cache (États-Unis, 200 min)');
 $ok(($ecrans['annee']['grand'] ?? '') === '2014', 'récap : année de sortie aux titres les plus nombreux (2014, 2 titres)');
 $ok(($ecrans['acteur']['grand'] ?? '') === 'Une Actrice', 'récap : tête d\'affiche croisée dans 2 titres');
-$ok(($ecrans['note']['affiche']['titre'] ?? '') === 'Film A' && str_contains($ecrans['note']['phrase'], '4,5 sur 5'), 'récap : titre le mieux noté de l\'année, 4,5 sur 5');
+$ok(($ecrans['note']['affiche']['titre'] ?? '') === 'Film A' && ($ecrans['note']['grand'] ?? '') === '4,5' && ($ecrans['note']['unite'] ?? '') === 'sur 5', 'récap : titre le mieux noté de l\'année, 4,5 sur 5');
 $ok(($ecrans['ami']['avatar']['pseudo'] ?? '') === 'lea' && ($ecrans['ami']['grand'] ?? '') === "25\u{00A0}%", 'récap : ami le plus compatible de l\'année, profil visible (lea, 1 titre commun sur 4) ; zoe, profil privé, écartée');
 $ok(isset($ecrans['cimetiere']) && $ecrans['cimetiere']['grand'] === "4\u{00A0}h" && str_contains($ecrans['cimetiere']['phrase'], 'ta série abandonnée'), 'récap : cimetière, 8 épisodes restants de 30 min (4 h)');
 $ok(isset($ecrans['pile']) && str_contains($ecrans['pile']['phrase'], 'au moins') && str_contains($ecrans['pile']['phrase'], '(2 titres)') && $ecrans['pile']['grand'] === "1\u{00A0}h\u{00A0}40", 'récap : pile de la honte « au moins » 1 h 40 (film sans fiche à 100 min, série sans nombre d\'épisodes non comptée)');
-$ok(($ecrans['genre']['affiches'][0]['titre'] ?? '') !== '' && ($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film A' && count($ecrans['mois']['barres'] ?? []) === 12, 'récap : affiches du genre et des films (le plus regardé d\'abord), barres des 12 mois');
-$ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'elle attendra'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
+$ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['genre']['affiches'] ?? null) === [] && count($ecrans['mois']['barres'] ?? []) === 12, 'récap : affiches des films sans Film A (gardé pour le mieux noté), genre sans affiche (toutes déjà montrées), barres des 12 mois');
+$ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'attendra son'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
 $ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
+
+// Une image ne revient jamais d'un écran à l'autre : fond de l'ouverture (titre le plus regardé, aussi l'affiche de fin),
+// écrans à un titre montrés en image, rangées, tombes.
+$images = [(int) $ecrans['ouverture']['fond']['oeuvre_id']];
+foreach ($r['ecrans'] as $e) {
+    if (in_array($e['compo'], ['plein', 'affiche'], true) && isset($e['affiche'])) {
+        $images[] = (int) $e['affiche']['oeuvre_id'];
+    }
+    foreach ($e['affiches'] ?? [] as $o) {
+        $images[] = (int) $o['oeuvre_id'];
+    }
+    foreach ($e['tombes'] ?? [] as $l) {
+        if ($l['affiche'] !== null) {
+            $images[] = (int) $l['affiche']['oeuvre_id'];
+        }
+    }
+}
+$ok(count($images) === count(array_unique($images)), 'récap : aucune affiche montrée deux fois (' . count($images) . ' images)');
+$ok(($ecrans['terminee']['compo'] ?? '') === 'geant' && ($ecrans['terminee']['grand'] ?? '') === "3\u{00A0}h\u{00A0}20", 'récap : série terminée qui est aussi le titre le plus regardé, sans son affiche (déjà à l\'ouverture), sa durée en grand');
+$voisins = true;
+foreach ($r['ecrans'] as $i => $e) {
+    $voisins = $voisins && ($i === 0 || ($e['ton'] !== $r['ecrans'][$i - 1]['ton'] && $e['compo'] !== $r['ecrans'][$i - 1]['compo']));
+}
+$ok($voisins, 'récap : deux écrans voisins n\'ont ni la même couleur ni la même composition');
+$ok(count(array_unique(array_column($r['ecrans'], 'compo'))) >= count($r['ecrans']) - 2, 'récap : compositions variées (' . implode(', ', array_column($r['ecrans'], 'compo')) . ')');
 
 $autre = Recap::calculer($alex, 2026, false, false, 'alex', $t('2026-12-07'));
 $ids = array_column($autre['ecrans'], 'id');

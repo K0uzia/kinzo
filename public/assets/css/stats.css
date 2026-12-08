@@ -245,10 +245,16 @@
 .stats-recap::after { right: -0.875rem; }
 .stats-recap__texte { display: grid; gap: 0.125rem; }
 .stats-recap__titre { font-size: var(--step-1); color: var(--color-accent); }
-.stats-recap__phrase { margin: 0; color: var(--color-text-muted); }
+.stats-recap__phrase { margin: 0; text-wrap: pretty; color: var(--color-text-muted); }
 .stats-recap__actions { display: grid; justify-items: end; gap: var(--space-1); }
 .stats-recap__passees-lien { font-size: var(--step--1); color: var(--color-text-muted); }
 .stats-recap__passees { margin: calc(var(--space-3) - var(--space-6)) 0 0; color: var(--color-text-muted); }
+/* Téléphone : le bouton du récap sur toute la largeur, les années passées alignées à gauche dessous. */
+@container stats (max-width: 40rem) {
+  .stats-recap__actions { justify-items: stretch; width: 100%; }
+  .stats-recap__lien { justify-content: center; }
+  .stats-recap__passees-lien { justify-self: start; }
+}
 
 /* « Les absurdes » : bande pleine largeur au fond ambre atténué, cinq cartes de formes différentes. */
 .stats-bande:has(+ .stats-absurdes) { margin-bottom: 0; }
@@ -258,45 +264,56 @@
 .stats-absurdes__dedans { container: absurdes / inline-size; display: grid; gap: var(--space-4); }
 .stats-absurdes__tete { display: grid; gap: var(--space-2); }
 .stats-absurdes__intro { max-width: var(--measure); margin: 0; color: var(--color-text-muted); }
-.stats-absurdes__grille { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+/* Grille : cartes d'une même rangée à la même hauteur (bas alignés) ; « Tes habitudes » en bande pleine largeur à trois
+   colonnes ; « Tes remords » sur deux colonnes quand la carte est large. */
+.stats-absurdes__grille { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row dense; align-items: stretch; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
 .stats-absurde { display: grid; align-content: start; gap: var(--space-2); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
 .stats-absurde__sur { font: 700 var(--step-0)/1.2 var(--font-ui); color: var(--color-accent); }
 .stats-absurde__grand { margin: 0; font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
-.stats-absurde__phrase { max-width: 40ch; margin: 0; }
+.stats-absurde__phrase { max-width: 40ch; margin: 0; text-wrap: pretty; }
+.stats-absurde__insec { white-space: nowrap; }
 /* Billet des équivalences : aplat ambre, deux parties séparées par une perforation. */
 .stats-absurde--billet { grid-template-columns: minmax(0, 1fr); border-color: transparent; color: var(--color-bouton-texte); background: var(--color-bouton); }
 .stats-absurde--billet .stats-absurde__sur { color: inherit; }
 .stats-absurde--billet .stats-absurde__grand { font-size: clamp(3rem, 2rem + 4vw, 5.5rem); }
 .stats-absurde__partie { display: grid; align-content: start; gap: var(--space-1); }
 .stats-absurde__partie + .stats-absurde__partie { padding-top: var(--space-3); border-top: var(--filet-fort) dashed color-mix(in srgb, var(--color-bouton-texte) 35%, transparent); }
-/* Série terminée : son affiche à gauche. */
+/* Cartes à affiche : l'affiche à gauche du texte. */
 .stats-absurde--affiche { grid-template-columns: 6rem minmax(0, 1fr); align-items: start; column-gap: var(--space-3); }
-.stats-absurde--affiche .stats-absurde__sur { min-height: 2.4em; }
 .stats-absurde__affiche { width: 6rem; border: 0; }
 .stats-absurde__affiche img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
-.stats-absurde__texte { display: grid; gap: var(--space-2); }
+.stats-absurde__texte { display: flex; flex-direction: column; align-self: stretch; gap: var(--space-2); }
+/* Carte étirée à la hauteur de sa rangée : le chiffre et la phrase se calent en bas, le vide passe sous l'intitulé. */
+.stats-absurde:is(.stats-absurde--binge, .stats-absurde--terminee) { align-content: stretch; }
+.stats-absurde__texte > .stats-absurde__grand { margin-top: auto; }
+/* Même écart entre le libellé et le chiffre dans toutes les cartes. */
+.stats-absurde > .stats-absurde__grand { margin-top: var(--space-1); }
 @container absurdes (max-width: 20rem) { .stats-absurde--affiche { grid-template-columns: minmax(0, 1fr); } }
 /* Listes (habitudes, remords) : libellé, valeur en Oswald, détail. */
 .stats-absurde__liste { display: grid; gap: var(--space-3); margin: 0; }
 .stats-absurde__liste div + div { padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
 .stats-absurde__liste dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.stats-absurde__liste dd { margin: 0; }
-.stats-absurde__valeur { display: block; font: 700 var(--step-2)/1.1 var(--font-titres); text-wrap: balance; }
-.stats-absurde__liste dd { overflow-wrap: break-word; }
-.stats-absurde__detail { color: var(--color-text-muted); }
+.stats-absurde__liste dd { margin: 0; overflow-wrap: break-word; }
+.stats-absurde__valeur { display: block; margin-top: 0.2em; font: 700 var(--step-3)/1.05 var(--font-titres); text-wrap: balance; }
+.stats-absurde__detail { text-wrap: pretty; color: var(--color-text-muted); }
 @container absurdes (min-width: 44rem) {
   .stats-absurdes__grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stats-absurde--billet { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-5); }
   .stats-absurde--billet .stats-absurde__sur { grid-column: 1 / -1; }
   .stats-absurde__partie + .stats-absurde__partie { padding: 0 0 0 var(--space-5); border-top: 0; border-left: var(--filet-fort) dashed color-mix(in srgb, var(--color-bouton-texte) 35%, transparent); }
+  .stats-absurde--habitudes, .stats-absurde--remords { grid-column: 1 / -1; }
+  .stats-absurde--habitudes .stats-absurde__liste, .stats-absurde--remords .stats-absurde__liste { grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; column-gap: var(--space-4); }
+  /* Habitudes : colonnes à la largeur de leur valeur (un nom long tient sur une ligne), le reste partagé. */
+  .stats-absurde--habitudes .stats-absurde__liste { grid-auto-columns: auto; }
+  .stats-absurde--habitudes .stats-absurde__liste div + div, .stats-absurde--remords .stats-absurde__liste div + div { padding: 0 0 0 var(--space-4); border-top: 0; border-left: 1px solid var(--color-line); }
 }
 @container absurdes (min-width: 66rem) {
   .stats-absurdes__grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .stats-absurde--billet { grid-column: span 2; }
-  /* Trois colonnes : l'affiche passe au-dessus du texte, plus grande, la carte prend la hauteur de ses voisines. */
-  .stats-absurde--haute { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-3); }
-  .stats-absurde--haute .stats-absurde__affiche { width: 8rem; }
-  .stats-absurde--haute .stats-absurde__sur { min-height: 0; }
+  .stats-absurde--remords { grid-column: span 2; }
+  .stats-absurde--habitudes { grid-column: 1 / -1; }
+  .stats-absurde--terminee { grid-template-columns: 8rem minmax(0, 1fr); }
+  .stats-absurde--terminee .stats-absurde__affiche { width: 8rem; }
 }
 .graphe--attente > .stats-absurde { opacity: 0; transform: translateY(1rem); }
 .graphe--joue > .stats-absurde { transition: opacity var(--duration-base) var(--ease) var(--delai, 0ms), transform var(--duration-base) var(--ease) var(--delai, 0ms); }
