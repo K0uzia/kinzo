@@ -107,6 +107,8 @@ preg_match_all('#<a href="([^"]+)"[^>]*>.*?<span>([^<]+)</span></a>#s', $bas, $m
 $ok(array_combine($m[1], $m[2]) === ['/' => 'Accueil', '/liste/' => 'Ma liste', '/incontournables/' => 'Découvrir', '/amis/' => 'Amis', '/@alex/' => 'Moi'],
     'barre du bas : Accueil, Ma liste, Découvrir, Amis, Moi (vers son profil), sans Recherche');
 $ok(str_contains($bas, 'onglets__avatar'), 'barre du bas : « Moi » porte l\'avatar dessiné');
+$ok(str_contains($html, '<body class="avec-onglets">') && strpos($html, '<body class="avec-onglets">') < strpos($html, '<div class="defile">'),
+    'barre du bas : mise en page du téléphone marquée sur le body dès le début de la page (les onglets arrivent en fin de page)');
 $ok(str_contains($html, '<summary class="avatar" aria-label="Menu du compte">') && str_contains($html, '>Mon profil</a>') && str_contains($html, '>Se déconnecter</button>'),
     'menu du compte de l\'avatar gardé');
 

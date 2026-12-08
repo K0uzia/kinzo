@@ -151,7 +151,13 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
 <?php // Préchargement à l'intention : config/prechargement.php (texte autorisé par son empreinte dans la CSP). ?>
 <script type="speculationrules"><?= (string) config('prechargement') ?></script>
 </head>
-<body<?= $heros ? ' class="avec-heros"' : '' ?>>
+<?php
+// avec-onglets : la mise en page du téléphone (.defile qui défile, barres du bas dessous) est posée dès le premier octet ;
+// déduite des onglets (:has), elle ne s'appliquait qu'à leur arrivée, en fin de page, et déplaçait la barre du prochain
+// épisode (décalage de 0,1 mesuré sur une fiche série en réseau lent).
+$classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-onglets' : '']);
+?>
+<body<?= $classesCorps !== [] ? ' class="' . implode(' ', $classesCorps) . '"' : '' ?>>
 <div class="defile">
 <a class="evitement" href="#contenu">Aller au contenu</a>
 <header class="entete" data-entete>

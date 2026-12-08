@@ -416,10 +416,11 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   }
   /* Cinq colonnes égales, chacune au moins à la largeur de son libellé ; moins de place (320 px) : colonnes à la largeur
      de leur libellé, qui passe à la ligne dans sa colonne (césure, sinon coupure), jamais sur le voisin. Tablette : la
-     barre garde des onglets de téléphone, centrée (48 rem au plus). */
-  .onglets ul { display: grid; grid-auto-columns: minmax(2.75rem, auto); grid-auto-flow: column; max-width: 48rem; margin-inline: auto; }
+     barre garde des onglets de téléphone, centrée (48 rem au plus). Colonnes déclarées pour les cinq onglets
+     (Navigation::onglets) : la barre lue en deux fois (réseau lent) ne se resserre pas quand les derniers arrivent. */
+  .onglets ul { display: grid; grid-template-columns: repeat(5, minmax(2.75rem, auto)); grid-auto-columns: minmax(2.75rem, auto); grid-auto-flow: column; max-width: 48rem; margin-inline: auto; }
   @container onglets (min-width: 22em) {
-    .onglets ul { grid-auto-columns: minmax(max-content, 1fr); }
+    .onglets ul { grid-template-columns: repeat(5, minmax(max-content, 1fr)); grid-auto-columns: minmax(max-content, 1fr); }
   }
   .onglets a { display: grid; justify-items: center; gap: 0.125rem; min-height: 4rem; padding-top: 0.625rem; font-size: var(--step--2); text-align: center; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; color: var(--color-text-muted); }
   .onglets a > span { justify-self: stretch; min-width: 0; line-height: 1.15; }
@@ -429,15 +430,19 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
      cinq onglets gardent leur icône et leur nom (lu, masqué à l'écran) ; aucun ne disparaît, la navigation reste entière. */
   .onglets { container: onglets / inline-size; }
   @container onglets (max-width: 18em) {
-    .onglets ul { grid-auto-columns: 1fr; }
+    .onglets ul { grid-template-columns: repeat(5, 1fr); grid-auto-columns: 1fr; }
     .onglets a > span:last-child { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
   }
   .onglets a[aria-current] { font-weight: 700; color: var(--color-marque-sur-fond); }
-  /* Compte connecté : la page défile dans .defile, les barres du bas sont dessous dans le flux, jamais sur un contenu. */
-  body:has(> .onglets) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+  /* Compte connecté : la page défile dans .defile, les barres du bas sont dessous dans le flux, jamais sur un contenu.
+     Classe posée par le gabarit (layout.php), pas :has(> .onglets) : les onglets arrivent en fin de page. */
+  body.avec-onglets { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
   /* Ancêtre positionné : les textes masqués (.sr, en absolu) restent dans la zone qui défile, jamais sous la page. */
-  body:has(> .onglets) > .defile { position: relative; flex: 1 1 auto; min-height: 0; scroll-padding-top: var(--entete-h); overflow-y: auto; }
-  body:has(> .onglets) > .onglets, body:has(> .onglets) > .prochain-barre { position: static; flex: none; }
+  body.avec-onglets > .defile { position: relative; flex: 1 1 auto; min-height: 0; scroll-padding-top: var(--entete-h); overflow-y: auto; }
+  body.avec-onglets > .onglets, body.avec-onglets > .prochain-barre { position: static; flex: none; }
+  /* Place des onglets tenue tant qu'ils ne sont pas arrivés (fin de page, réseau lent) : la barre du prochain épisode, lue
+     juste avant eux, ne remonte pas à leur arrivée. Même hauteur que la barre (liens de 4 rem et filet). */
+  body.avec-onglets:not(:has(> .onglets))::after { flex: none; height: calc(4rem + 1px); content: ""; }
 }
 
 @media (max-width: 47.99rem) {
