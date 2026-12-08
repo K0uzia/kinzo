@@ -15,7 +15,8 @@ namespace App\Core;
  */
 final class Migrator
 {
-    private const SEPARATOR = '/^[ \t]*--[ \t]*@separateur[ \t]*$/mi';
+    // \r? : une copie du dépôt en fins de ligne CRLF (Windows) garde ses séparateurs, sinon les déclencheurs se coupent.
+    private const SEPARATOR = '/^[ \t]*--[ \t]*@separateur[ \t]*\r?$/mi';
 
     /** @return list<string> migrations appliquées par cet appel */
     public static function run(?string $dir = null): array
