@@ -8,12 +8,14 @@ use App\Core\Db;
 
 /**
  * Notes d'une œuvre montrées sur sa fiche, à tous : moyenne des notes des membres de Kinzo (suivis.note, demi-points)
- * et note de TMDB (en cache dans la fiche). Jamais qui a noté. La note d'un membre ne se lit que de ses amis
- * (F38, app/Avis/) : la moyenne n'apparaît qu'à partir de SEUIL notes, pour qu'aucune note seule ne se lise à travers elle.
+ * et note de TMDB (en cache dans la fiche). Jamais qui a noté : ni pseudo ni lien vers un profil, seulement la moyenne et
+ * le nombre de notes. Décision du 2026-12-08 (« dès 1 note ») : la moyenne s'affiche dès la première note (SEUIL = 1),
+ * même si elle est la seule ; la politique de confidentialité le dit (config/legal.php, « Tes notes, avis et tops »).
+ * La note d'un membre, nommée, ne se lit toujours que de ses amis (F38, app/Avis/).
  */
 final class Notes
 {
-    public const SEUIL = 3;
+    public const SEUIL = 1;
 
     /** @return array{nombre: int, moyenne: ?float} moyenne sur 5, à une décimale, null sous le seuil */
     public static function kinzo(string $media, int $tmdb): array

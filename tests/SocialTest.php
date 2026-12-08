@@ -325,9 +325,8 @@ $post(['media' => 'film', 'id' => '500', 'avec' => 'sam']);
 [, $e] = $appeler([S::class, 'enregistrerVuAvec']);
 $ok($e !== null && $e->status === 400, 'vu avec : champ mal formé, 400');
 Session::takeFlashes();
-ob_start();
-partial('suivi/note', ['media' => 'film', 'tmdb' => 500, 'note' => null, 'retour' => '/film/500/', 'titre' => 'Le Film']);
-$note = (string) ob_get_clean();
+// Ligne posée dans « Ton suivi » (la note est dans la carte « Ta note et ton avis » depuis le 2026-12-08).
+$note = VuAvec::ligne('film', 500, '/film/500/', 'Le Film');
 $ok(str_contains($note, 'Vu avec sam.') && str_contains($note, 'href="/suivi/vu-avec/?media=film&amp;id=500&amp;retour=%2Ffilm%2F500%2F"'), 'fiche : ligne « Vu avec sam », lien Modifier vers le formulaire');
 $get('/stats/');
 [$html] = $appeler([App\Suivi\PagesController::class, 'stats']);

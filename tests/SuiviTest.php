@@ -153,6 +153,8 @@ $serie = static fn (): array => Catalogue::serie(100);
 // ---------------------------------------------------------------- statuts (F6)
 $r = Suivi::changerStatut($alex, 'film', 500, 'a_voir', $cle());
 $ok($r['etat'] === 'ok' && Suivi::ligne($alex, 'film', 500)['statut'] === 'a_voir', 'statut : film ajouté À voir');
+$ok($r['message'] === 'Le Film : ajouté à Ma liste, dans « À voir ».', 'statut : un titre qui entre dans la liste, la phrase dit où il est rangé (« Ajouter à Ma liste »)');
+$ok(in_array(500, array_map(static fn (array $t): int => (int) $t['tmdb'], App\Suivi\Liste::lire($alex, 'a_voir', 'tout', 'recent', true)['titres']), true), 'statut : le titre ajouté est dans Ma liste, onglet À voir');
 $ok(Suivi::libelle(Suivi::ligne($alex, 'film', 500)) === 'À voir', 'statut : écrit en toutes lettres (À voir)');
 $ok(Suivi::changerStatut($alex, 'film', 500, 'pause', $cle())['etat'] === 'refuse', 'statut : « En pause » refusé pour un film');
 $ok(Suivi::changerStatut($alex, 'film', 500, 'a_voir', $cle())['etat'] === 'refuse', 'statut : même statut, rien à changer');
@@ -331,8 +333,12 @@ $film = static function () use ($appeler): string {
 $g = $_SESSION['geste'] ?? [];
 $ok($e !== null && $e->location === '/film/500/' && $g['message'] === 'Le Film : vu. Tu lui mets combien ?' && ($g['lien']['href'] ?? '') === '/film/500/#note-500', 'P10 sans JavaScript : film vu, la phrase demande la note et propose « Noter » vers la note de la fiche');
 $html = $film();
-$ok(preg_match('#<form class="geste" method="post" action="/suivi/annuler/" data-geste>.*?Le Film : vu\. Tu lui mets combien \?</span> <a class="geste__lien" href="/film/500/\#note-500">Noter<span class="sr"> Le Film</span></a> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button></form>\s*<form class="suivi-statut suivi-note"#s', $html) === 1 && substr_count($html, 'data-geste') === 1,
-    'P10 sans JavaScript : la fiche arrive sur la note, phrase et « Annuler » (focus) juste avant les étoiles, une seule fois');
+$ok(preg_match('#name="portee" value="film">.*?</details>\s*</form>\s*<form class="geste" method="post" action="/suivi/annuler/" data-geste>.*?Le Film : vu\. Tu lui mets combien \?</span> <a class="geste__lien" href="/film/500/\#note-500">Noter<span class="sr"> Le Film</span></a> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button></form>#s', $html) === 1
+    && substr_count($html, 'data-geste') === 1 && strpos($html, 'data-geste') < strpos($html, 'id="t-avis"'),
+    'P10 sans JavaScript : phrase et « Annuler » (focus) juste après le bouton « Vu » utilisé, une seule fois ; « Noter » mène à la carte de la note');
+$ok(preg_match('#<aside class="p10-carte avis-moi" id="avis-moi"[^>]*>\s*<h3 id="t-mon-avis">Ta note et ton avis</h3>\s*<form class="suivi-note" method="post" action="/suivi/note/" data-suivi>#', $html) === 1
+    && substr_count($html, 'action="/suivi/note/"') === 1,
+    'fiche : la note du titre est dans la carte « Ta note et ton avis », en tête, et nulle part ailleurs (plus dans « Ton suivi »)');
 $ok(str_contains($html, '<fieldset class="etoiles-saisie" id="note-500">'), 'P10 : l\'ancre du lien « Noter » existe sur la fiche');
 $ok(S::noter($lea, 500) === ['href' => '/film/500/#note-500', 'texte' => 'Noter', 'detail' => ' Le Film'], 'P10 : même lien « Noter » dans la réponse JSON, d\'où qu\'on coche (recherche, Ma liste, accueil)');
 [, $e] = $poster(['media' => 'film', 'id' => '500', 'note' => '7', 'retour' => '/film/500/'], [S::class, 'note']);
@@ -383,7 +389,12 @@ $_GET = ['q' => 'serie'];
 $_SERVER['REQUEST_URI'] = '/recherche/?q=serie';
 [$html] = $appeler(static fn () => O::recherche());
 $ok(str_contains($html, 'data-suivi-libelle="serie:100">En cours</span>') && str_contains($html, 'name="retour" value="/recherche/?q=serie"'), 'recherche : état « En cours » écrit dans le résultat, retour à la même recherche');
-$ok(str_contains($html, 'Ajouter<span class="sr"> Le Film à ta liste À voir</span>') && str_contains($html, 'name="portee" value="film"'), 'recherche : « Vu » et « Ajouter » sur un film absent de la liste');
+$ok(str_contains($html, 'Ajouter à Ma liste<span class="sr"> : Le Film, dans À voir</span>') && str_contains($html, 'name="portee" value="film"'), 'recherche : « Vu » et « Ajouter à Ma liste » (libellé explicite) sur un film absent de la liste');
+$ok(preg_match('#<a class="bouton-secondaire bouton-dans-liste" id="dans-liste-film-500" href="/liste/\?statut=a_voir" data-suivi-dans-liste="film:500" hidden>#', $html) === 1
+    && preg_match('#<a class="bouton-secondaire bouton-dans-liste" id="dans-liste-serie-100" href="/liste/\?statut=en_cours" data-suivi-dans-liste="serie:100">#', $html) === 1,
+    'recherche : « Dans Ma liste » caché avant l\'ajout (suivi.js le montre), montré pour un titre de la liste, vers l\'onglet de son statut');
+$ok(preg_match('#<form class="resultat__tout-vu" method="post" action="/suivi/vu/" data-suivi data-suivi-confirmer="Tout cocher La Série \?" data-suivi-si-complet>.*?name="id" value="100">\s*<input type="hidden" name="portee" value="serie">#s', $html) === 1,
+    'recherche : « Tout vu » sur une série pas finie (portée série, question avant, caché quand elle est finie)');
 $lignes = Suivi::lignes($alex, [['media' => 'film', 'tmdb_id' => 500], ['media' => 'serie', 'tmdb_id' => 100]]);
 $ok(Suivi::libelle($lignes['film:500'] ?? null) === 'Vu 3×' && Suivi::libelle($lignes['serie:100'] ?? null) === 'En cours', 'recherche : « Vu 3× » pour un film revu');
 $ok(preg_match('#<form class="resultat__ajout"[^>]* data-suivi-si-absent>#', $html) === 1, 'recherche : « Ajouter » marqué pour être retiré après une action sur le titre (suivi.js)');

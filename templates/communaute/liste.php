@@ -140,7 +140,7 @@ if ($candidats !== []) {
         </ul>
 <?php else: ?>
 <?php if ($total > 0): ?>
-        <p class="champ-aide">Ou depuis la fiche d'un titre : « Ajouter à une liste », dans « Ton suivi ».</p>
+        <p class="champ-aide">Ou depuis la fiche d'un titre : « Ajouter à une liste perso », dans « Ton suivi ».</p>
 <?php endif ?>
 <?php endif ?>
       </div>

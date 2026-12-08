@@ -91,16 +91,6 @@ final class Geste
         return self::$courant;
     }
 
-    /**
-     * Marque juste avant le formulaire de la note d'un titre ($oeuvre « film:500 ») : sans JavaScript, le film coché qui
-     * propose « Noter » y pose sa phrase (poids 4), au-dessus des étoiles ; Tab mène de « Annuler » à la note (P10).
-     */
-    public static function avantNote(string $oeuvre): string
-    {
-        $g = self::courant();
-        return $g !== null && ($g['lien'] ?? null) !== null && $g['jeton'] !== null && str_starts_with($g['cible'], $oeuvre . '|') ? self::marque(4, true) : '';
-    }
-
     /** Marque après un formulaire de suivi : vide si le geste ne le concerne pas. */
     public static function apres(string $cible): string
     {

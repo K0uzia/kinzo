@@ -357,7 +357,8 @@ final class Avis
     }
 
     /**
-     * Moyenne de Kinzo pour une saison (décision du 2026-12-05 : à partir de App\Suivi\Notes::SEUIL notes, jamais qui).
+     * Moyenne de Kinzo pour une saison : à partir de App\Suivi\Notes::SEUIL notes (dès la première depuis le 2026-12-08),
+     * jamais qui a noté.
      * @return array{nombre: int, moyenne: ?float}
      */
     public static function kinzoSaison(int $tmdb, int $saison): array

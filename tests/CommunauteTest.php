@@ -249,6 +249,13 @@ $ok($e !== null && $e->status === 400, 'vote : valeur hors de -1, 0, 1 : 400');
 $post(['sorte' => 'liste', 'id' => (string) $publique['id'], 'valeur' => '-1', 'retour' => '//autre.exemple/']);
 [, $e] = $appeler([C::class, 'vote']);
 $ok($e !== null && $e->status === 303 && $e->location === '/' && Votes::mien($tom, 'liste', $publique['id']) === -1, 'vote : envoi enregistré, retour vers un autre site ramené à l\'accueil');
+$get('/@alex/listes/soirees-frissons/');
+[$html] = $appeler([L::class, 'liste'], 'alex', 'soirees-frissons');
+$ok(preg_match('#<div class="vote-bloc">\s*<form class="vote".*?</form>\s*<p class="message message--fait vote__message" role="status" tabindex="-1" autofocus data-sans-focus>.*?Ton vote contre est compté\.</p>#s', $html) === 1
+    && str_contains($html, 'aria-pressed="true"'),
+    'vote : confirmé sous les boutons (coche, phrase annoncée), bouton enfoncé ; focus au chargement sans JavaScript, gardé sur le bouton avec');
+[$html] = $appeler([L::class, 'liste'], 'alex', 'soirees-frissons');
+$ok(!str_contains($html, 'Ton vote contre est compté.'), 'vote : confirmation lue une seule fois');
 Votes::voter($tom, 'liste', $publique['id'], 1);
 ListesPerso::modifier($alex, $cachee['id'], ['nom' => 'Pas sur le profil', 'visibilite' => 'public']);
 Votes::voter($tom, 'liste', $cachee['id'], 1);

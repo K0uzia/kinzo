@@ -25,6 +25,13 @@
 .resultat__original { font-size: var(--step--1); color: var(--color-text-muted); }
 .resultat__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
 .resultat__meta .pastille { align-self: center; }
+/* État de chaque titre écrit en toutes lettres, actions à côté du lien (« Vu » ou « Tout vu », « Ajouter à Ma liste » ou
+   « Dans Ma liste ») ; sorti de suivi.css le 2026-12-08 pour alléger les fiches. */
+.resultats__ligne { display: grid; grid-template-columns: minmax(0, 1fr) 11rem; align-items: center; gap: var(--space-2); }
+.resultat__etat { font-size: var(--step--1); font-weight: 700; color: var(--color-text); }
+.resultat__etat:empty { display: none; }
+.resultat__actions { display: flex; flex-direction: column; align-self: start; align-items: stretch; gap: var(--space-2); padding-top: 0.75rem; }
+.resultat__actions .bouton-vu, .resultat__actions .bouton-secondaire { justify-content: center; width: 100%; }
 .recherche__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .recherche__pages a { display: inline-flex; align-items: center; text-decoration: none; }
 
@@ -53,6 +60,12 @@
   .recherche__choix, .recherche__choix .champ { width: 100%; }
   /* Texte agrandi : la liste et son champ suivent la largeur de l'écran, pas leur plus longue option. */
   .recherche__choix .champ { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .resultats__ligne { grid-template-columns: minmax(0, 1fr); margin-inline: -0.75rem; }
+  .resultats__ligne > .geste { padding-inline: 0.75rem; }
+  /* Texte agrandi : les deux boutons passent l'un sous l'autre quand ils ne tiennent plus côte à côte. */
+  .resultat__actions { flex-flow: row wrap; padding: 0 0.75rem; }
+  .resultat__actions form { flex: 1; }
+  .resultat__actions > .bouton-secondaire { flex: 1 1 6rem; width: auto; }
 }
 /* Formulaire et résultats très étroits en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale) :
    « Chercher » sans sa loupe décorative et moins rembourré, il tient dans la largeur de l'écran. */

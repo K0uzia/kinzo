@@ -162,8 +162,12 @@ $html = View::capture('partials/oeuvres/notes', ['oeuvre' => $film]);
 $ok(str_contains($html, 'Pas encore de note sur Kinzo') && str_contains($html, '>8</strong> sur 10') && str_contains($html, "24\u{202F}312 votes"), 'notes : « Pas encore de note sur Kinzo », note de TMDB sur 10 avec ses votes');
 Suivi::cocher($lea, $d(10));
 Suivi::noter($alex, 'film', 10, 9);
+$ok(Notes::kinzo('film', 10) === ['nombre' => 1, 'moyenne' => 4.5], 'notes : une seule note, sa moyenne affichée dès la première (décision du 2026-12-08)');
+$html = View::capture('partials/oeuvres/notes', ['oeuvre' => $film]);
+$ok(str_contains($html, '>4,5</strong> sur 5') && str_contains($html, '>1 note</span>') && !str_contains($html, 'assez de notes') && !str_contains($html, 'alex') && !str_contains($html, '/@'),
+    'notes : une note, « 1 note » au singulier, jamais qui a noté (ni pseudo ni lien de profil)');
 Suivi::noter($lea, 'film', 10, 8);
-$ok(Notes::kinzo('film', 10) === ['nombre' => 2, 'moyenne' => null], 'notes : deux notes, sous le seuil, pas de moyenne (aucune note seule lisible)');
+$ok(Notes::kinzo('film', 10) === ['nombre' => 2, 'moyenne' => 4.3], 'notes : deux notes (4,5 ; 4), moyenne 4,3');
 Suivi::cocher($sam, $d(10));
 Suivi::noter($sam, 'film', 10, 10);
 $ok(Notes::kinzo('film', 10) === ['nombre' => 3, 'moyenne' => 4.5], 'notes : trois notes (4,5 ; 4 ; 5), moyenne 4,5 sur 5');

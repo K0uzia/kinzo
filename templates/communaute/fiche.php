@@ -1,7 +1,8 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Fiche d'une œuvre, panneau « Ton suivi » (membre) : cœur (favori) et « Ajouter à une liste » (F20). Le volet liste
+ * Fiche d'une œuvre, panneau « Ton suivi » (membre) : cœur (favori) et « Ajouter à une liste perso » (F20 ; « perso » :
+ * à ne pas confondre avec « Ajouter à Ma liste », le statut À voir, décision du 2026-12-08). Le volet liste
  * ses listes en cases à cocher (cochée : le titre y est), plus un champ « Nouvelle liste » (créée privée) ; un seul
  * envoi range le titre partout (POST /suivi/listes/titre/). Sans JavaScript, retour sur la fiche ; avec, sans
  * rechargement (zones.js : le panneau est dans la zone « haut »).
@@ -19,7 +20,7 @@ $id = 'ajout-liste-' . $media . '-' . $tmdb;
 <div class="fiche-communaute">
 <?= $coeur ?>
   <details class="ajout-liste"<?= $ouvert ? ' open' : '' ?>>
-    <summary class="ajout-liste__ouvrir"><?php if ($dans > 0): ?><?= View::capture('partials/icone', ['nom' => 'liste']) ?><span>Listes <span class="ajout-liste__etat">(<?= $dans ?>)</span></span><span class="sr"> : <?= e($titre) ?> est dans <?= $dans ?> de tes listes. Ajouter ou retirer</span><?php else: ?><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?><span>Ajouter à une liste</span><span class="sr"> : <?= e($titre) ?></span><?php endif ?></summary>
+    <summary class="ajout-liste__ouvrir"><?php if ($dans > 0): ?><?= View::capture('partials/icone', ['nom' => 'liste']) ?><span>Listes <span class="ajout-liste__etat">(<?= $dans ?>)</span></span><span class="sr"> : <?= e($titre) ?> est dans <?= $dans ?> de tes listes. Ajouter ou retirer</span><?php else: ?><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?><span>Ajouter à une liste perso</span><span class="sr"> : <?= e($titre) ?></span><?php endif ?></summary>
     <form class="ajout-liste__form" method="post" action="/suivi/listes/titre/">
 <?= Csrf::field() ?>
       <input type="hidden" name="media" value="<?= e($media) ?>">

@@ -14,6 +14,9 @@
  * @var string $nom nom du carrousel (lu par les lecteurs d'écran) @var string $accroche HTML déjà échappé, avec le h1
  * @var string $variante public ou membre @var string $retour adresse de retour des formulaires (membre)
  * Facultatif : bool $court (scène raccourcie pour laisser voir le haut de la section suivante, « À cocher »).
+ * Membre : « Ajouter à Ma liste » (À voir) sans rechargement avec JavaScript ; le bouton cède la place à « Dans Ma liste »
+ * (lien vers Ma liste) et la phrase « … ajouté à Ma liste, dans « À voir » » suit, avec « Annuler » (décision du
+ * 2026-12-08). Sans JavaScript, la page relue dit la même phrase sous le titre (le titre ajouté quitte « Pour toi »).
  */
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
@@ -26,6 +29,7 @@ $n = count($diapos);
 ob_start();
 partial('icone', ['nom' => 'chevron']);
 $chevron = (string) ob_get_clean();
+$iconeAjout = $membre ? App\Core\View::capture('communaute/icone', ['nom' => 'ajout']) : '';
 // Une phrase : la première du résumé, coupée au mot près au-delà de 170 caractères.
 $phrase = static function (?string $resume): string {
     $t = trim((string) $resume);
@@ -90,10 +94,11 @@ $phrase = static function (?string $resume): string {
 <?php endif ?>
           <div class="heros__actions">
 <?php if ($membre): ?>
+<?php partial('suivi/dans-liste', ['oeuvre' => $o['media'] . ':' . (int) $o['tmdb_id'], 'statut' => null, 'nomSr' => e($titre), 'classe' => 'bouton-secondaire heros__ajouter']) ?>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/statut/', 'retour' => $retour, 'champs' => ['media' => (string) $o['media'], 'id' => (int) $o['tmdb_id'], 'statut' => 'a_voir'],
-    'bouton' => 'bouton-secondaire heros__ajouter', 'js' => false,
-    'contenu' => 'Ajouter<span class="sr"> ' . e($titre) . ' à ta liste À voir</span>',
+    'bouton' => 'bouton-secondaire heros__ajouter', 'siAbsent' => true,
+    'contenu' => $iconeAjout . 'Ajouter à Ma liste<span class="sr"> : ' . e($titre) . ', dans À voir</span>',
 ]) ?>
 <?php endif ?>
             <a class="lien-fleche" href="<?= e($lien) ?>">Voir la fiche<span class="sr"> de <?= e($titre) ?></span><?= $chevron ?></a>

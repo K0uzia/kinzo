@@ -9,8 +9,10 @@
  * Image : fond de l'œuvre en paysage, affiche en portrait (téléphone) ; élément principal de la page, fetchpriority="high",
  * jamais en chargement différé.
  * Panneau « Ton suivi » (F6 à F8, F29, F35) : état écrit en toutes lettres, bouton principal Vu (film) ou épisode suivant
- * (série), statut, « Tout cocher » ou « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
- * Membre (V3) : cœur (favori) et « Ajouter à une liste » sous la note (App\Communaute\Blocs::fiche).
+ * (série), statut, « Tout cocher » ou « Revoir la série », « Vu avec ». Titre de l'épisode suivant caché s'il n'a jamais
+ * été vu (F26). La note n'y est plus (décision du 2026-12-08) : elle est dans la carte « Ta note et ton avis », juste
+ * sous le haut de fiche, la même sur toutes les fiches (templates/avis/fiche.php).
+ * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
  * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
  * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche. Aucun formulaire, aucune session.
  * @var array<string, mixed> $oeuvre @var list<string> $meta @var list<array{0: string, 1: string}> $etapes fil d'Ariane
@@ -81,7 +83,7 @@ $visiteur = !empty($visiteur);
     <p class="invitation__texte">Kinzo ne diffuse rien : tu regardes où tu veux, puis tu coches ici. Crée ton compte gratuit pour <?= $media === 'film' ? 'cocher ce film' : 'cocher tes épisodes' ?>, le noter et garder tes heures.</p>
     <a class="bouton-vu bouton-vu--grand" href="<?= e($entrees['inscription']) ?>"><?= $iconeCoche ?>Vu<span class="sr"> : <?= e($titre) ?>, crée ton compte pour le cocher</span></a>
     <ul class="invitation__actions">
-      <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Ajouter à ma liste<span class="sr"> : <?= e($titre) ?>, crée ton compte</span></a></li>
+      <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Ajouter à Ma liste<span class="sr"> : <?= e($titre) ?>, crée ton compte</span></a></li>
       <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Noter<span class="sr"> <?= e($titre) ?>, crée ton compte</span></a></li>
     </ul>
     <p class="invitation__bas">Gratuit, sans pub, sans pistage. Déjà un compte ? <a class="lien" href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
@@ -131,7 +133,7 @@ $visiteur = !empty($visiteur);
     'bouton' => 'lien suivi-tout__bouton', 'contenu' => 'Tout cocher la série',
 ]) ?>
 <?php endif ?>
-<?php if ($suivi['ligne'] !== null) { partial('suivi/note', ['media' => $media, 'tmdb' => $tmdb, 'note' => $suivi['ligne']['note'] ?? null, 'retour' => $retour, 'titre' => $titre]); } ?>
+<?= $suivi['ligne'] !== null ? App\Social\VuAvec::ligne($media, $tmdb, $retour, $titre) : '' ?>
 <?= App\Communaute\Blocs::fiche($oeuvre, $retour) ?>
 <?= App\Suivi\Geste::zone($cleOeuvre) ?>
   </section>

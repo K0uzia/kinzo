@@ -116,6 +116,9 @@ final class OeuvresController
         if ($ligne !== null) {
             $r['etat'] = Suivi::libelle($ligne === false ? null : $ligne);
             $r['vu'] = $o['media'] === 'film';
+            // « Tout vu » : série ou anime pas fini ; « Dans Ma liste » mène à l'onglet du statut du titre.
+            $r['toutVu'] = $o['media'] === 'serie' && ($ligne === false || $ligne['statut'] !== 'vu');
+            $r['statut'] = $ligne === false ? null : (string) $ligne['statut'];
             $r['ajout'] = $ligne === false;
         }
         return $r;
@@ -326,8 +329,8 @@ final class OeuvresController
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
             // Fiche : oeuvres.css porte aussi les cases des épisodes pour le visiteur ; compte : avis.css dans le head
-            // (étoiles de la note du panneau « Ton suivi », avant le bloc des avis qui le pose) et suivi.css (formulaires
-            // de suivi). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
+            // (carte « Ta note et ton avis », déjà là quand le bloc des avis la redemande) et suivi.css (formulaires de
+            // suivi, confirmations). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
             'styles' => $fiche ? ['/assets/css/oeuvres.css', ...($visiteur ? [] : ['/assets/css/avis.css', '/assets/css/suivi.css'])] : ['/assets/css/recherche.css', '/assets/css/suivi.css'],
             // Fiches : flèches des rangées et onglets des titres liés (amélioration progressive).
             'scripts' => $fiche ? ['/assets/js/fiche.js'] : [],

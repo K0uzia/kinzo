@@ -432,15 +432,12 @@
 .statut-choix__bouton:hover { border-color: var(--color-text); }
 .statut-choix__bouton:active { transform: scale(0.96); }
 .statut-choix__bouton[aria-pressed="true"] { border-color: var(--color-text); background: color-mix(in srgb, var(--color-text) 12%, transparent); }
-.suivi-note .etoiles-saisie__aucune input { accent-color: var(--color-text-muted); }
 .suivi-statut[aria-busy="true"] .statut-choix__bouton { opacity: 0.6; }
-.suivi-note .etoiles-saisie__legende { margin-bottom: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.suivi-note__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-2); }
 @media (min-width: 64rem) {
   
   @container fiche (max-width: 59.99rem) {
     .fiche-heros__texte { padding-right: 0; }
-    .fiche-heros__panneau { grid-area: 2 / 1; padding-block: var(--space-4) 0; pointer-events: auto; }
+    .fiche-heros__panneau { grid-area: 2 / 1; justify-items: stretch; padding-block: var(--space-4) 0; pointer-events: auto; }
     .fiche-heros .p10-panneau { width: auto; box-shadow: none; }
   }
 }
@@ -462,7 +459,7 @@
       linear-gradient(to bottom, color-mix(in srgb, var(--h-fond) 90%, transparent) 0%, color-mix(in srgb, var(--h-fond) 78%, transparent) 22%, transparent 42%);
   }
   .fiche-heros__texte { padding-right: 0; padding-block: max(1rem, calc(var(--h-image) - var(--entete-h) - 12rem)) 1.5rem; }
-  .fiche-heros__panneau { display: block; padding-block: var(--space-4) 0; pointer-events: auto; }
+  .fiche-heros__panneau { display: block; justify-items: stretch; padding-block: var(--space-4) 0; pointer-events: auto; }
   .fiche-heros .p10-panneau { width: auto; box-shadow: none; }
 }
 @media (max-width: 63.99rem) and (orientation: portrait) {

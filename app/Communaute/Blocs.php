@@ -24,6 +24,8 @@ final class Blocs
     private const MIGRATION = '490_communaute.sql';
     private static ?bool $actif = null;
     private static bool $style = false;
+    /** @var array<string, array{message: string, type: string}> */
+    private static array $reussites = [];
 
     /** Vrai si la migration du contenu des membres est appliquée. */
     public static function actif(): bool
@@ -62,12 +64,27 @@ final class Blocs
     /**
      * Message d'un bouton bascule (cœur, vote), lu une fois et rendu seulement s'il dit un refus : une réussite se lit
      * sur le bouton lui-même (état enfoncé, cœur plein, score), et le focus y reste après l'envoi sans rechargement.
+     * La réussite lue est gardée pour la même page (reussite) : le vote l'écrit aussi (décision du 2026-12-08).
      * @return ?array{message: string, type: string}
      */
     public static function refus(string $cible): ?array
     {
         $m = self::message($cible);
+        if ($m !== null && $m['type'] !== 'erreur') {
+            self::$reussites[$cible] = $m;
+        }
         return $m !== null && $m['type'] === 'erreur' ? $m : null;
+    }
+
+    /**
+     * Réussite du bloc $cible lue par refus() sur cette page, rendue une fois (vote : « Ton vote pour est compté. »,
+     * phrase annoncée à côté du score, le focus reste sur le bouton). @return ?array{message: string, type: string}
+     */
+    public static function reussite(string $cible): ?array
+    {
+        $m = self::$reussites[$cible] ?? null;
+        unset(self::$reussites[$cible]);
+        return $m;
     }
 
     /** Cœur d'un objet (formulaire d'un bouton bascule). */
@@ -133,6 +150,7 @@ final class Blocs
     public static function oublier(): void
     {
         self::$style = false;
+        self::$reussites = [];
         self::$actif = null;
     }
 

@@ -301,7 +301,9 @@ final class Suivi
                     default => $titre . ' cochée en entier.',
                 };
                 if ($etat['complet']) {
-                    $message .= ' ' . $titre . ' : vue en entier' . ($passage > 1 ? ' (' . $passage . ' fois).' : '.');
+                    // Série cochée d'un coup (« Tout vu ») : une seule phrase, sans redire le titre.
+                    $fin = $titre . ' : vue en entier' . ($passage > 1 ? ' (' . $passage . ' fois).' : '.');
+                    $message = $d['portee'] === 'serie' ? $fin : $message . ' ' . $fin;
                 }
                 return ['message' => $message, 'recharger' => $d['portee'] !== 'episode' || $etat['complet']];
             });
@@ -343,7 +345,10 @@ final class Suivi
         }
         return self::ecrire($membre, $cle, $media, $tmdb, false, static function (?array $ligne) use ($membre, $media, $tmdb, $statut, $oeuvre): array {
             self::poser($membre, $media, $tmdb, $statut, $ligne['passage'] ?? 1, $ligne['fois'] ?? 0);
-            return ['message' => $oeuvre['titre'] . ' : ' . mb_strtolower(self::STATUTS[$statut]) . '.', 'recharger' => true];
+            // Titre qui entre dans la liste (« Ajouter à Ma liste ») : la phrase dit où il est rangé (décision du 2026-12-08).
+            return ['message' => $ligne === null
+                ? $oeuvre['titre'] . ' : ajouté à Ma liste, dans « ' . self::STATUTS[$statut] . ' ».'
+                : $oeuvre['titre'] . ' : ' . mb_strtolower(self::STATUTS[$statut]) . '.', 'recharger' => true];
         });
     }
 

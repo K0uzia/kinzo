@@ -275,15 +275,31 @@
     }
     const complet = appliquer(reponse.etat, !!(zones && zones.aRelire(true))) && !reponse.relire;
     const geste = poserGeste(form, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter);
-    // Titre maintenant dans la liste : « Ajouter » (recherche) n'a plus lieu d'être ; le focus passe à la phrase.
-    const absents = reponse.etat.libelle ? formsDe('form[data-suivi-si-absent]', reponse.etat.oeuvre) : [];
-    const perdu = absents.some((f) => f.contains(document.activeElement));
-    absents.forEach((f) => f.remove());
+    // Titre maintenant dans la liste : « Ajouter à Ma liste » (recherche, accueil) cède la place à « Dans Ma liste »,
+    // posé caché juste avant (confirmation sur le bouton lui-même, décision du 2026-12-08) ; série finie : « Tout vu »
+    // se cache. Le focus passe au lien « Dans Ma liste », sinon à la phrase.
+    const e = reponse.etat;
+    const absents = e.libelle ? formsDe('form[data-suivi-si-absent]', e.oeuvre) : [];
+    const caches = absents.concat(e.suivant === null ? formsDe('form[data-suivi-si-complet]', e.oeuvre) : []);
+    const perdu = caches.some((f) => f.contains(document.activeElement));
+    let relais = null;
+    caches.forEach((f) => { f.hidden = true; });
+    absents.forEach((f) => {
+      const lien = f.previousElementSibling;
+      if (!lien || !lien.matches('[data-suivi-dans-liste]')) return;
+      // Onglet de Ma liste : À voir après « Ajouter », Vu après « Vu » ou « Tout vu ».
+      lien.href = `/liste/?statut=${form.elements.statut ? form.elements.statut.value : 'vu'}`;
+      lien.hidden = false;
+      relais = relais || lien;
+      // La phrase vient après « Dans Ma liste » quand l'action venait d'un autre bouton du même bloc.
+      if (f !== form && f.parentElement === geste.parentElement) f.after(geste);
+    });
+    if (perdu) {
+      if (!relais) geste.tabIndex = -1;
+      (relais || geste).focus();
+    }
     if (zones && zones.aRelire(complet)) {
       if (await zones.rafraichir({ form, geste, haut }) === null) window.location.reload();
-    } else if (perdu && geste.isConnected) {
-      geste.tabIndex = -1;
-      geste.focus();
     }
   }
 

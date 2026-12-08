@@ -95,10 +95,24 @@
     }
     const actions = q('actions');
     const vu = actions && (actions.querySelector('.resultat__vu') || q('vu'));
+    const toutVu = actions && (actions.querySelector('.resultat__tout-vu') || q('tout-vu'));
     const ajout = actions && (actions.querySelector('.resultat__ajout') || q('ajout'));
+    const dans = actions && actions.querySelector('[data-suivi-dans-liste]');
     const membre = page.hasAttribute('data-membre');
-    if (vu && r.media !== 'film') vu.remove();
+    if (vu && r.media === 'serie') vu.remove();
+    // Film déjà vu : « Revu », comme sur sa fiche (chaque visionnage compte).
+    else if (q('vu-libelle') && r.statut === 'vu') q('vu-libelle').textContent = 'Revu';
+    // « Tout vu » : série ou anime pas fini (r.toutVu pour un membre), toute série pour un visiteur.
+    if (toutVu && (r.media === 'film' || (membre && !r.toutVu))) toutVu.remove();
+    else if (toutVu) toutVu.dataset.suiviConfirmer = 'Tout cocher ' + r.titre + ' ?';
     if (ajout && membre && !r.ajout) ajout.remove();
+    // « Dans Ma liste » : onglet du statut du titre ; caché avant l'ajout (suivi.js le montre).
+    if (dans) {
+      dans.dataset.suiviDansListe = r.media + ':' + r.id;
+      dans.id = 'dans-liste-' + r.media + '-' + r.id;
+      dans.href = '/liste/?statut=' + (r.statut && /^[a-z_]+$/.test(r.statut) ? r.statut : 'a_voir');
+      dans.hidden = !!r.ajout;
+    }
     // Formulaires du membre : titre visé, clé d'idempotence neuve par formulaire, retour sur la page affichée.
     actions && actions.querySelectorAll('form').forEach((f) => {
       const champs = { media: r.media, id: String(r.id), cle: cle(), retour };

@@ -44,18 +44,24 @@
 /* Dans la ligne de l'épisode : sous son titre (order), juste après la case dans l'ordre du clavier. */
 .episodes--suivi .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
 .resultats__ligne > .geste, .ligne-titre > .geste { grid-column: 1 / -1; margin: 0; }
-.p10-actions > .geste { flex-basis: 100%; order: 1; margin: 0; }
+.p10-actions > .geste, .heros__actions > .geste { flex-basis: 100%; order: 1; margin: 0; }
+/* Confirmation d'un envoi (avis, réponse, j'aime, vote ; décision du 2026-12-08) : coche en couleur d'action devant la
+   phrase, à côté de ce qu'elle confirme, entrée courte. */
+.message--fait { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--color-text); }
+.message--fait .ico { flex: none; margin-top: 0.1em; color: var(--color-marque-sur-fond); }
+.message--fait:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+/* « Ajouter à Ma liste » remplacé par « Dans Ma liste » (suivi.js, partials/suivi/dans-liste) ; « Tout vu » d'une série finie. */
+.bouton-dans-liste[hidden], form[data-suivi-si-absent][hidden], form[data-suivi-si-complet][hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .message--fait { animation: volet-entre var(--duration-base) var(--ease); }
+}
 
 /* Panneau « Ton suivi » : état écrit, bouton Vu, statut, tout cocher. */
 .suivi-etat { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .suivi-etat__valeur { font-size: var(--step-1); font-weight: 700; }
 .suivi-panneau .p10-panneau__suivant form { width: 100%; }
-.suivi-statut__ligne { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.suivi-statut__ligne select { flex: 1; min-width: 0; }
 .suivi-statut .bouton-secondaire { min-height: 3rem; }
 .suivi-tout__bouton { min-height: var(--target); padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text); background: none; cursor: pointer; }
-.suivi-actions-saison { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3) var(--space-4); }
-.suivi-actions-saison > .lien-fleche { min-height: var(--target); }
 
 /* Épisodes à cocher : case, numéro, titre (caché s'il n'a jamais été vu), durée et date. */
 .episodes--suivi .episode { grid-template-columns: 2.75rem 3rem minmax(0, 1fr) auto; padding-inline: 0.75rem; border-radius: var(--radius-small); }
@@ -65,29 +71,12 @@
 .case--faite .ico, .case--faite:hover .ico { opacity: 1; }
 .case--faite { color: var(--color-bouton-texte); }
 .episode--vu .episode__num { color: var(--color-text); }
-.episode__texte { display: grid; gap: var(--space-1); min-width: 0; }
 .episode__plus summary { width: fit-content; min-height: 1.5rem; padding-block: 0.125rem; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text-muted); cursor: pointer; }
 .episode__coche[aria-busy="true"] .case { opacity: 0.6; }
 .oeuvre-saison__titre-episodes { margin-bottom: var(--space-3); }
-.suivi-saison { color: var(--color-text-muted); }
-.suivi-saison strong { color: var(--color-text); }
-
-/* Journal des visionnages d'un film. */
-.visionnages { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.visionnages li { display: flex; gap: var(--space-3); }
-.visionnages__rang { min-width: 5rem; font-weight: 700; }
 
 /* Barre « Prochain épisode » (F28) : téléphone seulement, sous la zone qui défile, au-dessus des onglets. */
 .prochain-barre { display: none; }
-
-/* Recherche : état de chaque titre écrit en toutes lettres, actions à côté du lien. */
-.resultats__ligne { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem; align-items: center; gap: var(--space-2); }
-.resultat__etat { font-size: var(--step--1); font-weight: 700; color: var(--color-text); }
-.resultat__etat:empty { display: none; }
-.resultat__actions { display: flex; flex-direction: column; align-self: start; align-items: stretch; gap: var(--space-2); padding-top: 0.75rem; }
-.resultat__actions .bouton-vu, .resultat__actions .bouton-secondaire { justify-content: center; width: 100%; }
-.recherche__filtres ul { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; width: min(100%, 32rem); }
-.recherche__filtres a { justify-content: center; width: 100%; padding-inline: var(--space-2); }
 
 /* Coche confirmée sur le bouton (décision du 2026-12-05, aucune bulle) : la phrase du geste suit le formulaire (suivi.js
    sans rechargement, Geste côté serveur sans JavaScript). La coche se pose, un anneau ambre part du bouton et s'efface,
@@ -166,11 +155,6 @@
     background: transparent;
   }
   body:has(> .prochain-barre) .p10-panneau .bouton-vu--grand:hover { border-color: var(--color-accent); }
-  .resultats__ligne { grid-template-columns: minmax(0, 1fr); margin-inline: -0.75rem; }
-  /* Texte agrandi : « Vu » et « Ajouter » passent l'un sous l'autre quand ils ne tiennent plus côte à côte. */
-  .resultat__actions { flex-flow: row wrap; padding: 0 0.75rem; }
-  .resultat__actions form { flex: 1; }
-  .resultat__actions > .bouton-secondaire { flex: 1 1 6rem; width: auto; }
 }
 
 /* Statut écrit en toutes lettres avec sa couleur (un point devant le mot, jamais la couleur seule). */
@@ -192,5 +176,3 @@
 .suivi-date input { min-height: var(--target); margin-top: var(--space-1); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-small); font: inherit; color: var(--color-text); background: var(--color-bg); }
 .suivi-date .p10-sous { margin-top: var(--space-1); }
 .suivi-tout .suivi-date { margin-top: var(--space-1); }
-.suivi-note label .p10-sous { font-weight: 400; }
-

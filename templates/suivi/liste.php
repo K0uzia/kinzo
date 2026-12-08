@@ -38,7 +38,7 @@ $peu = $n <= 4;
 $nomStatut = mb_strtolower(Suivi::STATUTS[$statut]) . (in_array($statut, ['vu', 'abandon'], true) && $nombre > 1 ? 's' : '');
 $videStatut = [
     'en_cours' => 'Rien en cours pour l\'instant. Coche un épisode d\'une série et elle arrive ici.',
-    'a_voir' => "Rien à voir pour l'instant. Sur une fiche, «\u{00A0}Ajouter\u{00A0}» range le titre ici.",
+    'a_voir' => "Rien à voir pour l'instant. «\u{00A0}Ajouter à Ma liste\u{00A0}», dans la recherche, ou «\u{00A0}À voir\u{00A0}» sur une fiche range le titre ici.",
     'vu' => 'Rien de vu ici pour l\'instant.',
     'pause' => 'Aucun titre en pause.',
     'abandon' => 'Aucun titre abandonné. Tant mieux.',

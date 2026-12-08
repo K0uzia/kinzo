@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Contenu des membres (V3), composants : cœur, vote, signalement, panneau de la fiche d'une œuvre (seule feuille de la
+/* Contenu des membres (V3), composants : cœur, panneau de la fiche d'une œuvre (seule feuille de la
    communauté chargée par la fiche). Pages (listes perso, Mes favoris, Explorer, modération) : communaute-pages.css,
    chargée juste après celle-ci. Composants de site.css et listes.css repris ; ajouts en var(--…). */
 
@@ -13,31 +13,8 @@
 .coeur__bouton--pose .ico { color: var(--color-marque-sur-fond); transform: scale(1.08); }
 .coeur__message, .vote__message, .ajout-liste__message, .signaler__message { flex-basis: 100%; margin: 0; font-size: var(--step--1); }
 
-/* Vote pour ou contre : deux flèches, score entre les deux ; flèche choisie pleine et ambre. */
-.vote { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-pill); }
-.vote__bouton { display: grid; place-items: center; width: var(--target); height: var(--target); padding: 0; border: 0; border-radius: var(--radius-pill); color: var(--color-text); background: transparent; transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort); cursor: pointer; corner-shape: round; }
-.vote__bouton:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.vote__bouton:active { transform: scale(0.92); }
-.vote__bouton:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-.vote__bouton[aria-pressed="true"] { color: var(--color-bg); background: var(--color-marque-sur-fond); }
-.vote__score { min-width: 2.5rem; margin: 0; font: 800 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; text-align: center; }
-.vote__message { padding-inline: var(--space-2); }
-
-/* Signaler : volet discret, formulaire court. */
-.signaler { display: grid; justify-items: start; gap: var(--space-2); }
-.signaler__ouvrir, .signaler__deja { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.signaler__ouvrir { list-style: none; text-decoration: underline; text-underline-offset: 0.25rem; cursor: pointer; }
-.signaler__ouvrir::-webkit-details-marker { display: none; }
-.signaler__ouvrir:hover { color: var(--color-text); }
-.signaler__volet[open] .signaler__ouvrir { color: var(--color-text); }
-.signaler__deja { margin: 0; }
-.signaler__form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); max-width: var(--measure); padding: var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
-.signaler__form > * { margin: 0; }
-.signaler__motifs { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
-.signaler__motifs legend { margin-bottom: var(--space-2); padding: 0; font-weight: 700; }
-.signaler__motif { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); }
-.signaler__suite { font-size: var(--step--1); color: var(--color-text-muted); }
-.signaler__form .bouton-secondaire { justify-self: start; }
+/* Vote et « Signaler » (pages d'une liste et d'un défi seulement) : communaute-pages.css, depuis le 2026-12-08 (fiches
+   plus légères). */
 
 /* Champs des formulaires posés hors des pages du compte (fiche, liste d'un autre) : mêmes conventions que .champ
    d'espace-membre.css (hauteur --target, contour 1 px --color-border, erreur doublée). */

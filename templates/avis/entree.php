@@ -47,7 +47,7 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
   <p class="avis__texte"><?= e($a['texte']) ?></p>
 <?php endif ?>
 <?php if ($message !== null): ?>
-<?php partial('messages', ['messages' => [$message], 'classe' => 'avis__message']) ?>
+<?php partial('messages', ['messages' => [$message], 'classe' => 'avis__message', 'confirmation' => true]) ?>
 <?php endif ?>
   <div class="avis__reactions">
 <?php if ($mien): ?>

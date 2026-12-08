@@ -6,7 +6,10 @@
  * Sans texte tapé : découverte par type et genre (TMDB /discover). Avec JavaScript (recherche.js) : résultats mis à jour
  * sans recharger, par /recherche/resultats.json (mêmes données), l'adresse suit.
  * Chaque résultat : lien vers la fiche, état du titre pour le membre (« Vu 2× », « En cours », « À voir »), bouton « Vu »
- * sur un film (P1) et « Ajouter » (À voir) sur un titre absent de la liste. États : sans résultat, erreur de TMDB, limite.
+ * sur un film (P1), « Tout vu » sur une série ou un anime pas fini (coche tous ses épisodes diffusés, comme « Tout cocher
+ * la série » de la fiche, question posée avant avec JavaScript, « Annuler » ensuite), et « Ajouter à Ma liste » (À voir)
+ * sur un titre absent de la liste, remplacé par « Dans Ma liste » (lien vers Ma liste) dès qu'il y est (décision du
+ * 2026-12-08). États : sans résultat, erreur de TMDB, limite.
  * Le modèle d'un résultat (template) sert à recherche.js ; textes posés par textContent, jamais de HTML reçu.
  * @var string $texte @var string $type @var ?string $genre @var string $tri @var int $page @var int $pages @var int $total
  * @var bool $erreur @var bool $limite @var array<string, string> $genres
@@ -42,11 +45,12 @@ $statut = match (true) {
 ob_start();
 partial('icone', ['nom' => 'coche']);
 $iconeCoche = (string) ob_get_clean();
+$iconeAjout = App\Core\View::capture('communaute/icone', ['nom' => 'ajout']);
 /**
  * Un résultat. $r : ligne d'œuvre, ou null pour le modèle vide de recherche.js (marques data-r-*).
  * @param ?array<string, mixed> $r
  */
-$resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $retour, $iconeCoche): void {
+$resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $retour, $iconeCoche, $iconeAjout): void {
     $modele = $r === null;
     $sorte = $modele ? 'film' : (string) $r['type'];
     $titre = $modele ? '' : (string) $r['titre'];
@@ -77,29 +81,38 @@ $resultat = static function (?array $r) use ($suivis, $visiteur, $entrees, $reto
           <span class="resultat__etat" data-r="etat" data-suivi-libelle="<?= e($cleOeuvre) ?>"><?= e(Suivi::libelle($ligne)) ?></span>
         </span>
       </a>
-<?php if ($modele || $media === 'film' || $ligne === null): ?>
       <div class="resultat__actions" data-r="actions">
 <?php if ($visiteur): ?>
 <?php if ($media === 'film'): ?>
         <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="vu"><?= $iconeCoche ?>Vu<span class="sr"> : <?= $nomSr ?>, crée ton compte pour le cocher</span></a>
 <?php endif ?>
-        <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="ajout">Ajouter<span class="sr"> <?= $nomSr ?> à ta liste : crée ton compte</span></a>
+<?php if ($modele || $media !== 'film'): ?>
+        <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="tout-vu"><?= $iconeCoche ?>Tout vu<span class="sr"> : <?= $nomSr ?>, crée ton compte pour cocher tous ses épisodes</span></a>
+<?php endif ?>
+        <a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>" data-r="ajout"><?= $iconeAjout ?>Ajouter à Ma liste<span class="sr"> : <?= $nomSr ?>, crée ton compte</span></a>
 <?php else: ?>
 <?php if ($media === 'film'): ?>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'champs' => ['media' => 'film', 'id' => $tmdb, 'portee' => 'film'], 'classe' => 'resultat__vu',
-    'bouton' => 'bouton-secondaire', 'contenu' => $iconeCoche . 'Vu<span class="sr"> : ' . $nomSr . '</span>',
+    'bouton' => 'bouton-secondaire', 'contenu' => $iconeCoche . '<span data-r="vu-libelle">' . (($ligne['fois'] ?? 0) > 0 ? 'Revu' : 'Vu') . '</span><span class="sr"> : ' . $nomSr . '</span>',
 ]) ?>
 <?php endif ?>
+<?php if ($modele || ($media !== 'film' && ($ligne['statut'] ?? null) !== 'vu')): ?>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/vu/', 'retour' => $retour, 'champs' => ['media' => 'serie', 'id' => $tmdb, 'portee' => 'serie'], 'classe' => 'resultat__tout-vu', 'siComplet' => true,
+    'confirmer' => 'Tout cocher ' . $titre . ' ?',
+    'bouton' => 'bouton-secondaire', 'contenu' => $iconeCoche . 'Tout vu<span class="sr"> : ' . $nomSr . ', cocher tous ses épisodes</span>',
+]) ?>
+<?php endif ?>
+<?php partial('suivi/dans-liste', ['oeuvre' => $cleOeuvre, 'statut' => $ligne['statut'] ?? null, 'nomSr' => $nomSr, 'classe' => 'bouton-secondaire']) ?>
 <?php if ($ligne === null): ?>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/statut/', 'retour' => $retour, 'champs' => ['media' => $media, 'id' => $tmdb, 'statut' => 'a_voir'], 'classe' => 'resultat__ajout', 'siAbsent' => true,
-    'bouton' => 'bouton-secondaire', 'contenu' => 'Ajouter<span class="sr"> ' . $nomSr . ' à ta liste À voir</span>',
+    'bouton' => 'bouton-secondaire', 'contenu' => $iconeAjout . 'Ajouter à Ma liste<span class="sr"> : ' . $nomSr . ', dans À voir</span>',
 ]) ?>
 <?php endif ?>
 <?php endif ?>
       </div>
-<?php endif ?>
 <?= $visiteur || $modele ? '' : App\Suivi\Geste::zone($cleOeuvre) ?>
     </li>
 <?php

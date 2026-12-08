@@ -3,13 +3,15 @@
 /**
  * « Notes et avis » d'une fiche ou d'une saison (F37 à F40 ; maquettes film-fiche, serie-fiche, anime-fiche, saison :
  * « Notes et critiques des amis ») : posé par App\Avis\Blocs::fiche, pour un compte connecté seulement.
- * En tête, les moyennes en grand chiffre (tes amis à partir de deux notes ; saison : Kinzo à partir de trois, décision du
- * 2026-12-05, jamais qui a noté ; une seule note d'ami : la sienne, nommée). Une seule grille dans tous les états :
+ * En tête, les moyennes en grand chiffre (tes amis à partir de deux notes ; saison : Kinzo dès la première note, décision
+ * du 2026-12-08, jamais qui a noté ; une seule note d'ami : la sienne, nommée). Une seule grille dans tous les états :
  * avis des amis (ou invitation à en ajouter) à gauche, ta carte et ton top à droite ; sur téléphone, toujours ta carte,
  * puis les amis, puis ton top. Formulaire replié derrière « Écrire ton avis » tant qu'il est vide (colonnes équilibrées).
- * Ta carte : ta note (celle du titre se donne dans « Ton suivi » ; celle d'une saison ici, en demi-étoiles, dans le même
- * formulaire que l'avis : un seul envoi), ton avis de 500 caractères avec la case « contient des spoilers », et sur une
- * fiche ton top 10 (un bouton par top où le titre peut entrer).
+ * Ta carte « Ta note et ton avis », la même sur toutes les fiches (décision du 2026-12-08) : ta note en demi-étoiles (titre :
+ * suivi/note ; saison : même formulaire, envoyé à /suivi/avis/noter/), puis ton avis de 500
+ * caractères avec la case « contient des spoilers », et sur une fiche ton top 10 (un bouton par top où le titre peut
+ * entrer). Après un envoi, la confirmation (coche et phrase, messages « confirmation ») se pose en tête de la carte ou
+ * sur l'avis visé, et prend le focus : lue par les lecteurs d'écran, avec ou sans JavaScript.
  * Zone « avis » (data-zone, zones.js) : relue après une action sans rechargement (coche, statut, note) ; ses formulaires
  * partent aussi sans rechargement avec JavaScript (zones.js), en vrais POST sans lui.
  * @var array<string, mixed> $oeuvre @var int $saison 0 : le titre @var string $retour
@@ -55,24 +57,19 @@ $champsCible = Csrf::field() . '<input type="hidden" name="media" value="' . e($
 $texteSaisi = $saisieAvis['texte'] ?? ($mien['texte'] ?? '');
 $spoilerSaisi = $saisieAvis !== null ? (bool) $saisieAvis['spoiler'] : (bool) ($mien['spoiler'] ?? false);
 $erreurAvis = $saisieAvis['erreur'] ?? null;
+// Note d'une saison saisie avec un avis refusé (envoi commun encore accepté par /suivi/avis/ecrire/) : rendue telle quelle.
 $noteSaisie = isset($saisieAvis['note']) ? ($saisieAvis['note'] === '' ? null : (int) $saisieAvis['note']) : ($mien['note'] ?? null);
 $etoiles = static fn (int $demiPoints): string => '<span class="avis-etoiles avis-etoiles--' . max(1, min(10, $demiPoints)) . '" aria-hidden="true"></span>';
-/**
- * Saison : note en demi-étoiles et avis dans un seul formulaire, avis replié tant qu'il est vide (bouton dehors : la note
- * seule s'envoie). Titre : formulaire entier replié tant qu'il est vide (bouton dedans).
- */
-$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis, $saison, $laSaison, $noteSaisie, $cle): void {
+/** Avis (titre ou saison) : formulaire entier replié tant qu'il est vide, bouton dedans. La note a son propre formulaire. */
+$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis): void {
     $replie = !$aUnAvis && $erreurAvis === null && $texteSaisi === '';
-    $boutonDedans = $replie && $saison === 0;
+    $boutonDedans = $replie;
 ?>
       <form class="avis-form" method="post" action="/suivi/avis/ecrire/">
 <?= $champsCible ?>
-<?php if ($saison > 0): ?>
-<?= View::capture('avis/etoiles', ['id' => 'avis-note-' . str_replace(':', '-', $cle), 'valeur' => $noteSaisie, 'legende' => 'Ta note sur ' . $laSaison]) ?>
-<?php endif ?>
 <?php if ($replie): ?>
         <details class="avis-ecrire">
-          <summary><?= $saison > 0 ? 'Ajouter un avis écrit' : 'Écrire ton avis' ?></summary>
+          <summary>Écrire ton avis</summary>
 <?php endif ?>
         <label class="avis-form__libelle" for="<?= e($idTexte) ?>"><?= $aUnAvis ? 'Ton avis' : 'Écris ton avis' ?></label>
         <p class="avis-form__aide" id="<?= e($idTexte) ?>-aide">Court : <?= Avis::TEXTE_MAX ?> caractères au plus.</p>
@@ -107,17 +104,17 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?php endif ?>
 <?php if ($kinzo !== null): ?>
 <?php if ($kinzo['moyenne'] !== null): ?>
-      <p class="avis-moyenne"><strong class="avis-moyenne__chiffre"><?= e(Notes::chiffre($kinzo['moyenne'])) ?></strong><span class="avis-moyenne__detail"><?= $etoiles((int) round($kinzo['moyenne'] * 2)) ?><span>sur 5 pour <?= e(Notes::nombre($kinzo['nombre'])) ?> membres de Kinzo</span></span></p>
+      <p class="avis-moyenne"><strong class="avis-moyenne__chiffre"><?= e(Notes::chiffre($kinzo['moyenne'])) ?></strong><span class="avis-moyenne__detail"><?= $etoiles((int) round($kinzo['moyenne'] * 2)) ?><span>sur 5 pour <?= e(Notes::nombre($kinzo['nombre'])) ?> <?= $kinzo['nombre'] > 1 ? 'membres' : 'membre' ?> de Kinzo</span></span></p>
 <?php else: ?>
-      <p class="avis-moyenne avis-moyenne--vide"><?= $kinzo['nombre'] > 0 ? 'Pas encore assez de notes sur Kinzo pour une moyenne.' : 'Pas encore de note sur Kinzo.' ?></p>
+      <p class="avis-moyenne avis-moyenne--vide">Pas encore de note sur Kinzo.</p>
 <?php endif ?>
 <?php endif ?>
     </div>
 <?php endif ?>
 <?php if ($messageLibre !== null): ?>
-<?php partial('messages', ['messages' => [$messageLibre]]) ?>
+<?php partial('messages', ['messages' => [$messageLibre], 'confirmation' => true]) ?>
 <?php endif ?>
-    <div class="avis-grille">
+    <div class="avis-grille<?= $amis === [] ? ' avis-grille--sans-amis' : '' ?>">
 <?php ob_start() ?>
       <div class="avis-amis">
 <?php if ($seul): ?>
@@ -138,25 +135,25 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?php endif ?>
       </div>
 <?php $blocAmis = (string) ob_get_clean(); ?>
+<?php if ($amis === []): // Aucune note d'ami : la phrase d'abord, sous le titre auquel elle répond, puis les cartes côte à côte. ?>
+<?= $blocAmis ?>
+<?php endif ?>
       <aside class="p10-carte avis-moi" id="avis-moi" aria-labelledby="t-mon-avis">
-        <h3 id="t-mon-avis">Ton avis<?php if ($saison > 0): ?><span class="sr"> sur <?= e($laSaison) ?></span><?php endif ?></h3>
+        <h3 id="t-mon-avis">Ta note et ton avis<?php if ($saison > 0): ?><span class="sr"> sur <?= e($laSaison) ?></span><?php endif ?></h3>
 <?php if (($m = $msg('avis-moi')) !== null): ?>
-<?php partial('messages', ['messages' => [$m]]) ?>
+<?php partial('messages', ['messages' => [$m], 'confirmation' => true]) ?>
 <?php endif ?>
 <?php if (!$dansListe): ?>
         <p class="avis-moi__texte"><?php if ($saison > 0): ?>Ajoute <a class="lien" href="<?= e(Catalogue::lien($type, $tmdb)) ?>"><?= e($titre) ?></a> à ta liste, depuis sa fiche, pour noter ses saisons et écrire un avis.<?php else: ?>Ajoute <?= e($ceci) ?> à ta liste (statut dans <a class="lien" href="#t-suivi">« Ton suivi »</a>) pour le noter et écrire un avis.<?php endif ?></p>
 <?php else: ?>
-<?php if ($saison === 0 || $aUnAvis): $note = $saison === 0 ? $noteTitre : ($mien['note'] ?? null); ?>
-<?php if ($note !== null): ?>
-        <div class="avis-moi__note">
-          <p class="avis-moi__libelle">Ta note</p>
-          <p class="avis-moi__valeur"><?= $etoiles((int) $note) ?><span><strong><?= e(Avis::chiffre((int) $note)) ?></strong> sur 5</span><?php if ($saison === 0): ?> <a class="lien avis-moi__changer" href="#t-suivi">La changer<span class="sr"> dans « Ton suivi »</span></a><?php endif ?></p>
-        </div>
-<?php elseif ($saison === 0): ?>
-        <p class="avis-moi__note">Pas encore de note : <a class="lien" href="#t-suivi">note <?= e($ceci) ?> dans « Ton suivi »</a>.</p>
-<?php else: ?>
-        <p class="avis-moi__note">Pas encore de note sur <?= e($laSaison) ?>.</p>
-<?php endif ?>
+<?php if ($saison === 0): ?>
+<?php partial('suivi/note', ['media' => $media, 'tmdb' => $tmdb, 'note' => $noteTitre, 'retour' => $retour, 'titre' => $titre]) ?>
+<?php else: // Saison : même formulaire que la note d'un titre (étoiles, « Sans note », « Noter »), envoyé à part de l'avis. ?>
+        <form class="suivi-note" method="post" action="/suivi/avis/noter/">
+<?= $champsCible ?>
+<?= View::capture('avis/etoiles', ['id' => 'avis-note-' . str_replace(':', '-', $cle), 'valeur' => $noteSaisie, 'legende' => 'Ta note']) ?>
+          <p class="suivi-note__pied"><button class="bouton-secondaire" type="submit">Noter<span class="sr"> <?= e($laSaison) ?></span></button></p>
+        </form>
 <?php endif ?>
 <?php if ($aUnAvis): ?>
         <ul class="avis-liste avis-liste--mien" aria-label="Ton avis tel que tes amis le voient">
@@ -168,7 +165,7 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
         </ul>
         <div class="avis-moi__pied">
           <details class="avis-modifier"<?= $erreurAvis !== null ? ' open' : '' ?>>
-            <summary><?= $saison > 0 ? 'Modifier ma note ou mon avis' : 'Modifier ou supprimer mon avis' ?></summary>
+            <summary>Modifier ou supprimer mon avis</summary>
 <?php $formulaire() ?>
             <form class="avis-supprimer" method="post" action="/suivi/avis/supprimer/">
 <?= $champsCible ?>
@@ -183,12 +180,12 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?php endif ?>
 <?php endif ?>
       </aside>
-<?= $blocAmis ?>
+<?= $amis !== [] ? $blocAmis : '' ?>
 <?php if ($listes !== []): $libres = array_values(array_filter($listes, static fn (string $l): bool => !isset($positions[$l]) && ($comptes[$l] ?? 0) < Top::TAILLE)); ?>
       <section class="p10-carte avis-top" id="avis-top" aria-labelledby="t-avis-top">
         <h3 id="t-avis-top">Ton top 10</h3>
 <?php if (($m = $msg('avis-top')) !== null): ?>
-<?php partial('messages', ['messages' => [$m]]) ?>
+<?php partial('messages', ['messages' => [$m], 'confirmation' => true]) ?>
 <?php endif ?>
 <?php if ($positions !== []): ?>
           <ul class="avis-top__places">

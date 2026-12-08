@@ -43,7 +43,7 @@
 .avis-liste { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
 
 /* Une note ou un avis : surface surélevée, contour complet. */
-.avis { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); }
+.avis { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); }
 .avis:focus-within { border-color: var(--color-line-strong); }
 .avis-liste--mien .avis { padding: 0; border: 0; background: none; }
 .avis__tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
@@ -53,7 +53,9 @@
 a.avis__pseudo { text-decoration-color: var(--color-line-strong); text-underline-offset: 0.25rem; transition: text-decoration-color var(--duration-fast) var(--ease); }
 a.avis__pseudo:hover { text-decoration-color: currentColor; }
 .avis__date { font-size: var(--step--1); white-space: nowrap; color: var(--color-text-muted); }
-.avis__note { display: inline-flex; align-items: center; margin: 0; font-variant-numeric: tabular-nums; }
+/* Texte agrandi sur un écran étroit : les étoiles (décor, la note est écrite) se resserrent plutôt que de déborder. */
+.avis__note { display: inline-flex; align-items: center; max-width: 100%; margin: 0; font-variant-numeric: tabular-nums; }
+.avis__note .avis-etoiles { flex: 0 1 5.5em; min-width: 0; }
 .avis__note strong { font: 700 var(--step-1)/1 var(--font-titres); }
 .avis__sur { margin-left: 0.3em; font-size: var(--step--1); color: var(--color-text-muted); }
 .avis__texte { max-width: var(--measure); margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
@@ -70,9 +72,9 @@ a.avis__pseudo:hover { text-decoration-color: currentColor; }
 .avis__spoiler[open] .avis__texte { margin-top: var(--space-2); }
 
 /* Réactions : « j'aime », réponses d'une ligne, volet « Répondre ». */
-.avis__reactions { display: grid; justify-items: start; gap: var(--space-2); }
+.avis__reactions { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2); }
 .avis__jaime { margin: 0; }
-.avis__bouton-jaime { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1 var(--font-ui); color: var(--color-text); background: transparent; transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); cursor: pointer; }
+.avis__bouton-jaime { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; gap: var(--space-2); min-height: var(--target); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1 var(--font-ui); color: var(--color-text); background: transparent; transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); cursor: pointer; }
 .avis__bouton-jaime .ico path { fill: none; }
 .avis__bouton-jaime:hover { border-color: var(--color-marque-sur-fond); }
 .avis__bouton-jaime[aria-pressed="true"] { border-color: var(--color-marque-sur-fond); color: var(--color-marque-sur-fond); }
@@ -82,10 +84,11 @@ a.avis__pseudo:hover { text-decoration-color: currentColor; }
 .avis__compte { padding-left: var(--space-2); border-left: 1px solid var(--color-line-strong); font-variant-numeric: tabular-nums; }
 .avis__jaimes { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
 .avis__jaimes .ico { color: var(--color-marque-sur-fond); }
-.avis__reponses { display: grid; gap: var(--space-2); list-style: none; width: 100%; margin: 0; padding: 0; }
-.reponse { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
-.reponse__avatar { width: 2rem; height: 2rem; }
-.reponse__texte { min-width: 0; margin: 0; font-size: var(--step--1); overflow-wrap: anywhere; }
+.avis__reponses { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); list-style: none; width: 100%; margin: 0; padding: 0; }
+/* Avatar, réponse, « Supprimer » sur une ligne ; « Supprimer » passe dessous quand la place manque (texte agrandi). */
+.reponse { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.reponse__avatar { flex: none; width: 2rem; height: 2rem; }
+.reponse__texte { flex: 1 1 8rem; min-width: 0; margin: 0; font-size: var(--step--1); overflow-wrap: anywhere; }
 .reponse__qui { margin-right: var(--space-1); }
 .reponse__supprimer { margin: 0; }
 .avis__lien-bouton { min-height: var(--target); padding: 0 var(--space-1); border: 0; font: 600 var(--step--1)/1.2 var(--font-ui); text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text-muted); background: none; transition: color var(--duration-fast) var(--ease); cursor: pointer; }
@@ -106,30 +109,28 @@ textarea.avis__champ { min-height: 7.5rem; resize: vertical; }
 .avis__champ[aria-invalid="true"] { border-color: var(--color-danger); border-width: var(--filet-fort); }
 
 /* Ta carte : note, avis ; ton top 10 dessous. Écarts au même pas (--space-3), pied de carte séparé par un filet. */
-.avis-moi { display: grid; gap: var(--space-3); min-width: 0; }
+.avis-moi { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 .avis-moi h3 { margin: 0; font-size: var(--step-1); }
 .avis-moi .message { margin: 0; }
-.avis-moi__texte, .avis-moi__note { margin: 0; }
-.avis-moi__libelle { margin: 0 0 var(--space-1); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-/* Note, étoiles et « La changer » sur une seule ligne. */
-.avis-moi__valeur { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; }
-.avis-moi__valeur .avis-etoiles { margin-right: 0; }
-.avis-moi__valeur strong { font: 700 var(--step-1)/1 var(--font-titres); }
-.avis-moi__changer { margin-left: auto; }
-.avis-moi__pied { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
+.avis-moi__texte { margin: 0; }
+/* Note d'un titre (suivi/note) ou d'une saison, même forme : étoiles puis « Noter », séparés de l'avis par un filet. */
+.suivi-note { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--color-line); }
+.suivi-note__pied { margin: 0; }
+.avis-moi > .geste { margin: 0; }
+.avis-moi__pied { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
 .avis-moi__portee { margin: 0; font-size: var(--step--1); color: var(--color-text-muted); }
-.avis-form { display: grid; gap: var(--space-2); }
+.avis-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .avis-form__libelle { font-weight: 700; }
 .avis-form__aide { margin: 0; font-size: var(--step--1); font-weight: 400; color: var(--color-text-muted); }
 .avis-case { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--target); font-weight: 600; cursor: pointer; }
 .avis-case input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-marque-sur-fond); }
-.avis-form__envoi { justify-self: start; }
+.avis-form__envoi { justify-self: start; max-width: 100%; padding-inline: var(--space-3); white-space: normal; }
 .avis-modifier summary, .avis-ecrire summary { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; cursor: pointer; }
 .avis-modifier[open] summary { margin-bottom: var(--space-2); }
 .avis-ecrire { display: grid; gap: var(--space-2); }
 .avis-supprimer { margin: var(--space-2) 0 0; }
 .avis-supprimer .avis__lien-bouton { padding-inline: 0; }
-.avis-top { display: grid; gap: var(--space-3); }
+.avis-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .avis-top h3 { margin: 0; font-size: var(--step-1); }
 .avis-top .message { margin: 0; }
 .avis-top__places { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
@@ -174,6 +175,8 @@ textarea.avis__champ { min-height: 7.5rem; resize: vertical; }
   .avis-amis { grid-area: amis; }
   .avis-moi { grid-area: moi; }
   .avis-top { grid-area: top; }
+  /* Aucune note d'ami : la phrase sur toute la ligne, ta carte et ton top côte à côte dessous (jamais une colonne vide). */
+  .avis-grille--sans-amis { grid-template-columns: repeat(2, minmax(0, 24rem)); grid-template-rows: auto; grid-template-areas: "amis amis" "moi top"; }
 }
 
 @media (prefers-reduced-motion: reduce) {

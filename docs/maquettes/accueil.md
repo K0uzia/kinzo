@@ -40,4 +40,5 @@ Action principale : voir ce que j'ai en cours et cocher l'épisode suivant, en u
 6. État vide (compte neuf) : bannière inchangée (« Ta liste est vide », « Remplir en 2 minutes » seul bouton jaune, « Chercher un titre », « Importer mon historique »).
 Rythme : héros image ; « À cocher » en cartes images sur le fond ; « Cette semaine » en bande de surface à deux colonnes (chiffres et agenda) ; « À voir » en affiches 2:3 ; raccourcis en cartes texte. Quatre traitements distincts.
 Mouvement : entrées au défilement du socle (`data-apparition`) sur les cartes ; survol et appui des cartes du socle ; confirmation de la coche décrite au bloc 2 ; rien d'autre.
+Haut « Pour toi » (2026-12-08) : « Ajouter à Ma liste » (rangé dans À voir) sans rechargement ; le bouton devient « Dans Ma liste » (lien vers Ma liste) et la phrase « … ajouté à Ma liste, dans « À voir » » suit, avec « Annuler » ; sans JavaScript, la page relue dit la même phrase sous le titre.
 Masqué faute de donnée : « À cocher » sans série en cours (bloc « Rien en cours ») ; chiffres sans visionnage depuis 7 jours ; sorties sans épisode à venir ; « À voir » vide.

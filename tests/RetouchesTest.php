@@ -214,6 +214,10 @@ Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, 
 MembreAuth::connexion('alex@exemple.org', $mdp);
 $d = $json(['q' => 'comedie']);
 $ok(array_key_exists('etat', $d['resultats'][0]) && $d['resultats'][0]['ajout'] === true && $d['resultats'][0]['vu'] === true && $d['resultats'][2]['vu'] === false, 'JSON : membre, état et actions de chaque titre');
+$ok($d['resultats'][0]['toutVu'] === false && $d['resultats'][2]['toutVu'] === true && $d['resultats'][2]['statut'] === null, 'JSON : « Tout vu » proposé pour une série absente de la liste, jamais pour un film');
+Db::run("INSERT INTO suivis (membre_id, media, tmdb_id, statut, passage, fois, maj_le, ajoute_le) VALUES ((SELECT id FROM membres WHERE pseudo = 'alex'), 'serie', ?, 'vu', 1, 1, ?, ?)", [$d['resultats'][2]['id'], now(), now()]);
+$d = $json(['q' => 'comedie']);
+$ok($d['resultats'][2]['toutVu'] === false && $d['resultats'][2]['statut'] === 'vu' && $d['resultats'][2]['ajout'] === false, 'JSON : série finie, ni « Tout vu » ni « Ajouter », « Dans Ma liste » vers l\'onglet Vu');
 MembreAuth::deconnexion();
 
 // ---------------------------------------------------------------- filtres par l'adresse

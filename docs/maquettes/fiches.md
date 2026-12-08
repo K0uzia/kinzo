@@ -136,4 +136,4 @@ Défaut signalé le 2026-12-06 : « sur la fiche d'un film, j'ai cliqué sur Vu,
 
 ### Besoin du socle
 
-Sur grand écran, le panneau « Ton suivi » est posé en bas de la scène (`align-content: end`, oeuvres.css) : quand la note apparaît après le premier Vu, il grandit vers le haut et le bouton Vu monte d'environ 280 px ; le défilement le compense tant que la page n'est pas tout en haut. Un panneau ancré en haut, ou une place réservée à la note, supprimerait ce saut.
+Sur grand écran, le panneau « Ton suivi » est posé en bas de la scène (`align-content: end`, oeuvres.css) : quand la note apparaît après le premier Vu, il grandit vers le haut et le bouton Vu monte d'environ 280 px ; le défilement le compense tant que la page n'est pas tout en haut. Un panneau ancré en haut, ou une place réservée à la note, supprimerait ce saut. Depuis le 2026-12-08, la note est dans la carte « Ta note et ton avis », sous le haut de fiche : le panneau ne grandit plus que de la ligne « Vu avec ».

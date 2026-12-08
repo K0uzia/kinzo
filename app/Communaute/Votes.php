@@ -31,13 +31,13 @@ final class Votes
         }
         if ($valeur === 0) {
             Db::run('DELETE FROM votes WHERE membre_id = ? AND sorte = ? AND objet_id = ?', [$membre, $sorte, $id]);
-            return ['etat' => 'ok', 'message' => 'Vote retiré.'];
+            return ['etat' => 'ok', 'message' => 'Ton vote est retiré.'];
         }
         Db::transaction(static function () use ($membre, $sorte, $id, $valeur): void {
             Db::run('DELETE FROM votes WHERE membre_id = ? AND sorte = ? AND objet_id = ?', [$membre, $sorte, $id]);
             Db::run('INSERT INTO votes (membre_id, sorte, objet_id, valeur, cree_le) VALUES (?, ?, ?, ?, ?)', [$membre, $sorte, $id, $valeur, now()]);
         });
-        return ['etat' => 'ok', 'message' => $valeur > 0 ? 'Vote pour enregistré.' : 'Vote contre enregistré.'];
+        return ['etat' => 'ok', 'message' => $valeur > 0 ? 'Ton vote pour est compté.' : 'Ton vote contre est compté.'];
     }
 
     /** -1, 0 (aucun vote) ou 1. */
