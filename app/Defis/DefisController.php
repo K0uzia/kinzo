@@ -93,6 +93,7 @@ final class DefisController
             'defi' => $d,
             'moi' => $moi,
             'participe' => $participe,
+            'depuis' => Defis::rejointLe($id, $d),
             'progression' => $p,
             'classement' => Progression::classement($id, $d),
             'aCocher' => $tout ? $aCocher : array_slice($aCocher, 0, self::A_COCHER),

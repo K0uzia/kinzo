@@ -11,8 +11,9 @@ use App\Suivi\Durees;
 
 /**
  * Progression d'un membre sur un défi, calculée à la lecture depuis ses visionnages datés (table visionnages : une ligne
- * par film ou épisode vu, revisionnages compris), jamais saisie. Seuls comptent les visionnages du premier au dernier
- * jour du défi (heure de Paris), qu'il ait rejoint avant ou après le début.
+ * par film ou épisode vu, revisionnages compris), jamais saisie. Seuls comptent les visionnages du jour où il a rejoint le
+ * défi (Defis::rejointLe : jour du lancement pour son auteur), ou de son premier jour s'il l'a rejoint d'avance, jusqu'au
+ * dernier jour (heure de Paris) ; rien pour qui n'y participe pas (décision du 2026-12-08).
  * - titres : titres distincts vus pendant le défi (un film vu ; une série ou un anime dont au moins un épisode est vu) ;
  * - episodes : épisodes vus (lignes avec un numéro d'épisode) ;
  * - heures : durée comptée de chaque visionnage (règle des stats), en heures entières vers le bas.
@@ -36,19 +37,21 @@ final class Progression
             return self::$cache[$cle];
         }
         $vide = ['valeur' => 0, 'minutes' => 0, 'objectif' => (int) $d['objectif'], 'part' => 0, 'titres' => []];
-        if (Defis::etat($d) === 'a_venir') {
+        $rejoint = Defis::rejointLe($membre, $d);
+        if (Defis::etat($d) === 'a_venir' || $rejoint === null) {
             return self::$cache[$cle] = $vide;
         }
         $permis = self::permis($d);
         if ($permis === []) {
             return self::$cache[$cle] = $vide;
         }
+        $depuis = max((string) $d['debut'], $rejoint);
         $fin = date('Y-m-d', (int) strtotime($d['fin'] . ' 12:00:00 +1 day'));
         $genre = $d['genre'] !== null ? (string) (((array) config('tmdb.genres_filtre', []))[$d['genre']][0] ?? '') : null;
         $minutes = 0;
         $parTitre = [];
         // Visionnages du défi avec leur durée et ce qu'en dit le cache (règle des stats : Durees), du plus ancien au plus récent.
-        foreach (Durees::visionnages($membre, $d['debut'] . ' 00:00:00', $fin . ' 00:00:00') as $v) {
+        foreach (Durees::visionnages($membre, $depuis . ' 00:00:00', $fin . ' 00:00:00') as $v) {
             if (($d['type'] !== null && $v['type'] !== $d['type'])
                 || ($permis !== null && !isset($permis[$v['media'] . ':' . $v['tmdb_id']]))
                 || ($genre !== null && !in_array($genre, $v['genres'], true))) {

@@ -255,6 +255,37 @@ Progression::oublier();
 $ok($amisApres !== null && $amisApres['liste_id'] === null && Progression::calculer($ben, $amisApres)['valeur'] === 0 && str_contains(Defis::regle($amisApres), 'supprimée'),
     'liste supprimée : le défi reste, plus rien ne compte, la règle le dit');
 
+// ---------------------------------------------------------------- date de participation (décision du 2026-12-08)
+$jour = static fn (int $j, string $heure): string => date('Y-m-d', strtotime($j . ' days')) . ' ' . $heure;
+$tard = Defis::creer($ben, ['nom' => 'Rejoint en route', 'genre' => '', 'objectif' => '4', 'visibilite' => 'public'] + $base1)['defi'];
+Db::run('UPDATE defis SET debut = ?, cree_le = ? WHERE id = ?', [date('Y-m-d', strtotime('-10 days')), $jour(-6, '20:00:00'), $tard['id']]);
+$tard = Defis::parId($tard['id']);
+Defis::rejoindre($dom, $tard);
+Db::run('UPDATE defis_participations SET rejoint_le = ? WHERE membre_id = ? AND defi_id = ?', [$jour(-3, '15:00:00'), $dom, $tard['id']]);
+$voir($dom, 'film', 603, $jour(-4, '23:30:00')); // la veille du jour où il a rejoint
+$voir($dom, 'film', 604, $jour(-3, '08:00:00')); // le jour même, avant l'heure
+$pt = Progression::calculer($dom, $tard);
+$ok($pt['valeur'] === 1 && array_column($pt['titres'], 'tmdb_id') === [604], 'participation : vu la veille du jour où il a rejoint, pas compté ; le jour même (avant l\'heure), compté');
+$ok(Defis::rejointLe($dom, $tard) === date('Y-m-d', strtotime('-3 days')) && Defis::rejointLe($cyd, $tard) === null && Progression::calculer($cyd, $tard)['valeur'] === 0,
+    'participation : jour où il a rejoint ; qui n\'y participe pas, rien ne compte');
+$voir($ben, 'film', 601, $jour(-8, '21:00:00')); // pendant le défi, avant son lancement
+$voir($ben, 'film', 602, $jour(-6, '09:00:00')); // jour du lancement
+$idsBen = static fn (): array => array_map(static fn (array $t): int => $t['tmdb_id'], Progression::calculer($ben, Defis::parId($tard['id']))['titres']);
+$avant = $idsBen();
+sort($avant);
+$ok($avant === [602, 603], 'auteur : compté à partir du jour du lancement (602 ce jour-là, 603 aujourd\'hui), pas avant (601)');
+Defis::quitter($ben, $tard);
+Defis::rejoindre($ben, $tard);
+$apres = $idsBen();
+sort($apres);
+$ok($apres === [602, 603], 'auteur : quitter puis revenir, toujours compté depuis le lancement');
+Badges::actualiser($dom);
+Db::run('UPDATE defis_participations SET rejoint_le = ? WHERE membre_id = ? AND defi_id = ?', [$maintenant, $dom, $tard['id']]);
+Progression::oublier();
+Badges::actualiser($dom);
+$ok(Progression::calculer($dom, $tard)['valeur'] === 0 && array_map('intval', Db::run('SELECT palier FROM badges WHERE membre_id = ? AND sorte = ? AND cle = ?', [$dom, 'defi', (string) $tard['id']])->fetchAll(PDO::FETCH_COLUMN)) === [25],
+    'badges : un badge gagné reste, même si la progression retombe');
+
 // ---------------------------------------------------------------- à venir, fini
 $avenir = Defis::creer($ana, ['nom' => 'Plus tard', 'debut' => date('Y-m-d', strtotime('+5 days')), 'fin' => date('Y-m-d', strtotime('+9 days'))] + $base1)['defi'];
 $ok(Defis::etat($avenir) === 'a_venir' && Defis::temps($avenir) === 'Commence dans 5 jours' && Progression::calculer($ana, $avenir)['valeur'] === 0 && Defis::rejoindre($cyd, $avenir)['etat'] === 'ok',

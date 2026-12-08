@@ -21,7 +21,8 @@ use App\Social\Amis;
  *   mis en favori et signalé comme une liste perso (App\Communaute : Objets, Votes, Favoris, Moderation).
  * Un défi invisible répond exactement comme un défi qui n'existe pas (visible() : null, même 404).
  * Règle : mesure (titres, episodes, heures), objectif, type, genre, et une source facultative (Incontournable ou liste
- * perso) ; progression calculée depuis les visionnages datés (Progression), jamais saisie.
+ * perso) ; progression calculée depuis les visionnages datés (Progression), jamais saisie, à partir du jour où le membre
+ * a rejoint le défi (rejointLe).
  * Forme commune d'un défi : origine, id (null pour kinzo), slug, adresse, nom, description, debut, fin (AAAA-MM-JJ, fin
  * comprise), mesure, objectif, type, genre, source, incontournable, liste_id, membre_id, pseudo, avatar,
  * profil_visibilite, visibilite (public pour kinzo), sur_profil, masque_le, masque_raison, maj_le.
@@ -271,6 +272,26 @@ final class Defis
     }
 
     /**
+     * Jour (AAAA-MM-JJ, heure de Paris) à partir duquel les visionnages de $membre comptent pour ce défi (décision du
+     * 2026-12-08) : le jour où il l'a rejoint, le jour du lancement pour l'auteur d'un défi de membre ; null s'il n'y
+     * participe pas. Le premier jour du défi reste la borne basse (Progression).
+     * @param array<string, mixed> $d
+     */
+    public static function rejointLe(int $membre, array $d): ?string
+    {
+        $le = $d['origine'] === 'kinzo'
+            ? Db::run('SELECT rejoint_le FROM defis_participations WHERE membre_id = ? AND kinzo = ?', [$membre, $d['slug']])->fetchColumn()
+            : Db::run('SELECT rejoint_le FROM defis_participations WHERE membre_id = ? AND defi_id = ?', [$membre, $d['id']])->fetchColumn();
+        if (!is_string($le)) {
+            return null;
+        }
+        if ($d['origine'] === 'membre' && $d['membre_id'] === $membre && is_string($d['cree_le'] ?? null)) {
+            $le = $d['cree_le'];
+        }
+        return substr($le, 0, 10);
+    }
+
+    /**
      * Rejoindre : défi visible (l'appelant l'a lu par visible()), pas fini, pas masqué. Deux envois : une seule ligne.
      * @param array<string, mixed> $d @return array{etat: string, message: string}
      */
@@ -291,15 +312,18 @@ final class Defis
         } catch (\PDOException) {
             // Deux envois simultanés : la contrainte d'unicité a gardé le premier.
         }
-        return ['etat' => 'ok', 'message' => self::etat($d) === 'a_venir' ? 'C\'est noté : tu es dans le défi. Il commence le ' . self::jour($d['debut']) . '.' : 'Tu es dans le défi. Ce que tu as déjà vu depuis le ' . self::jour($d['debut']) . ' compte.'];
+        Progression::oublier();
+        return ['etat' => 'ok', 'message' => self::etat($d) === 'a_venir' ? 'C\'est noté : tu es dans le défi. Il commence le ' . self::jour($d['debut']) . '.' : 'Tu es dans le défi : ce que tu coches à partir d\'aujourd\'hui compte.'];
     }
 
-    /** Quitter : la participation part, les badges gagnés restent. @param array<string, mixed> $d */
+    /** Quitter : la participation part, les badges gagnés restent (rejoint à nouveau, un membre autre que l'auteur repart du jour de son retour). @param array<string, mixed> $d */
     public static function quitter(int $membre, array $d): bool
     {
-        return ($d['origine'] === 'kinzo'
+        $n = ($d['origine'] === 'kinzo'
             ? Db::run('DELETE FROM defis_participations WHERE membre_id = ? AND kinzo = ?', [$membre, $d['slug']])
-            : Db::run('DELETE FROM defis_participations WHERE membre_id = ? AND defi_id = ?', [$membre, $d['id']]))->rowCount() === 1;
+            : Db::run('DELETE FROM defis_participations WHERE membre_id = ? AND defi_id = ?', [$membre, $d['id']]))->rowCount();
+        Progression::oublier();
+        return $n === 1;
     }
 
     /**
@@ -399,18 +423,19 @@ final class Defis
     /**
      * Quatre affiches d'un défi, les mêmes sur /defis/ et sur sa page : des idées prises après celles que la page montre
      * déjà (six idées, ou les 24 premiers titres à cocher d'une liste), sinon les premières idées, sinon les titres comptés.
-     * @param array<string, mixed> $d @return list<array{id: int, type: string, affiche: ?string}>
+     * Chaque affiche mène à la fiche de son titre (décision du 2026-12-08) : nom et adresse fournis.
+     * @param array<string, mixed> $d @return list<array{id: int, type: string, tmdb_id: int, titre: string, langue: ?string, affiche: ?string}>
      */
     public static function apercu(array $d, int $membre, int $nombre = 4): array
     {
         $decalage = $d['source'] === 'genre' ? 6 : 24;
         $idees = array_values(array_filter(self::idees($d, $membre, $decalage + $nombre), static fn (array $t): bool => $t['affiche'] !== null));
         $choix = count($idees) >= $decalage + $nombre ? array_slice($idees, $decalage, $nombre) : array_slice($idees, 0, $nombre);
-        $sortie = array_map(static fn (array $t): array => ['id' => $t['id'], 'type' => $t['type'], 'affiche' => $t['affiche']], $choix);
+        $sortie = array_map(static fn (array $t): array => ['id' => $t['id'], 'type' => $t['type'], 'tmdb_id' => $t['tmdb_id'], 'titre' => $t['titre'], 'langue' => $t['langue'], 'affiche' => $t['affiche']], $choix);
         if (count($sortie) < $nombre && self::participe($membre, $d)) {
             foreach (Progression::calculer($membre, $d)['titres'] as $t) {
                 if ($t['oeuvre'] !== null && $t['oeuvre']['affiche'] !== null && count($sortie) < $nombre) {
-                    $sortie[] = ['id' => $t['oeuvre']['id'], 'type' => $t['oeuvre']['type'], 'affiche' => $t['oeuvre']['affiche']];
+                    $sortie[] = ['id' => $t['oeuvre']['id'], 'type' => $t['oeuvre']['type'], 'tmdb_id' => (int) $t['tmdb_id'], 'titre' => $t['oeuvre']['titre'], 'langue' => $t['oeuvre']['langue'], 'affiche' => $t['oeuvre']['affiche']];
                 }
             }
         }

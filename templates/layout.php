@@ -28,9 +28,11 @@ try {
 $chemin = current_path();
 $courant = static fn (string $href): bool => $href === '/' ? $chemin === '/' : str_starts_with($chemin, $href);
 // Contenu des membres (V3) : Explorer dans le menu, Mes listes, Mes favoris et, pour l'administrateur, Signalements dans le
-// menu du compte ; absents tant que la migration 490 n'est pas appliquée.
+// menu du compte ; absents tant que la migration 490 n'est pas appliquée. Défis à côté d'Explorer (décision du 2026-12-08),
+// absent tant que la migration 510 n'est pas appliquée.
 $communaute = $compte && class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
-$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/ce-soir/' => ['Ce soir', 'lecture'], '/incontournables/' => ['Incontournables', 'listes']] + ($communaute ? ['/explorer/' => ['Explorer', 'listes']] : []) + ['/amis/' => ['Amis', 'amis'], '/calendrier/' => ['Calendrier', 'calendrier'], '/stats/' => ['Stats', 'stats']] : [];
+$defis = $compte && \App\Defis\Defis::actif();
+$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/ce-soir/' => ['Ce soir', 'lecture'], '/incontournables/' => ['Incontournables', 'listes']] + ($communaute ? ['/explorer/' => ['Explorer', 'listes']] : []) + ($defis ? ['/defis/' => ['Défis', 'listes']] : []) + ['/amis/' => ['Amis', 'amis'], '/calendrier/' => ['Calendrier', 'calendrier'], '/stats/' => ['Stats', 'stats']] : [];
 $onglets = $compte && empty($sansOnglets) ? ['/' => ['Accueil', 'accueil'], '/recherche/' => ['Recherche', 'recherche'], '/liste/' => ['Ma liste', 'liste'], '/incontournables/' => ['Incontournables', 'listes'], '/stats/' => ['Stats', 'stats']] : [];
 $pages = $compte
     ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/ce-soir/' => 'Ce soir', '/incontournables/' => 'Incontournables'] + ($communaute ? ['/explorer/' => 'Explorer'] : [])
@@ -205,9 +207,13 @@ if ($flashes !== []) {
       <p class="pied__tmdb">Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
     </div>
   </div>
+<?php $debut = (int) config('legal.annee_debut', (int) date('Y')); $annee = (int) date('Y') ?>
+  <div class="conteneur pied__bas">
+    <p>© <?= $annee > $debut ? $debut . '-' . $annee : $debut ?> <?= e((string) config('legal.nom', 'Kinzo')) ?>. Tous droits réservés.</p>
 <?php if (is_array($credit)): ?>
-  <p class="conteneur pied__credit"><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e((string) $credit['apres'] . (string) $credit['fin']) ?></p>
+    <p class="pied__credit"><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e((string) $credit['apres'] . (string) $credit['fin']) ?></p>
 <?php endif ?>
+  </div>
 </footer>
 </div>
 <?= $barre ?>

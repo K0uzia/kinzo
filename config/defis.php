@@ -5,13 +5,13 @@ declare(strict_types=1);
 /*
  * Défis (F24) et badges (F18), V3 (décision du 2026-12-07). Lu par config('defis.…') (config/app.php l'inclut).
  * Calendrier de Kinzo : un défi par mois, revenu chaque année (adresse /defis/<slug>-<année>/), du premier au dernier
- * jour du mois, heure de Paris. Proposition de l'agent du 2026-12-07, à faire valider par l'humain sur le serveur de
- * développement (thèmes, objectifs, textes) : rien n'est encore décidé.
+ * jour du mois, heure de Paris. Calendrier validé par l'humain le 2026-12-08.
  * Chaque défi : slug (minuscules, mots séparés par « - », jamais terminé par une année), nom, phrase, mesure (titres :
  * films vus, séries ou anime avancés d'au moins un épisode pendant le mois ; episodes ; heures), objectif, et sa règle :
  * type (film, serie, anime ; absent : tous), genre (clé de config tmdb.genres_filtre ; absent : tous), incontournable
  * (slug de config/listes.php : seuls ses titres comptent). Une entrée mal formée est écartée et journalisée.
- * Tout se calcule depuis les visionnages datés du membre : rien n'est saisi à la main.
+ * Tout se calcule depuis les visionnages datés du membre, à partir du jour où il a rejoint le défi (décision du
+ * 2026-12-08) : rien n'est saisi à la main.
  */
 return [
     'calendrier' => [

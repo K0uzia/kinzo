@@ -348,7 +348,8 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .pied__tmdb { margin-top: 0.75rem; }
 /* Logo approuvé de TMDB, non modifié, plus discret que celui de Kinzo (API Terms §3) ; lien haut de 24 px au moins. */
 .pied__tmdb-logo { display: inline-flex; align-items: center; vertical-align: middle; min-height: 1.5rem; }
-.pied__credit { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
+/* Dernière ligne : copyright à gauche, crédit du prestataire à droite ; l'un sous l'autre quand la place manque. */
+.pied__bas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
 
 /* Menu du téléphone : bouton « Menu » dans l'en-tête, toutes les pages dans un panneau (le menu du haut y est masqué). */
 .menu-mobile { position: relative; display: none; }
@@ -418,12 +419,16 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 @media (max-width: 22.49rem) {
   .entete .logo span { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
 }
-/* Compte connecté, de 48 à 58 rem : les sept liens du menu ne tiennent pas sur la ligne avec leurs écarts (mesuré :
-   57,6 rem, logo et actions compris, Chromium et Firefox) ; le bouton « Menu » les remplace sur la même ligne. En rem :
-   suit aussi le texte agrandi. */
-@media (min-width: 48rem) and (max-width: 57.99rem) {
+/* Compte connecté, de 48 à 60 rem : les neuf liens du menu (Défis compris) ne tiennent pas sur la ligne avec le logo et
+   les actions ; le bouton « Menu » les remplace sur la même ligne. De 60 à 75,25 rem, ils tiennent avec des écarts
+   resserrés (mesuré, Chromium : 75,25 rem avec les écarts ordinaires). En rem : suit aussi le texte agrandi. */
+@media (min-width: 48rem) and (max-width: 59.99rem) {
   .menu { display: none; }
   .menu-mobile { display: block; }
+}
+@media (min-width: 60rem) and (max-width: 75.24rem) {
+  .entete__ligne { gap: 1rem; }
+  .menu ul { gap: 0.875rem; }
 }
 /* Texte très agrandi sur un écran étroit (ligne de moins de 20 fois la taille du texte : jamais à taille normale, 20
    dès 320 px) : les contrôles de l'en-tête gardent 44 px au lieu de grandir avec le texte, marges et écarts se

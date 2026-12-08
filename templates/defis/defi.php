@@ -4,9 +4,11 @@
  * Un défi /defis/{slug}/ (F24, P9 ; maquette docs/maquettes/defis-fiche.md) : tête centrée (origine ou auteur, nom,
  * description, période et temps), règle en clair, progression à paliers (rejoint), badges à gagner, actions (Rejoindre,
  * Quitter ; cœur, vote et Signaler d'un défi de membre), classement entre amis, titres à cocher (source visible), titres
- * qui comptent déjà ; chez l'auteur : Modifier, Supprimer. Chaque affiche à cocher est le bouton « Vu » d'un vrai
+ * qui comptent déjà ; chez l'auteur : Modifier, Supprimer. Chaque affiche (à cocher, comptée, idée, mosaïque du haut)
+ * est un lien vers la fiche de son titre (décision du 2026-12-08) ; sous une affiche à cocher, « Vu » est un vrai
  * formulaire (suivi.js) ; après une coche ou un envoi, les zones se relisent sans rechargement (zones.js).
- * @var array<string, mixed> $defi @var bool $moi @var bool $participe @var array<string, mixed> $progression
+ * @var array<string, mixed> $defi @var bool $moi @var bool $participe @var ?string $depuis jour d'où ses visionnages comptent
+ * (Defis::rejointLe) @var array<string, mixed> $progression
  * @var list<array<string, mixed>> $classement @var list<array<string, mixed>> $aCocher @var int $nombreACocher @var bool $tout
  * @var array<string, array<string, mixed>> $etats @var list<array{palier: int, gagne: bool, seuil: int}> $badges
  * @var bool $auteurVisible @var string $retour @var string $coeur @var ?array $vote @var ?int $score @var ?array $signaler
@@ -48,16 +50,17 @@ $iconeCoche = View::capture('partials/icone', ['nom' => 'coche']);
 $reussi = $participe && $etat !== 'a_venir' && $p['valeur'] >= $p['objectif'];
 // Dépassement écrit en clair (« 44 h, 220 % de l'objectif ») : la barre, elle, s'arrête à 100 %.
 $depasse = $reussi && $p['valeur'] > $p['objectif'] ? $valeur . ', ' . (int) floor(100 * $p['valeur'] / max(1, $p['objectif'])) . "\u{00A0}% de l'objectif" : null;
-// Affiches d'une rangée courte (titres qui comptent, idées) : colonnes de 9,5 rem centrées.
+// Affiches d'une rangée courte (titres qui comptent, idées) : colonnes de 9,5 rem centrées ; affiche et nom dans un seul
+// lien vers la fiche, nommé par le titre (puis la date, « compté »).
 $vignette = static function (array $o, string $sous, bool $compte = false) use (&$iconeCoche): string {
     $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE, $o['affiche'], '9.5rem');
     $langue = Catalogue::langueTitre((string) $o['titre'], $o['langue'] ?? null);
     return '<li class="defi-comptes__titre"><a class="defi-comptes__lien" href="' . e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) . '">'
         . '<span class="affiche affiche--' . e((string) $o['type']) . ' defi-comptes__affiche">'
         . ($image !== null ? '<img ' . $image . ' alt="" width="342" height="513" loading="lazy" decoding="async">' : '<span class="affiche__titre" aria-hidden="true">' . e((string) $o['titre']) . '</span>')
-        . ($compte ? '<span class="defi-comptes__coche">' . $iconeCoche . '<span class="sr">Compté</span></span>' : '')
+        . ($compte ? '<span class="defi-comptes__coche" aria-hidden="true">' . $iconeCoche . '</span>' : '')
         . '</span><span class="defi-comptes__nom"' . ($langue !== null ? ' lang="' . e($langue) . '"' : '') . '>' . e((string) $o['titre']) . '</span>'
-        . '<span class="p10-sous">' . e($sous) . '</span></a></li>';
+        . '<span class="p10-sous">' . e($sous) . ($compte ? '<span class="sr">, compté</span>' : '') . '</span></a></li>';
 };
 ?>
 <?php partial('ariane', ['etapes' => $etapes]) ?>
@@ -76,7 +79,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     <p class="liste-genre__phrase liste-perso-page__description"><?= e((string) $d['description']) ?></p>
 <?php endif ?>
     <p class="defi-page__meta"><?php if ($d['origine'] === 'membre'): ?><span class="liste-perso-page__visibilite"><?php if ($masque): ?>Masqué<?php else: ?><?= $d['visibilite'] === 'prive' ? View::capture('partials/icone', ['nom' => 'cadenas']) : View::capture('communaute/icone', ['nom' => $d['visibilite'] === 'public' ? 'globe' : 'amis']) ?><span><?= e($moi ? (string) (ListesPerso::VISIBILITES[$d['visibilite']][0] ?? '') : (string) (Defis::VISIBILITES_LECTEUR[$d['visibilite']] ?? '')) ?></span><?php endif ?></span><?php endif ?><span><?= e(Defis::periode($d)) ?></span><span class="defi-page__temps defi-page__temps--<?= e($etat) ?>"><?= e(Defis::temps($d)) ?></span></p>
-    <p class="defi-page__regle"><strong>Objectif : <?= e(Defis::objectifTexte($d)) ?>.</strong> <?= e(Defis::regle($d)) ?></p>
+    <p class="defi-page__regle"><strong>Objectif : <?= e(Defis::objectifTexte($d)) ?>.</strong> <?= e(Defis::regle($d)) ?><?php if ($depuis !== null && $depuis > $d['debut'] && $etat !== 'a_venir'): ?> Pour toi, depuis le <?= e(Defis::jour($depuis)) ?>, jour où tu l'as <?= $moi ? 'lancé' : 'rejoint' ?>.<?php elseif (!$participe && $etat === 'en_cours' && !$masque): ?> Ce que tu regardes compte à partir du jour où tu le rejoins.<?php endif ?></p>
 <?php if ($participe && $etat !== 'a_venir'): ?>
     <div class="defi-page__progres">
       <p class="liste-genre__compte"><span class="liste-genre__chiffre"><?= e($valeur) ?></span> <span class="liste-genre__sur">/ <?= e(Defis::objectifTexte($d)) ?></span></p>
@@ -214,7 +217,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
 <?php if ($aCocher !== []): ?>
   <section class="defi-page__bloc" aria-labelledby="t-a-cocher">
     <h2 id="t-a-cocher">À cocher</h2>
-    <p class="liste-genre__consigne"><?= $nombreACocher ?> <?= $nombreACocher > 1 ? 'titres pas encore vus' : 'titre pas encore vu' ?> dans la liste du défi. Touche une affiche pour la cocher.<?= $nombreACocher > count($aCocher) ? ' Les ' . count($aCocher) . ' premiers sont affichés.' : '' ?></p>
+    <p class="liste-genre__consigne"><?= $nombreACocher ?> <?= $nombreACocher > 1 ? 'titres pas encore vus' : 'titre pas encore vu' ?> dans la liste du défi. Touche une affiche pour ouvrir sa fiche, ou « Vu » pour le cocher d'ici.<?= $nombreACocher > count($aCocher) ? ' Les ' . count($aCocher) . ' premiers sont affichés.' : '' ?></p>
     <ol class="listes-grille">
 <?php foreach ($aCocher as $t):
     $cle = $t['media'] . ':' . $t['tmdb_id'];
@@ -225,28 +228,29 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     $image = Affiches::attributs('oeuvre', (int) $t['id'], ['a185', 'a342', 'a500'], $t['affiche'], $sizes);
     $serie = $t['media'] === 'serie';
 ?>
-      <li class="liste-titre" value="<?= (int) $t['rang'] ?>">
-<?php partial('suivi/formulaire', [
-    'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'liste-titre__formulaire',
-    'champs' => ['media' => (string) $t['media'], 'id' => (int) $t['tmdb_id'], 'portee' => $serie ? 'serie' : 'film'],
-    'bouton' => 'liste-titre__cocher',
-    'etiquette' => 'Cocher ' . $nom . ($serie ? ' comme vue en entier' : ' comme vu'),
-    'confirmer' => $serie ? 'Cocher toute la série ?' : null,
-    'contenu' => '<span class="affiche affiche--' . e($type) . ' liste-titre__affiche">'
-        . ($image !== null ? Affiches::differee('<img ' . $image . ' alt="" width="342" height="513" decoding="async">') : '<span class="affiche__titre" aria-hidden="true">' . e($nom) . '</span>')
-        . '<span class="liste-titre__coche" aria-hidden="true">' . $iconeCoche . '<span class="liste-titre__vu">Vu</span></span>'
-        . '</span>',
-]) ?>
-        <span class="liste-titre__ligne">
-          <span class="liste-titre__rang" aria-hidden="true"><?= (int) $t['rang'] ?></span>
-          <a class="liste-titre__nom" href="<?= e(Catalogue::lien($type, (int) $t['tmdb_id'])) ?>"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e($nom) ?></a>
-        </span>
+      <li class="liste-titre defi-cocher" value="<?= (int) $t['rang'] ?>">
+<?php // Affiche et nom : un seul lien vers la fiche (décision du 2026-12-08) ; « Vu » coche d'ici, sans quitter la page. ?>
+        <a class="defi-cocher__lien" href="<?= e(Catalogue::lien($type, (int) $t['tmdb_id'])) ?>">
+          <span class="affiche affiche--<?= e($type) ?> liste-titre__affiche"><?= $image !== null ? Affiches::differee('<img ' . $image . ' alt="" width="342" height="513" decoding="async">') : '<span class="affiche__titre" aria-hidden="true">' . e($nom) . '</span>' ?></span>
+          <span class="liste-titre__ligne">
+            <span class="liste-titre__rang" aria-hidden="true"><?= (int) $t['rang'] ?></span>
+            <span class="liste-titre__nom"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e($nom) ?></span>
+          </span>
+        </a>
         <span class="liste-titre__meta">
 <?php if ($t['annee'] !== null): ?>
           <span class="p10-sous"><?= (int) $t['annee'] ?></span>
 <?php endif ?>
           <span class="statut-titre<?= $e['statut'] !== null ? ' statut-titre--' . e((string) $e['statut']) : '' ?>" data-suivi-libelle="<?= e($cle) ?>"><?= e((string) $e['libelle']) ?></span>
         </span>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'defi-cocher__formulaire',
+    'champs' => ['media' => (string) $t['media'], 'id' => (int) $t['tmdb_id'], 'portee' => $serie ? 'serie' : 'film'],
+    'bouton' => 'bouton-secondaire defi-cocher__vu',
+    'etiquette' => 'Cocher ' . $nom . ($serie ? ' comme vue en entier' : ' comme vu'),
+    'confirmer' => $serie ? 'Cocher toute la série ?' : null,
+    'contenu' => $iconeCoche . '<span>Vu</span>',
+]) ?>
       </li>
 <?php endforeach ?>
     </ol>

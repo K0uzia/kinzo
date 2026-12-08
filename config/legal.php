@@ -8,6 +8,8 @@ declare(strict_types=1);
  */
 return [
     'nom' => 'Kinzo',
+    // Première année du site, pour la mention de copyright du pied de page (« © 2026-<année en cours> »).
+    'annee_debut' => 2026,
     'url' => 'https://kinzo.kouzia.com',
     'email' => 'kinzo@kouzia.com',
 
