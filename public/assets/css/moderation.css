@@ -1,0 +1,122 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Page des signalements /admin/signalements/ (modération, DSA art. 16 et 17). Toujours chargée juste après
+   communaute-pages.css, dont elle reprend les pages de listes et les piles d'affiches : les autres pages du contenu des
+   membres ne la chargent pas. */
+
+/* Modération : une carte par contenu signalé, décisions côte à côte. */
+.moderation__bloc { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.moderation__bloc h2 { font-size: var(--step-2); }
+.moderation__liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+.moderation__contenu { display: grid; align-content: start; gap: var(--space-2); }
+.moderation__contenu > * { margin: 0; }
+.moderation__texte { white-space: pre-line; overflow-wrap: anywhere; }
+.moderation__signalements { display: grid; align-content: start; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.moderation__signalements li { display: grid; gap: 0.125rem; padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-line); }
+.moderation__precision { white-space: pre-line; overflow-wrap: anywhere; }
+.moderation__decision { display: grid; align-content: start; justify-items: start; gap: var(--space-2); }
+.moderation__decision .champ { width: min(100%, 65ch); }
+.moderation__effet { font-size: var(--step--1); color: var(--color-text-muted); }
+.moderation__bloc > p:not(.moderation__vide) { max-width: var(--measure); }
+.moderation .listes-perso__tete { justify-items: start; margin-inline: 0; text-align: left; }
+.moderation__vide { padding: var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; color: var(--color-text-muted); }
+.moderation__journal li > span + span:not(.moderation__precision)::before { content: ""; display: inline-block; vertical-align: middle; width: 0.3rem; height: 0.3rem; margin-right: var(--space-3); border-radius: var(--radius-pill); background: currentColor; corner-shape: round; }
+/* Modération (reprise 2026-12-07) : compteurs en tête, une carte par contenu (pile d'affiches, contenu, motifs, puis les
+   deux décisions), la plus ancienne mise en avant ; journal en frise (un point par décision, filet entre deux). */
+.moderation__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-4); }
+.moderation__tete .listes-perso__tete { width: auto; }
+.moderation__compteurs { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+.moderation__compteur { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); min-width: 9rem; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.moderation__compteur dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.moderation__compteur dd { margin: 0; font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+.moderation__compteur--attente { border-color: var(--color-marque-sur-fond); }
+.moderation__compteur--attente dt { color: var(--color-text); }
+.moderation__compteur--attente dd { color: var(--color-marque-sur-fond); }
+.moderation__carte { display: grid; grid-template-columns: auto minmax(0, 5fr) minmax(0, 4fr); grid-template-areas: "pile contenu motifs" "actions actions actions"; align-items: start; gap: var(--space-4) var(--space-5); padding: var(--space-5); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.moderation__carte--premier { border-color: var(--color-marque-sur-fond); }
+.moderation__pile { --pile-l: min(5.5rem, calc((100vw - 6rem) / 4.4)); grid-area: pile; width: auto; }
+.moderation__contenu { grid-area: contenu; }
+.moderation__motifs { display: grid; grid-area: motifs; align-content: start; gap: var(--space-3); }
+.moderation__sur { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.moderation__sur .liste-genre__type { margin: 0; }
+.moderation__ordre { padding: 0.125rem var(--space-2); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; color: var(--color-bouton-texte); background: var(--color-bouton); }
+.moderation__nom { font-size: var(--step-2); overflow-wrap: anywhere; }
+.moderation__nombre { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin: 0; }
+.moderation__nombre strong { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.moderation__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); grid-area: actions; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+.moderation__carte--masque .liste-genre__type { color: var(--color-danger); }
+.moderation__journal { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 0; padding: 0; }
+.moderation__journal li { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: 0 0 var(--space-4) var(--space-5); }
+.moderation__journal li::before { position: absolute; top: 0.35em; left: 0.25rem; content: ""; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-pill); background: var(--color-text-muted); corner-shape: round; }
+.moderation__journal li::after { position: absolute; top: calc(0.35em + 1rem); bottom: 0.25rem; left: 0.5938rem; content: ""; width: 1px; background: var(--color-line-strong); }
+.moderation__journal li:last-child::after { display: none; }
+.moderation__journal .moderation__entree--masquer::before { background: var(--color-danger); }
+.moderation__journal .moderation__entree--retablir::before { background: var(--color-marque-sur-fond); }
+.moderation__journal-date { font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.moderation__journal .moderation__precision { flex-basis: 100%; max-width: calc(65ch + 15.5rem + 2 * var(--space-3)); }
+@container (max-width: 64rem) {
+  .moderation__carte, .moderation__carte--masque { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pile contenu" "motifs motifs" "actions actions"; align-items: start; }
+}
+@container (max-width: 48rem) {
+  .moderation__carte, .moderation__carte--masque { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pile" "contenu" "motifs" "actions"; padding: var(--space-4); }
+}
+@media (max-width: 47.99rem) {
+  .moderation__compteurs { width: 100%; }
+}
+/* Modération, deuxième passage : compteur avec ses signalements, règle sous le titre, décisions alignées (aide sur deux
+   lignes réservées), chaque décision nommée ; sur téléphone, un filet sépare les deux choix. */
+.moderation__compteur dt { display: grid; gap: 0.125rem; }
+.moderation__compteur-suite { font-weight: 400; color: var(--color-text-muted); }
+.moderation__regle { max-width: 60ch; margin: 0; color: var(--color-text-muted); }
+@media (max-width: 47.99rem) {
+  .moderation__decision + .moderation__decision { padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+}
+/* Modération, troisième passage : l'étiquette nomme la décision, boutons de même hauteur, carte masquée sans vide,
+   compteurs de même largeur, journal à colonne de date fixe. */
+.moderation__decision { gap: var(--space-3); }
+.moderation__decision .champ label { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.moderation__decision button { min-height: 3rem; }
+.moderation__compteur { flex: 1 1 0; min-width: 12rem; }
+.moderation__pile { justify-self: start; justify-content: flex-start; }
+.moderation__journal-date { flex: none; width: 10.5rem; }
+.moderation__journal li > strong { flex: none; width: 5rem; }
+@media (max-width: 47.99rem) {
+  .moderation__journal-date, .moderation__journal li > strong { width: auto; }
+  .moderation__journal li > span + span:not(.moderation__precision)::before { display: none; }
+}
+/* Modération : contenu masqué en gris (l'état se voit sur les affiches), compteurs côte à côte sur téléphone, raison du
+   journal alignée sous l'objet. */
+.moderation__carte--masque .pile__affiche img { filter: grayscale(1); opacity: 0.7; }
+.moderation__journal .moderation__precision { padding-left: calc(15.5rem + 2 * var(--space-3)); }
+@media (max-width: 47.99rem) {
+  .moderation__compteur { min-width: 0; }
+  .moderation__compteurs { flex-wrap: nowrap; }
+  .moderation__journal .moderation__precision { padding-left: 0; }
+}
+/* Signalements, sixième passage : une seule grille pour les deux sortes de carte (affiches, contenu, motifs ou raison,
+   puis les décisions) ; page compacte pour que la décision sur le premier signalement se voie sans défiler à 1280 × 800. */
+.moderation { gap: var(--space-3); padding-top: var(--space-3); }
+.moderation .listes-perso__tete h1 { font-size: var(--step-3); }
+.moderation .moderation__regle { max-width: 72ch; }
+.moderation .moderation__regle strong { color: var(--color-text); }
+.moderation__bloc { gap: var(--space-3); }
+.moderation__bloc h2 { font-size: var(--step-1); }
+.moderation__carte { gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5) var(--space-4); }
+/* Colonne d'affiches de largeur fixe (place de quatre) : texte et motifs aux mêmes abscisses dans toutes les cartes. */
+.moderation__pile { --pile-l: min(4.5rem, calc((100vw - 6rem) / 4.4)); width: calc(4 * var(--pile-l) + 3 * var(--space-1)); }
+.moderation__signalements li:last-child { padding-bottom: 0; border-bottom: 0; }
+.moderation__compteur { padding: var(--space-2) var(--space-4); }
+.moderation__compteur dd { font-size: var(--step-2); }
+@container (max-width: 48rem) {
+  .moderation__carte { padding: var(--space-3) var(--space-4) var(--space-4); }
+}
+/* Signalements : de l'air entre les sections, deux niveaux de titre (section, puis carte), étiquettes en texte gras ;
+   formulaire d'un contenu masqué sur toute la largeur. */
+.moderation { gap: var(--space-5); }
+.moderation__bloc h2 { font-size: var(--step-2); }
+.moderation__nom { font-size: var(--step-1); }
+.moderation__decision .champ label { font: 700 var(--step-0)/1.3 var(--font-ui); }
+.moderation__carte--masque .moderation__decision .champ { width: 100%; }
+.moderation__carte--masque .moderation__decision { justify-items: stretch; }
+.moderation__carte--masque .moderation__decision button { justify-self: start; }
+.moderation__decision textarea { height: 4rem; min-height: 4rem; }
+.moderation__actions { padding-top: var(--space-2); }

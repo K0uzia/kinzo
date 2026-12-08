@@ -28,7 +28,7 @@ final class ModerationController
             'journal' => Moderation::journal(),
             'saisies' => self::saisies(),
             'admin' => $admin,
-        ], ['/assets/css/listes.css', '/assets/css/espace-membre.css']);
+        ], ['/assets/css/listes.css', '/assets/css/espace-membre.css'], [], ['/assets/css/moderation.css']);
     }
 
     /** POST /admin/signalements/decider/ : sorte, id, decision (masquer, garder, retablir), raison */

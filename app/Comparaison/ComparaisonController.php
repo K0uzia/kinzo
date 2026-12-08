@@ -47,7 +47,7 @@ final class ComparaisonController
             'genres' => Comparaison::genres($moi, $ami['id']),
             'ensemble' => Comparaison::vusEnsemble($moi, $ami['id']),
             'aRegarder' => Comparaison::aRegarder($moi, $ami['id']),
-        ], ['/assets/css/profil.css']);
+        ], ['/assets/css/profil.css', '/assets/css/profil-onglets.css']);
     }
 
     /** GET /ce-soir/ ; propositions quand le temps est choisi (?temps=…&avec[]=…). */

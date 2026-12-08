@@ -7,7 +7,7 @@
  * JavaScript, par la poignée (glisser, ou clavier : brique composants/liste-reordonnable, public/assets/js/top.js),
  * phrase modifiable (volet), retrait. Les titres s'ajoutent depuis leur fiche. Top vide : une phrase et une action.
  * Tête compacte et onglets de la famille du profil (social/profil-entete, maquette docs/maquettes/profil.md) ;
- * feuilles avis.css et profil.css chargées par le contrôleur (AvisController::top).
+ * feuilles avis.css, top.css, profil.css et profil-onglets.css chargées par le contrôleur (AvisController::top).
  * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var bool $moi @var string $liste
  * @var array<string, int> $comptes
  * @var list<array{cle: string, media: string, tmdb_id: int, rang: int, phrase: ?string, oeuvre: ?array{id: int, type: string, titre: string, affiche: ?string, annee: ?int}}> $titres

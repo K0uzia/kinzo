@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Famille du profil (/@pseudo/, stats, top, comparaison, listes d'un profil), chargée juste après profil.css ; seule
+   feuille du profil chargée par les listes d'un profil, qui n'ont que les onglets (moins de 100 Ko par page). */
+
+/* Onglets du profil : vrais liens, page courante soulignée en ambre (jamais de fond derrière le lien). */
+.profil-onglets { margin-top: var(--space-3); }
+.profil-onglets ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--color-line); }
+.profil-onglets a { position: relative; display: inline-flex; align-items: center; min-height: var(--target); padding: var(--space-2) var(--space-1); font-weight: 700; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease); }
+.profil-onglets a:not([aria-current]):hover { text-decoration: underline var(--filet-fort) var(--color-line-strong); text-underline-offset: 0.5em; color: var(--color-text); }
+.profil-onglets a[aria-current] { color: var(--color-text); }
+.profil-onglets .trait { position: absolute; right: 0; bottom: -1px; left: 0; height: 0.1875rem; border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); }
+/* Téléphone : cinq onglets au plus (Listes, V3) ; chez soi, libellés courts (« Listes ») pour tenir sur une rangée. */
+.profil-onglets__court { display: none; }
+@media (max-width: 47.99rem) {
+  .profil-onglets ul { gap: 0 var(--space-3); }
+  .profil-onglets__long { display: none; }
+  .profil-onglets__court { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profil-onglets a { transition: none; }
+}

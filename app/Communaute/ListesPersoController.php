@@ -65,7 +65,7 @@ final class ListesPersoController
             'scores' => Votes::scores('liste', $ids),
             'tout' => ($_GET['tout'] ?? null) === '1',
             'saisie' => $saisie,
-        ], ['/assets/css/listes.css', '/assets/css/profil.css', ...($moi ? ['/assets/css/espace-membre.css'] : [])]);
+        ], ['/assets/css/listes.css', '/assets/css/profil-onglets.css', ...($moi ? ['/assets/css/espace-membre.css'] : [])]);
     }
 
     /** GET /@{pseudo}/listes/{slug}/?filtre=&tout=1&ranger=1&q= */

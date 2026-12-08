@@ -83,13 +83,14 @@ final class Acces
 
     /**
      * @param array<string, mixed> $donnees @param list<string> $styles @param list<string|array<string, mixed>> $scripts
+     * @param list<string> $apres feuilles posées après celles de la communauté (moderation.css)
      */
-    public static function page(string $gabarit, string $titre, array $donnees, array $styles = [], array $scripts = []): void
+    public static function page(string $gabarit, string $titre, array $donnees, array $styles = [], array $scripts = [], array $apres = []): void
     {
         View::render($gabarit, $donnees + [
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
-            'styles' => [...$styles, '/assets/css/communaute.css', '/assets/css/communaute-pages.css'],
+            'styles' => [...$styles, '/assets/css/communaute.css', '/assets/css/communaute-pages.css', ...$apres],
             'scripts' => $scripts,
         ], (string) config('app.layout', 'layout'));
     }

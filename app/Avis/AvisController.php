@@ -60,7 +60,7 @@ final class AvisController
             'saisies' => $moi ? self::saisies('top') : [],
             'title' => ($moi ? 'Mon top 10' : 'Top 10 de ' . $p['pseudo']) . ' · Kinzo',
             'noindex' => true,
-            'styles' => ['/assets/css/avis.css', '/assets/css/profil.css'],
+            'styles' => ['/assets/css/avis.css', '/assets/css/top.css', '/assets/css/profil.css', '/assets/css/profil-onglets.css'],
             'scripts' => $moi && count($titres) > 1 ? ['/assets/js/top.js'] : [],
         ], (string) config('app.layout', 'layout'));
     }

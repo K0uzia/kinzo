@@ -95,7 +95,7 @@ final class SocialController
             'reglages' => MembreMails::page(),
             // V3 : ses listes perso et ses favoris, selon ce que le lecteur peut en voir.
             'communaute' => \App\Communaute\Blocs::profil($p, $lecteur),
-        ], ['/assets/css/profil.css', ...(\App\Communaute\Blocs::actif() ? ['/assets/css/listes.css', '/assets/css/communaute.css', '/assets/css/communaute-pages.css'] : [])], [], false);
+        ], ['/assets/css/profil.css', '/assets/css/profil-onglets.css', ...(\App\Communaute\Blocs::actif() ? ['/assets/css/listes.css', '/assets/css/communaute.css', '/assets/css/communaute-pages.css'] : [])], [], false);
     }
 
     /** GET /@{pseudo}/stats/ */
@@ -114,7 +114,7 @@ final class SocialController
             'compatibilite' => Amis::compatibilite((int) $membre['id'], $p['id']),
             'communs' => Amis::enCommun((int) $membre['id'], $p['id'], 6),
             'stats' => Stats::calculer($p['id'], 'tout'),
-        ], ['/assets/css/profil.css'], [], false);
+        ], ['/assets/css/profil.css', '/assets/css/profil-onglets.css'], [], false);
     }
 
     /** GET /suivi/vu-avec/?media=&id=&retour= : avec quels amis tu as regardé ce titre (F23). */
