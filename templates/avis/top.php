@@ -74,13 +74,15 @@ $messageEn = static fn (string $cle): bool => $message !== null && $message['cib
 <?php if ($moi && $n > 1): ?>
     <p class="top-message" role="status" hidden data-reord-message><span data-reord-message-texte></span></p>
 <?php endif ?>
-    <ol class="top-liste" data-reord-liste>
+<?php // Tailles d'affiche du n° 1 et des autres, relues par top.js qui les échange quand la vedette change sans recharger.
+$tailles = ['premier' => '(min-width: 48rem) 9rem, 6rem', 'autre' => '(min-width: 48rem) 7.5rem, 5rem']; ?>
+    <ol class="top-liste" data-reord-liste data-top-tailles-premier="<?= e($tailles['premier']) ?>" data-top-tailles="<?= e($tailles['autre']) ?>">
 <?php foreach ($titres as $i => $t):
     $o = $t['oeuvre'];
     $titre = $o['titre'] ?? 'Titre indisponible pour le moment';
     $sorte = $o['type'] ?? ($t['media'] === 'film' ? 'film' : 'serie');
     $lien = Catalogue::lien($sorte, $t['tmdb_id']);
-    $image = $o !== null ? Affiches::attributs('oeuvre', $o['id'], Affiches::AFFICHE, $o['affiche'], $i === 0 ? '(min-width: 48rem) 9rem, 6rem' : '(min-width: 48rem) 7.5rem, 5rem') : null;
+    $image = $o !== null ? Affiches::attributs('oeuvre', $o['id'], Affiches::AFFICHE, $o['affiche'], $tailles[$i === 0 ? 'premier' : 'autre']) : null;
     $saisie = $saisies[$liste . '|' . $t['cle']] ?? null;
     $idPhrase = 'phrase-' . $ancre($t['cle']);
 ?>

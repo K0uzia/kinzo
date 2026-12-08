@@ -103,7 +103,7 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
 <?php if (!$moi && $compatibilite === 0 && !$rien): ?>
     <p class="profil-scene__commun">Rien en commun pour l'instant</p>
 <?php elseif (!$moi && $compatibilite !== null && $compatibilite > 0): ?>
-    <p class="anneau anneau--scene"><span class="anneau__rond"><svg class="anneau__dessin" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle class="anneau__fond" cx="20" cy="20" r="17" pathLength="100"/><circle class="anneau__part" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="<?= $compatibilite ?> 100"/></svg><span class="anneau__chiffre"><?= $compatibilite ?>&nbsp;%</span></span> <span class="anneau__libelle">en commun avec toi</span></p>
+    <p class="anneau anneau--scene"><span class="anneau__rond"><svg class="anneau__dessin" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle class="anneau__fond" cx="20" cy="20" r="17" pathLength="100"/><circle class="anneau__part" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="<?= $compatibilite ?> 100"/></svg><span class="anneau__chiffre<?= $compatibilite >= 100 ? ' anneau__chiffre--cent' : '' ?>"><?= $compatibilite ?>&nbsp;%</span></span> <span class="anneau__libelle">en commun avec toi</span></p>
 <?php endif ?>
     <div class="profil-scene__actions">
 <?php if ($moi): ?>

@@ -41,12 +41,17 @@
       message.hidden = false;
     };
 
-    // Rang affiché, boutons des extrémités désactivés, positions et champ caché à jour.
+    // Rang affiché, vedette du n° 1 (classe et tailles d'affiche, comme la page rendue par le serveur), boutons des
+    // extrémités désactivés, positions et champ caché à jour.
     const synchroniser = () => {
       const lis = items();
       lis.forEach((li, i) => {
         const r = li.querySelector('[data-reord-rang]');
         if (r) r.textContent = String(i + 1);
+        li.classList.toggle('top-ligne--premier', i === 0);
+        const img = li.querySelector('.top-ligne__affiche img[sizes]');
+        const tailles = i === 0 ? liste.dataset.topTaillesPremier : liste.dataset.topTailles;
+        if (img && tailles && img.getAttribute('sizes') !== tailles) img.setAttribute('sizes', tailles);
         const haut = li.querySelector('[data-reord-sens="haut"]');
         const bas = li.querySelector('[data-reord-sens="bas"]');
         if (haut) haut.disabled = i === 0;

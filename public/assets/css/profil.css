@@ -4,14 +4,16 @@
    pour que les pages du profil ne chargent pas les règles de la page Amis (moins de 100 Ko par page). Valeurs en
    var(--…) seulement. */
 
-/* Anneau de compatibilité (pourcentage écrit au centre, jamais la couleur seule). */
+/* Anneau de compatibilité (pourcentage écrit au centre, jamais la couleur seule). Le chiffre se borne à la largeur du rond
+   (unités cqi) : il tient entier dans le trait à toute taille et texte agrandi, « 100 % » compris (mesuré le 2026-12-08). */
 .anneau { display: grid; flex: none; justify-items: center; gap: var(--space-1); margin: 0; }
-.anneau__rond { position: relative; display: grid; place-items: center; width: 5.25rem; height: 5.25rem; }
+.anneau__rond { position: relative; display: grid; place-items: center; width: 5.25rem; height: 5.25rem; container-type: inline-size; }
 .anneau__dessin { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
-.anneau__fond, .anneau__part { fill: none; stroke-width: 3.5; }
+.anneau__fond, .anneau__part { fill: none; stroke-width: 2.5; }
 .anneau__fond { stroke: var(--color-line-strong); }
 .anneau__part { stroke: var(--color-accent); }
-.anneau__chiffre { font: 700 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-marque-sur-fond); }
+.anneau__chiffre { --anneau-chiffre: var(--step-2); font: 700 min(var(--anneau-chiffre), var(--anneau-place, 28cqi))/1 var(--font-titres); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--color-marque-sur-fond); }
+.anneau__chiffre--cent { --anneau-place: 24cqi; }
 .anneau__libelle { font-size: var(--step--2); font-weight: 600; color: var(--color-text-muted); }
 
 /* Menu « … » d'une carte (details) : panneau posé sous le bouton, au-dessus des cartes voisines tant qu'il est ouvert. */
@@ -64,7 +66,7 @@
 .anneau--scene .anneau__rond { width: 5rem; height: 5rem; }
 .anneau--scene .anneau__fond { stroke: color-mix(in srgb, var(--color-marque-2-texte) 30%, transparent); }
 .anneau--scene .anneau__part { stroke: var(--color-marque-2-texte); }
-.anneau--scene .anneau__chiffre { font-size: var(--step-1); color: inherit; }
+.anneau--scene .anneau__chiffre { --anneau-chiffre: var(--step-1); color: inherit; }
 .anneau--scene .anneau__libelle { font-size: var(--step--1); color: inherit; }
 
 /* Onglets du profil : profil-onglets.css, chargée juste après celle-ci. */
@@ -259,7 +261,7 @@
   .anneau--scene { flex: 0 1 auto; min-width: 0; }
   .profil-scene__chiffres { font-size: var(--step--1); }
   .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
-  .anneau--scene .anneau__chiffre { font-size: var(--step-0); }
+  .anneau--scene .anneau__chiffre { --anneau-chiffre: var(--step-0); }
   .anneau--scene .anneau__libelle { max-width: 6rem; line-height: 1.2; }
   .top-choix ul { flex-wrap: nowrap; }
   .top-choix a { padding-inline: var(--space-2); }
