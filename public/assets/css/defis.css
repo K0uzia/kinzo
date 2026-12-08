@@ -87,16 +87,18 @@
 
 /* Calendrier de Kinzo : grille de mois, le mois en cours marqué (bord, fond et mot « en cours »). */
 .defis-calendrier { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(8.5rem, 6rem + 10vw, 15rem)), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
-.defis-calendrier > li { display: grid; }
-.defis-mois { display: grid; align-content: start; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); text-decoration: none; color: inherit; transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
+/* Colonne bornée à la carte : au texte agrandi sur 320 px, la pastille « En cours » passe à la ligne au lieu de pousser
+   la carte du mois hors de l'écran. */
+.defis-calendrier > li { display: grid; grid-template-columns: minmax(0, 1fr); }
+.defis-mois { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-1); padding: min(var(--space-3), 5vw); border: 1px solid var(--color-line); border-radius: var(--radius); text-decoration: none; color: inherit; transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
 .defis-mois:hover, .defis-mois:focus-visible { border-color: var(--color-text); transform: translateY(-3px); }
 .defis-mois:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 .defis-mois--courant { border-color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
 .defis-mois__quand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--step--1); font-weight: 700; letter-spacing: var(--etiquette-espacement); text-transform: uppercase; color: var(--color-text-muted); }
-.defis-mois__etat { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; margin-top: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--color-bg); background: var(--color-marque-sur-fond); }
+.defis-mois__etat { display: inline-flex; align-items: center; gap: var(--space-1); justify-self: start; max-width: 100%; margin-top: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-pill); letter-spacing: 0; text-transform: none; color: var(--color-bg); background: var(--color-marque-sur-fond); }
 .defis-mois__nom { font: 700 var(--step-0)/1.25 var(--font-titres); overflow-wrap: anywhere; }
 
-.defis__bande { padding: clamp(1.5rem, 1rem + 2vw, 3rem); border-radius: var(--radius-grand); background: var(--color-surface); }
+.defis__bande { padding: clamp(1.5rem, 1rem + 2vw, 3rem) min(clamp(1.5rem, 1rem + 2vw, 3rem), 7.5vw); border-radius: var(--radius-grand); background: var(--color-surface); }
 .defis__bande .defis-mois { background: var(--color-bg); }
 .defis__bande .defis-mois--courant { background: var(--color-marque-soft); }
 .defis__bande-tete { display: grid; justify-items: start; gap: var(--space-2); }
