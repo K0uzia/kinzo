@@ -387,7 +387,8 @@
 .fiche-episodes .episodes--fiche .case { transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort); }
 .fiche-episodes .episodes--fiche .case .ico { scale: 0.6; transition: opacity var(--duration-fast) var(--ease), scale var(--duration-base) var(--ease-ressort); }
 .fiche-episodes .episodes--fiche .case--faite { border-color: var(--color-success); color: var(--color-success); background: color-mix(in srgb, var(--color-success) 16%, transparent); }
-.fiche-episodes .episodes--fiche .case--faite .ico { scale: 1; }
+/* Survol d'une case vide : la coche apparaît à sa taille (celle d'un épisode coché), en transparence. */
+.fiche-episodes .episodes--fiche :is(.case--faite, .case:hover) .ico { scale: 1; }
 .fiche-episodes .episodes--fiche .episode--suivant .case:not(.case--faite) { border-color: var(--color-marque-sur-fond); }
 .fiche-episodes .episodes--fiche .episode--suivant :focus-visible { outline-color: color-mix(in srgb, var(--color-focus) 85%, var(--color-text)); }
 /* Grand écran : épisodes sur deux colonnes (trois au-delà de 96 rem), lus de gauche à droite (01 02, 03 04), dans
