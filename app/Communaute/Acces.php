@@ -89,7 +89,7 @@ final class Acces
         View::render($gabarit, $donnees + [
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
-            'styles' => [...$styles, '/assets/css/communaute.css'],
+            'styles' => [...$styles, '/assets/css/communaute.css', '/assets/css/communaute-pages.css'],
             'scripts' => $scripts,
         ], (string) config('app.layout', 'layout'));
     }
