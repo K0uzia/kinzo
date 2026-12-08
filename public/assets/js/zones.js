@@ -270,7 +270,8 @@
         return rafraichir({ form }, doc).then((fait) => {
           if (!fait) { location.assign(location.href); return; }
           const message = [...document.querySelectorAll(`${ZONE} .message`)].find((m) => !ancien.has(m.textContent));
-          if (message && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
+          // Phrase data-sans-focus (vote) : annoncée seulement, le focus reste sur le bouton utilisé.
+          if (message && !message.hasAttribute('data-sans-focus') && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
           // Phrase focalisée hors de l'écran (sous les boutons, sur téléphone) : amenée au plus près, sans saut.
           if (message && document.activeElement === message) message.scrollIntoView({ block: 'nearest' });
           const annonce = document.querySelector('[data-suivi-annonce]');
