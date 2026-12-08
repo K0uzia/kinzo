@@ -1,3 +1,17 @@
+Page : /film/:id/ côté visiteur (/film/27205/, Inception) et fenêtre ouverte par « Vu »  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures du dossier de travail revue-refonte/captures : v-apres-_film_27205_-{390,1280}.png, v-apres-clair-_film_27205_-1280.png, apres-fenetre-vu-{390,1280}.png, planche-film.png, planche-fenetre.png ; avant (127.0.0.1:8631) : v-avant-_film_27205_-{390,1280}.png, v-avant-clair-_film_27205_-1280.png, avant-fenetre-vu-{390,1280}.png ; face à docs/maquettes/refonte-parcours/fiches.md
+Hiérarchie : meilleure : la fenêtre ouverte par « Vu » dit pourquoi elle s'ouvre : titre « Crée ton compte pour cocher Inception », puis « Ton « Vu » sur Inception sera fait dès que tu auras confirmé ton adresse. » (avant : « Créer ton compte », sans lien avec le geste) ; le geste suit le formulaire (champ caché geste=vu mesuré) ; focus sur Pseudo à l'ouverture, 390 et 1280 px. « Vu » reste le seul bouton plein de la fiche.
+Rythme : égale : haut de fiche et sections inchangés.
+Images : égale : même image de fond et mêmes affiches.
+Typographie : égale.
+Identité : égale.
+Finition : meilleure : « Créer un compte » en bouton à contour dans l'en-tête à 1280 px (absent à 390 px, faute de place, comme prévu : « Se connecter » seul) ; fil « Accueil › Inception » ; thème clair net ; axe-core sans écart sérieux ni critique (390 et 1280 px, deux thèmes).
+Écarts :
+- P2 : dans la fenêtre à 390 px, la phrase du geste repousse le champ Pseudo d'environ 90 px et « Créer mon compte » plus bas : la passer sous le titre en une ligne plus courte (« Ton « Vu » sera fait à la confirmation. »). Règle : web-design, « Un point focal par écran ».
+- P2 (reconduit, avant et après) : carte « Tu l'as vu ? » : « Déjà un compte » puis « ? Se connecter » à la ligne : espace insécable avant le point d'interrogation. Règle : web-contenu (typographie française).
+Verdict : meilleure
+
+## Revues précédentes
+
 Verdict : meilleure
 Page : /film/:id/ (essais : /film/27205/ Inception, /film/438631/ Dune ; compte essai_plein et visiteur)  ·  revue du 2026-12-06, refonte sous le haut de fiche (docs/maquettes/fiches.md, « Refonte 2026-12-06 »), relecteur indépendant neuf  ·  captures : scratchpad de la session, v1-fiches/{avant,apres}/chromium-{membre,visiteur}-{film,serie,anime,saison,pauvre}-{390,1280}-{dark,light}.png (pleines pages, tranches dans les dossiers -t/), v1-fiches/apres-ff/firefox-*-{390,1280}-dark.png
 Hiérarchie : meilleure : dans « Ton suivi », le statut passe d'une liste avec « OK » à des pastilles (un clic) et la note à des étoiles ; « Mes visionnages » n'apparaît plus pour un seul visionnage (il répétait le panneau). Réserve : l'ambre se retrouvait sur « Sans note » et le statut actif (corrigé après la revue : statut actif et « Sans note » en teinte neutre).

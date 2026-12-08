@@ -112,14 +112,14 @@ $ok(str_contains($html, '<summary class="avatar" aria-label="Menu du compte">') 
 
 [$html] = $page('/calendrier/', [CalendrierController::class, 'page']);
 $ok(str_contains($entre($html, '<nav class="menu"', '</nav>'), '<a href="/liste/" aria-current="true">Ma liste'), 'calendrier : « Ma liste » courante dans l\'en-tête (même espace)');
-$ok(str_contains($html, 'class="conteneur profil-onglets sous-nav" aria-label="Ma liste"'), 'calendrier : sous-navigation Ma liste');
+$ok(str_contains($html, 'class="conteneur sous-nav" aria-label="Ma liste"'), 'calendrier : sous-navigation Ma liste');
 $ok(str_contains($html, '<a href="/calendrier/" aria-current="page">Calendrier'), 'calendrier : onglet Calendrier courant');
 $ok(preg_match('#<li><a href="/">Accueil</a></li>\s*<li><a href="/liste/">Ma liste</a></li>#', $html) === 1, 'calendrier : fil d\'Ariane « Accueil › Ma liste › Calendrier »');
 
 // ---------------------------------------------------------------- B : Défis rangé sous Découvrir
 foreach ([['/incontournables/', [ListesController::class, 'index'], 'Incontournables'], ['/explorer/', [CommunauteController::class, 'explorer'], 'Listes des membres'], ['/defis/', [DefisController::class, 'index'], 'Défis']] as [$adresse, $action, $nom]) {
     [$html, $e] = $page($adresse, $action);
-    $sous = $entre($html, '<nav class="conteneur profil-onglets sous-nav sous-nav--centree" aria-label="Découvrir">', '</nav>');
+    $sous = $entre($html, '<nav class="conteneur sous-nav sous-nav--centree" aria-label="Découvrir">', '</nav>');
     preg_match_all('#<a href="([^"]+)"#', $sous, $m);
     $ok($e === null && $m[1] === ['/incontournables/', '/explorer/', '/defis/'] && str_contains($sous, '<a href="' . $adresse . '" aria-current="page">' . $nom),
         $adresse . ' : sous-navigation Découvrir (Incontournables, Listes des membres, Défis), onglet courant marqué');

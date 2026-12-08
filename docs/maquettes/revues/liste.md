@@ -1,3 +1,18 @@
+Page : /liste/ (compte kouzia, onglet En cours)  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures du dossier de travail revue-refonte/captures : apres-_liste_-{390,1280}.png, apres-clair-_liste_-1280.png, apres800-_liste_-800.png ; avant (127.0.0.1:8631) : avant-_liste_-{390,1280}.png, avant-clair-_liste_-1280.png, avant800-_liste_-800.png ; face à docs/maquettes/refonte-parcours/navigation.md (points 3 et 6)
+Hiérarchie : égale : Calendrier est à un clic depuis la page (sous-navigation « Ma liste · Calendrier ») et « Ma liste » reste souligné dans l'en-tête et la barre du bas ; mais la sous-navigation descend le h1 de 93 px (1280 et 800 px) et « Ma liste » se lit trois fois dans le premier écran (en-tête, sous-navigation, h1). À 800 px, la première rangée d'affiches commence à 629 px au lieu de 536.
+Rythme : égale : corps inchangé (statuts, Type, Trier par, Affichage, grille de 6 colonnes à 1280 px).
+Images : égale : mêmes affiches, mêmes pastilles de type.
+Typographie : égale : même système.
+Identité : égale : trait ambre, pastilles, Oswald.
+Finition : moins bonne : la sous-navigation de l'espace et les onglets de statut (En cours, À voir, Vu…) ont exactement le même dessin (liens gras, trait ambre, filet pleine largeur, alignés à gauche) à moins de 150 px l'un de l'autre : deux niveaux de navigation qui se ressemblent, on ne sait pas lequel change de page. Le gain réel est ailleurs : à 800 px la barre du bas remplace le volet « Menu ». axe-core sans écart sérieux ni critique (390 et 1280 px, deux thèmes).
+Écarts :
+- P1 : deux rangées d'onglets identiques pour deux rôles différents (aller à une autre page de l'espace ; filtrer la liste par statut). Donner à la sous-navigation de l'espace un dessin à elle : plus petite et sans filet pleine largeur, posée sur la ligne du fil d'Ariane (à droite) ou en contrôle segmenté comme « Type » ; garder le trait ambre pour les statuts de la page. Règle : web-design, « Un rôle visuel = un composant ».
+- P2 : 93 px de plus avant le h1 ; si la sous-navigation reste au-dessus du titre, resserrer la marge entre elle et le h1 (environ 60 px de vide aujourd'hui). Règle : web-design, « Un point focal par écran ».
+Corrigé ensuite (même jour, sans nouvelle revue) : la sous-navigation de l'espace a un dessin à elle (pastilles à contour de 36 px, page courante en aplat inversé, sans filet ni trait ambre) ; les statuts gardent leurs onglets soulignés ; marge sous elle ramenée de 48 à 24 px.
+Verdict : à reprendre
+
+## Revues précédentes
+
 Verdict : meilleure
 
 ## Refonte du 2026-12-06

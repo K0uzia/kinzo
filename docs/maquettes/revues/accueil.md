@@ -1,3 +1,19 @@
+Page : / (compte kouzia)  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures du dossier de travail revue-refonte/captures : apres-_-{390,1280}.png, apres-clair-_-1280.png, apres-accueil-ecran-{390,800,1280}.png ; avant (127.0.0.1:8631, même base) : avant-_-{390,1280}.png, avant-clair-_-1280.png, avant-accueil-ecran-{390,800,1280}.png ; face à docs/maquettes/refonte-parcours/accueil.md
+Hiérarchie : meilleure : l'action n° 1 est enfin dans le premier écran. Ligne « Reprendre » (petite affiche, Blue Seed S01 É02, temps restant) sous le h1 du haut plein cadre, bouton plein « Vu » de 80 × 44 px mesuré à 205 px du haut à 390 px, 266 px à 800 px, 273 px à 1280 px (avant : premier « Vu » à 1 015, 1 068 et 1 178 px, hors du premier écran). C'est le seul bouton plein du premier écran ; « Ajouter à Ma liste » des recommandations reste à contour. L'image reste en grand (décision du 2026-12-07 tenue).
+Rythme : meilleure : la série du haut n'est plus répétée dans « À cocher » ; la vedette passe à 12 12 12 et les six autres séries font deux rangées pleines de trois à 1280 px (avant : 4 puis 3, une place vide).
+Images : égale : même haut plein cadre (fond absent sur ce banc, non compté), mêmes vignettes ; l'affiche de la ligne « Reprendre » est petite (environ 50 px de large à 1280 px) mais se reconnaît.
+Typographie : égale : même système ; sur-titre « Reprendre » ambre, titre gras, épisode et temps restant en gris.
+Identité : égale : ambre du « Vu », aplat rouge « Salut kouzia », Oswald ; rien de nouveau, rien de perdu.
+Finition : meilleure : en-tête de 6 entrées sur une ligne (73 px, 353 px libres avant les actions à 1280 px, contre 98 px avec 9 entrées), « Accueil » souligné ; à 800 px la barre du bas remplace le volet « Menu » (aucune navigation visible avant) ; thème clair net (le haut plein cadre reste sombre, comme avant) ; axe-core sans écart sérieux ni critique à 390 et 1280 px, deux thèmes.
+Écarts :
+- P2 : deux sur-titres « Reprendre » sur la page : celui du haut (Blue Seed) et celui de la vedette d'« À cocher » (REPRENDRE 12 12 12). Renommer celui d'« À cocher » (par exemple « Ensuite ») ou le retirer. Règle : web-design, « Un point focal par écran » (une seule action « reprendre » lisible).
+- P2 : la vedette d'« À cocher » porte un second « Vu » plein ambre, au deuxième écran (1 070 px à 390 px) : il entre dans l'écran dès qu'on défile un peu, à côté du premier. Le passer à contour comme les six autres cartes. Règle : web-design, « Un seul bouton principal par écran ».
+- P2 : affiche de la ligne « Reprendre » petite (environ 50 px de large à 1280 px, dans une carte de 540 px) : la grandir un peu, la carte a la place. Règle : web-design, « Photos et illustrations à leur taille ».
+Corrigé ensuite (même jour) : sur-titre de la vedette d'« À cocher » renommé « Aussi en cours », tous ses boutons « Vu » à contour (seul celui du haut reste plein). Non repris : taille de l'affiche de la ligne « Reprendre ».
+Verdict : meilleure
+
+## Revues précédentes
+
 Verdict : meilleure
 
 ## Refonte du 2026-12-06 (vue connectée, sous le haut de page)

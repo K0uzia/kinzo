@@ -150,7 +150,7 @@ $accroche = (string) ob_get_clean();
 <?php partial('suivi/barre', ['part' => $et['total'] > 0 ? (int) round(100 * $et['vus'] / $et['total']) : 0, 'oeuvre' => $cleOeuvre]) ?>
           <span class="reprise__texte">
 <?php if ($une): ?>
-            <span class="reprise__surtitre">Reprendre</span>
+            <span class="reprise__surtitre">Aussi en cours</span>
 <?php endif ?>
             <span class="reprise__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?></span>
             <span class="reprise__suivant"><span class="reprise__code"<?= $champ('code') ?>><?= e($s['code']) ?></span><?php if (($duree = Format::duree($s['duree'] ?? null)) !== ''): ?><span class="reprise__duree"<?= $champ('duree') ?>><?= e($duree) ?></span><?php endif ?></span>
@@ -160,7 +160,8 @@ $accroche = (string) ob_get_clean();
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true, 'classe' => 'reprise__coche',
     'champs' => ['media' => 'serie', 'id' => (int) $o['tmdb_id'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
-    'bouton' => ($i === 0 ? 'bouton-vu' : 'bouton-secondaire') . ' reprise__vu',
+    // Un seul bouton plein « Vu » sur la page : celui du haut (« Reprendre ») ; ceux d'« À cocher » à contour.
+    'bouton' => 'bouton-secondaire reprise__vu',
     'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e((string) $o['titre'] . ' ' . $s['code']) . '</span>',
 ]) ?>
       </div>

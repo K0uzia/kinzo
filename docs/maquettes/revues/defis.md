@@ -1,3 +1,17 @@
+Page : /defis/ (compte kouzia)  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures du dossier de travail revue-refonte/captures : apres-_defis_-{390,1280}.png, apres-clair-_defis_-1280.png, planche-390-a.png ; avant (127.0.0.1:8631) : avant-_defis_-{390,1280}.png, avant-clair-_defis_-1280.png ; face à docs/maquettes/refonte-parcours/decouvrir.md
+Hiérarchie : meilleure : Défis quitte l'en-tête de 9 entrées pour Découvrir (souligné dans l'en-tête et la barre du bas) ; sous-navigation centrée au-dessus du titre centré, Défis souligné ; le défi du mois reste le point focal, juste sous « Lancer un défi ».
+Rythme : égale : corps inchangé (défi du mois, Mes défis, Mes badges, Défis des membres, calendrier de Kinzo).
+Images : égale : même mosaïque du défi du mois (affiches absentes du banc non comptées).
+Typographie : égale.
+Identité : égale : médailles, ambre, rouge fauteuil.
+Finition : meilleure : pas de seconde rangée d'onglets sous le titre (seul le bouton « Lancer un défi ») ; Listes des membres et Incontournables à un clic sur téléphone (avant : volet) ; barre du bas à 800 px ; thème clair net ; axe-core sans écart sérieux ni critique (390 et 1280 px, deux thèmes).
+Écarts :
+- P2 : à 390 px, sous-navigation sur deux lignes, « Défis » (la page courante) seul en dessous, et h1 137 px plus bas (273 px au lieu de 136) : faire tenir les trois entrées sur une ligne. Règle : web-ui-states, « Listes à tous les volumes ».
+- P2 : filet de la sous-navigation sur toute la largeur pour trois liens centrés. Règle : web-design, « Un rôle visuel = un composant » (à distinguer des onglets de page).
+Verdict : meilleure
+
+## Revues précédentes
+
 Page : /defis/  ·  revue du 2026-12-08 (relecteur indépendant, neuvième passage)  ·  captures du dossier de travail cap24 (390 et 1280 px, sombre et clair) : defis ; références reference-incontournables-*
 Hiérarchie : meilleure : le défi du mois est le point focal évident (mosaïque 2 × 2 d'affiches d'environ 215 px, sur-titre ambre, titre Oswald, « 4 / 6 films », barre, trois médailles et un seul bouton plein « Voir où j'en suis ») ; plus fort que la carte « La plus avancée » des Incontournables et proche de Strava (badge visible, rang « 2e sur 4 dans tes amis »).
 Rythme : meilleure : cinq sections de formes différentes (carte vedette, grille de cartes à bandes d'affiches, rangée de médailles, état vide centré, panneau du calendrier sur fond surélevé) ; la référence enchaîne deux grilles presque identiques.

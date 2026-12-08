@@ -1,3 +1,30 @@
+Page : /@pseudo/ chez soi (/@kouzia/)  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures du dossier de travail revue-refonte/captures : apres-_kouzia_-{390,1280}.png, apres-clair-_kouzia_-1280.png, planche-390-b.png ; avant (127.0.0.1:8631) : avant-_kouzia_-{390,1280}.png, avant-clair-_kouzia_-1280.png ; face à docs/maquettes/refonte-parcours/@pseudo.md et navigation.md
+Hiérarchie : meilleure : le profil n'est plus caché : « Moi » (avatar dessiné) dans la barre du bas, courant sur la page, à 390 et 800 px, soit un clic depuis n'importe quelle page (avant : rien à 800 px, deux clics par un détour à 390 px) ; à 1280 px, l'avatar ouvre le menu du compte (« Mon profil » en tête).
+Rythme : égale : corps identique à celui d'avant (En ce moment, Ton top 10, avis, listes, défis et badges).
+Images : égale.
+Typographie : égale.
+Identité : égale : aplat rouge fauteuil, avatar, ambre.
+Finition : meilleure : en-tête de 6 entrées sur une ligne, barre du bas à 800 px, onglets du profil sur une rangée à 390 px (libellés courts) ; thème clair net ; axe-core sans écart sérieux ni critique (390 et 1280 px, deux thèmes).
+Écarts :
+- P2 : à 1280 px, aucune entrée de l'en-tête n'est courante sur son propre profil (ni lien, ni avatar marqué), alors que « Moi » l'est sur téléphone : marquer l'avatar (filet ambre sous le bouton du menu du compte) sur les pages de « Moi ». Règle : web-design, « Menu sobre » (page courante marquée) ; navigation.md, « l'entrée de l'espace est marquée comme page courante sur toutes ses pages ».
+- P2 : « En cours S01 É01 » sous Blue Seed alors que l'accueil propose « S01 É02 » : dire ce qu'est le numéro (« vu jusqu'à S01 É01 » ou l'épisode suivant). Règle : web-contenu (texte compris sans contexte).
+Verdict : meilleure
+
+Page : /@pseudo/ chez un ami (/@lea_essai/, lu par kouzia)  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures : apres-_lea_essai_-{390,1280}.png, apres-clair-_lea_essai_-1280.png, apres800-_lea_essai_-800.png, planche-390-b.png ; avant : avant-_lea_essai_-{390,1280}.png, avant-clair-_lea_essai_-1280.png, avant800-_lea_essai_-800.png
+Hiérarchie : meilleure : « En ce moment » ouvre la vue d'ensemble avec ce que l'amie regarde (Stranger Things, pastille et « En cours S02 É04 ») avant ses derniers vus : c'est la question du public n° 2 (avant : « Derniers titres vus » seulement) ; « Amis » est souligné dans l'en-tête et la barre du bas (avant : rien de courant).
+Rythme : égale : mêmes sections dans le même ordre.
+Images : égale.
+Typographie : égale.
+Identité : égale.
+Finition : égale : onglet « Favoris » ajouté (gain), mais à 390 px les six onglets passent sur deux lignes, « Comparer », l'action principale chez un ami, seule en dessous (avant : cinq onglets sur une ligne) ; le bloc « Ses favoris » reste aussi dans la vue d'ensemble alors que l'onglet existe. axe-core sans écart sérieux ni critique (390 et 1280 px, deux thèmes).
+Écarts :
+- P2 : à 390 px, « Comparer » orphelin sur une seconde rangée d'onglets : faire tenir les six onglets sur une ligne (libellés courts, écart réduit) ou remonter « Comparer » en bouton dans le haut du profil (maquette @pseudo.md point 3, à demander à l'humain). Règle : web-ui-states, « Listes à tous les volumes » ; commentaire de profil-onglets.css (« cinq onglets au plus […] pour tenir sur une rangée »).
+- P2 : « Ses favoris » encore dans la vue d'ensemble alors que l'onglet Favoris existe : la maquette ne le gardait « que tant que la question F n'est pas tranchée » (F acceptée). Le retirer, ou le réduire à un lien vers l'onglet. Règle : maquette docs/maquettes/refonte-parcours/@pseudo.md, « Retiré de la vue d'ensemble ».
+- P2 : fil « Accueil › lea_essai » au lieu de « Accueil › Amis › lea » (@pseudo.md point 2) ; navigation.md point 9 dit l'inverse pour les listes : trancher une seule forme. Règle : web-seo, fil d'Ariane qui suit l'espace (navigation.md point 9).
+Verdict : meilleure
+
+## Revues précédentes
+
 Verdict : meilleure
 Page : /@pseudo/  ·  revue du 2026-12-06 (refonte, relecteur indépendant, troisième passage)  ·  captures : apres/essai_plein-{essai_plein,essai_suivi,essai_un,essai_vide}-{1280,390}-{dark,light}.png et états (refaites à 23 h 29) ; avant/ inchangé ; références : maquette docs/maquettes/profil.md (Refonte 2026-12-06), Letterboxd, Spotify
 Hiérarchie : meilleure : P1 du deuxième passage corrigé : à 390 px le bandeau d'un ami fait 446 px (de 128 à 574 px, contre 595), les onglets apparaissent dans le premier écran ; avatar de 4 rem, quatre chiffres sur une rangée, anneau de 3,5 rem avec « en commun avec toi » à côté, « Comparer » et « … » sur une ligne dessous. À 1280 px, inchangé et juste. Réserve : dans la rangée des quatre chiffres à 390 px, les colonnes sont calées en bas, si bien que « 4,1 » et « 3 séries » (libellés sur deux lignes) montent d'environ 16 px au-dessus de « 3 films » et « 88 » : petit escalier, le même défaut que le billet de la comparaison avait au deuxième passage ; libellés d'environ 13 px.

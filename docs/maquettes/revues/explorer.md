@@ -1,3 +1,19 @@
+Page : /explorer/ (« Listes des membres », compte kouzia, tri « Les mieux notées »)  ·  relecture indépendante du 2026-12-08 (refonte des parcours)  ·  captures du dossier de travail revue-refonte/captures : apres-_explorer_-{390,1280}.png, apres-clair-_explorer_-1280.png, apres800-_explorer_-800.png, planche-390-a.png ; avant (127.0.0.1:8631, « Explorer ») : avant-_explorer_-{390,1280}.png, avant-clair-_explorer_-1280.png, avant800-_explorer_-800.png ; face à docs/maquettes/refonte-parcours/decouvrir.md
+Hiérarchie : égale : le nom « Listes des membres » dit ce qu'on trouve (gain réel) et la page rejoint Découvrir ; mais le haut empile désormais, sous un fil, une sous-navigation centrée, le h1, la phrase, le lien « Conditions de publication », puis une seconde rangée d'onglets centrée (« Les mieux notées · Les plus récentes »), avant la scène du n° 1 ; le h1 descend de 93 px à 1280 px et de 137 px à 390 px (281 px du haut au lieu de 144).
+Rythme : égale : corps inchangé (scène du n° 1, podium, reste du top, défis publics).
+Images : égale : mêmes affiches et image de fond du n° 1.
+Typographie : égale : même système ; « Listes des membres » écrit deux fois de suite (onglet courant puis h1), acceptable.
+Identité : meilleure : le nom se distingue enfin de « Ma liste », « Mes listes » et « Incontournables ».
+Finition : moins bonne : deux rangées d'onglets du même dessin (liens gras, trait ambre, filet pleine largeur, centrées) à environ 180 px l'une de l'autre : l'une change de page, l'autre change le tri, rien ne les distingue. À 390 px, la sous-navigation passe sur deux lignes (« Défis » seul). axe-core sans écart sérieux ni critique (390 et 1280 px, deux thèmes).
+Écarts :
+- P1 : sous-navigation de l'espace et onglets de tri au même dessin, l'un au-dessus de l'autre. Donner à la sous-navigation un dessin à elle (plus petite, sans filet, sur la ligne du fil d'Ariane, ou contrôle segmenté) ou passer le tri en contrôle segmenté (« Les mieux notées | Les plus récentes ») comme les filtres de /liste/. Règle : web-design, « Un rôle visuel = un composant ».
+- P2 : sous-navigation sur deux lignes à 390 px, « Défis » orphelin ; la faire tenir sur une ligne. Règle : web-ui-states, « Listes à tous les volumes ».
+- P2 (inchangé, à vérifier avec les affiches) : « Le reste du top 10 » à 1280 px montre les n° 4 et 5 écartés aux deux bouts de la rangée, une affiche flottant au milieu, loin de son titre. Règle : web-design, « Pas de vide déséquilibré ».
+Corrigé ensuite (même jour, sans nouvelle revue) : sous-navigation en pastilles à contour, page courante en aplat inversé, distincte des onglets de tri soulignés ; elle tient sur une ligne à 390 px (à 360 px, « Défis » passe encore à la ligne, centré) ; marge sous elle ramenée de 48 à 24 px. Non repris : « Le reste du top 10 » (défaut d'avant la refonte).
+Verdict : à reprendre
+
+## Revues précédentes
+
 Page : /explorer/  ·  revue du 2026-12-08 (huitième passage, deuxième et dernière relecture indépendante)  ·  captures du dossier de travail explorer3/revue2 (390, 800, 1280 et 1920 px, sombre et clair) : explorer, explorer-tri-recentes, explorer-page-2 ; ancienne page : explorer3/avant et revue10 ; références ref-incontournables-*, ref-amis-*
 Hiérarchie : meilleure : l'ordre de lecture suit le classement : scène du n° 1, podium 2 et 3, rangée 4 à 10, suite 11 à 25 en liste serrée, défis en dernier ; la taille des chiffres ambre baisse avec le rang (environ 90, 60, 45 puis 30 px à 1280) ; l'ancienne donnait le même poids aux n° 4 à 25.
 Rythme : meilleure : chaque bloc a sa disposition (scène, deux colonnes, rangée de 7, colonnes de lignes, bandes de 4 affiches) ; 4 567 px à 1280 au lieu de 7 638, 7 376 à 390 au lieu de 11 840.
