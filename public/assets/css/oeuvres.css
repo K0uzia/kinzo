@@ -179,6 +179,9 @@
 .rangee--titres .affiche img { width: 100%; height: 100%; object-fit: cover; }
 .rangee--titres .affiche__titre { padding: var(--space-2); }
 .carte-affiche__annee { font-size: var(--step--1); color: var(--color-text-muted); }
+/* Année puis pastille du type, sur une ligne ; texte agrandi : la pastille passe dessous plutôt que d'être coupée. */
+.carte-affiche__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.carte-affiche__meta .pastille { flex: none; }
 .liee + .liee { margin-top: var(--space-5); }
 .rangee--courte { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); grid-auto-flow: row; min-width: 0; padding-bottom: 0; overflow: visible; }
 .rangee--courte .carte-affiche {
