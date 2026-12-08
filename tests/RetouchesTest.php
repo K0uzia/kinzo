@@ -245,7 +245,7 @@ $_SERVER['REQUEST_URI'] = '/recherche/?q=comedie&type=film&genre=comedie&tri=not
 $ok(str_contains($html, '<option value="comedie" selected>Comédie</option>') && str_contains($html, '<option value="note" selected>Note</option>') && str_contains($html, 'data-type="film" aria-current="page"'), 'page : filtres de l\'adresse repris dans le formulaire');
 $ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=serie&amp;genre=comedie&amp;tri=note"') && str_contains($html, 'data-recherche-appliquer'), 'page : liens de type qui gardent les autres filtres, « Appliquer » sans JavaScript');
 $ok(str_contains($html, 'href="/film/10/"') && !str_contains($html, 'href="/serie/12/"'), 'page : résultats filtrés comme le JSON');
-$ok(substr_count($html, '<select') === 3 && count(Catalogue::genresFiltre()) > 7 && str_contains($html, 'name="de" type="number"') && str_contains($html, 'name="a" type="number"'), 'page : genre, tri et initiale en listes déroulantes (plus de 7 choix), années en deux champs');
+$ok(substr_count($html, '<select') === 4 && count(Catalogue::genresFiltre()) > 7 && str_contains($html, 'name="de" type="number"') && str_contains($html, 'name="a" type="number"'), 'page : genre, sortie, tri et initiale en listes déroulantes (plus de 7 choix), années précises en deux champs');
 
 // ---------------------------------------------------------------- filtres du 2026-12-08 : années, A à Z, initiale, pages, affichage
 $d = $json(['q' => 'comedie', 'de' => '2010', 'a' => '2020']);
@@ -282,6 +282,33 @@ $_GET = ['type' => 'film', 'vue' => 'nimporte', 'par' => '9'];
 $_SERVER['REQUEST_URI'] = '/recherche/?type=film&vue=nimporte&par=9';
 [$html] = $appeler(static fn () => O::recherche());
 $ok(str_contains($html, 'resultats resultats--cartes resultats--par-2'), 'affichage : valeurs inconnues ignorées, cartes par défaut');
+
+// ---------------------------------------------------------------- retours du 2026-12-08 : sortie, affiches, au-delà, panne
+$d = $json(['q' => 'comedie', 'sortie' => '2010', 'de' => '1950', 'a' => '']);
+$e = $json(['q' => 'comedie', 'sortie' => 'precis', 'de' => '1990', 'a' => '1995']);
+$f = $json(['q' => 'comedie', 'sortie' => '', 'de' => '1990', 'a' => '1995']);
+$g = $json(['q' => 'comedie', 'sortie' => 'pas-un-choix', 'de' => '1990']);
+$ok($d['de'] === 2010 && $d['a'] === 2019 && $e['de'] === 1990 && $e['a'] === 1995 && $f['de'] === null && $f['a'] === null && $g['de'] === 1990 && $g['a'] === null,
+    'sortie : décennie envoyée sans JavaScript l\'emporte sur De et À, « Période précise » les lit, « Toutes » les vide, choix inconnu ignoré');
+$ok(O::sortie(2000, 2009) === '2000' && O::sortie(null, 1949) === 'avant-1950' && O::sortie(null, null) === '' && O::sortie(1990, 2003) === 'precis'
+    && O::sortie((int) date('Y'), (int) date('Y')) === 'annee', 'sortie : choix retrouvé depuis les années de l\'adresse');
+$_GET = ['de' => '1980', 'a' => '1989', 'vue' => 'affiches', 'par' => '2'];
+$_SERVER['REQUEST_URI'] = '/recherche/?de=1980&a=1989&vue=affiches&par=2';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, '<option value="1980" data-de="1980" data-a="1989" selected>Années 1980</option>') && str_contains($html, 'class="pastille resultat__badge" data-r="badge" aria-hidden="true">Film</span>')
+    && str_contains($html, 'class="affiche__titre resultat__repli" data-r="titre" aria-hidden="true">Découverte film</span>'),
+    'page : décennie choisie dans « Sortie », type posé sur l\'affiche et titre dans le cadre d\'un titre sans affiche (cachés des lecteurs d\'écran, déjà dans le lien)');
+$_GET = ['q' => 'comedie', 'vue' => 'affiches', 'par' => '2'];
+$_SERVER['REQUEST_URI'] = '/recherche/?q=comedie&vue=affiches&par=2';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, '&quot;affiches-2&quot;:&quot;(min-width: 116.28rem) 30rem, (min-width: 70.94rem) 30rem') && preg_match('/srcset="[^"]*a1140\.webp[^"]*" sizes="\(min-width: 116\.28rem\) 30rem/', $html) === 1,
+    'affiches : taille affichée par titres par ligne (30 rem au plus) et formats jusqu\'à a1140 (densité 2 nette)');
+$textes = new ReflectionMethod(O::class, 'textesRecherche');
+$demande = ['texte' => '', 'type' => 'film', 'genre' => null, 'tri' => 'popularite', 'page' => 40, 'de' => null, 'a' => null, 'lettre' => null];
+$t = $textes->invoke(null, $demande, 0, 11, false, false);
+$u = $textes->invoke(null, ['texte' => 'star'] + $demande, 0, 0, true, false);
+$ok($t['titre'] === 'Page 40 : au-delà des résultats' && $t['statut'] === 'Les résultats s\'arrêtent à la page 11.' && $u['titre'] === 'Recherche indisponible pour le moment',
+    'textes : page au-delà de la dernière dite, titre de panne de TMDB (plus « Résultats pour »)');
 
 // ---------------------------------------------------------------- finitions du 2026-12-05 : seuil de votes, lang, sans résultat
 $trier = new ReflectionMethod(Catalogue::class, 'trier');

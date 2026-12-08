@@ -16,12 +16,15 @@
 .recherche__ligne input { flex: 1 1 16rem; min-width: 0; min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius); font: 400 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); background: var(--color-surface); }
 .recherche__ligne input:focus-visible { border-color: var(--color-text); }
 .recherche__compte { color: var(--color-text-muted); }
-.recherche__types { margin-top: var(--space-2); }
+.recherche__types { flex: none; }
 .recherche__types .segment, .recherche__groupe .segment { display: inline-flex; }
 
-/* Filtres : genre, années, tri et initiale sur une rangée ; « Appliquer » sans JavaScript. */
-.recherche__choix { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-top: var(--space-1); }
-.recherche__champ { display: grid; flex: 1 1 11rem; gap: var(--space-1); min-width: 0; max-width: 16rem; }
+/* Filtres : type, genre, sortie, tri et initiale sur la même rangée (retour de l'humain du 2026-12-08), De et À quand
+   « Période précise » est choisi (sans JavaScript aussi) ; « Appliquer » sans JavaScript. */
+.recherche__choix { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-top: var(--space-2); }
+.recherche__champ { display: grid; flex: 1 1 9rem; gap: var(--space-1); min-width: 0; max-width: 15rem; }
+.recherche__champ:has(#sortie) { flex-basis: 12rem; }
+.recherche__choix:not(:has(#sortie option[value="precis"]:checked)) .recherche__annees { display: none; }
 .recherche__choix label, .recherche__annees legend { font-size: var(--step--1); font-weight: 700; }
 .liste-choix { position: relative; display: grid; }
 .liste-choix select {
@@ -50,7 +53,7 @@
 .recherche__annee { display: inline-flex; align-items: center; gap: var(--space-2); }
 .recherche__formulaire .recherche__annee label { font-weight: 600; color: var(--color-text-muted); }
 .recherche__annee input {
-  width: 6.5rem;
+  width: 5.75rem;
   min-height: var(--target);
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);
@@ -139,7 +142,9 @@
   .resultat__affiche { grid-row: 1 / 3; }
   .resultat__actions { grid-column: 1 / -1; padding-top: 0.75rem; }
   .resultat__actions .bouton-secondaire { padding-inline: 0.625rem; }
-  .resultat__actions > :is(form, .bouton-secondaire) { flex: 1 1 0; }
+  /* Chaque bouton à sa largeur, étiré pour remplir la rangée ; celui qui ne tient plus passe dessous, entier (jamais
+     un libellé coupé sur deux lignes dans un bouton déformé, cinq cartes par ligne). */
+  .resultat__actions > :is(form, .bouton-secondaire) { flex: 1 1 auto; }
   .resultat__actions form .bouton-secondaire { width: 100%; }
   .resultats__ligne > :not(.resultat, .resultat__actions) { grid-column: 1 / -1; }
 }
@@ -155,8 +160,12 @@
   .recherche .resultat__meta { flex-wrap: wrap; white-space: normal; }
 }
 
-/* Affiches seules : la grille d'affiches, titre et état gardés pour les lecteurs d'écran, boutons sur la fiche. */
-.resultats--affiches { --min-colonne: 6.5rem; --ecart: var(--space-3); row-gap: var(--space-4); }
+/* Affiches seules : la grille d'affiches, titre et état gardés pour les lecteurs d'écran, boutons sur la fiche ; type
+   posé sur l'affiche, titre écrit dans le cadre d'un titre sans affiche. Colonnes de 30 rem au plus (une affiche plus
+   haute que l'écran ne se regarde pas) : la grille se centre (sizes du gabarit). */
+.resultat__badge, .resultat__repli { display: none; }
+.resultats--affiches :is(.resultat__badge, .resultat__repli) { display: block; }
+.resultats--affiches { --min-colonne: 6.5rem; --ecart: var(--space-3); justify-self: center; row-gap: var(--space-4); width: 100%; max-width: calc(var(--par) * 30rem + (var(--par) - 1) * var(--ecart)); }
 .resultats--affiches:has(> :only-child) { grid-template-columns: minmax(0, 12rem); }
 .resultats--affiches > .resultats__ligne { display: block; padding: 0; border: 0; background: none; }
 .resultats--affiches .resultat { display: block; }
@@ -167,25 +176,29 @@
 
 /* Liste : une ligne par titre, petite affiche, titre et état, boutons à droite (dessous quand la ligne est étroite). */
 .resultats--liste { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--color-line); }
-.resultats--liste > .resultats__ligne { grid-template-columns: 3.5rem minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-1); border: 0; border-bottom: 1px solid var(--color-line); border-radius: 0; background: none; }
+.resultats--liste > .resultats__ligne { grid-template-columns: 3.5rem minmax(0, 1fr) auto; grid-template-rows: auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-1); border: 0; border-bottom: 1px solid var(--color-line); border-radius: 0; background: none; }
 .resultats--liste > .resultats__ligne:has(> .resultat:hover) { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
 .resultats--liste .resultat { grid-row: 1; grid-column: 1 / 3; }
 .resultats--liste .resultat__affiche { grid-row: 1; grid-column: 1; width: 100%; margin: 0; }
 .resultats--liste .resultat__texte { grid-row: 1; grid-column: 2; padding: 0; }
 .resultats--liste .resultat__titre { font-size: var(--step-0); }
-.resultats--liste .resultat__actions { grid-row: 1; grid-column: 3; flex-direction: row; justify-content: end; padding: 0; }
+.resultats--liste .resultat__actions { grid-row: 1; grid-column: 3; flex-direction: row; justify-content: end; align-self: center; padding: 0; }
 .resultats--liste .resultat__actions > :is(form, .bouton-secondaire) { flex: none; }
 .resultats--liste > .resultats__ligne > :not(.resultat, .resultat__actions) { grid-row: 2; grid-column: 2 / -1; padding: 0; }
 /* Liste étroite : la ligne occupe toute la zone des résultats, dont la largeur décide ici (la ligne ne peut pas se
    mesurer elle-même) ; deux colonnes, les boutons sous le texte. */
 @container (max-width: 36rem) {
   .resultats--liste > .resultats__ligne { grid-template-columns: min(3.5rem, 25%) minmax(0, 1fr); column-gap: var(--space-3); }
-  .resultats--liste .resultat__actions { grid-row: 2; grid-column: 2; flex-wrap: wrap; justify-content: start; }
+  .resultats--liste .resultat__actions { grid-row: 2; grid-column: 2; flex-wrap: wrap; justify-content: start; align-self: start; }
   .resultats--liste > .resultats__ligne > :not(.resultat, .resultat__actions) { grid-row: 3; }
 }
-/* Ligne très étroite (texte agrandi) : boutons l'un sous l'autre sur toute la largeur de la ligne. */
+/* Ligne très étroite (texte agrandi) : petite affiche en haut, titre puis boutons l'un sous l'autre sur toute la
+   largeur de la ligne (le titre ne se tasse plus à côté de l'affiche, un mot par ligne). */
 @container carte (max-width: 14.5rem) {
-  .resultats--liste .resultat__actions { grid-column: 1 / -1; flex-direction: column; align-items: stretch; }
+  .resultats--liste .resultat { grid-row: 1 / 3; grid-column: 1 / -1; }
+  .resultats--liste .resultat__texte { grid-row: 2; grid-column: 1 / -1; }
+  .resultats--liste .resultat__actions { grid-row: 3; grid-column: 1 / -1; flex-direction: column; align-items: stretch; }
+  .resultats--liste > .resultats__ligne > :not(.resultat, .resultat__actions) { grid-row: 4; }
 }
 
 /* Pages : précédente, bloc de 5 numéros (page courante en aplat ambre), suivante ; numéros au-dessus quand c'est étroit. */
@@ -222,7 +235,10 @@
   .recherche__types .segment, .recherche__groupe .segment { display: flex; }
   .recherche__choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
   .recherche__champ { max-width: none; }
-  .recherche__champ:first-child, .recherche__annees, .recherche__appliquer { grid-column: 1 / -1; }
+  /* Deux listes par rangée : flèche rapprochée du bord, les libellés (« Période précise ») tiennent entiers. */
+  .liste-choix select { padding-inline: 0.75rem 2.125rem; }
+  .liste-choix .ico { right: 0.625rem; }
+  .recherche__types, .recherche__annees, .recherche__appliquer { grid-column: 1 / -1; }
   .recherche__annees-champs { flex-wrap: nowrap; }
   .recherche__annee { flex: 1 1 0; min-width: 0; }
   .recherche__annee input { width: 100%; min-width: 0; }

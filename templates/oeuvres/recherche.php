@@ -1,9 +1,11 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Recherche (F4, F34) : un champ, type en commande segmentée (4 liens réels), genre, tri et initiale en listes
- * déroulantes natives stylées (au-delà de 7 choix), années de sortie en deux champs ; tout dans l'adresse
- * (?q=&type=&genre=&tri=&de=&a=&lettre=&page=&vue=&par=) : la page marche sans JavaScript (bouton « Appliquer », liens).
+ * Recherche (F4, F34) : un champ, puis sur une rangée le type en commande segmentée (4 liens réels), le genre, la sortie,
+ * le tri et l'initiale en listes déroulantes natives stylées (au-delà de 7 choix). Sortie : toutes, cette année, une
+ * décennie, avant 1950, ou « Période précise » qui montre les champs De et À ; tout dans l'adresse
+ * (?q=&type=&genre=&tri=&de=&a=&lettre=&page=&vue=&par=) : la page marche sans JavaScript (bouton « Appliquer », liens ;
+ * sortie= envoyé par le formulaire est lu par OeuvresController).
  * Sans texte tapé : découverte par type, genre et années (TMDB /discover). Ce que TMDB ne fait pas (initiale, années et
  * ordre alphabétique avec un texte) s'applique à la page reçue, et la page le dit ($aide). Affichage (vue : cartes,
  * affiches, liste ; par : titres par ligne sur grand écran) en liens ; avec JavaScript, appliqué sans recharger et gardé
@@ -35,14 +37,37 @@ $filtres = ['tout' => 'Tout', 'film' => 'Films', 'serie' => 'Séries', 'anime' =
 $tris = ($texte !== '' ? ['pertinence' => 'Pertinence'] : []) + ['popularite' => 'Popularité', 'note' => 'Note', 'annee' => 'Année', 'az' => 'Titre, de A à Z', 'za' => 'Titre, de Z à A'];
 $lettres = ['' => 'Toutes'];
 foreach (Catalogue::LETTRES as $l) {
-    $lettres[$l] = $l === 'autre' ? 'Chiffre ou autre' : strtoupper($l);
+    $lettres[$l] = $l === 'autre' ? '0-9 ou autre' : strtoupper($l);
 }
 $vues = ['cartes' => 'Cartes', 'affiches' => 'Affiches', 'liste' => 'Liste'];
 $parDefaut = ['cartes' => 2, 'affiches' => 5, 'liste' => 2];
 $vueCourante = $vue ?? 'cartes';
 $parCourant = $par ?? $parDefaut[$vueCourante];
-// Taille affichée des affiches par affichage (srcset) : recherche.js la change avec l'affichage.
-$tailles = ['cartes' => '(min-width: 48rem) 9rem, 6.5rem', 'affiches' => '(min-width: 48rem) 14rem, 33vw', 'liste' => '4rem'];
+// Taille affichée des affiches (sizes) par affichage, et par titres par ligne pour les affiches seules : recherche.js la
+// change avec l'affichage. Affiches seules : colonnes de recherche.css (au moins 6,5 rem, écart 1 rem, 30 rem au plus)
+// dans le conteneur du site (100vw - 2rem ; 60rem dès 62rem ; 86vw dès 69,77rem ; 100rem dès 116,28rem).
+$taillesAffiches = static function (int $p): string {
+    $n2 = static fn (float $x): string => rtrim(rtrim(number_format($x, 2, '.', ''), '0'), '.');
+    $colonne = static fn (string $c, int $n): string => $n === 1 ? 'calc(' . $c . ')' : 'calc((' . $c . ' - ' . ($n - 1) . 'rem) / ' . $n . ')';
+    $fixe = static fn (float $c): string => $n2(min(30.0, ($c - ($p - 1)) / $p)) . 'rem';
+    $parties = ['(min-width: 116.28rem) ' . $fixe(100)];
+    $plafond = (31 * $p - 1) / 0.86;
+    if ($plafond < 116.28) {
+        $parties[] = '(min-width: ' . $n2(ceil($plafond * 100) / 100) . 'rem) 30rem';
+    }
+    $parties[] = '(min-width: 69.77rem) ' . $colonne('86vw', $p);
+    $parties[] = '(min-width: 62rem) ' . $fixe(60);
+    for ($n = $p; $n >= 2; $n--) {
+        $parties[] = '(min-width: ' . $n2(7.5 * $n + 1) . 'rem) ' . $colonne('100vw - 2rem', $n);
+    }
+    $parties[] = 'calc(100vw - 2rem)';
+    return implode(', ', $parties);
+};
+// affiches-1 : un seul résultat, mis en avant sur 12 rem (recherche.css, :only-child).
+$tailles = ['cartes' => '(min-width: 48rem) 9rem, 6.5rem', 'liste' => '4rem', 'affiches-1' => '12rem'];
+foreach (App\Oeuvres\OeuvresController::PAR_LIGNE as $p) {
+    $tailles['affiches-' . $p] = $taillesAffiches($p);
+}
 // Adresse de la page avec des paramètres changés (null : retiré) ; paramètres par défaut jamais écrits.
 $params = [
     'q' => $texte !== '' ? $texte : null, 'type' => $type !== 'tout' ? $type : null, 'genre' => $genre,
@@ -71,14 +96,14 @@ $iconeAjout = App\Core\View::capture('communaute/icone', ['nom' => 'ajout']);
  * posées à l'approche (Affiches::differee) : un chargement paresseux natif les prendrait toutes dans les 1 250 px.
  * @param ?array<string, mixed> $r
  */
-$taille = $tailles[$vueCourante];
+$taille = $tailles[$vueCourante === 'affiches' ? 'affiches-' . ($nb === 1 ? 1 : $parCourant) : $vueCourante];
 $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, $entrees, $retour, $iconeCoche, $iconeAjout, $taille): void {
     $modele = $r === null;
     $sorte = $modele ? 'film' : (string) $r['type'];
     $titre = $modele ? '' : (string) $r['titre'];
     $media = $modele ? 'film' : (string) $r['media'];
     $tmdb = $modele ? 0 : (int) $r['tmdb_id'];
-    $image = $modele ? null : Affiches::attributs('oeuvre', (int) $r['id'], Affiches::AFFICHE_PETITE, is_string($r['affiche']) ? $r['affiche'] : null, $taille);
+    $image = $modele ? null : Affiches::attributs('oeuvre', (int) $r['id'], App\Oeuvres\OeuvresController::AFFICHES_RESULTATS, is_string($r['affiche']) ? $r['affiche'] : null, $taille);
     $original = !$modele && is_string($r['titre_original']) && $r['titre_original'] !== $r['titre'] ? $r['titre_original'] : '';
     $langueTitre = $modele ? null : Catalogue::langueTitre($titre, $r['langue'] ?? null);
     $langueOriginal = $original !== '' ? Catalogue::langueTitre($original, $r['langue'] ?? null) : null;
@@ -94,6 +119,11 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
           <img src="data:," hidden alt="" width="154" height="231" loading="lazy" decoding="async">
 <?php elseif ($image !== null): $img = '<img ' . $image . ' alt="" width="154" height="231" decoding="async">' ?>
           <?= $rang >= 2 ? Affiches::differee($img) : $img ?>
+<?php endif ?>
+<?php // Affiches seules : type posé sur l'affiche, titre dans le cadre d'un titre sans affiche ; déjà lus dans le texte du lien. ?>
+          <span class="pastille<?= $sorte !== 'film' ? ' pastille--' . e($sorte) : '' ?> resultat__badge" data-r="badge" aria-hidden="true"><?= e(Format::type($sorte)) ?></span>
+<?php if ($modele || $image === null): ?>
+          <span class="affiche__titre resultat__repli" data-r="titre" aria-hidden="true"<?= $langueTitre !== null ? ' lang="' . e($langueTitre) . '"' : '' ?>><?= e($titre) ?></span>
 <?php endif ?>
         </span>
         <span class="resultat__texte">
@@ -175,15 +205,31 @@ $liste = static function (string $nom, string $libelle, array $options, string $
 <?php foreach (['type' => $type !== 'tout' ? $type : null, 'vue' => $vue, 'par' => $par] as $nom => $valeur): ?>
     <input type="hidden" name="<?= $nom ?>" value="<?= e((string) $valeur) ?>" data-recherche-<?= $nom ?><?= $valeur === null ? ' disabled' : '' ?>>
 <?php endforeach ?>
-    <nav class="recherche__types" aria-label="Type de titre">
-      <ul class="segment">
-<?php foreach ($filtres as $cle => $libelle): ?>
-        <li><a href="<?= e($adresse(['type' => $cle !== 'tout' ? $cle : null, 'page' => null])) ?>" data-type="<?= e($cle) ?>"<?= $cle === $type ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
-<?php endforeach ?>
-      </ul>
-    </nav>
     <div class="recherche__choix">
-<?php $liste('genre', 'Genre', ['' => 'Tous les genres'] + $genres, (string) $genre) ?>
+      <nav class="recherche__types" aria-label="Type de titre">
+        <ul class="segment">
+<?php foreach ($filtres as $cle => $libelle): ?>
+          <li><a href="<?= e($adresse(['type' => $cle !== 'tout' ? $cle : null, 'page' => null])) ?>" data-type="<?= e($cle) ?>"<?= $cle === $type ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+<?php endforeach ?>
+        </ul>
+      </nav>
+<?php $liste('genre', 'Genre', ['' => 'Tous'] + $genres, (string) $genre) ?>
+<?php // Sortie : décennies d'un clic (data-de, data-a : années posées par recherche.js), ou « Période précise » qui montre De et À (CSS, aussi sans JavaScript). ?>
+<?php $sortie = App\Oeuvres\OeuvresController::sortie($de, $a) ?>
+      <div class="champ recherche__champ">
+        <label for="sortie">Sortie</label>
+        <span class="liste-choix">
+          <select id="sortie" name="sortie" autocomplete="off" data-recherche-sortie>
+<?php foreach (App\Oeuvres\OeuvresController::sorties() as $cle => [$texteOption, $d, $f]): ?>
+            <option value="<?= e((string) $cle) ?>"<?= $d !== null ? ' data-de="' . $d . '"' : '' ?><?= $f !== null ? ' data-a="' . $f . '"' : '' ?><?= (string) $cle === $sortie ? ' selected' : '' ?>><?= e($texteOption) ?></option>
+<?php endforeach ?>
+          </select>
+          <?= $chevron ?>
+        </span>
+      </div>
+<?php $liste('tri', 'Trier par', $tris, $tri) ?>
+<?php $liste('lettre', 'Initiale', $lettres, (string) $lettre) ?>
+<?php // Après les listes (ordre de lecture et de tabulation = ordre affiché) : au bout de la rangée, ou dessous quand elle est pleine. ?>
       <fieldset class="recherche__annees">
         <legend>Années de sortie</legend>
         <div class="recherche__annees-champs">
@@ -195,8 +241,6 @@ $liste = static function (string $nom, string $libelle, array $options, string $
 <?php endforeach ?>
         </div>
       </fieldset>
-<?php $liste('tri', 'Trier par', $tris, $tri) ?>
-<?php $liste('lettre', 'Initiale', $lettres, (string) $lettre) ?>
       <button class="bouton-secondaire recherche__appliquer" type="submit" data-recherche-appliquer>Appliquer</button>
     </div>
   </form>
@@ -239,7 +283,7 @@ $liste = static function (string $nom, string $libelle, array $options, string $
 <?php foreach ($resultats as $i => $r) { $resultat($r, (int) $i); } ?>
     </ul>
     <nav class="recherche__pages" aria-label="Pages de résultats" data-r-pages<?= $derniere > 1 ? '' : ' hidden' ?>>
-      <a class="bouton-secondaire recherche__pas" href="<?= e($adresse(['page' => $page > 2 ? $page - 1 : null])) ?>" rel="prev" data-r-precedente<?= $page > 1 ? '' : ' hidden' ?>><span class="recherche__retour"><?= $chevron ?></span>Précédente</a>
+      <a class="bouton-secondaire recherche__pas" href="<?= e($adresse(['page' => min($page - 1, $derniere) > 1 ? min($page - 1, $derniere) : null])) ?>" rel="prev" data-r-precedente<?= $page > 1 ? '' : ' hidden' ?>><span class="recherche__retour"><?= $chevron ?></span>Précédente</a>
       <ul class="recherche__numeros" data-r-numeros>
 <?php for ($k = $debutBloc; $k <= $finBloc; $k++): ?>
         <li><a href="<?= e($adresse(['page' => $k > 1 ? $k : null])) ?>" data-page="<?= $k ?>"<?= $k === $page ? ' aria-current="page"' : '' ?>><span class="sr">Page </span><?= $k ?></a></li>

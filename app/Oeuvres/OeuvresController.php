@@ -32,6 +32,13 @@ final class OeuvresController
     public const VUES = ['cartes', 'affiches', 'liste'];
     /** Nombre de titres par ligne proposé sur grand écran (au plus : la largeur minimale d'une carte l'emporte). */
     public const PAR_LIGNE = [2, 3, 4, 5];
+    /**
+     * Formats des affiches des résultats : un seul srcset pour les trois affichages (recherche.js ne change que sizes), de
+     * la petite affiche de la liste à la plus large colonne d'affiches (30 rem) en densité 2.
+     */
+    public const AFFICHES_RESULTATS = ['a92', 'a1140'];
+    /** Décennies proposées d'un clic dans la liste « Sortie » de la recherche, de la plus récente à la plus ancienne. */
+    private const DECENNIES = [2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950];
     /** Identifiant de suivi d'un visiteur : aucun membre ne le porte, son état de suivi est toujours vide. */
     private const VISITEUR = 0;
 
@@ -74,7 +81,10 @@ final class OeuvresController
     {
         ['texte' => $texte, 'tri' => $tri, 'page' => $page, 'de' => $de, 'a' => $a, 'lettre' => $lettre] = $d;
         $vide = $nb === 0 && !$erreur && !$limite;
-        $titre = $texte !== '' ? ($vide ? 'Rien trouvé pour « ' : 'Résultats pour « ') . $texte . ' »' : ($vide ? 'À découvrir : rien avec ces filtres' : 'À découvrir');
+        // Page au-delà de la dernière (adresse modifiée à la main, liste raccourcie chez TMDB) : la page le dit.
+        $auDela = $nb === 0 && $pages > 0 && $page > $pages && !$erreur && !$limite;
+        $titre = $erreur ? 'Recherche indisponible pour le moment' : ($limite ? 'Recherche en pause' : ($auDela ? 'Page ' . $page . ' : au-delà des résultats' : null));
+        $titre ??= $texte !== '' ? ($vide ? 'Rien trouvé pour « ' : 'Résultats pour « ') . $texte . ' »' : ($vide ? 'À découvrir : rien avec ces filtres' : 'À découvrir');
         $annees = match (true) {
             $de !== null && $de === $a => 'sortis en ' . $de,
             $de !== null && $a !== null => 'sortis de ' . $de . ' à ' . $a,
@@ -88,6 +98,7 @@ final class OeuvresController
         $statut = match (true) {
             $erreur => 'La recherche passe par TMDB, qui ne répond pas pour le moment. Réessaie dans une minute.',
             $limite => 'Beaucoup de recherches d\'un coup : attends une minute avant de recommencer.',
+            $auDela => 'Les résultats s\'arrêtent à la page ' . $pages . '.',
             $nb === 0 && $texte !== '' => $surPage && $suite ? 'Rien sur cette page avec ces filtres. Essaie la page suivante ou enlève un filtre.' : 'Rien trouvé. Vérifie l\'orthographe, tape un seul mot du titre ou essaie son titre original.',
             $nb === 0 => $lettre !== null && $suite ? 'Aucun titre de cette page ne commence par cette lettre. Essaie la page suivante ou une autre lettre.' : 'Rien à proposer avec ces filtres. Change de type, de genre ou d\'années.',
             $texte !== '' && $surPage => $nb . ($nb > 1 ? ' titres retenus' : ' titre retenu') . ' sur cette page' . ($pages > 1 ? ' (page ' . $page . ' sur ' . $pages . ')' : ''),
@@ -106,6 +117,32 @@ final class OeuvresController
     private static function anneeMax(): int
     {
         return (int) date('Y') + 5;
+    }
+
+    /**
+     * Choix de la liste « Sortie » : clé => [libellé, de, à]. '' : toutes les années ; 'precis' : champs De et À de la page
+     * (montrés seulement pour ce choix). Les autres remplissent De et À d'un clic ; l'adresse ne garde que de= et a=.
+     * @return array<string, array{0: string, 1: ?int, 2: ?int}>
+     */
+    public static function sorties(): array
+    {
+        $an = (int) date('Y');
+        $s = ['' => ['Toutes', null, null], 'annee' => ['En ' . $an, $an, $an]];
+        foreach (self::DECENNIES as $d) {
+            $s[(string) $d] = ['Années ' . $d, $d, $d + 9];
+        }
+        return $s + ['avant-1950' => ['Avant 1950', null, 1949], 'precis' => ['Période précise', null, null]];
+    }
+
+    /** Choix de la liste « Sortie » qui correspond à des années lues : un choix tout fait, sinon 'precis'. */
+    public static function sortie(?int $de, ?int $a): string
+    {
+        foreach (self::sorties() as $cle => [, $d, $f]) {
+            if ((string) $cle !== 'precis' && $d === $de && $f === $a) {
+                return (string) $cle;
+            }
+        }
+        return 'precis';
     }
 
     /**
@@ -163,7 +200,7 @@ final class OeuvresController
             'media' => (string) $o['media'],
             'id' => (int) $o['tmdb_id'],
             'lien' => Catalogue::lien($type, (int) $o['tmdb_id']),
-            'affiche' => Affiches::sourcesJson('oeuvre', (int) $o['id'], Affiches::AFFICHE_PETITE, is_string($o['affiche']) ? $o['affiche'] : null),
+            'affiche' => Affiches::sourcesJson('oeuvre', (int) $o['id'], self::AFFICHES_RESULTATS, is_string($o['affiche']) ? $o['affiche'] : null),
         ];
         if ($ligne !== null) {
             $r['etat'] = Suivi::libelle($ligne === false ? null : $ligne);
@@ -200,6 +237,12 @@ final class OeuvresController
         [$de, $a] = [$annee('de'), $annee('a')];
         if ($de !== null && $a !== null && $de > $a) {
             [$de, $a] = [$a, $de];
+        }
+        // Liste « Sortie » envoyée sans JavaScript : un choix tout fait l'emporte sur les champs De et À (cachés alors).
+        $sortie = is_string($_GET['sortie'] ?? null) ? $_GET['sortie'] : 'precis';
+        $sorties = self::sorties();
+        if ($sortie !== 'precis' && isset($sorties[$sortie])) {
+            [, $de, $a] = $sorties[$sortie];
         }
         $choix = static fn (string $nom, array $liste): ?string => is_string($_GET[$nom] ?? null) && in_array($_GET[$nom], $liste, true) ? $_GET[$nom] : null;
         return [

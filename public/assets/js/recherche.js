@@ -19,6 +19,11 @@
   const tri = form.querySelector('select[name="tri"]');
   const lettre = form.querySelector('select[name="lettre"]');
   const annees = { de: form.querySelector('input[name="de"]'), a: form.querySelector('input[name="a"]') };
+  // « Sortie » : choix tout faits (années De et À données par le serveur), « Période précise » (champs De et À) ou toutes.
+  const sortie = form.querySelector('select[data-recherche-sortie]');
+  const SORTIES = [...sortie.options].filter((o) => o.dataset.de || o.dataset.a)
+    .map((o) => ({ cle: o.value, de: o.dataset.de ? Number(o.dataset.de) : null, a: o.dataset.a ? Number(o.dataset.a) : null }));
+  const sortieDe = (de, a) => (de === null && a === null ? '' : (SORTIES.find((s) => s.de === de && s.a === a) || { cle: 'precis' }).cle);
   const zone = page.querySelector('[data-recherche-resultats]');
   const titre = zone.querySelector('[data-r-titre]');
   const statut = zone.querySelector('[data-r-statut]');
@@ -72,6 +77,10 @@
     let de = anneeLue(p.get('de'));
     let a = anneeLue(p.get('a'));
     if (de !== null && a !== null && de > a) [de, a] = [a, de];
+    // Adresse d'un formulaire envoyé sans JavaScript : le choix tout fait l'emporte, comme au serveur.
+    const choix = p.get('sortie');
+    const fait = choix === '' ? { de: null, a: null } : SORTIES.find((s) => s.cle === choix);
+    if (choix !== null && choix !== 'precis' && fait) ({ de, a } = fait);
     const t = p.get('tri');
     const pr = prefs();
     const vue = VUES.includes(p.get('vue')) ? p.get('vue') : (pr.vue || 'cartes');
@@ -117,11 +126,13 @@
   // Champ dont les choix successifs remplacent l'entrée d'historique (clavier dans une liste) jusqu'à ce qu'il perde le focus.
   let session = null;
 
-  function tailles(racine, vue) {
-    const t = affichage.tailles[vue];
+  // Affiches : un seul résultat est mis en avant (affiches-1, recherche.css :only-child).
+  const taille = (e) => affichage.tailles[e.vue === 'affiches' ? 'affiches-' + (liste.children.length === 1 ? 1 : e.par) : e.vue] || '';
+  function tailles(racine, e) {
+    const t = taille(e);
     if (!t) return;
     racine.querySelectorAll('img[srcset]').forEach((i) => { i.sizes = t; });
-    racine.querySelectorAll('template').forEach((m) => tailles(m.content, vue));
+    racine.querySelectorAll('template').forEach((m) => tailles(m.content, e));
   }
 
   function element(r, retour) {
@@ -143,6 +154,9 @@
     const pastille = q('type');
     pastille.textContent = TYPES[r.type] || r.typeLibelle || '';
     pastille.className = 'pastille' + (r.type !== 'film' && TYPES[r.type] ? ' pastille--' + r.type : '');
+    const badge = q('badge');
+    badge.textContent = pastille.textContent;
+    badge.className = pastille.className + ' resultat__badge';
     q('annee').textContent = r.annee ? ' ' + r.annee : '';
     const etatTitre = q('etat');
     etatTitre.textContent = r.etat || '';
@@ -153,8 +167,9 @@
     if (r.affiche && typeof r.affiche.src === 'string' && r.affiche.src.startsWith('/images/')) {
       img.src = r.affiche.src;
       img.srcset = r.affiche.srcset || '';
-      img.sizes = affichage.tailles[etat.vue] || '';
+      img.sizes = taille(etat);
       img.hidden = false;
+      boite.querySelector('.resultat__repli').remove();
     } else if (img) {
       img.remove();
     }
@@ -214,7 +229,7 @@
     pages.hidden = !(derniere > 1);
     precedente.hidden = !(e.page > 1);
     suivante.hidden = !(e.page < derniere);
-    precedente.href = adresse(avec(e, { page: Math.max(1, e.page - 1) }), '/recherche/');
+    precedente.href = adresse(avec(e, { page: Math.max(1, Math.min(e.page - 1, derniere)) }), '/recherche/');
     suivante.href = adresse(avec(e, { page: Math.min(e.page + 1, Math.max(1, derniere)) }), '/recherche/');
     const debut = Math.floor((Math.min(e.page, Math.max(1, derniere)) - 1) / 5) * 5 + 1;
     const items = [];
@@ -244,6 +259,7 @@
     aide.hidden = !d.aide;
     montrerVide(vide, e);
     liste.replaceChildren(...d.resultats.map((r) => element(r, retour)));
+    tailles(liste, e);
     liste.hidden = vide;
     paginer(e, d.pages);
   }
@@ -255,8 +271,8 @@
     liensVue.forEach((a) => { if (a.dataset.vue === e.vue) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     liensPar.forEach((a) => { if (Number(a.dataset.par) === e.par) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     groupePar.hidden = e.vue === 'liste';
-    tailles(liste, e.vue);
-    tailles(modele.content, e.vue);
+    tailles(liste, e);
+    tailles(modele.content, e);
     const champs = { vue: e.vue !== 'cartes' ? e.vue : '', par: e.vue !== 'liste' && e.par !== affichage.par[e.vue] ? String(e.par) : '' };
     Object.keys(champs).forEach((n) => { caches[n].value = champs[n]; caches[n].disabled = !champs[n]; });
   }
@@ -272,6 +288,8 @@
     tri.value = e.tri;
     lettre.value = e.lettre;
     ['de', 'a'].forEach((n) => { if (document.activeElement !== annees[n]) annees[n].value = e[n] === null ? '' : String(e[n]); });
+    // « Période précise » gardée tant qu'on y tape (champ De ou À au focus), même vide ou sur des années toutes faites.
+    if (!Object.values(annees).includes(document.activeElement) || sortieDe(e.de, e.a) === 'precis') sortie.value = sortieDe(e.de, e.a);
     caches.type.value = e.type === 'tout' ? '' : e.type;
     caches.type.disabled = e.type === 'tout';
     liensType.forEach((a) => {
@@ -306,6 +324,8 @@
       })
       .catch((err) => {
         if (signal.aborted) return;
+        // Mêmes textes que la page rendue par le serveur (OeuvresController::textesRecherche).
+        titre.textContent = err.message === 'debit' ? 'Recherche en pause' : 'Recherche indisponible pour le moment';
         statut.textContent = err.message === 'debit' ? 'Beaucoup de recherches d\'un coup : attends une minute avant de recommencer.' : 'La recherche passe par TMDB, qui ne répond pas pour le moment. Réessaie dans une minute.';
         statut.classList.add('etat-oeuvres');
         aide.hidden = true;
@@ -350,6 +370,14 @@
     charger(depuisFormulaire(), 'ajouter');
   });
   [genre, tri, lettre].forEach((s) => s.addEventListener('change', () => choisir(s, 250)));
+  // « Sortie » : un choix tout fait remplit De et À et relance ; « Période précise » montre seulement les deux champs.
+  sortie.addEventListener('change', () => {
+    if (sortie.value === 'precis') return;
+    const s = SORTIES.find((x) => x.cle === sortie.value) || { de: null, a: null };
+    annees.de.value = s.de === null ? '' : String(s.de);
+    annees.a.value = s.a === null ? '' : String(s.a);
+    choisir(sortie, 250);
+  });
   // Années : quatre chiffres ou champ vidé ; une année hors bornes attend d'être corrigée.
   Object.values(annees).forEach((c) => {
     c.addEventListener('input', () => {
