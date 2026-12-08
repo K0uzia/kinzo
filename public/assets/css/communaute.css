@@ -273,6 +273,10 @@
 .explorer__conditions { font-size: var(--step--1); }
 .explorer__synthese { margin: 0; text-align: center; color: var(--color-text-muted); }
 .explorer__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+/* Défis publics (Explorer) et défis en favori : cartes de /defis/, même écart que les cartes de listes voisines. */
+.explorer__defis { scroll-margin-top: calc(var(--entete-h) + var(--space-3)); }
+.explorer__defis .defis__synthese { margin: 0; }
+:is(.explorer, .favoris) .defis-grille { gap: var(--space-4); }
 
 /* Modération : une carte par contenu signalé, décisions côte à côte. */
 .moderation__bloc { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }

@@ -14,3 +14,18 @@ Corrections : 1) Recadrer le héros (personnage visible à côté des affiches),
 Règles qui tranchent les avis contradictoires : web-ui-states, « Listes à tous les volumes » (grille sans orphelin) : nombre impair, la dernière carte prend la rangée, en ligne ; la page 2 tombe juste. web-design, « Un seul bouton principal par écran » : « Ouvrir la liste » reste un contour (pas de bouton plein sur une page de consultation). Choix validé du mode d'emploi : score affiché seulement s'il n'est pas nul. Le grand chiffre ambre est réservé au classement (compteur à 0 en gris).
 Historique (2026-12-07 et 08) : cinq passages « à reprendre » avant celui-ci (éventail qui coupait les titres, classement invisible, vignettes de 38 px sur téléphone, taille des cartes liée à la page, rangée à moitié vide). Changé au dernier tour : vignettes compactes retirées, suite en cartes légères aux affiches entières (environ 120 px à 1280, 80 px à 390) à toute page, podium en trois grandes affiches avec la place au-dessus, dernière carte impaire en largeur, « N titres » retiré quand la progression le dit, compteur à 0 en gris. Les relecteurs se sont contredits sur le rang (partout, puis seulement avec des votes) et sur la densité de la suite (cartes compactes demandées, puis jugées illisibles).
 Verdict : à reprendre
+
+## Défis publics (2026-12-08)
+
+Page : /explorer/  ·  revue du 2026-12-08 (relecteur indépendant, défis publics)  ·  captures du dossier de travail v3-explorer-defis (cap2, cap3 : 390 et 1280 px, sombre et clair) ; état revu : bande « Défis publics » sur fond de surface entre le podium et la suite du classement
+Hiérarchie : moins bonne : bande de 903 px à 1280 entre « Juste derrière » et « La suite du classement » : elle coupe le classement et pèse autant que le podium.
+Rythme : meilleure en sombre (la bande coupe la suite), sans effet en clair (bande blanche sur fond crème).
+Images : égale : quatre affiches entières par carte, comme sur /defis/.
+Finition : moins bonne : cartes de défi différentes des cartes de listes voisines ; pastille de vote invisible en clair.
+Écarts :
+- P1 : placement au milieu du classement (1, 2-3, puis défis, puis 4 à 25).
+- P1 : téléphone : bande de 1346 px, affiches d'environ 65 px (double retrait bande et carte).
+- P2 : pastille de vote sans fond visible en clair ; cartes posées sur une bande plus claire qu'elles, à l'inverse des listes ; « 0 vote » en texte nu ; « par relecteur » et « par @relecteur » sur la même page ; écarts de 42 et 45 px autour de la bande.
+- Non vérifiable : 1 ou 3 défis (rangée à moitié vide).
+Verdict : à reprendre
+Corrigé après la revue, sans nouvelle revue (une seule relecture prévue pour ce lot) : la section passe après tout le classement, avant les numéros de page, et le décompte du haut y mène par un lien (« 4 défis publics après le classement ») ; fond de bande retiré (cartes sur le fond de la page, pastille de vote de nouveau visible en clair, plus de double retrait sur téléphone) ; écart entre cartes aligné sur les listes (--space-4). Restent : « 0 vote » en texte nu et « par @pseudo », propres à la carte commune avec /defis/ ; 1 ou 3 défis : grille auto-fit de /defis/ (une carte seule prend la largeur, trois cartes tiennent sur une rangée à 1280).

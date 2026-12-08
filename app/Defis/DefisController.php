@@ -204,8 +204,8 @@ final class DefisController
         return $d['origine'] === 'kinzo' ? 'k:' . $d['slug'] : 'd:' . $d['id'];
     }
 
-    /** Nombre de participants de chaque défi public. @param list<array<string, mixed>> $defis @return array<int, int> */
-    private static function nombres(array $defis): array
+    /** Nombre de participants de chaque défi public (aussi pour Explorer). @param list<array<string, mixed>> $defis @return array<int, int> */
+    public static function nombres(array $defis): array
     {
         $ids = array_map(static fn (array $d): int => (int) $d['id'], $defis);
         if ($ids === []) {

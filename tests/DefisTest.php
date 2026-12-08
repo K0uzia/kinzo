@@ -20,6 +20,7 @@ $_ENV['TMDB_API_READ'] = '';
 $_ENV['TMDB_API_KEY'] = '';
 require dirname(__DIR__) . '/app/bootstrap.php';
 
+use App\Communaute\CommunauteController as C;
 use App\Communaute\Favoris;
 use App\Communaute\ListesPerso;
 use App\Communaute\Moderation;
@@ -357,6 +358,41 @@ $ok(str_contains(View::capture('defis/badges', ['profil' => ['id' => $cyd, 'pseu
 MembreAuth::deconnexion();
 $ok($connecter('ben'), 'compte ben connecté');
 $ok(View::capture('defis/badges', ['profil' => ['id' => $cyd, 'pseudo' => 'cyd', 'visibilite' => 'amis']]) === '', 'profil : rien pour qui ne voit pas le profil');
+
+// ---------------------------------------------------------------- Explorer et favoris (défis publics)
+$explorer = static function () use ($get, $appeler): string {
+    $get('/explorer/');
+    [$html, $e] = $appeler([C::class, 'explorer']);
+    return $e === null ? $html : '';
+};
+$html = $explorer();
+$ok(str_contains($html, 'Défis publics') && str_contains($html, 'href="' . $public['adresse'] . '"') && str_contains($html, 'href="' . $inc['adresse'] . '"') && str_contains($html, 'defis.css'),
+    'Explorer : section « Défis publics », défis publics des autres en cartes, feuille des défis posée');
+$ok(!str_contains($html, $prive['adresse']) && !str_contains($html, $amis['adresse']) && !str_contains($html, $fini['adresse']), 'Explorer : défi privé, entre amis (même d\'un ami) et fini absents');
+Defis::masquer($sansParticiper['id'], 'Test.');
+$html = $explorer();
+$ok(str_contains($html, $public['adresse']) && !str_contains($html, $sansParticiper['adresse']), 'Explorer : défi masqué par la modération absent');
+Defis::retablir($sansParticiper['id']);
+Amis::bloquer($cyd, $ben);
+$html = $explorer();
+$ok(str_contains($html, $public['adresse']) && !str_contains($html, $inc['adresse']), 'Explorer : défi d\'un membre qui a bloqué le lecteur absent');
+Amis::debloquer($cyd, $ben);
+$ok(Favoris::basculer($ben, 'defi', $public['id'], true)['etat'] === 'ok', 'favori : ben garde le défi public d\'ana');
+$favorisBen = static function (array $query = []) use ($get, $appeler): string {
+    $get('/favoris/', $query);
+    [$html, $e] = $appeler([C::class, 'favoris']);
+    return $e === null ? $html : '';
+};
+$html = $favorisBen();
+$ok(str_contains($html, 'Défis en favori') && str_contains($html, 'href="' . $public['adresse'] . '"') && str_contains($html, '1 défi') && str_contains($html, 'defis.css'), 'Mes favoris : le défi en carte, compté dans la phrase, feuille des défis posée');
+$ok(str_contains($favorisBen(['type' => 'defi']), 'href="' . $public['adresse'] . '"'), 'Mes favoris : filtre ?type=defi');
+$blocProfil = App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben);
+$ok(str_contains($blocProfil, 'Défis en favori') && str_contains($blocProfil, 'href="' . $public['adresse'] . '"'), 'profil : le défi en favori montré');
+Defis::modifier($ana, $public['id'], ['nom' => 'Frissons', 'visibilite' => 'prive', 'sur_profil' => '1']);
+$html = $favorisBen();
+$ok(str_contains($html, '<h1>Mes favoris</h1>') && !str_contains($html, $public['adresse']) &&!str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), $public['adresse']) && Favoris::est($ben, 'defi', $public['id']),
+    'favori : défi devenu privé retiré de Mes favoris et du profil d\'un autre, sans être effacé');
+Defis::modifier($ana, $public['id'], ['nom' => 'Frissons', 'visibilite' => 'public', 'sur_profil' => '1']);
 
 // ---------------------------------------------------------------- routes, export, suppression
 $ok($router->has('/defis/') && $router->has('/defis/x/') && $router->has('/suivi/defis/rejoindre/', 'POST') && !$router->has('/suivi/defis/rejoindre/') && $router->has('/suivi/defis/creer/', 'POST'), 'routes : pages et envois en POST seulement');

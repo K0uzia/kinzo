@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Communaute;
 
 use App\Core\HttpException;
+use App\Defis\Defis;
+use App\Defis\DefisController;
 
 /**
  * Mes favoris (/favoris/), Explorer (/explorer/) et les envois génériques du contenu des membres : cœur, vote,
@@ -16,7 +18,7 @@ final class CommunauteController
     /** Classements d'Explorer : valeur de l'adresse (?tri=) => libellé. */
     public const TRIS = ['mieux' => 'Les mieux notées', 'recentes' => 'Les plus récentes'];
 
-    /** GET /favoris/?type=film|serie|anime&tout=1 */
+    /** GET /favoris/?type=film|serie|anime|liste|defi&tout=1 */
     public static function favoris(): void
     {
         $membre = Acces::membre();
@@ -24,11 +26,17 @@ final class CommunauteController
         $tous = Favoris::tous($id, $id);
         $comptes = array_count_values(array_column($tous, 'groupe'));
         $comptes = array_intersect_key(array_replace(array_fill_keys(array_keys(Favoris::GROUPES), 0), $comptes), $comptes);
-        $type = is_string($_GET['type'] ?? null) && in_array($_GET['type'], ['film', 'serie', 'anime', 'liste'], true) ? $_GET['type'] : 'tous';
+        $type = is_string($_GET['type'] ?? null) && in_array($_GET['type'], ['film', 'serie', 'anime', 'liste', 'defi'], true) ? $_GET['type'] : 'tous';
         $oeuvres = array_values(array_filter($tous, static fn (array $o): bool => in_array($o['groupe'], ['film', 'serie', 'anime'], true) && ($type === 'tous' || $o['groupe'] === $type)));
         $listes = array_values(array_filter($tous, static fn (array $o): bool => $o['groupe'] === 'liste'));
         $ids = array_map(static fn (array $o): int => (int) $o['id'], $listes);
+        // Défis en favori (F24) : seulement ceux que Objets::decrire ouvre encore au membre (Favoris::tous).
+        $defis = array_values(array_map(static fn (array $o): array => $o['defi'], array_filter($tous, static fn (array $o): bool => $o['groupe'] === 'defi' && is_array($o['defi'] ?? null))));
         Acces::page('communaute/favoris', 'Mes favoris', [
+            'defis' => $defis,
+            'resumes' => array_map(static fn (array $d): array => DefisController::resume($id, $d), $defis),
+            'apercusDefis' => array_map(static fn (array $d): array => Defis::apercu($d, $id), $defis),
+            'moi' => $id,
             'oeuvres' => $oeuvres,
             'comptes' => $comptes,
             'listes' => $listes,
@@ -38,7 +46,7 @@ final class CommunauteController
             'apercus' => ListesPerso::apercus($ids),
             'progressions' => ListesPerso::progressions($id, $ids),
             'tout' => ($_GET['tout'] ?? null) === '1',
-        ], ['/assets/css/listes.css', '/assets/css/profil.css']);
+        ], ['/assets/css/listes.css', '/assets/css/profil.css', ...($defis !== [] ? ['/assets/css/defis.css'] : [])]);
     }
 
     /** GET /explorer/?tri=mieux|recentes&page=n */
@@ -54,7 +62,12 @@ final class CommunauteController
             throw HttpException::notFound();
         }
         $ids = array_column($r['listes'], 'id');
+        // Défis publics (F24) : page 1 seulement, les mieux votés d'abord, mêmes exclusions que les listes (Defis::publics).
+        $defis = $page === 1 && Defis::actif() ? Defis::publics($id, (int) config('defis.publics_montres', 12)) : [];
         Acces::page('communaute/explorer', 'Explorer', [
+            'defis' => $defis,
+            'participants' => DefisController::nombres($defis),
+            'apercusDefis' => array_map(static fn (array $d): array => Defis::apercu($d, $id), $defis),
             'listes' => $r['listes'],
             'total' => $r['total'],
             'tri' => $tri,
@@ -64,7 +77,7 @@ final class CommunauteController
             'pseudo' => (string) $membre['pseudo'],
             'apercus' => ListesPerso::apercus($ids),
             'progressions' => ListesPerso::progressions($id, $ids),
-        ], ['/assets/css/listes.css']);
+        ], ['/assets/css/listes.css', ...($defis !== [] ? ['/assets/css/defis.css'] : [])]);
     }
 
     /** Adresse d'Explorer ; valeurs par défaut omises. */

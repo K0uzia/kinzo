@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Blocs du profil /@pseudo/ (V3) : ses listes montrées sur le profil (quatre au plus, lien vers toutes) et ses favoris
- * (affiches des titres, cartes des listes), ce que le lecteur peut en voir ; masqués sans contenu, sauf chez soi (une
+ * (affiches des titres, listes et défis en liens), ce que le lecteur peut en voir ; masqués sans contenu, sauf chez soi (une
  * phrase et le lien qui crée la première liste).
  * @var array{id: int, pseudo: string} $profil @var bool $moi @var list<array<string, mixed>> $listes @var int $nombreListes
  * @var array<int, int> $nombres @var array<int, list<array<string, mixed>>> $apercus @var array<int, array{vus: int, total: int}> $progressions
@@ -16,6 +16,7 @@ use App\Oeuvres\Format;
 $p = $profil['pseudo'];
 $oeuvres = [...($favoris['film'] ?? []), ...($favoris['serie'] ?? []), ...($favoris['anime'] ?? [])];
 $listesFavorites = $favoris['liste'] ?? [];
+$defisFavoris = $favoris['defi'] ?? [];
 $nombreFavoris = array_sum(array_map('count', $favoris));
 ?>
 <?php if ($listes !== [] || $moi): ?>
@@ -74,12 +75,13 @@ $nombreFavoris = array_sum(array_map('count', $favoris));
 <?php endforeach ?>
   </ul>
 <?php endif ?>
-<?php if ($listesFavorites !== []): ?>
-  <p class="profil-communaute__listes"><span class="p10-sous">Listes en favori :</span>
-<?php foreach (array_slice($listesFavorites, 0, 6) as $i => $o): ?>
-    <a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a><span class="p10-sous"> de <?= e((string) ($o['auteur_pseudo'] ?? '')) ?></span><?= $i < min(6, count($listesFavorites)) - 1 ? ',' : '' ?>
+<?php // Listes et défis en favori : une ligne chacun, six au plus ; chaque entrée d'un bloc (virgule collée, « d' » devant une voyelle). ?>
+<?php foreach (['Listes en favori' => $listesFavorites, 'Défis en favori' => $defisFavoris] as $libelle => $objets): if ($objets === []) { continue; } $montres = array_slice($objets, 0, 6); ?>
+  <p class="profil-communaute__listes"><span class="p10-sous"><?= e($libelle) ?> :</span>
+<?php foreach ($montres as $i => $o): $auteur = (string) ($o['auteur_pseudo'] ?? ''); ?>
+    <span><a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a><span class="p10-sous"> <?= preg_match('/^[aeiouy]/i', $auteur) === 1 ? 'd\'' : 'de ' ?><?= e($auteur) ?></span><?= $i < count($montres) - 1 ? ',' : '' ?></span>
 <?php endforeach ?>
   </p>
-<?php endif ?>
+<?php endforeach ?>
 </section>
 <?php endif ?>

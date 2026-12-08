@@ -11,3 +11,17 @@ Règle qui tranche : web-ui-states, « Listes à tous les volumes » (grille san
 Changé à cette passe : grille d'affiches en rangées centrées (6 à 1280, 4 entre 768 et 1024, 3 sur téléphone : 9 titres font trois rangées pleines).
 Historique (2026-12-07 et 08) : « meilleure » aux revues 3, 4, 7, 8 et à celle-ci ; « à reprendre » aux revues 5 (régression corrigée), 6 (feuille de style cassée, réparée), 9 et 10.
 Verdict : meilleure
+
+## Défis en favori (2026-12-08)
+
+Page : /favoris/  ·  revue du 2026-12-08 (relecteur indépendant, défis publics)  ·  captures du dossier de travail v3-explorer-defis (cap2, cap3 : 390 et 1280 px, sombre et clair, et ligne du profil)
+Hiérarchie : égale : « Défis en favori » en dernier, après les listes ; filtre « Défis 4 » dans la rangée d'onglets, six onglets sans défilement à 390 px.
+Rythme : égale : trois groupes de suite au même fond et au même titre (seuil d'avertissement, non bloquant).
+Images : égale : affiches entières, rien de rogné ; celles des défis sans filet, celles des listes avec.
+Finition : moins bonne : cartes de défi décalées par rapport aux cartes de listes du groupe au-dessus.
+Écarts :
+- P2 : écart entre cartes de 16 px (défis) contre 24 px (listes). Corrigé ensuite : même écart (--space-4) pour les cartes de défis d'Explorer et des favoris.
+- P2 : retrait intérieur différent (17 px dans une carte de liste, 25 px dans une carte de défi). Non corrigé : carte commune avec /defis/.
+- P2 : « par essai_un » (listes) et « par @essai_un » (défis). Non corrigé : carte commune avec /defis/.
+- P2 : ligne du profil : espace avant chaque virgule, « de essai_un » sans élision. Corrigé ensuite pour les listes et les défis (entrée d'un seul bloc, « d'essai_un »).
+Verdict : bon

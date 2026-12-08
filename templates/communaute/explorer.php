@@ -6,6 +6,8 @@
  * Page 1 : la première liste en vedette (sur son image de fond), les deux suivantes en grand (podium), le reste en grille
  * de cartes à deux colonnes (la dernière en largeur si leur nombre est impair) ; pages suivantes : la même grille. La place au classement en grand chiffre sur le podium (et sur la
  * vedette quand elle a un score positif), en sur-titre (« N° 4 ») dans la grille. Vide : état centré.
+ * Page 1, après le classement des listes (avant les numéros de page) : « Défis publics » (Defis::publics, les mieux votés d'abord), cartes de templates/defis/carte.php.
+ * @var list<array<string, mixed>> $defis @var array<int, int> $participants @var array<int, list<array<string, mixed>>> $apercusDefis
  * @var list<array<string, mixed>> $listes @var string $pseudo @var int $total @var string $tri @var int $page @var int $pages @var int $moi
  * @var array<int, list<array<string, mixed>>> $apercus @var array<int, array{vus: int, total: int}> $progressions
  */
@@ -16,12 +18,33 @@ use App\Oeuvres\Format;
 $n = count($listes);
 // Place au classement (« Les mieux notées ») : page 1, la vedette et 24 autres ; ensuite 24 par page.
 $decalage = $page <= 1 ? 0 : App\Communaute\ListesPerso::PAR_PAGE_EXPLORER + 1 + ($page - 2) * App\Communaute\ListesPerso::PAR_PAGE_EXPLORER;
+// Défis publics (page 1) : après tout le classement des listes (qui reste d'un seul tenant), avant les numéros de page ;
+// lien d'accès depuis le décompte du haut.
+$sectionDefis = static function () use ($defis, $participants, $apercusDefis, $moi): void {
+    if ($defis === []) {
+        return;
+    }
+?>
+  <section class="listes-perso__section explorer__defis" id="defis-publics" aria-labelledby="t-defis">
+    <div class="listes-perso__section-tete">
+      <h2 id="t-defis">Défis publics</h2>
+      <a class="lien-fleche" href="/defis/">Tous les défis<?php partial('icone', ['nom' => 'chevron']) ?></a>
+    </div>
+    <p class="p10-sous defis__synthese"><?= count($defis) ?> <?= count($defis) > 1 ? 'défis des membres, en cours ou à venir, les mieux votés d\'abord. Rejoins-en un depuis sa page.' : 'défi d\'un membre, en cours ou à venir. Rejoins-le depuis sa page.' ?></p>
+    <ul class="defis-grille<?= in_array(count($defis), [2, 4], true) ? ' defis-grille--deux' : '' ?>">
+<?php foreach ($defis as $i => $d): ?>
+      <li data-apparition><?= View::capture('defis/carte', ['defi' => $d, 'score' => (int) $d['score'], 'participants' => $participants[$d['id']] ?? 0, 'lecteur' => $moi, 'apercu' => $apercusDefis[$i] ?? []]) ?></li>
+<?php endforeach ?>
+    </ul>
+  </section>
+<?php
+};
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/explorer/', 'Explorer']]]) ?>
 <div class="conteneur explorer">
   <header class="listes-perso__tete">
     <h1>Explorer</h1>
-    <p class="listes-perso__resume">Les listes publiques des membres de Kinzo. Vote pour celles qui te plaisent, signale ce qui n'a rien à faire ici.</p>
+    <p class="listes-perso__resume">Les listes<?= $defis !== [] ? ' et les défis publics' : ' publiques' ?> des membres de Kinzo. Vote pour <?= $defis !== [] ? 'ce qui te plaît' : 'celles qui te plaisent' ?>, signale ce qui n'a rien à faire ici.</p>
     <p class="explorer__conditions"><a class="lien" href="/mentions/#publier">Conditions de publication</a></p>
   </header>
 <?php if ($total === 0): ?>
@@ -30,6 +53,7 @@ $decalage = $page <= 1 ? 0 : App\Communaute\ListesPerso::PAR_PAGE_EXPLORER + 1 +
     <p>Rends une de tes listes publique pour ouvrir le bal : elle arrivera ici.</p>
     <p class="favoris__vide-actions"><a class="bouton" href="/@<?= e(rawurlencode($pseudo)) ?>/listes/">Mes listes</a></p>
   </section>
+<?php $sectionDefis() ?>
 <?php else: ?>
   <nav class="liste-genre__filtres explorer__tris" aria-label="Classer les listes">
     <ul>
@@ -38,7 +62,7 @@ $decalage = $page <= 1 ? 0 : App\Communaute\ListesPerso::PAR_PAGE_EXPLORER + 1 +
 <?php endforeach ?>
     </ul>
   </nav>
-  <p class="explorer__synthese"><?= $total ?> <?= $total > 1 ? 'listes publiques' : 'liste publique' ?><?= $pages > 1 ? ', page ' . $page . ' sur ' . $pages : '' ?>.</p>
+  <p class="explorer__synthese"><?= $total ?> <?= $total > 1 ? 'listes publiques' : 'liste publique' ?><?= $pages > 1 ? ', page ' . $page . ' sur ' . $pages : '' ?>.<?php if ($defis !== []): ?> <a class="lien" href="#defis-publics"><?= count($defis) ?> <?= count($defis) > 1 ? 'défis publics' : 'défi public' ?> après le classement</a><?php endif ?></p>
 <?php
 $carte = static function (array $l, int $i, string $forme) use ($apercus, $progressions, $tri, $moi, $decalage): string {
     $place = $decalage + $i + 1;
@@ -90,6 +114,7 @@ $reste = array_slice($listes, count($vedette) + count($podium), null, true);
     </ul>
   </section>
 <?php endif ?>
+<?php $sectionDefis() ?>
 <?php if ($pages > 1): ?>
   <nav class="explorer__pages" aria-label="Pages d'Explorer">
 <?php if ($page > 1): ?>

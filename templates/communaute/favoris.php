@@ -11,6 +11,8 @@
  * @var list<array<string, mixed>> $listes listes en favori @var string $type filtre (tous, film, serie, anime)
  * @var string $pseudo @var array<int, int> $nombres @var array<int, list<array<string, mixed>>> $apercus
  * @var array<int, array{vus: int, total: int}> $progressions @var bool $tout
+ * Défis en favori (?type=defi) : cartes de templates/defis/carte.php, ta progression si tu y participes.
+ * @var list<array<string, mixed>> $defis @var array<int, array<string, mixed>> $resumes @var array<int, list<array<string, mixed>>> $apercusDefis @var int $moi
  */
 use App\Communaute\Favoris;
 use App\Core\View;
@@ -26,7 +28,7 @@ foreach ($comptes as $g => $n) {
 }
 $titresTotal = array_sum(array_intersect_key($comptes, array_flip(['film', 'serie', 'anime'])));
 $filtres = ['tous' => ['Tous', $total]];
-foreach (['film', 'serie', 'anime', 'liste'] as $g) {
+foreach (['film', 'serie', 'anime', 'liste', 'defi'] as $g) {
     if (($comptes[$g] ?? 0) > 0) {
         $filtres[$g] = [Favoris::GROUPES[$g], $comptes[$g]];
     }
@@ -91,7 +93,7 @@ $adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . ((
       </span>
     </a>
   </section>
-<?php if ($grille === [] && $listes === []): ?>
+<?php if ($grille === [] && $listes === [] && $defis === []): ?>
   <p class="favoris__suite">Touche le cœur d'autres fiches pour les garder ici. <a class="lien-fleche" href="/recherche/">Chercher un titre<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
 <?php endif ?>
 <?php endif ?>
@@ -135,6 +137,16 @@ $adresse = static fn (string $t, bool $tout = false): string => '/favoris/' . ((
 <?= View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => $nombres[$l['id']] ?? 0, 'apercu' => $apercus[$l['id']] ?? [], 'progression' => $progressions[$l['id']] ?? null,
     'auteur' => true, 'moi' => $l['pseudo'] === $pseudo, 'gestion' => false, 'grande' => count($listes) === 1, 'sur' => count($listes) === 1 ? 'Liste en favori' : '']) ?>
       </li>
+<?php endforeach ?>
+    </ul>
+  </section>
+<?php endif ?>
+<?php if ($defis !== [] && in_array($type, ['tous', 'defi'], true)): ?>
+  <section class="favoris__groupe" id="favoris-defis" aria-labelledby="t-favoris-defis">
+    <h2 id="t-favoris-defis">Défis en favori</h2>
+    <ul class="defis-grille<?= in_array(count($defis), [2, 4], true) ? ' defis-grille--deux' : '' ?>">
+<?php foreach ($defis as $i => $d): ?>
+      <li data-apparition><?= View::capture('defis/carte', ['defi' => $d, 'resume' => $resumes[$i] ?? null, 'lecteur' => $moi, 'apercu' => $apercusDefis[$i] ?? []]) ?></li>
 <?php endforeach ?>
     </ul>
   </section>
