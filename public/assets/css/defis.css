@@ -197,6 +197,9 @@ a.defi-comptes__lien:focus-visible { outline: var(--focus-largeur) solid var(--c
 .defi-cocher__formulaire { display: grid; margin-top: var(--space-1); }
 .defi-cocher__vu { width: 100%; }
 .defi-cocher__vu .ico { width: 1em; height: 1em; }
+/* Titre coché parti de la liste : sa phrase et « Annuler » prennent sa place sur toute une rangée (zones.js). */
+.defi-page .listes-grille > .geste-ligne { grid-column: 1 / -1; align-self: center; }
+.defi-page .listes-grille > .geste-ligne > .geste { margin: 0; }
 .defi-comptes__nom { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; font-size: var(--step--1); font-weight: 600; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 
 @media (min-width: 48rem) {

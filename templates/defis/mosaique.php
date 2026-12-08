@@ -8,14 +8,16 @@
  * l'approche. Dans une carte de défi (carte.php), les affiches passent au-dessus du lien de la carte.
  * @var list<array{id: int, type: string, tmdb_id: int, titre: string, langue: ?string, affiche: ?string}> $apercu
  * @var string $classe @var string $sizes
- * Facultatif : ?string $type (couleur des cases vides)
+ * Facultatif : ?string $type (couleur des cases vides), ?string $zone (page d'un défi : la bande est une zone relue après
+ * une coche, zones.js)
  */
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
 
 $type = isset($type) && is_string($type) && in_array($type, ['serie', 'anime'], true) ? $type : 'film';
+$zone = isset($zone) && is_string($zone) && $zone !== '' ? $zone : null;
 ?>
-<span class="mosaique mosaique--<?= e($type) ?> <?= e($classe) ?>">
+<span class="mosaique mosaique--<?= e($type) ?> <?= e($classe) ?>"<?= $zone !== null ? ' data-zone="' . e($zone) . '"' : '' ?>>
 <?php for ($i = 0; $i < 4; $i++):
     $o = $apercu[$i] ?? null;
     if ($o === null): ?>

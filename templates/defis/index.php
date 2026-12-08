@@ -3,7 +3,8 @@
 /**
  * Défis /defis/ (F24, F18 ; maquette docs/maquettes/defis.md) : défi du mois en vedette (badges à gagner, « Rejoindre »
  * ou progression), mes défis, calendrier de Kinzo (12 mois), défis publics des membres classés par votes, lancer un défi
- * (volet), mes badges. Zones (zones.js) : la vedette et mes défis se relisent après « Rejoindre » sans rechargement.
+ * (volet), mes badges. Zones (zones.js) : la vedette, mes défis, mes badges et le calendrier (« Rejoint ») se relisent
+ * après « Rejoindre » sans rechargement.
  * @var ?array<string, mixed> $moisCourant @var list<array<string, mixed>> $rejoints @var array<string, array<string, mixed>> $suivis
  * @var list<array<string, mixed>> $calendrier @var list<array<string, mixed>> $publics @var array<int, int> $participants
  * @var int $moi @var string $pseudo @var array<string, mixed> $saisie @var list<array<string, mixed>> $listes
@@ -80,7 +81,7 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
   </section>
 <?php endif ?>
   </div>
-  <section class="defis__bloc defis__badges" aria-labelledby="t-badges">
+  <section class="defis__bloc defis__badges" aria-labelledby="t-badges" data-zone="defis-badges">
     <header class="defis__bande-tete">
       <h2 id="t-badges">Mes badges</h2>
 <?php if ($badges !== []): ?>
@@ -119,7 +120,7 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
     </details>
   </section>
 <?php if ($calendrier !== []): ?>
-  <section class="defis__bloc defis__bande" aria-labelledby="t-calendrier">
+  <section class="defis__bloc defis__bande" aria-labelledby="t-calendrier" data-zone="defis-calendrier">
     <header class="defis__bande-tete">
       <h2 id="t-calendrier">Le calendrier de Kinzo</h2>
       <p>Un défi par mois, toute l'année. Rejoins un défi à venir dès maintenant : il comptera dès son premier jour.</p>

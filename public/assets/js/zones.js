@@ -62,6 +62,14 @@
   function preparer(copie, vieille, envoye) {
     copie.querySelectorAll('script').forEach((s) => s.remove());
     copie.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));
+    // Images différées (Affiches::differee) : aucun script ne poserait celles de la copie ; posées ici en chargement
+    // paresseux (l'image déjà chargée est reprise juste après). Le noscript, lu comme du HTML par DOMParser, part.
+    copie.querySelectorAll('noscript').forEach((el) => el.remove());
+    copie.querySelectorAll('template[data-approche]').forEach((t) => {
+      const contenu = t.content.cloneNode(true);
+      contenu.querySelectorAll('img').forEach((i) => { i.loading = 'lazy'; });
+      t.replaceWith(contenu);
+    });
     if (!vieille) return;
     const images = new Map([...vieille.querySelectorAll('img[src]')].map((i) => [i.getAttribute('src'), i]));
     copie.querySelectorAll('img[src]').forEach((i) => {
@@ -130,10 +138,18 @@
   async function rafraichir(options, docRecu) {
     const n = ++tour;
     const form = options.form || null;
-    const actif = document.activeElement;
+    // Safari ne donne pas le focus au bouton cliqué mais à un ancêtre focalisable (main, tabindex="-1") : un ancêtre du
+    // formulaire utilisé n'est pas un repère (la page sauterait en haut), le bouton d'envoi le remplace.
+    const brut = document.activeElement;
+    const actif = brut && form && brut !== form && brut.contains(form) ? document.body : brut;
     const focus = repere(actif && actif !== document.body ? actif : (form && form.querySelector('[type="submit"]')));
     const ancre = actif && actif !== document.body && actif.isConnected ? actif : (form && form.isConnected ? form : null);
     const haut = typeof options.haut === 'number' ? options.haut : (ancre ? ancre.getBoundingClientRect().top : null);
+    // Ligne d'une liste repérée (id, dans une zone) qui porte le formulaire : si elle disparaît (titre coché qui quitte
+    // « À cocher » d'un défi), la phrase du geste prend sa place, dans une ligne à elle.
+    const ligne = form && form.isConnected ? form.closest('li') : null;
+    const place = ligne && ligne.parentElement.id && ligne.closest(ZONE)
+      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne) } : null;
     let doc = docRecu;
     if (!doc) {
       try {
@@ -161,10 +177,22 @@
         phrase.removeAttribute('autofocus');
         phrase.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));
       }
+      let repli = null;
       if (phrase && !phrase.isConnected) {
         const lieu = form && retrouver({ form: cleForm(form) });
+        const liste = !lieu && place ? document.getElementById(place.liste) : null;
         const h1 = document.querySelector('main h1');
-        if (lieu) lieu.form.after(phrase); else if (h1) h1.after(phrase);
+        if (lieu) {
+          lieu.form.after(phrase);
+        } else if (liste) {
+          repli = document.createElement('li');
+          repli.className = 'geste-ligne';
+          repli.dataset.geste = '';
+          repli.append(phrase);
+          liste.insertBefore(repli, liste.children[place.rang] || null);
+        } else if (h1) {
+          h1.after(phrase);
+        }
       }
       const erreur = document.querySelector(`${ZONE} [aria-invalid="true"]`);
       const equivalent = retrouver(focus);
@@ -175,10 +203,13 @@
       }
       if (cible) {
         cible.focus({ preventScroll: true });
-        if (haut !== null && cible === equivalent) {
+        if (haut !== null && (cible === equivalent || (repli && repli.contains(cible)))) {
           const boite = defileur(cible);
           const ecart = cible.getBoundingClientRect().top - haut;
           if (ecart) boite.scrollTo({ top: boite.scrollTop + ecart, behavior: 'instant' });
+        } else {
+          // Autre élément (phrase posée ailleurs) : amené à l'écran s'il en sort, au plus près.
+          cible.scrollIntoView({ block: 'nearest' });
         }
       }
       resultat = phrase && phrase.isConnected ? phrase : (cible || document.body);
@@ -239,11 +270,13 @@
         return rafraichir({ form }, doc).then((fait) => {
           if (!fait) { location.assign(location.href); return; }
           const message = [...document.querySelectorAll(`${ZONE} .message`)].find((m) => !ancien.has(m.textContent));
-          // Phrase data-sans-focus (vote) : annoncée seulement, le focus reste sur le bouton utilisé.
-          if (message && !message.hasAttribute('data-sans-focus') && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
+          if (message && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
+          // Phrase focalisée hors de l'écran (sous les boutons, sur téléphone) : amenée au plus près, sans saut.
+          if (message && document.activeElement === message) message.scrollIntoView({ block: 'nearest' });
           const annonce = document.querySelector('[data-suivi-annonce]');
           const texte = message || (fait.matches && fait.matches('[data-geste]') ? fait : null);
-          if (annonce && texte) { annonce.textContent = ''; setTimeout(() => { annonce.textContent = texte.textContent.trim(); }, 50); }
+          // Phrase qui a reçu le focus : déjà lue, pas annoncée une seconde fois.
+          if (annonce && texte && !texte.contains(document.activeElement)) { annonce.textContent = ''; setTimeout(() => { annonce.textContent = texte.textContent.trim(); }, 50); }
         });
       })
       .catch(normal);

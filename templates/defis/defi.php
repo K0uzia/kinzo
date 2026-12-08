@@ -6,7 +6,8 @@
  * Quitter ; cœur, vote et Signaler d'un défi de membre), classement entre amis, titres à cocher (source visible), titres
  * qui comptent déjà ; chez l'auteur : Modifier, Supprimer. Chaque affiche (à cocher, comptée, idée, mosaïque du haut)
  * est un lien vers la fiche de son titre (décision du 2026-12-08) ; sous une affiche à cocher, « Vu » est un vrai
- * formulaire (suivi.js) ; après une coche ou un envoi, les zones se relisent sans rechargement (zones.js).
+ * formulaire (suivi.js) ; après une coche ou un envoi, les zones se relisent sans rechargement (zones.js) : bande
+ * d'affiches, tête et progression, badges, actions, entre amis, titres qui comptent, titres à cocher et idées.
  * @var array<string, mixed> $defi @var bool $moi @var bool $participe @var ?string $depuis jour d'où ses visionnages comptent
  * (Defis::rejointLe) @var array<string, mixed> $progression
  * @var list<array<string, mixed>> $classement @var list<array<string, mixed>> $aCocher @var int $nombreACocher @var bool $tout
@@ -66,7 +67,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
 <?php partial('ariane', ['etapes' => $etapes]) ?>
 <div class="conteneur liste-genre defi-page">
   <div class="defi-haut">
-<?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $d['type'], 'classe' => 'defi-haut__mosaique', 'sizes' => '(min-width: 75rem) 13rem, (min-width: 48rem) 10rem, 22vw']) ?>
+<?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $d['type'], 'classe' => 'defi-haut__mosaique', 'sizes' => '(min-width: 75rem) 13rem, (min-width: 48rem) 10rem, 22vw', 'zone' => 'defi-apercu']) ?>
   <div class="defi-haut__texte">
   <header class="defi-page__tete" data-zone="defi-tete">
 <?php if ($d['origine'] === 'kinzo'): ?>
@@ -214,11 +215,14 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
   </section>
 <?php endif ?>
   </div>
+<?php // Titres à cocher et idées : relus après une coche (le titre coché quitte la liste, le suivant y entre ; idées quand tout est vu). ?>
+  <div class="defi-page__zone" data-zone="defi-a-cocher">
 <?php if ($aCocher !== []): ?>
   <section class="defi-page__bloc" aria-labelledby="t-a-cocher">
     <h2 id="t-a-cocher">À cocher</h2>
     <p class="liste-genre__consigne"><?= $nombreACocher ?> <?= $nombreACocher > 1 ? 'titres pas encore vus' : 'titre pas encore vu' ?> dans la liste du défi. Touche une affiche pour ouvrir sa fiche, ou « Vu » pour le cocher d'ici.<?= $nombreACocher > count($aCocher) ? ' Les ' . count($aCocher) . ' premiers sont affichés.' : '' ?></p>
-    <ol class="listes-grille">
+<?php // Liste repérée (id) : après une coche, la phrase et « Annuler » prennent la place du titre parti (zones.js). ?>
+    <ol class="listes-grille" id="defi-a-cocher">
 <?php foreach ($aCocher as $t):
     $cle = $t['media'] . ':' . $t['tmdb_id'];
     $e = $etats[$cle] ?? ['vu' => false, 'libelle' => '', 'statut' => null];
@@ -270,4 +274,5 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     </ul>
   </section>
 <?php endif ?>
+  </div>
 </div>

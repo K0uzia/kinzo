@@ -118,6 +118,21 @@ $get = static function (string $uri, array $query = []): void {
     $_GET = $query;
     $_POST = [];
 };
+/** Zones d'une page rendue (zones.js), dans l'ordre : nom => HTML de la zone. @return array<string, string> */
+$zones = static function (string $html): array {
+    $doc = new DOMDocument();
+    $avant = libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"?>' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($avant);
+    $sortie = [];
+    foreach ((new DOMXPath($doc))->query('//*[@data-zone]') ?: [] as $z) {
+        if ($z instanceof DOMElement) {
+            $sortie[$z->getAttribute('data-zone')] = (string) $doc->saveHTML($z);
+        }
+    }
+    return $sortie;
+};
 $voir = static function (int $membre, string $media, int $tmdb, string $quand, ?int $episode = null): void {
     Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le) VALUES (?, ?, ?, ?, ?, 1, ?)', [$membre, $media, $tmdb, $episode !== null ? 1 : null, $episode, $quand]);
     // Suivi tenu comme par une coche : film vu, série en cours.
@@ -244,6 +259,23 @@ $ok(Progression::calculer($cyd, $inc)['valeur'] === 1, 'source Incontournable : 
 $get('/defis/' . $inc['slug'] . '/');
 [$html, $e] = $appeler([D::class, 'defi'], $inc['slug']);
 $ok($e === null && str_contains($html, 'À cocher') && str_contains($html, 'Film 602') && !str_contains($html, 'Film 600</a>'), 'page du défi : titres de la liste pas encore vus à cocher (602), le vu (600) absent');
+// Zones relues sans rechargement après une coche ou un envoi (zones.js) : tout ce qui dépend de l'état est dans une zone.
+$zd = $zones($html);
+$ok(array_keys($zd) === ['defi-apercu', 'defi-tete', 'defi-badges', 'defi-actions', 'defi-amis', 'defi-comptes', 'defi-a-cocher'] && substr_count($html, 'data-zone=') === count($zd),
+    'zones du défi : bande d\'affiches, tête et progression, badges, actions, entre amis, titres comptés, titres à cocher ; chaque nom une fois');
+$ok(str_contains($zd['defi-a-cocher'], 'id="defi-a-cocher"') && str_contains($zd['defi-a-cocher'], 'Film 602') && str_contains($zd['defi-tete'], 'liste-genre__chiffre">1<'),
+    'zone à cocher : liste repérée (la phrase du geste y prend la place du titre coché), 602 dedans ; tête : 1 compté');
+$voir($cyd, 'film', 602, $maintenant);
+$get('/defis/' . $inc['slug'] . '/');
+[$html, $e] = $appeler([D::class, 'defi'], $inc['slug']);
+$zd = $zones($html);
+$ok($e === null && !str_contains($zd['defi-a-cocher'], 'Film 602') && str_contains($zd['defi-comptes'], 'Film 602') && str_contains($zd['defi-tete'], 'liste-genre__chiffre">2<')
+    && str_contains($zd['defi-tete'], 'Défi réussi') && substr_count($zd['defi-badges'], ', gagné') === 3 && !str_contains($zd['defi-actions'], 'Cocher la suite'),
+    'page relue après la coche de 602 : le titre quitte la zone à cocher pour les titres comptés, 2 sur 2, défi réussi, trois badges, plus de « Cocher la suite »');
+// Coche retirée : la suite des tests garde son état.
+Db::run('DELETE FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$cyd, 'film', 602]);
+Db::run('DELETE FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$cyd, 'film', 602]);
+Progression::oublier();
 // Source liste perso : ses titres ; liste supprimée, plus rien ne compte.
 ListesPerso::ajouter($ana, $listeAna['id'], 'film', 603);
 $voir($ben, 'film', 603, $maintenant);
@@ -376,6 +408,9 @@ $ok($e === null && str_contains($html, 'Le défi du mois') && str_contains($html
 $ok(str_contains($html, 'Frissons') && !str_contains($html, 'Rien que moi'), 'page /defis/ : défi public d\'un autre listé, défi privé absent');
 $ok(!str_contains($html, 'Warning') && !str_contains($html, 'Notice') && !str_contains($html, 'Deprecated'), 'page /defis/ : aucun avertissement PHP dans la page');
 $ok(preg_match('/<h1[^>]*>/', $html) === 1 && substr_count($html, '<h1') === 1 && !str_contains($html, "\u{2014}") && !str_contains($html, "\u{2013}"), 'page /defis/ : un seul h1, aucun tiret cadratin');
+$zi = $zones($html);
+$ok(array_keys($zi) === ['defi-mois', 'defis-rejoints', 'defis-badges', 'defis-calendrier'] && substr_count($html, 'data-zone=') === count($zi) && str_contains($zi['defis-calendrier'], 'Rejoint'),
+    'page /defis/ : zones relues après « Rejoindre » (défi du mois, mes défis, badges, calendrier qui marque « Rejoint »), chaque nom une fois');
 $get('/defis/' . $public['slug'] . '/');
 [$html, $e] = $appeler([D::class, 'defi'], $public['slug']);
 $ok($e === null && str_contains($html, 'action="/suivi/vote/"') && str_contains($html, 'Tu as signalé ce défi') && str_contains($html, 'action="/suivi/favori/"') && !str_contains($html, '/suivi/defis/modifier/'),
