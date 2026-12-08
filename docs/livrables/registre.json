@@ -56,6 +56,15 @@
         "date": "2026-12-06",
         "version": 3
       }
+    },
+    "05-pv-recette-v3": {
+      "titre": "Procès-verbal de recette de la V3",
+      "version": 3,
+      "date": "2026-12-08",
+      "empreinte": "c25132e26367dbe4",
+      "empreinteSource": "a01beaf5ef106e00",
+      "calculSource": 2,
+      "statut": "brouillon"
     }
   }
 }

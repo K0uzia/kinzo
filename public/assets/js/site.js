@@ -356,20 +356,15 @@
       if (document.readyState === 'complete') enregistrer();
       else window.addEventListener('load', enregistrer, { once: true });
     }
-    document.addEventListener('submit', (e) => {
-      const form = e.target;
-      if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-deconnexion') || form.dataset.deconnexionPrete !== undefined) return;
-      e.preventDefault();
-      form.dataset.deconnexionPrete = '';
-      let parti = false;
-      const partir = () => { if (!parti) { parti = true; form.submit(); } };
-      const delai = setTimeout(partir, 1500);
+    // Adresse d'envoi jointe dès le chargement, jamais au clic : l'envoi du formulaire reste celui du navigateur (le
+    // WebKit de test rechargeait la page sans déconnecter quand l'envoi attendait le service worker).
+    const deconnexion = document.querySelector('form[data-deconnexion]');
+    if (deconnexion && deconnexion.elements.endpoint) {
       navigator.serviceWorker.getRegistration('/')
         .then((reg) => (reg && reg.pushManager ? reg.pushManager.getSubscription() : null))
-        .then((abonnement) => { if (abonnement && form.elements.endpoint) form.elements.endpoint.value = abonnement.endpoint; })
-        .catch(() => {})
-        .finally(() => { clearTimeout(delai); partir(); });
-    });
+        .then((abonnement) => { if (abonnement) deconnexion.elements.endpoint.value = abonnement.endpoint; })
+        .catch(() => {});
+    }
   }
 
   /* ------------------------------------------------------------ préchargement */

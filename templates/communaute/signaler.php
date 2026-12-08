@@ -19,7 +19,7 @@ $ouvert = $message !== null && $message['type'] === 'erreur';
 <?php partial('messages', ['messages' => [$message], 'classe' => 'signaler__message', 'id' => 'signaler-erreur-' . $cle]) ?>
 <?php endif ?>
 <?php if ($deja): ?>
-  <p class="signaler__deja"><?= View::capture('communaute/icone', ['nom' => 'drapeau']) ?>Tu as signalé <?= e(Moderation::ce($sorte)) ?>. Tu recevras la décision par e-mail.</p>
+  <p class="signaler__deja"><?= View::capture('communaute/icone', ['nom' => 'drapeau']) ?>Tu as signalé <?= e(Moderation::ce($sorte)) ?>. La décision t'est envoyée par e-mail.</p>
 <?php else: ?>
   <details class="signaler__volet"<?= $ouvert ? ' open' : '' ?>>
     <summary class="signaler__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'drapeau']) ?>Signaler<span class="sr"> : <?= e($nom) ?></span></summary>

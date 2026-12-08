@@ -2,6 +2,7 @@
 /* Réglages, section « Notifications » (templates/notifications/reglage.php) : état de cet appareil, boutons, liste des
    appareils abonnés (nom, date, « Retirer » aligné à droite ; empilés sur téléphone ou texte agrandi). */
 .notif { display: grid; gap: var(--space-3); }
+.notif[hidden] { display: none; }
 .notif__etat { color: var(--color-text); }
 .notif__titre { font-size: var(--step-0); font-weight: 700; }
 .notif__appareils { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }

@@ -282,6 +282,8 @@
 .recap__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); margin: 0; font-size: var(--step--1); }
 .recap__liens a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--e-texte); }
 .recap__actions .bouton[data-recap-occupe] { opacity: 0.7; cursor: progress; }
+/* Sans JavaScript, le bouton garde hidden : .bouton (display: inline-flex) l'emporterait sinon. */
+.recap__actions .bouton[hidden] { display: none; }
 
 /* ------------------------------------------------------------ sans JavaScript : cartes portrait les unes sous les autres */
 .recap:not(.recap--story) .recap__ecran--salle { --e-fond: var(--r-surface); }

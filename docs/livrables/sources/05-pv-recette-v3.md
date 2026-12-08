@@ -1,0 +1,95 @@
+# Synthèse
+
+La recette de la V3 de Kinzo a été jouée le 8 décembre 2026, sur une copie de la base et du code arrêté au dernier enregistrement de la V3, sans envoyer aucun e-mail ni aucune notification réelle. Les fonctions de la V3 marchent dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur : récap annuel, stats absurdes, badges, listes perso, favoris, votes, signalements et modération, Explorer, défis, appli installable. Une notification a été envoyée de bout en bout vers un faux service de push, signature vérifiée.
+
+Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, comme pour la V0, et il est sous l'objectif de 100 Ko sur toutes les pages mesurées. Deux défauts gênants sont relevés : sans JavaScript, le bouton de l'image du récap s'affiche alors qu'il ne fait rien ; dans le WebKit d'essai, la déconnexion échoue une fois l'appli installée en arrière-plan, ce qui reste à vérifier sur un vrai Safari. Le premier est corrigé depuis, le second a été changé et attend ce vrai Safari. Quatre questions restent à trancher (plus bas).
+
+Ce procès-verbal est un brouillon : il attend la décision sur les réserves, puis la validation.
+
+# Comment la recette a été faite
+
+Le site a tourné sur un poste de travail, sur une copie de la base de données et une copie du code de la V3 telle qu'enregistrée : les retouches en cours sur les pages communautaires ne sont donc pas dans ce constat. Les e-mails partaient vers une boîte de test locale (11 reçus, aucun envoyé à l'extérieur). Les données d'essai comptent six comptes, 35 listes perso, des défis publics, privés et masqués, des favoris, des votes et des signalements.
+
+Chaque parcours a été joué dans un vrai navigateur piloté, avec et sans JavaScript, dans Chromium, Firefox et WebKit à 1280 px, et dans Chromium à 390 px : 380 contrôles en tout. L'accessibilité a été analysée dans les deux thèmes, à 390 et 1280 px. Les notifications ont été essayées sans clés réglées, puis avec une paire de clés de test créée pour l'occasion et jamais enregistrée dans le projet.
+
+# Fonctions de la V3
+
+| Fonction attendue | Résultat | Ce qui a été vérifié |
+|-------------------|----------|----------------------|
+| F18 Stats absurdes | tenu | Bloc « Les absurdes » sur Mes stats, sur l'année comme sur le total ; masqué pour un compte sans visionnage |
+| F18 Badges des listes complétées | tenu | Médailles à 25, 50 et 100 % sur la page Défis et sur le profil d'un ami ; palier de 50 % gagné en direct pendant le parcours P9 |
+| F19 Récap annuel partageable en image | tenu, avec une réserve | Suite de 15 écrans ; image téléchargée dans les trois moteurs (PNG de 0,5 à 0,7 Mo) ; récap d'un ami ouvert, récap 2027 introuvable, visiteur renvoyé vers la connexion ; sans JavaScript, tous les écrans se lisent à la suite, mais le bouton de l'image reste affiché |
+| F20 Listes perso | tenu | Création, ajout d'un titre depuis sa fiche, liste privée, entre amis ou publique, suppression ; liste entre amis refusée au visiteur, liste publique réservée aux membres |
+| F20 et F24 Défis entre amis et défis de Kinzo | tenu | Défi créé, rejoint, quitté, supprimé ; défi du mois avec classement entre amis ; calendrier de 12 défis affiché |
+| Favoris | tenu | Cœur posé et retiré sur une fiche, page Mes favoris et profil à jour, état relu après rechargement |
+| Votes | tenu | Score de +1 à +2 puis retour à +1 ; aucun vote sur son propre contenu |
+| Signalements et modération | tenu | Signalement envoyé, décision « Garder » avec sa raison, e-mail de décision reçu par le membre qui a signalé ; page de modération introuvable pour un membre et pour un visiteur |
+| Explorer | tenu | 31 listes publiques sur deux pages, défis publics, deux tris ; contenus privés et masqués absents ; réservé aux membres, non indexé |
+| Fin de F25 Appli installable | tenu | Manifeste, quatre icônes, service worker actif, page « Pas de réseau » servie hors connexion dans Chromium |
+| Fin de F25 Notifications | tenu sur le serveur, non essayé sur un vrai téléphone | Envoi de bout en bout vers un faux service de push : voir plus bas |
+
+# Parcours de la V3
+
+| Parcours | Sans JavaScript | Avec JavaScript |
+|----------|-----------------|-----------------|
+| P9 Relever un défi | tenu : un film coché depuis sa fiche fait passer le défi du mois de 2 à 3 films sur 6, palier de 50 % atteint | tenu : défi rejoint et quitté sans aide dans les trois moteurs |
+
+La condition de passage de la V3, « récap prêt pour décembre », est tenue : le récap 2026 s'ouvre depuis le 1er décembre.
+
+# Critères de réception
+
+| Critère du cahier des charges | Résultat | Détail |
+|-------------------------------|----------|--------|
+| Fonctions indispensables sur téléphone et ordinateur | tenu | La V3 n'a pas de fonction « Indispensable » ; toutes ses fonctions ont été jouées à 390 et 1280 px |
+| Parcours sans aide | tenu | P9 |
+| Moins de 100 Ko par page hors affiches | à mesurer en ligne | 63,9 à 95,2 Ko une fois compressées (estimation, 18 pages), sous l'objectif de 100 Ko et le plafond de 120 Ko |
+| Utilisable sans JavaScript | tenu, avec une réserve | Tous les gestes marchent sans JavaScript ; l'image du récap et l'activation des notifications le demandent par nature et le disent ; le bouton de l'image reste affiché sans JavaScript |
+| Aucune erreur bloquante d'accessibilité | tenu pour ce qui a été contrôlé | Voir Accessibilité ; lecteur d'écran non essayé |
+| Crédit TMDB visible | tenu | Pied de chaque page de la V3 |
+| Export et suppression du compte | tenu | L'export contient les listes, favoris, votes, signalements, défis, badges et appareils, sans mot de passe ni secret ; après suppression, plus aucune ligne du compte dans les dix tables concernées |
+
+# Accessibilité
+
+L'analyse automatique (axe-core, règles WCAG 2.2 A et AA) a couvert 18 pages de la V3 dans les deux thèmes, à 390 et 1280 px, plus le récap sans JavaScript : aucune erreur sur 76 analyses. Aucune page ne défile de côté à 320 px, ni avec le texte agrandi à 200 % à 1280 px. Au clavier, 238 arrêts sur cinq pages, tous avec un contour de focus visible ; le récap se parcourt aux flèches et à la touche Entrée.
+
+Au-delà de ce que demande WCAG 2.2, à 320 px avec le texte à 200 % : le récap défile de 6 px de côté et son premier titre passe sous le fil d'Ariane ; les dates sous les affiches du profil et des favoris sont coupées.
+
+# Notifications
+
+| Contrôle | Résultat |
+|----------|----------|
+| Sans clés réglées | aucune section Notifications dans Réglages, rien d'autre ne change |
+| Avec clés, sans JavaScript | section affichée, phrase « ouvre cette page dans un navigateur avec JavaScript », liste des appareils |
+| Avec clés, avec JavaScript | « Activer sur cet appareil » proposé ; les navigateurs pilotés n'ont pas de service de push : Firefox répond « L'activation n'a pas abouti », Chromium et WebKit refusent l'autorisation d'office |
+| Envoi de bout en bout (jour simulé avec une sortie) | une notification « 12 12 12 : Nouvel épisode aujourd'hui : S01 É06 » ; signature acceptée par le faux service, message vide, durée de vie jusqu'à minuit ; second passage du jour : rien ; à 9 h : rien |
+| Relecture par l'appareil | texte rendu à l'appareil abonné ; refus pour un mauvais secret ; adresse hors des services connus refusée ; appareil désabonné chez le service : retiré |
+| Déconnexion | cache du navigateur effacé, service worker retiré, thème gardé (Chromium, Firefox) |
+
+# Écarts relevés
+
+| Écart | Gravité | Où | Suite |
+|-------|---------|----|-------|
+| Sans JavaScript, le bouton « Télécharger l'image » du récap reste affiché et ne fait rien, juste au-dessus de la phrase qui dit qu'il faut JavaScript | gênant | Récap, trois moteurs | corrigé le 8 décembre : le bouton n'apparaît plus sans JavaScript |
+| Dans le WebKit d'essai, une fois le service worker actif, « Se déconnecter » recharge Réglages sans déconnecter ; sans service worker, la déconnexion marche | gênant, à confirmer | WebKit piloté sous Windows | changé le 8 décembre : le bouton n'attend plus l'appli, l'envoi part tout de suite ; à rejouer sur un vrai Safari et sur l'appli installée d'un iPhone |
+| Réglages sans JavaScript, clés réglées : un bloc vide laisse un blanc dans la section Notifications | finition | Réglages | corrigé le 8 décembre |
+| Après la décision, le membre qui a signalé lit encore « Tu recevras la décision par e-mail » | finition | Listes et défis signalés | corrigé le 8 décembre : « La décision t'est envoyée par e-mail » |
+| À 320 px avec le texte à 200 % : récap qui défile de 6 px, titre sous le fil d'Ariane, dates coupées sous les affiches | finition | Récap, profil, favoris | ouvert (au-delà du critère WCAG, qui se mesure à 320 px ou à texte 200 %, pas les deux) |
+| Message de sécurité dans la console de WebKit (« Refused to apply a stylesheet ») sur Défis et Réglages, sans effet visible relevé | finition | WebKit seulement, comme en V0 | ouvert |
+
+# Réserves et points non vérifiés
+
+Questions à trancher avant la validation :
+
+- Le calendrier des 12 défis de Kinzo, de décembre 2026 à novembre 2027 (thèmes, objectifs) : à relire et à accepter tel quel ou à corriger.
+- « Défis » n'est pas dans le menu du haut : la page s'atteint par le pied de page, le profil et Explorer. À ajouter au menu ou à laisser ainsi.
+- Une liste perso (la sienne ou une liste en favori) ne donne de badge qu'à partir de 10 titres : seuil à confirmer.
+- Un défi compte les visionnages depuis son premier jour, même ceux faits avant de l'avoir rejoint (constat de P9 : deux films vus le 3 et le 4 décembre comptés pour un défi rejoint le 8) : à confirmer, ou ne compter qu'à partir de l'inscription au défi.
+
+Non vérifié, avec la raison :
+
+- Notifications reçues sur un vrai téléphone ou ordinateur : les navigateurs pilotés n'ont pas de service de push ; l'envoi a été vérifié jusqu'à un faux service local.
+- Safari sur un vrai iPhone ou Mac, appli installée sur l'écran d'accueil : seul son moteur a été essayé, sous Windows.
+- Page « Pas de réseau » dans Firefox : la coupure du réseau simulée n'a pas coupé le serveur local, essai non concluant.
+- Lecteur d'écran (NVDA, VoiceOver) : non essayé ; aucun niveau d'accessibilité n'est donc annoncé.
+- Poids et compression en ligne : la V3 n'est pas en ligne.
+- Les retouches en cours sur les pages communautaires (Explorer, listes, favoris, profil, modération) : faites après le code recetté, elles demandent un nouveau passage sur ces pages.
