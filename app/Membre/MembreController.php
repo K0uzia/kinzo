@@ -91,11 +91,16 @@ final class MembreController
             redirect($retour ?? MembreMails::page());
         }
         $ancien = Session::old('membre-inscription');
+        // Geste demandé sur une fiche (Vu, Ajouter, Noter, Écrire un avis : \App\Suivi\GesteAttente) : gardé dans le
+        // formulaire, puis annoncé dans « Regarde tes e-mails » s'il attend dans la session.
+        $geste = \App\Suivi\GesteAttente::depuis($_GET['geste'] ?? null, $retour);
         self::page('inscription', isset($_GET['envoye']) ? 'Regarde tes e-mails' : 'Créer ton compte', [
             'ancien' => $ancien,
             'erreurs' => is_array($ancien['_errors'] ?? null) ? $ancien['_errors'] : [],
             'envoye' => isset($_GET['envoye']),
             'retour' => $retour,
+            'geste' => $geste,
+            'annonce' => ($a = isset($_GET['envoye']) ? \App\Suivi\GesteAttente::attente() : $geste) !== null ? \App\Suivi\GesteAttente::annonce($a) : null,
         ]);
     }
 
@@ -110,8 +115,10 @@ final class MembreController
         Csrf::checkOrigin();
         $saisie = FormGuard::keepable($_POST);
         $retour = self::retour($_POST['retour'] ?? null);
-        $page = MembreMails::chemin('inscription/');
-        $envoye = self::avecRetour($page . '?envoye=1', $retour);
+        // Le geste posté reste dans l'adresse quand le formulaire revient en erreur.
+        $geste = \App\Suivi\GesteAttente::depuis($_POST['geste'] ?? null, $retour);
+        $page = MembreMails::chemin('inscription/') . ($geste !== null ? '?geste=' . rawurlencode((string) $_POST['geste']) : '');
+        $envoye = self::avecRetour(MembreMails::chemin('inscription/') . '?envoye=1', $retour);
         // Robot (pot de miel, envoi trop rapide) : même réponse qu'une inscription réussie, sans effet.
         if (FormGuard::isBot()) {
             redirect($envoye);
@@ -134,6 +141,7 @@ final class MembreController
             Session::start();
             $_SESSION['membre-retour'] = $retour;
         }
+        \App\Suivi\GesteAttente::garder($_POST['geste'] ?? null, $retour);
         redirect($envoye);
     }
 
@@ -165,10 +173,13 @@ final class MembreController
         }
         unset($_SESSION['membre-retour']);
         Session::flash('Adresse confirmée : ton compte est actif et tu es connecté.');
+        // Geste demandé avant l'inscription, dans ce même navigateur (Vu, Ajouter…) : fait maintenant, sur sa fiche.
+        $membre = MembreAuth::current();
+        $fiche = $membre !== null ? \App\Suivi\GesteAttente::appliquer((int) $membre['id']) : null;
         // Page d'où venait l'inscription (fiche, recherche), sinon premier passage (config membres.apres_confirmation,
         // Bienvenue chez Kinzo), sinon Mon compte.
         $suite = (string) config('membres.apres_confirmation', '');
-        redirect($retour ?? ($suite !== '' && is_local_path($suite) ? $suite : MembreMails::page()));
+        redirect($fiche ?? $retour ?? ($suite !== '' && is_local_path($suite) ? $suite : MembreMails::page()));
     }
 
     // ---------------------------------------------------------------- mot de passe oublié

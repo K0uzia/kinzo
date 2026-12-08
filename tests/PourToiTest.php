@@ -183,7 +183,8 @@ $ok($e === null && str_contains($html, 'Le Premier') && !str_contains($html, 'To
     && !str_contains($html, 'dernière fois') && !str_contains($html, 'alex') && !str_contains($html, 'name="note"'), 'visiteur : fiche lisible, sans aucune donnée de membre (suivi, visionnages, note)');
 $inscription = '/compte/inscription/?retour=' . rawurlencode('/film/10/');
 $principal = (string) strstr($html, '<main');
-$ok(substr_count($principal, 'href="' . e($inscription) . '"') === 3 && !str_contains($html, 'action="/suivi/'), 'visiteur : « Vu », « Ajouter », « Noter » mènent à la création de compte avec retour sur la fiche');
+$ok(str_contains($principal, 'href="' . e($inscription . '&geste=vu') . '"') && str_contains($principal, 'href="' . e($inscription . '&geste=ajout') . '"') && str_contains($principal, 'href="' . e($inscription . '&geste=note') . '"') && !str_contains($html, 'action="/suivi/'),
+    'visiteur : « Vu », « Ajouter », « Noter » mènent à la création de compte avec retour sur la fiche et le geste demandé');
 $ok(str_contains((string) strstr($html, '<main', true), 'class="bouton-secondaire entete__inscription" href="' . e($inscription) . '">Créer un compte</a>'), 'visiteur : « Créer un compte » dans l\'en-tête, avec retour sur la page');
 $ok(str_contains($html, '>4,5</strong> sur 5'), 'visiteur : moyenne de Kinzo visible sur la fiche');
 $_SERVER['REQUEST_URI'] = '/film/10/?retour=//autre.exemple';

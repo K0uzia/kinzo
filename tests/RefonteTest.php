@@ -28,8 +28,37 @@ use App\Core\HttpException;
 use App\Core\Migrator;
 use App\Legal\LegalController;
 use App\Membre\MembreAuth;
+use App\Oeuvres\Catalogue;
+use App\Oeuvres\Source;
+use App\Suivi\GesteAttente;
 
 Migrator::run();
+
+/** Fausse source : un film (500) et une série (100), sans réseau. */
+final class SourceRefonte implements Source
+{
+    public function recherche(string $texte, string $type, int $page): array { return ['page' => 1, 'total_pages' => 0, 'results' => []]; }
+    public function tendances(string $media): array { return ['results' => []]; }
+    public function connus(string $media): array { return ['results' => []]; }
+    public function recommandations(string $media, int $id): array { return ['results' => []]; }
+    public function collection(int $id): ?array { return null; }
+    public function decouvrir(string $media, array $filtres): array { return ['page' => 1, 'total_pages' => 0, 'results' => []]; }
+    public function image(string $chemin, string $taille): ?string { return null; }
+    public function film(int $id): ?array
+    {
+        return $id !== 500 ? null : ['id' => 500, 'title' => 'Le Film', 'release_date' => '2020-01-01', 'runtime' => 110, 'genres' => [['id' => 18, 'name' => 'Drame']], 'original_language' => 'fr'];
+    }
+    public function serie(int $id): ?array
+    {
+        return $id !== 100 ? null : ['id' => 100, 'name' => 'La Série', 'first_air_date' => '2021-01-01', 'status' => 'Returning Series', 'genres' => [['id' => 18, 'name' => 'Drame']],
+            'original_language' => 'fr', 'episode_run_time' => [], 'seasons' => [['season_number' => 1, 'episode_count' => 2]]];
+    }
+    public function saison(int $serie, int $numero): ?array
+    {
+        return $numero !== 1 ? null : ['episodes' => [['episode_number' => 1, 'name' => 'Un', 'runtime' => 30, 'air_date' => '2021-01-01'], ['episode_number' => 2, 'name' => 'Deux', 'runtime' => 30, 'air_date' => '2021-01-08']]];
+    }
+}
+Catalogue::$source = new SourceRefonte();
 
 $echecs = 0;
 $ok = static function (bool $vrai, string $cas) use (&$echecs): void {
@@ -120,6 +149,50 @@ Db::run("UPDATE membres SET visibilite = 'prive' WHERE pseudo = 'lea'");
 [, $e] = $page('/@lea/favoris/', static fn () => CommunauteController::favorisProfil('lea'));
 $ok($e !== null && $e->status === 404, '/@lea/favoris/ : profil devenu privé, 404 même pour un ami');
 Db::run("UPDATE membres SET visibilite = 'amis' WHERE pseudo = 'lea'");
+
+// ---------------------------------------------------------------- H : geste gardé pendant l'inscription
+$ok(GesteAttente::depuis('vu', '/film/500/') === ['geste' => 'vu', 'media' => 'film', 'tmdb' => 500, 'retour' => '/film/500/']
+    && GesteAttente::depuis('vu', '/serie/100/')['geste'] === 'ajout' && GesteAttente::depuis('ajout', '/anime/100/')['media'] === 'serie',
+    'geste : Vu d\'un film, Vu d\'une série rangé en Ajouter (épisodes inconnus), anime lu comme une série');
+$ok(GesteAttente::depuis('supprimer', '/film/500/') === null && GesteAttente::depuis('vu', '/recherche/') === null && GesteAttente::depuis('vu', '//autre.exemple/film/500/') === null
+    && GesteAttente::depuis('vu', '/film/500/?x=1') === null && GesteAttente::depuis(['vu'], '/film/500/') === null,
+    'geste : inconnu, page qui n\'est pas une fiche, adresse piégée ou tableau refusés');
+$ok(GesteAttente::lien('vu', '/film/500/') === '/compte/inscription/?retour=%2Ffilm%2F500%2F&geste=vu' && GesteAttente::lien('vu', '/recherche/') === '/compte/inscription/?retour=%2Frecherche%2F',
+    'geste : lien de création de compte qui le porte, sans geste hors d\'une fiche');
+MembreAuth::deconnexion();
+$avantSuivis = (int) Db::run('SELECT COUNT(*) FROM suivis')->fetchColumn();
+[$html] = $page('/film/500/', static fn () => App\Oeuvres\OeuvresController::film('500'));
+$ok(str_contains($html, 'href="/compte/inscription/?retour=%2Ffilm%2F500%2F&amp;geste=vu" data-geste-titre="Crée ton compte pour cocher Le Film"')
+    && str_contains($html, 'data-geste-annonce="Ton « Vu » sur Le Film sera fait dès que tu auras confirmé ton adresse."') && str_contains($html, '&amp;geste=note" data-geste-titre="Crée ton compte pour noter Le Film"'),
+    'fiche, visiteur : Vu, Ajouter, Noter mènent à la création de compte avec le geste, titre et phrase de la fenêtre');
+$ok(str_contains($html, '<input type="hidden" name="geste" value="">') && str_contains($html, 'data-compte-annonce hidden'), 'fenêtre du compte : champ du geste vide et phrase cachée, remplis par le lien ouvert');
+[$html] = $page('/compte/inscription/', [App\Membre\MembreController::class, 'inscription'], ['retour' => '/film/500/', 'geste' => 'vu']);
+$ok(str_contains($html, '<input type="hidden" name="geste" value="vu">') && str_contains($html, 'Ton « Vu » sur Le Film sera fait dès que tu auras confirmé ton adresse.'),
+    'page Créer ton compte (sans JavaScript) : geste gardé dans le formulaire, phrase qui l\'annonce');
+$ok((int) Db::run('SELECT COUNT(*) FROM suivis')->fetchColumn() === $avantSuivis && GesteAttente::attente() === null, 'GET avec ?geste= : rien coché, rien gardé (le geste ne part qu\'avec le formulaire envoyé)');
+
+Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+    ['neuf@exemple.org', 'neuf', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+$neuf = $id('neuf');
+GesteAttente::garder('vu', '/film/500/');
+$ok(GesteAttente::attente()['geste'] === 'vu', 'inscription envoyée : geste gardé dans la session de ce navigateur');
+[$html] = $page('/compte/inscription/', [App\Membre\MembreController::class, 'inscription'], ['envoye' => '1', 'retour' => '/film/500/']);
+$ok(str_contains($html, 'Regarde tes e-mails') && str_contains($html, 'Ton « Vu » sur Le Film sera fait'), '« Regarde tes e-mails » : le geste à venir est annoncé');
+$_SESSION['geste'] = null;
+$suite = GesteAttente::appliquer($neuf);
+$ligne = Db::run('SELECT statut FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$neuf, 'film', 500])->fetchColumn();
+$ok($suite === '/film/500/' && $ligne === 'vu' && ($_SESSION['geste']['message'] ?? '') === 'C\'est noté : Le Film est coché.' && is_string($_SESSION['geste']['jeton'] ?? null)
+    && ($_SESSION['geste']['lien']['href'] ?? '') === '/bienvenue/', 'confirmation : film coché, retour sur sa fiche, « C\'est noté : Le Film est coché. », Annuler et Remplir ton historique');
+$ok(GesteAttente::appliquer($neuf) === null && (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ?', [$neuf])->fetchColumn() === 1, 'geste appliqué une seule fois');
+GesteAttente::garder('ajout', '/serie/100/');
+$_SESSION['membre-geste']['expire'] = time() - 1;
+$ok(GesteAttente::appliquer($neuf) === null && Db::run('SELECT 1 FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$neuf, 'serie', 100])->fetchColumn() === false, 'geste de plus de 48 heures : oublié, rien fait');
+GesteAttente::garder('vu', '/serie/100/');
+$ok(GesteAttente::appliquer($neuf) === '/serie/100/' && Db::run('SELECT statut FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$neuf, 'serie', 100])->fetchColumn() === 'a_voir'
+    && str_contains((string) ($_SESSION['geste']['message'] ?? ''), 'La Série est dans Ma liste'), 'Vu d\'une série : ajoutée à Ma liste (À voir)');
+App\Core\Session::takeFlashes();
+GesteAttente::garder('note', '/film/500/');
+$ok(GesteAttente::appliquer($neuf) === '/film/500/#note-500' && str_contains((string) (App\Core\Session::takeFlashes()[0]['message'] ?? ''), 'Mets ta note à Le Film juste ici'), 'Noter : retour sur la note de la fiche, phrase qui y invite');
 
 // ---------------------------------------------------------------- nettoyage
 set_error_handler(static fn (): bool => true);

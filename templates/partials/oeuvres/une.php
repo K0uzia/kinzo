@@ -14,7 +14,8 @@
  * « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
  * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
  * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
- * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche. Aucun formulaire, aucune session.
+ * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche et le geste demandé, fait une fois
+ * le compte confirmé (App\Suivi\GesteAttente). Aucun formulaire, aucune session.
  * @var array<string, mixed> $oeuvre @var list<string> $meta @var list<array{0: string, 1: string}> $etapes fil d'Ariane
  * @var array<string, mixed> $suivi état de Suivi::etatFilm() ou Suivi::etatSerie() @var string $retour
  * @var bool $visiteur @var array{inscription: string, connexion: string} $entrees
@@ -41,6 +42,17 @@ partial('icone', ['nom' => 'coche']);
 $iconeCoche = (string) ob_get_clean();
 $suivant = $suivi['suivant'] ?? null;
 $visiteur = !empty($visiteur);
+// Visiteur : chaque geste mène à la création de compte qui le garde (App\Suivi\GesteAttente, fait à la confirmation) ;
+// la fenêtre du compte reprend le titre et la phrase posés ici (data-geste-titre, data-geste-annonce).
+$entrees = $visiteur && isset($entrees) && is_array($entrees) ? $entrees : ['inscription' => '', 'gestes' => []];
+$invite = static function (string $geste) use ($entrees, $retour, $titre): string {
+    $g = App\Suivi\GesteAttente::depuis($geste, App\Membre\MembreController::retour($retour));
+    if ($g === null || !isset($entrees['gestes'][$geste])) {
+        return ' href="' . e((string) $entrees['inscription']) . '"';
+    }
+    return ' href="' . e($entrees['gestes'][$geste]) . '" data-geste-titre="' . e('Crée ton compte ' . App\Suivi\GesteAttente::pour($g['geste']) . ' ' . $titre)
+        . '" data-geste-annonce="' . e(App\Suivi\GesteAttente::annonce($g)) . '"';
+};
 ?>
 <section class="fiche-heros<?= $paysage === null ? ' fiche-heros--sans-image' : '' ?>" aria-labelledby="t-oeuvre">
   <div class="fiche-heros__scene">
@@ -82,10 +94,10 @@ $visiteur = !empty($visiteur);
   <section class="p10-panneau invitation" aria-labelledby="t-suivi">
     <h2 id="t-suivi"><?= e(match ($type) { 'film' => 'Tu l\'as vu ?', 'anime' => 'Tu le regardes ?', default => 'Tu la regardes ?' }) ?></h2>
     <p class="invitation__texte">Kinzo ne diffuse rien : tu regardes où tu veux, puis tu coches ici. Crée ton compte gratuit pour <?= $media === 'film' ? 'cocher ce film' : 'cocher tes épisodes' ?>, le noter et garder tes heures.</p>
-    <a class="bouton-vu bouton-vu--grand" href="<?= e($entrees['inscription']) ?>"><?= $iconeCoche ?>Vu<span class="sr"> : <?= e($titre) ?>, crée ton compte pour le cocher</span></a>
+    <a class="bouton-vu bouton-vu--grand"<?= $invite('vu') ?>><?= $iconeCoche ?>Vu<span class="sr"> : <?= e($titre) ?>, crée ton compte pour le cocher</span></a>
     <ul class="invitation__actions">
-      <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Ajouter à Ma liste<span class="sr"> : <?= e($titre) ?>, crée ton compte</span></a></li>
-      <li><a class="bouton-secondaire" href="<?= e($entrees['inscription']) ?>">Noter<span class="sr"> <?= e($titre) ?>, crée ton compte</span></a></li>
+      <li><a class="bouton-secondaire"<?= $invite('ajout') ?>>Ajouter à Ma liste<span class="sr"> : <?= e($titre) ?>, crée ton compte</span></a></li>
+      <li><a class="bouton-secondaire"<?= $invite('note') ?>>Noter<span class="sr"> <?= e($titre) ?>, crée ton compte</span></a></li>
     </ul>
     <p class="invitation__bas">Gratuit, sans pub, sans pistage. Déjà un compte ? <a class="lien" href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
   </section>

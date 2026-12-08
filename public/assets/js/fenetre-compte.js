@@ -34,8 +34,23 @@
     if (adresse.origin !== location.origin || !parPage.has(adresse.pathname)) return;
     e.preventDefault();
     if (!fc.open) { origine = lien; fc.showModal(); }
+    poserGeste(adresse, lien);
     montrer(parPage.get(adresse.pathname), true);
   });
+  // Geste demandé sur une fiche (?geste= du lien, App\Suivi\GesteAttente) : champ caché de la création de compte, titre
+  // et phrase rendus par le serveur sur le lien (data-geste-titre, data-geste-annonce) ; un autre lien les efface.
+  const inscription = fc.querySelector('[data-compte-vue="inscription"]');
+  const poserGeste = (adresse, lien) => {
+    if (!inscription || adresse.pathname !== inscription.dataset.page) return;
+    const champ = inscription.querySelector('input[name="geste"]');
+    const titre = inscription.querySelector('[data-compte-titre]');
+    const annonce = inscription.querySelector('[data-compte-annonce]');
+    const geste = adresse.searchParams.get('geste') || '';
+    const avecGeste = geste !== '' && !!lien.dataset.gesteTitre;
+    if (champ) champ.value = avecGeste ? geste : '';
+    if (titre) titre.textContent = avecGeste ? lien.dataset.gesteTitre : titre.dataset.compteTitre;
+    if (annonce) { annonce.textContent = avecGeste ? (lien.dataset.gesteAnnonce || '') : ''; annonce.hidden = !avecGeste || !annonce.textContent; }
+  };
 
   // Envoi sans quitter la fenêtre : le formulaire part comme sans JavaScript (même adresse, mêmes champs) et suit la
   // redirection du serveur. Arrivée ailleurs que sur la page du formulaire (connexion réussie) : on y va. Retour sur
@@ -65,6 +80,8 @@
         zone.append(p);
       });
       if (intro) intro.remove();
+      // Phrase du geste : la page du serveur la redit (« Regarde tes e-mails »), elle n'est pas doublée.
+      vue.querySelectorAll('[data-compte-annonce]').forEach((el) => { el.hidden = true; });
       form.replaceWith(zone);
       zone.focus();
       return;

@@ -4,6 +4,8 @@
  * Inscription d'un membre, ou confirmation d'envoi (?envoye=1 : même page que l'adresse soit nouvelle ou non).
  * @var array<string, mixed> $ancien @var array<string, string> $erreurs @var bool $envoye @var list<array{message: string, type: string}> $flashes
  * @var ?string $retour page d'où vient le visiteur (chemin local validé), gardée jusqu'à la connexion ou la confirmation
+ * Facultatif : ?array $geste (geste demandé sur une fiche, App\Suivi\GesteAttente : champ caché du formulaire),
+ * ?string $annonce (phrase qui dit que ce geste sera fait à la confirmation, avant et après l'envoi).
  */
 use App\Core\FormGuard;
 use App\Membre\MembreMails as M;
@@ -14,6 +16,8 @@ $erreur = is_string($ancien['_error'] ?? null) ? $ancien['_error'] : ($erreurs !
 $ageErreur = $erreurs['age'] ?? null;
 $retour = isset($retour) && is_string($retour) ? $retour : null;
 $connexion = M::chemin('connexion/') . ($retour !== null ? '?retour=' . rawurlencode($retour) : '');
+$geste = isset($geste) && is_array($geste) ? $geste : null;
+$annonce = isset($annonce) && is_string($annonce) ? $annonce : null;
 ?>
 <div class="mbr mbr--auth">
 <?php if ($envoye): ?>
@@ -21,6 +25,9 @@ $connexion = M::chemin('connexion/') . ($retour !== null ? '?retour=' . rawurlen
     <p class="mbr-carte__surtitre">Ton compte</p>
     <h1 class="mbr-carte__titre">Regarde tes e-mails</h1>
     <p class="mbr-carte__intro">Si cette adresse peut recevoir un compte, un lien de confirmation vient d'y partir. Ouvre-le dans les <?= $heures ?> heures puis tape ton mot de passe : ton compte sera actif.</p>
+<?php if ($annonce !== null): ?>
+    <p class="mbr-carte__intro"><?= e($annonce) ?></p>
+<?php endif ?>
     <ul class="mbr-etapes">
       <li>Pense à regarder les indésirables.</li>
       <li>Rien reçu après quelques minutes ? Connecte-toi : un nouveau lien partira.</li>
@@ -32,10 +39,14 @@ $connexion = M::chemin('connexion/') . ($retour !== null ? '?retour=' . rawurlen
     <p class="mbr-carte__surtitre">Ton compte</p>
     <h1 class="mbr-carte__titre">Créer ton compte</h1>
     <p class="mbr-carte__intro">Ton journal de films, séries et anime, au même endroit. Tous les champs sont obligatoires.</p>
+<?php if ($annonce !== null): ?>
+    <p class="mbr-carte__intro"><?= e($annonce) ?></p>
+<?php endif ?>
     <?php partial('membre/messages', ['flashes' => $flashes, 'erreur' => $erreur]) ?>
     <form class="mbr-form" method="post" action="<?= e(M::chemin('inscription/')) ?>" novalidate>
       <?= FormGuard::fields('membre-inscription') ?>
       <?php if ($retour !== null): ?><input type="hidden" name="retour" value="<?= e($retour) ?>"><?php endif ?>
+      <?php if ($geste !== null): ?><input type="hidden" name="geste" value="<?= e($geste['geste']) ?>"><?php endif ?>
       <?php partial('membre/champ', ['id' => 'i-pseudo', 'name' => 'pseudo', 'label' => 'Pseudo', 'value' => $v('pseudo'), 'autocomplete' => 'nickname', 'brut' => true, 'hint' => '3 à 20 caractères : lettres sans accent, chiffres ou _. Tes amis te trouvent avec.', 'error' => $erreurs['pseudo'] ?? null]) ?>
       <?php partial('membre/champ', ['id' => 'i-email', 'name' => 'email', 'label' => 'Adresse e-mail', 'type' => 'email', 'value' => $v('email'), 'autocomplete' => 'email', 'hint' => 'Un lien de confirmation y part. Personne d\'autre ne la voit.', 'error' => $erreurs['email'] ?? null]) ?>
       <?php partial('password', ['id' => 'i-mdp', 'name' => 'password', 'label' => 'Mot de passe', 'autocomplete' => 'new-password', 'hint' => 'Une courte phrase de plusieurs mots : facile à retenir, dure à deviner.', 'force' => true, 'identifiantId' => 'i-email', 'error' => $erreurs['password'] ?? null]) ?>

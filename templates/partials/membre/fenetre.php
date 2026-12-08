@@ -34,11 +34,14 @@ $fermer = (string) ob_get_clean();
       <p class="fenetre__bas">Pas encore de compte ? <a class="lien" href="<?= e(M::chemin('inscription/')) ?>">Créer ton compte</a></p>
     </section>
     <section class="fenetre__vue" data-compte-vue="inscription" data-page="<?= e(M::chemin('inscription/')) ?>" aria-labelledby="fc-titre-inscription" hidden>
-      <h2 class="fenetre__titre" id="fc-titre-inscription">Créer ton compte</h2>
+      <h2 class="fenetre__titre" id="fc-titre-inscription" data-compte-titre="Créer ton compte">Créer ton compte</h2>
       <p class="fenetre__intro">Gratuit, sans pub, sans pistage. Tous les champs sont obligatoires.</p>
+<?php // Geste demandé sur une fiche (lien data-geste-titre, App\Suivi\GesteAttente) : posé par fenetre-compte.js, fait à la confirmation. ?>
+      <p class="fenetre__intro" data-compte-annonce hidden></p>
       <form class="mbr-form" method="post" action="<?= e(M::chemin('inscription/')) ?>" novalidate>
         <?= FormGuard::fields('membre-inscription') ?>
         <?= $champRetour ?>
+        <input type="hidden" name="geste" value="">
         <?php partial('membre/champ', ['id' => 'fi-pseudo', 'name' => 'pseudo', 'label' => 'Pseudo', 'autocomplete' => 'nickname', 'brut' => true, 'hint' => '3 à 20 caractères : lettres sans accent, chiffres ou _.']) ?>
         <?php partial('membre/champ', ['id' => 'fi-email', 'name' => 'email', 'label' => 'Adresse e-mail', 'type' => 'email', 'autocomplete' => 'email', 'hint' => 'Un lien de confirmation y part. Personne d\'autre ne la voit.']) ?>
         <?php partial('password', ['id' => 'fi-mdp', 'name' => 'password', 'label' => 'Mot de passe', 'autocomplete' => 'new-password', 'hint' => 'Une courte phrase de plusieurs mots : facile à retenir, dure à deviner.', 'force' => true, 'identifiantId' => 'fi-email']) ?>

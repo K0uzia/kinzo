@@ -311,13 +311,19 @@ final class OeuvresController
 
     /**
      * Adresses de création de compte et de connexion avec retour sur la page affichée (chemin local seulement,
-     * MembreController::retour), pour les actions d'un visiteur. @return array{inscription: string, connexion: string}
+     * MembreController::retour), pour les actions d'un visiteur ; gestes : création de compte qui garde le geste demandé
+     * sur une fiche (Vu, Ajouter, Noter, Écrire un avis), fait à la confirmation (App\Suivi\GesteAttente).
+     * @return array{inscription: string, connexion: string, gestes: array<string, string>}
      */
     public static function entrees(string $retour): array
     {
         $r = MembreController::retour($retour);
         $suite = $r !== null ? '?retour=' . rawurlencode($r) : '';
-        return ['inscription' => MembreMails::chemin('inscription/') . $suite, 'connexion' => MembreMails::chemin('connexion/') . $suite];
+        $gestes = [];
+        foreach (\App\Suivi\GesteAttente::GESTES as $g) {
+            $gestes[$g] = \App\Suivi\GesteAttente::lien($g, $r);
+        }
+        return ['inscription' => MembreMails::chemin('inscription/') . $suite, 'connexion' => MembreMails::chemin('connexion/') . $suite, 'gestes' => $gestes];
     }
 
     /** @param array<string, mixed> $donnees */
