@@ -78,7 +78,7 @@ final class Session
     /** @return list<array{message: string, type: string, section?: string}> */
     public static function takeFlashes(): array
     {
-        if (self::anticipee()) {
+        if (self::anticipee() || self::relayee()) {
             return [];
         }
         $flashes = $_SESSION['flash'] ?? [];
@@ -94,6 +94,23 @@ final class Session
     public static function anticipee(): bool
     {
         return str_contains(strtolower((string) ($_SERVER['HTTP_SEC_PURPOSE'] ?? '')), 'prefetch');
+    }
+
+    /**
+     * Page lue par un script d'une autre page (fetch : Sec-Fetch-Mode autre que navigate, Sec-Fetch-Dest empty, page
+     * d'origine dans Referer) : après un envoi sans rechargement arrivé ailleurs (liste créée ou supprimée depuis la
+     * fenêtre des formulaires, connexion), le script ouvre ensuite cette page pour de bon (avis-fenetre.js, zones.js,
+     * fenetre-compte.js). Elle ne consomme pas les messages, lus à cette ouverture. Même page : le script reprend ses
+     * zones, messages compris, et les consomme. Sans ces en-têtes : comportement ordinaire.
+     */
+    public static function relayee(): bool
+    {
+        $mode = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_MODE'] ?? ''));
+        if ($mode === '' || $mode === 'navigate' || strtolower((string) ($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '')) !== 'empty') {
+            return false;
+        }
+        $origine = parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH);
+        return is_string($origine) && $origine !== '' && $origine !== parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
     }
 
     /**

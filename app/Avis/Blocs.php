@@ -57,6 +57,7 @@ final class Blocs
         $type = (string) $oeuvre['type'];
         $listes = $saison === 0 && $ligne !== null ? Top::listesPour($type) : [];
         $message = self::message('fiche');
+        // Fenêtre des formulaires (écrire, modifier, signaler) : posée par le gabarit (partials/fenetre-formulaire).
         return self::style() . View::capture('avis/fiche', [
             'oeuvre' => $oeuvre,
             'saison' => $saison,
@@ -79,9 +80,7 @@ final class Blocs
             'message' => $message,
             'saisieAvis' => AvisController::saisies('avis')[AvisController::cleCible($media, $tmdb, $saison)] ?? null,
             'saisiesReponses' => AvisController::saisies('reponse'),
-        ]) . ($publics !== [] ? self::publics($oeuvre, $saison, $retour, $publics, $tri, $message, true, $signaler) : '')
-            // Fenêtre des formulaires d'avis (écrire, modifier, signaler), hors des zones relues.
-            . View::capture('avis/fenetre');
+        ]) . ($publics !== [] ? self::publics($oeuvre, $saison, $retour, $publics, $tri, $message, true, $signaler) : '');
     }
 
     /**

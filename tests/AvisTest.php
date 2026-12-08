@@ -533,8 +533,8 @@ $html = $fiche('film', 501);
 $ok(str_contains($html, '<legend>Qui le lit ?</legend>') && str_contains($html, 'name="visibilite" value="amis" checked') && !str_contains($html, 'value="public" checked') && str_contains($html, 'href="/mentions/#publier"'),
     'formulaire : choix « Mes amis » ou « Public », « Mes amis » coché pour un nouvel avis, conditions de publication liées');
 $ok(preg_match('~<details class="avis-ecrire" data-fenetre-titre="Écrire ton avis">\s*<summary>Écrire ton avis</summary>\s*<form class="avis-form"~', $html) === 1
-    && substr_count($html, '<dialog class="fenetre fenetre--formulaire" id="fenetre-avis" aria-labelledby="fenetre-avis-titre" data-avis-fenetre>') === 1 && str_contains($html, 'avis-fenetre.js'),
-    'fenêtre : le volet « Écrire ton avis » porte tout le formulaire (ouvert en fenêtre avec JavaScript, déplié sans lui), une seule fenêtre nommée par son titre');
+    && !str_contains($html, '<dialog'),
+    'fenêtre : le volet « Écrire ton avis » porte tout le formulaire (ouvert en fenêtre avec JavaScript, déplié sans lui) ; la fenêtre est posée par le gabarit (CommunauteTest)');
 $suivre($zoe, 'film', 500, 7, 1);
 $ok(Avis::ecrire($zoe, 'film', 500, 0, 'Public <i>et</i> sans spoiler.', false, 'public')['message'] === 'Avis publié pour tous.' && Avis::mien($zoe, 'film', 500, 0)['visibilite'] === 'public', 'avis public : publié, choix enregistré');
 $avisZoe = Avis::mien($zoe, 'film', 500, 0)['id'];

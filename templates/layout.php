@@ -251,5 +251,7 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
 <?php endif ?>
 <?php partial('recherche/fenetre') ?>
 <?php if ($fenetreCompte) { partial('membre/fenetre', ['retour' => $retourPage]); } ?>
+<?php // Formulaires de contexte en fenêtre (décision du 2026-12-08) : une fenêtre par page, dès qu'un volet s'y ouvre. ?>
+<?php if ($compte && str_contains((string) $content, 'data-fenetre-titre')) { partial('fenetre-formulaire'); } ?>
 </body>
 </html>

@@ -195,6 +195,9 @@ $get('/@alex/listes/soirees-frissons/');
 [$html, $e] = $appeler([L::class, 'liste'], 'alex', 'soirees-frissons');
 $ok($e === null && str_contains($html, 'Soirées frissons') && str_contains($html, 'action="/suivi/vote/"') && str_contains($html, 'action="/suivi/signaler/"') && !str_contains($html, '/suivi/listes/modifier/'),
     'liste publique d\'un autre : vote et signalement, aucune gestion');
+$ok(str_contains($html, '<details class="signaler__volet" data-fenetre-titre="Signaler cette liste">') && substr_count($html, '<dialog class="fenetre fenetre--formulaire" id="fenetre-avis"') === 1
+    && str_contains($html, 'avis-fenetre.js') && str_contains($html, 'data-avis-fenetre-annonce'),
+    'liste d\'un autre : « Signaler » en fenêtre avec JavaScript (volet titré), une seule fenêtre posée par le gabarit');
 $ok(str_contains($html, 'Pour avoir peur.') && !str_contains($html, '<script>alert'), 'liste : description affichée, échappée');
 
 // ---------------------------------------------------------------- CSRF et droits des envois
@@ -340,6 +343,31 @@ $ok($connecter('alex'), 'compte alex connecté');
 $get('/@alex/listes/soirees-frissons/');
 [$html] = $appeler([L::class, 'liste'], 'alex', 'soirees-frissons');
 $ok(str_contains($html, 'Masquée par la modération') && str_contains($html, 'Liens vers un site de téléchargement illégal.'), 'masquée : l\'auteur lit la raison sur sa liste');
+
+// ---------------------------------------------------------------- formulaires de contexte en fenêtre (décision du 2026-12-08)
+$ok(str_contains($html, '<details class="liste-gestion__volet" id="ajout" data-fenetre-titre="Ajouter des titres" data-fenetre-reste')
+    && str_contains($html, 'id="modifier" data-fenetre-titre="Modifier ta liste"') && str_contains($html, '<details class="liste-gestion__volet liste-gestion__volet--danger" data-fenetre-titre="Supprimer ta liste">')
+    && substr_count($html, 'data-avis-fenetre>') === 1 && !str_contains($html, 'data-fenetre-titre="Ranger'),
+    'liste de l\'auteur : ajouter des titres (la fenêtre reste ouverte), modifier et supprimer en fenêtre ; ranger reste un mode de la page');
+$get('/@alex/listes/');
+[$html] = $appeler([L::class, 'index'], 'alex');
+$ok(str_contains($html, 'id="nouvelle" data-fenetre-titre="Nouvelle liste"') && substr_count($html, 'data-avis-fenetre>') === 1, 'mes listes : « Nouvelle liste » en fenêtre');
+$fiche = Blocs::fiche(['type' => 'film', 'tmdb_id' => 500, 'titre' => 'Fight Club'], '/film/500/');
+$ok(str_contains($fiche, '<div class="fiche-communaute" data-fenetre-bloc>') && str_contains($fiche, '<details class="ajout-liste" data-fenetre-titre="Ajouter à une liste perso">'), 'fiche : « Ajouter à une liste perso » en fenêtre, refus repris de son bloc');
+// Page lue par le script de la fenêtre après un envoi arrivé ailleurs (liste créée) : le message attend l'ouverture.
+$_SERVER += ['HTTP_SEC_FETCH_MODE' => 'cors', 'HTTP_SEC_FETCH_DEST' => 'empty', 'HTTP_REFERER' => 'https://site.exemple/@alex/listes/'];
+Session::flash('Liste créée.', 'succes');
+$_SERVER['REQUEST_URI'] = '/@alex/listes/nouvelle-liste/';
+$garde = Session::takeFlashes();
+$_SERVER['REQUEST_URI'] = '/@alex/listes/';
+$lue = Session::takeFlashes();
+$_SERVER['HTTP_SEC_FETCH_MODE'] = 'navigate';
+Session::flash('Ouverte.', 'succes');
+$_SERVER['REQUEST_URI'] = '/@alex/listes/autre/';
+$ouverte = Session::takeFlashes();
+unset($_SERVER['HTTP_SEC_FETCH_MODE'], $_SERVER['HTTP_SEC_FETCH_DEST'], $_SERVER['HTTP_REFERER']);
+$ok($garde === [] && array_column($lue, 'message') === ['Liste créée.'] && array_column($ouverte, 'message') === ['Ouverte.'],
+    'message : gardé quand le script lit une autre page (il l\'ouvre ensuite), lu sur la même page ou à une vraie ouverture');
 
 // ---------------------------------------------------------------- rétablir, garder
 $ok(Moderation::decider($boss, 'liste', $publique['id'], 'retablir', '')['etat'] === 'ok' && $vis($tom, $publique), 'rétablir : de nouveau visible');

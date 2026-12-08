@@ -174,6 +174,9 @@
 .liste-gestion__supprimer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-danger); border-radius: var(--radius-grand); background: var(--color-danger-soft); }
 .liste-gestion__supprimer p { margin: 0; }
 :is(.liste-form, .liste-gestion__supprimer, .liste-ajout, .moderation__decision) button { max-width: 100%; overflow-wrap: anywhere; }
+/* Dans la fenêtre des formulaires (avis-fenetre.js : créer, modifier, supprimer une liste ou un défi) : la fenêtre fait
+   déjà le cadre ; Supprimer garde sa phrase et son bouton rouge. */
+.fenetre :is(.liste-form, .liste-gestion__supprimer) { margin-top: 0; padding: 0; border: 0; background: none; }
 
 /* Ajouter des titres : recherche, puis une rangée par résultat. */
 .liste-ajout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); width: min(100%, var(--measure)); margin-inline: auto; }

@@ -4,7 +4,8 @@
  * Un défi /defis/{slug}/ (F24, P9 ; maquette docs/maquettes/defis-fiche.md) : tête centrée (origine ou auteur, nom,
  * description, période et temps), règle en clair, progression à paliers (rejoint), badges à gagner, actions (Rejoindre,
  * Quitter ; cœur, vote et Signaler d'un défi de membre), classement entre amis, titres à cocher (source visible), titres
- * qui comptent déjà ; chez l'auteur : Modifier, Supprimer. Chaque affiche (à cocher, comptée, idée, mosaïque du haut)
+ * qui comptent déjà ; chez l'auteur : Modifier, Supprimer (comme Signaler : en fenêtre avec JavaScript, avis-fenetre.js ;
+ * dans la page sans lui). Chaque affiche (à cocher, comptée, idée, mosaïque du haut)
  * est un lien vers la fiche de son titre (décision du 2026-12-08) ; sous une affiche à cocher, « Vu » est un vrai
  * formulaire (suivi.js) ; après une coche ou un envoi, les zones se relisent sans rechargement (zones.js) : bande
  * d'affiches, tête et progression, badges, actions, entre amis, titres qui comptent, titres à cocher et idées.
@@ -120,7 +121,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
 <?php endif ?>
 <?php if ($moi): ?>
     <h2 class="sr" id="t-gestion">Gérer ton défi</h2>
-    <details class="liste-gestion__volet defi-page__gerer" id="modifier"<?= $saisie !== [] ? ' open' : '' ?>>
+    <details class="liste-gestion__volet defi-page__gerer" id="modifier" data-fenetre-titre="Modifier ton défi"<?= $saisie !== [] ? ' open' : '' ?>>
       <summary class="liste-gestion__ouvrir">Modifier</summary>
       <form class="formulaire liste-form" method="post" action="/suivi/defis/modifier/">
 <?= Csrf::field() ?>
@@ -133,7 +134,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
         <p><button class="bouton" type="submit">Enregistrer</button></p>
       </form>
     </details>
-    <details class="liste-gestion__volet liste-gestion__volet--danger">
+    <details class="liste-gestion__volet liste-gestion__volet--danger" data-fenetre-titre="Supprimer ton défi">
       <summary class="liste-gestion__ouvrir">Supprimer</summary>
       <form class="liste-gestion__supprimer" method="post" action="/suivi/defis/supprimer/">
 <?= Csrf::field() ?>

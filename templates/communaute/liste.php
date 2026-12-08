@@ -6,6 +6,9 @@
  * « Signaler » d'une liste publique d'un autre), chez son auteur : modifier, supprimer, ajouter des titres (recherche),
  * ranger (Monter, Descendre, Retirer). Titres : grille d'affiches numérotées des Incontournables, chaque affiche est le
  * bouton « Vu » d'un vrai formulaire (suivi.js, listes.js met la progression à jour).
+ * Volets [data-fenetre-titre] (ajouter des titres, modifier, supprimer, signaler) : en fenêtre avec JavaScript
+ * (avis-fenetre.js ; « Ajouter des titres » y reste ouverte pour chercher et ajouter plusieurs titres), dans la page
+ * sans lui. Ranger reste un mode de la page (un formulaire par titre, pas un formulaire court).
  * Zones (data-zone, zones.js) : tête, actions, ajout et titres, relues après un envoi sans rechargement ; data-zone-json :
  * une coche ne les relit pas (listes.js suffit).
  * @var array<string, mixed> $liste @var bool $moi @var bool $auteurVisible @var list<array<string, mixed>> $titres titres montrés
@@ -99,7 +102,7 @@ if ($candidats !== []) {
 <?php if ($moi): ?>
   <section class="liste-gestion" aria-labelledby="t-gestion" data-zone="liste-gestion" data-zone-json>
     <h2 class="sr" id="t-gestion">Gérer ta liste</h2>
-    <details class="liste-gestion__volet" id="ajout"<?= $ouvrirAjout ? ' open' : '' ?>>
+    <details class="liste-gestion__volet" id="ajout" data-fenetre-titre="Ajouter des titres" data-fenetre-reste<?= $ouvrirAjout ? ' open' : '' ?>>
       <summary class="liste-gestion__ouvrir liste-gestion__ouvrir--principal"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Ajouter des titres</summary>
       <div class="liste-ajout">
         <form class="liste-ajout__recherche" method="get" action="<?= e($adresse) ?>#ajout" role="search">
@@ -146,7 +149,7 @@ if ($candidats !== []) {
       </div>
     </details>
     <div class="liste-gestion__outils">
-    <details class="liste-gestion__volet" id="modifier"<?= $saisie !== [] ? ' open' : '' ?>>
+    <details class="liste-gestion__volet" id="modifier" data-fenetre-titre="Modifier ta liste"<?= $saisie !== [] ? ' open' : '' ?>>
       <summary class="liste-gestion__ouvrir">Modifier</summary>
       <form class="formulaire liste-form" method="post" action="/suivi/listes/modifier/">
 <?= Csrf::field() ?>
@@ -162,7 +165,7 @@ if ($candidats !== []) {
 <?php if ($total > 1): ?>
     <a class="liste-gestion__ouvrir liste-gestion__lien" href="<?= e($ranger ? L::adresse($liste) : $retourRanger) ?>#titres"<?= $ranger ? ' aria-current="true"' : '' ?>><?= View::capture('communaute/icone', ['nom' => 'rangement']) ?><?= $ranger ? 'Terminer' : 'Ranger' ?><?= $ranger ? '<span class="sr"> le rangement</span>' : '' ?></a>
 <?php endif ?>
-    <details class="liste-gestion__volet liste-gestion__volet--danger">
+    <details class="liste-gestion__volet liste-gestion__volet--danger" data-fenetre-titre="Supprimer ta liste">
       <summary class="liste-gestion__ouvrir">Supprimer</summary>
       <form class="liste-gestion__supprimer" method="post" action="/suivi/listes/supprimer/">
 <?= Csrf::field() ?>

@@ -3,7 +3,8 @@
 /**
  * Défis /defis/ (F24, F18 ; maquette docs/maquettes/defis.md) : défi du mois en vedette (badges à gagner, « Rejoindre »
  * ou progression), mes défis, calendrier de Kinzo (12 mois), défis publics des membres classés par votes, lancer un défi
- * (volet), mes badges. Zones (zones.js) : la vedette, mes défis, mes badges et le calendrier (« Rejoint ») se relisent
+ * (volet, en fenêtre avec JavaScript comme le lien du haut : avis-fenetre.js ; dans la page sans lui), mes badges.
+ * Zones (zones.js) : la vedette, mes défis, mes badges et le calendrier (« Rejoint ») se relisent
  * après « Rejoindre » sans rechargement.
  * @var ?array<string, mixed> $moisCourant @var list<array<string, mixed>> $rejoints @var array<string, array<string, mixed>> $suivis
  * @var list<array<string, mixed>> $calendrier @var list<array<string, mixed>> $publics @var array<int, int> $participants
@@ -31,7 +32,7 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
   <header class="listes__tete">
     <h1>Défis</h1>
     <p class="listes__intro">Un thème, une période, tes amis. Coche ce que tu regardes, décroche des badges.</p>
-    <p class="defis__lancer-haut"><a class="bouton-secondaire" href="/defis/?lancer=1#lancer"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Lancer un défi</a></p>
+    <p class="defis__lancer-haut"><a class="bouton-secondaire" href="/defis/?lancer=1#lancer" data-fenetre-volet="lancer"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Lancer un défi</a></p>
   </header>
 <?php if ($moisCourant !== null):
     $s = $suivis[DefisController::cle($moisCourant)];
@@ -107,7 +108,7 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
 <?php endforeach ?>
     </ul>
 <?php endif ?>
-    <details class="liste-gestion__volet defis__volet<?= $publics === [] ? ' defis__volet--centre' : '' ?>" id="lancer"<?= $ouvrirLancer ? ' open' : '' ?>>
+    <details class="liste-gestion__volet defis__volet<?= $publics === [] ? ' defis__volet--centre' : '' ?>" id="lancer" data-fenetre-titre="Lancer un défi"<?= $ouvrirLancer ? ' open' : '' ?>>
       <summary class="liste-gestion__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Lancer un défi</summary>
       <form class="liste-form defi-form" method="post" action="/suivi/defis/creer/" novalidate>
 <?= Csrf::field() ?>

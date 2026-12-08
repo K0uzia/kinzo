@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Listes d'un profil /@pseudo/listes/ (F20 ; maquette docs/maquettes/@pseudo-listes.md) : onglets du profil, phrase qui
- * résume, volet « Nouvelle liste » chez soi (ouvert sans liste ou après une erreur), cartes des listes. Volumes : une
+ * résume, volet « Nouvelle liste » chez soi (ouvert sans liste ou après une erreur ; en fenêtre avec JavaScript,
+ * avis-fenetre.js), cartes des listes. Volumes : une
  * liste, en vedette ; deux, deux cartes côte à côte ; trois et plus, la dernière modifiée en vedette (sur son image de
  * fond) puis une grille de cartes ; dès 6 listes, tri en vrais liens (récentes, plus avancées, par nom) ; au-delà de 12
  * cartes : « Tout afficher », vrai lien vers ?tout=1 (même nombre sur téléphone et sur grand écran).
@@ -47,7 +48,7 @@ $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
 <?php endif ?>
 <?php if ($moi): ?>
 <?php // Sans liste : le formulaire directement, sans volet (un seul appel à créer). ?>
-  <<?= $n === 0 ? 'div class="liste-nouvelle" id="nouvelle"' : 'details class="liste-nouvelle" id="nouvelle"' . ($ouvert ? ' open' : '') ?>>
+  <<?= $n === 0 ? 'div class="liste-nouvelle" id="nouvelle"' : 'details class="liste-nouvelle" id="nouvelle" data-fenetre-titre="Nouvelle liste"' . ($ouvert ? ' open' : '') ?>>
 <?php if ($n > 0): ?>
     <summary class="liste-nouvelle__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Nouvelle liste</summary>
 <?php endif ?>

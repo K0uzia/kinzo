@@ -411,6 +411,12 @@ $ok(preg_match('/<h1[^>]*>/', $html) === 1 && substr_count($html, '<h1') === 1 &
 $zi = $zones($html);
 $ok(array_keys($zi) === ['defi-mois', 'defis-rejoints', 'defis-badges', 'defis-calendrier'] && substr_count($html, 'data-zone=') === count($zi) && str_contains($zi['defis-calendrier'], 'Rejoint'),
     'page /defis/ : zones relues après « Rejoindre » (défi du mois, mes défis, badges, calendrier qui marque « Rejoint »), chaque nom une fois');
+$ok(str_contains($html, 'href="/defis/?lancer=1#lancer" data-fenetre-volet="lancer"') && str_contains($html, 'id="lancer" data-fenetre-titre="Lancer un défi"') && substr_count($html, 'data-avis-fenetre>') === 1,
+    'page /defis/ : « Lancer un défi » (lien du haut et volet) en fenêtre avec JavaScript, page ?lancer=1 sans lui');
+$get($inc['adresse']);
+[$html] = $appeler([D::class, 'defi'], $inc['slug']);
+$ok(str_contains($html, 'id="modifier" data-fenetre-titre="Modifier ton défi"') && str_contains($html, 'data-fenetre-titre="Supprimer ton défi"') && substr_count($html, 'data-avis-fenetre>') === 1,
+    'défi de son auteur : modifier et supprimer en fenêtre');
 $get('/defis/' . $public['slug'] . '/');
 [$html, $e] = $appeler([D::class, 'defi'], $public['slug']);
 $ok($e === null && str_contains($html, 'action="/suivi/vote/"') && str_contains($html, 'Tu as signalé ce défi') && str_contains($html, 'action="/suivi/favori/"') && !str_contains($html, '/suivi/defis/modifier/'),

@@ -5,8 +5,8 @@
  * liste, précision facultative et bornée, renvoi aux conditions de publication. Déjà signalé : une phrase, plus de
  * formulaire. Envoi sans rechargement avec JavaScript (zones.js). Générique : liste, défi, avis public d'une fiche (un
  * volet par avis, d'où l'ancre « signaler-avis-<id> » ; CommunauteController::signaler y revient). Styles : signaler.css,
- * demandée ici une fois par page. Avis : volet ouvert dans une fenêtre avec JavaScript (data-fenetre-titre,
- * avis-fenetre.js), déplié dans la page sans lui.
+ * demandée ici une fois par page. Volet ouvert dans une fenêtre avec JavaScript (data-fenetre-titre, avis-fenetre.js),
+ * déplié dans la page sans lui.
  * @var string $sorte @var int $id @var string $nom @var string $retour @var bool $deja
  * @var ?array{message: string, type: string} $message
  */
@@ -24,6 +24,12 @@ $masque = match ($sorte) {
     'avis' => 'l\'avis est masqué',
     default => 'le contenu est masqué',
 };
+$titreFenetre = match ($sorte) {
+    'liste' => 'Signaler cette liste',
+    'avis' => 'Signaler cet avis',
+    'defi' => 'Signaler ce défi',
+    default => 'Signaler',
+};
 ?>
 <?= Blocs::styleSignaler() ?>
 <div class="signaler" id="<?= e($ancre) ?>">
@@ -33,7 +39,7 @@ $masque = match ($sorte) {
 <?php if ($deja): ?>
   <p class="signaler__deja"><?= View::capture('communaute/icone', ['nom' => 'drapeau']) ?>Tu as signalé <?= e(Moderation::ce($sorte)) ?>. La décision t'est envoyée par e-mail.</p>
 <?php else: ?>
-  <details class="signaler__volet"<?= $sorte === 'avis' ? ' data-fenetre-titre="Signaler cet avis"' : '' ?><?= $ouvert ? ' open' : '' ?>>
+  <details class="signaler__volet" data-fenetre-titre="<?= e($titreFenetre) ?>"<?= $ouvert ? ' open' : '' ?>>
     <summary class="signaler__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'drapeau']) ?>Signaler<span class="sr"> : <?= e($nom) ?></span></summary>
     <form class="signaler__form" method="post" action="/suivi/signaler/">
 <?= Csrf::field() ?>

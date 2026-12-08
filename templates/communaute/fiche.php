@@ -5,7 +5,8 @@
  * à ne pas confondre avec « Ajouter à Ma liste », le statut À voir, décision du 2026-12-08). Le volet liste
  * ses listes en cases à cocher (cochée : le titre y est), plus un champ « Nouvelle liste » (créée privée) ; un seul
  * envoi range le titre partout (POST /suivi/listes/titre/). Sans JavaScript, retour sur la fiche ; avec, sans
- * rechargement (zones.js : le panneau est dans la zone « haut »).
+ * rechargement (zones.js : le panneau est dans la zone « haut ») ; le volet s'ouvre alors dans la fenêtre des formulaires
+ * (avis-fenetre.js), refus repris dans la fenêtre (bloc data-fenetre-bloc : message d'erreur sous le volet).
  * @var string $coeur HTML du cœur @var string $media @var int $tmdb @var string $titre @var string $retour @var string $pseudo
  * @var list<array{id: int, nom: string, slug: string, contient: bool}> $listes @var ?array{message: string, type: string} $message
  */
@@ -17,9 +18,9 @@ $dans = count(array_filter($listes, static fn (array $l): bool => $l['contient']
 $ouvert = $message !== null && $message['type'] === 'erreur';
 $id = 'ajout-liste-' . $media . '-' . $tmdb;
 ?>
-<div class="fiche-communaute">
+<div class="fiche-communaute" data-fenetre-bloc>
 <?= $coeur ?>
-  <details class="ajout-liste"<?= $ouvert ? ' open' : '' ?>>
+  <details class="ajout-liste" data-fenetre-titre="Ajouter à une liste perso"<?= $ouvert ? ' open' : '' ?>>
     <summary class="ajout-liste__ouvrir"><?php if ($dans > 0): ?><?= View::capture('partials/icone', ['nom' => 'liste']) ?><span>Listes <span class="ajout-liste__etat">(<?= $dans ?>)</span></span><span class="sr"> : <?= e($titre) ?> est dans <?= $dans ?> de tes listes. Ajouter ou retirer</span><?php else: ?><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?><span>Ajouter à une liste perso</span><span class="sr"> : <?= e($titre) ?></span><?php endif ?></summary>
     <form class="ajout-liste__form" method="post" action="/suivi/listes/titre/">
 <?= Csrf::field() ?>
