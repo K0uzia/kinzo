@@ -2,7 +2,7 @@
 
 La recette de la V3 de Kinzo a été jouée le 8 décembre 2026, sur une copie de la base et du code arrêté au dernier enregistrement de la V3, sans envoyer aucun e-mail ni aucune notification réelle. Les fonctions de la V3 marchent dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur : récap annuel, stats absurdes, badges, listes perso, favoris, votes, signalements et modération, Explorer, défis, appli installable. Une notification a été envoyée de bout en bout vers un faux service de push, signature vérifiée.
 
-Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, comme pour la V0, et il est sous l'objectif de 100 Ko sur toutes les pages mesurées. Deux défauts gênants sont relevés : sans JavaScript, le bouton de l'image du récap s'affiche alors qu'il ne fait rien ; dans le WebKit d'essai, la déconnexion échoue une fois l'appli installée en arrière-plan, ce qui reste à vérifier sur un vrai Safari. Le premier est corrigé depuis, le second a été changé et attend ce vrai Safari. Quatre questions restent à trancher (plus bas).
+Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, comme pour la V0, et il est sous l'objectif de 100 Ko sur toutes les pages mesurées. Deux défauts gênants sont relevés : sans JavaScript, le bouton de l'image du récap s'affiche alors qu'il ne fait rien ; dans le WebKit d'essai, la déconnexion échoue une fois l'appli installée en arrière-plan, ce qui reste à vérifier sur un vrai Safari. Le premier est corrigé depuis, le second a été changé et passe maintenant dans le WebKit d'essai ; seul un vrai abonné sur Safari reste à essayer. Quatre questions restent à trancher (plus bas).
 
 Ce procès-verbal est un brouillon : il attend la décision sur les réserves, puis la validation.
 
@@ -70,10 +70,10 @@ Au-delà de ce que demande WCAG 2.2, à 320 px avec le texte à 200 % : le réca
 | Écart | Gravité | Où | Suite |
 |-------|---------|----|-------|
 | Sans JavaScript, le bouton « Télécharger l'image » du récap reste affiché et ne fait rien, juste au-dessus de la phrase qui dit qu'il faut JavaScript | gênant | Récap, trois moteurs | corrigé le 8 décembre : le bouton n'apparaît plus sans JavaScript |
-| Dans le WebKit d'essai, une fois le service worker actif, « Se déconnecter » recharge Réglages sans déconnecter ; sans service worker, la déconnexion marche | gênant, à confirmer | WebKit piloté sous Windows | changé le 8 décembre : le bouton n'attend plus l'appli, l'envoi part tout de suite ; à rejouer sur un vrai Safari et sur l'appli installée d'un iPhone |
+| Dans le WebKit d'essai, une fois le service worker actif, « Se déconnecter » recharge Réglages sans déconnecter ; sans service worker, la déconnexion marche | gênant, à confirmer | WebKit piloté sous Windows | corrigé le 8 décembre : le bouton n'attend plus l'appli, et l'appli ne lit l'abonnement qu'avec les notifications autorisées ; déconnexion réussie dans les trois moteurs, à rejouer avec un vrai abonné sur Safari ou iPhone |
 | Réglages sans JavaScript, clés réglées : un bloc vide laisse un blanc dans la section Notifications | finition | Réglages | corrigé le 8 décembre |
 | Après la décision, le membre qui a signalé lit encore « Tu recevras la décision par e-mail » | finition | Listes et défis signalés | corrigé le 8 décembre : « La décision t'est envoyée par e-mail » |
-| À 320 px avec le texte à 200 % : récap qui défile de 6 px, titre sous le fil d'Ariane, dates coupées sous les affiches | finition | Récap, profil, favoris | ouvert (au-delà du critère WCAG, qui se mesure à 320 px ou à texte 200 %, pas les deux) |
+| À 320 px avec le texte à 200 % : récap qui défile de 6 px, titre sous le fil d'Ariane, dates coupées sous les affiches | finition | Récap, profil, favoris | corrigé le 8 décembre : titres et dates entiers, plus aucun défilement de côté (remesuré dans Chromium) |
 | Message de sécurité dans la console de WebKit (« Refused to apply a stylesheet ») sur Défis et Réglages, sans effet visible relevé | finition | WebKit seulement, comme en V0 | ouvert |
 
 # Réserves et points non vérifiés
