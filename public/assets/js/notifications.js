@@ -50,7 +50,8 @@
   const afficher = async () => {
     let abonnement = null;
     try {
-      const reg = await navigator.serviceWorker.getRegistration('/');
+      // Sans autorisation accordée, aucun abonnement ne peut exister : rien à lire (le WebKit d'essai se figeait sur cet appel).
+      const reg = Notification.permission === 'granted' ? await navigator.serviceWorker.getRegistration('/') : null;
       abonnement = reg ? await reg.pushManager.getSubscription() : null;
     } catch (e) { abonnement = null; }
     // Bouton « Se déconnecter » de la même page : l'adresse d'envoi de cet appareil part avec lui (abonnement retiré

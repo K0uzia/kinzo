@@ -253,7 +253,8 @@
 .favoris__groupe h2 { font-size: var(--step-2); }
 /* Rangées d'affiches de même largeur, la dernière centrée (aucune rangée à moitié vide d'un seul côté). */
 .favoris__affiches { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4) var(--space-3); list-style: none; margin: 0; padding: 0; }
-.favoris__affiches > li { flex: 0 0 calc((100% - 5 * var(--space-3)) / 6); min-width: 0; }
+/* Texte agrandi sur téléphone : une affiche ne descend pas sous 6 rem, la rangée en prend moins (titres lisibles). */
+.favoris__affiches > li { flex: 0 0 calc((100% - 5 * var(--space-3)) / 6); min-width: min(100%, 6rem); }
 @media (max-width: 63.99rem) {
   .favoris__affiches > li { flex-basis: calc((100% - 3 * var(--space-3)) / 4); }
 }

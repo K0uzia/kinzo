@@ -344,7 +344,7 @@
       (async () => {
         try {
           for (const reg of await navigator.serviceWorker.getRegistrations()) {
-            const abonnement = reg.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
+            const abonnement = reg.pushManager && window.Notification && Notification.permission === 'granted' ? await reg.pushManager.getSubscription().catch(() => null) : null;
             if (abonnement) await abonnement.unsubscribe().catch(() => {});
             await reg.unregister();
           }
