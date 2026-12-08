@@ -368,6 +368,9 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
    de ligne). */
 @container (max-width: 40rem) {
   .pied h2 { min-height: 0; }
+}
+/* Colonne Légal trop étroite pour ses quatre liens sur une ligne (pied de moins de 60 rem, tablette) : grille, sans rond. */
+@container (max-width: 60rem) {
   .pied__legal ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.25rem 1.5rem; }
   .pied__legal li + li::before { display: none; }
 }
@@ -376,10 +379,9 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .pied__tmdb-logo { display: inline-flex; align-items: center; vertical-align: middle; min-height: 1.5rem; }
 /* Dernière ligne : copyright à gauche, crédit du prestataire à droite ; l'un sous l'autre quand la place manque. */
 .pied__bas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
-/* Plan du site après le copyright, séparé du même petit rond que les liens légaux ; lien haut de 24 px au moins. */
-.pied__droits { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
-.pied__plan { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 1.5rem; }
-.pied__plan::before { content: ""; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: var(--color-text-muted); }
+/* Plan du site à la suite de la phrase de Kinzo (copyright et crédit tiennent ensemble sur une ligne dès 760 px), jamais
+   coupé ; lien dans une ligne de texte (WCAG 2.5.8, exception du texte courant). */
+.pied__plan { white-space: nowrap; }
 
 /* Menu du compte : l'avatar de l'en-tête ouvre Mon profil, Réglages (Signalements pour l'administrateur) et Se déconnecter. */
 .menu-compte { position: relative; }
