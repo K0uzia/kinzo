@@ -94,7 +94,7 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
 <?php if ($badges === []): ?>
     <p class="defis__vide">Pas encore de badge. Avance dans un défi, un <a class="lien" href="/incontournables/">Incontournable</a> ou une de tes listes : à 25, 50 et 100 %, une médaille.</p>
 <?php else: ?>
-<?= View::capture('defis/liste-badges', ['badges' => $badges]) ?>
+<?= View::capture('defis/liste-badges', ['badges' => $badges, 'salue' => true]) ?>
 <?php endif ?>
   </section>
   <section class="defis__bloc" aria-labelledby="t-publics">

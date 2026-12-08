@@ -52,6 +52,9 @@ $iconeCoche = View::capture('partials/icone', ['nom' => 'coche']);
 $reussi = $participe && $etat !== 'a_venir' && $p['valeur'] >= $p['objectif'];
 // Dépassement écrit en clair (« 44 h, 220 % de l'objectif ») : la barre, elle, s'arrête à 100 %.
 $depasse = $reussi && $p['valeur'] > $p['objectif'] ? $valeur . ', ' . (int) floor(100 * $p['valeur'] / max(1, $p['objectif'])) . "\u{00A0}% de l'objectif" : null;
+// Moments forts (docs/maquettes/animations.md) : palier gagné à l'ouverture de cette page (Badges::actualiser du
+// contrôleur) salué à son arrivée à l'écran ; gagné sans rechargement, zones.js le salue (data-moment apparu).
+$neuf = static fn (int $palier): bool => App\Defis\Badges::nouveau($d['origine'] === 'kinzo' ? 'defi_kinzo' : 'defi', $d['origine'] === 'kinzo' ? (string) $d['slug'] : (string) $d['id'], [$palier]);
 // Affiches d'une rangée courte (titres qui comptent, idées) : colonnes de 9,5 rem centrées ; affiche et nom dans un seul
 // lien vers la fiche, nommé par le titre (puis la date, « compté »).
 $vignette = static function (array $o, string $sous, bool $compte = false) use (&$iconeCoche): string {
@@ -88,7 +91,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
       <p class="liste-genre__compte"><span class="liste-genre__chiffre"><?= e($valeur) ?></span> <span class="liste-genre__sur">/ <?= e(Defis::objectifTexte($d)) ?></span></p>
 <?= View::capture('listes/barre', ['vus' => min($p['valeur'], $p['objectif']), 'total' => $p['objectif']]) ?>
 <?php if ($reussi): ?>
-      <p class="defi-reussi__titre">Défi réussi !</p>
+      <p class="defi-reussi__titre" data-moment="defi-reussi" data-moment-sorte="texte"<?= $neuf(100) ? ' data-moment-nouveau="texte"' : '' ?>>Défi réussi !</p>
       <p class="defi-reussi__texte"><?= e($depasse !== null ? $depasse . '. Tu peux continuer, tout compte jusqu\'au ' . Defis::jour((string) $d['fin']) . '.' : 'Objectif atteint, médaille de 100 % gagnée.') ?></p>
 <?php else: ?>
       <p class="p10-sous"><?= e($etat === 'fini' ? 'Défi fini. Tes badges gagnés restent à toi.' : $phrase) ?></p>
@@ -100,7 +103,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     <h2 class="sr" id="t-a-gagner">Badges à gagner</h2>
     <ul class="defi-medailles defi-medailles--ligne">
 <?php foreach ($badges as $b): ?>
-      <li class="defi-medailles__une<?= $b['gagne'] ? ' defi-medailles__une--gagnee' : '' ?>">
+      <li class="defi-medailles__une<?= $b['gagne'] ? ' defi-medailles__une--gagnee' : '' ?>"<?= $b['gagne'] ? ' data-moment="palier-' . (int) $b['palier'] . '"' . ($neuf((int) $b['palier']) ? ' data-moment-nouveau' : '') : '' ?>>
 <?= View::capture('defis/medaille', ['palier' => $b['palier'], 'gagne' => $b['gagne']]) ?>
         <span class="defi-medailles__texte"><strong><?= $b['palier'] ?>&nbsp;%</strong> <span class="p10-sous"><?= e(Defis::objectifTexte($d, $b['seuil'])) ?><?= $b['gagne'] ? ', gagné' : '' ?></span></span>
       </li>

@@ -33,7 +33,7 @@ $apercu = isset($apercu) && is_array($apercu) ? $apercu : null;
   <span class="defi-carte__compte"><span class="defi-carte__chiffre"><?= $defi['mesure'] === 'heures' ? $p['valeur'] . "\u{00A0}h" : $p['valeur'] ?></span> / <?= e(Defis::objectifTexte($defi)) ?></span>
 <?= View::capture('listes/barre', ['vus' => min($p['valeur'], $p['objectif']), 'total' => $p['objectif']]) ?>
 <?php if ($p['valeur'] >= $p['objectif']): ?>
-  <span class="defi-carte__reussi"><?= View::capture('defis/medaille', ['palier' => 100, 'gagne' => true]) ?>Réussi<?= $p['valeur'] > $p['objectif'] ? ', ' . (int) floor(100 * $p['valeur'] / max(1, $p['objectif'])) . "\u{00A0}%" : '' ?></span>
+  <span class="defi-carte__reussi" data-moment="<?= e('defi-reussi-' . $defi['id']) ?>"<?= App\Defis\Badges::nouveau($defi['origine'] === 'kinzo' ? 'defi_kinzo' : 'defi', $defi['origine'] === 'kinzo' ? (string) $defi['slug'] : (string) $defi['id'], [100]) ? ' data-moment-nouveau' : '' ?>><?= View::capture('defis/medaille', ['palier' => 100, 'gagne' => true]) ?>Réussi<?= $p['valeur'] > $p['objectif'] ? ', ' . (int) floor(100 * $p['valeur'] / max(1, $p['objectif'])) . "\u{00A0}%" : '' ?></span>
 <?php endif ?>
 <?php if ($resume['rang'] !== null): ?>
   <span class="p10-sous defi-carte__pied"><?= $resume['rang'] === 1 ? '1er' : $resume['rang'] . 'e' ?> sur <?= (int) $resume['sur'] ?> dans tes amis</span>

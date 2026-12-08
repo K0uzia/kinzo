@@ -42,7 +42,7 @@ if ($badges === [] && $defis === [] && !$moi) {
 <?php endif ?>
 <?php if ($badges !== []): ?>
   <p class="p10-sous defis-profil__compte"><?= count($badges) ?> <?= count($badges) > 1 ? 'badges' : 'badge' ?><?= count($badges) > 8 ? ', les 8 plus récents' : '' ?>.</p>
-<?= View::capture('defis/liste-badges', ['badges' => $badges, 'max' => 8]) ?>
+<?= View::capture('defis/liste-badges', ['badges' => $badges, 'max' => 8, 'salue' => $moi]) ?>
 <?php endif ?>
 <?php if ($defis !== []): ?>
   <h3 class="defis-profil__titre"><?= $moi ? 'Mes défis montrés ici' : 'Ses défis' ?></h3>

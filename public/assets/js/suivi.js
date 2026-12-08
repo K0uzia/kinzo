@@ -291,6 +291,9 @@
       const statut = typeof e.statut === 'string' && /^[a-z_]+$/.test(e.statut) ? e.statut : (form.elements.statut ? form.elements.statut.value : 'vu');
       lien.href = `/liste/?statut=${statut}`;
       lien.hidden = false;
+      // Retour du geste (site.css) sur « Dans Ma liste », qui prend la place du bouton utilisé.
+      lien.setAttribute('data-geste-fait', '');
+      setTimeout(() => lien.removeAttribute('data-geste-fait'), 400);
       relais = relais || lien;
       // La phrase vient après « Dans Ma liste » quand l'action venait d'un autre bouton du même bloc.
       if (f !== form && f.parentElement === geste.parentElement) f.after(geste);
@@ -299,8 +302,22 @@
       if (!relais) geste.tabIndex = -1;
       (relais || geste).focus();
     }
+    // Série vue en entier par cette coche : moment fort sur la phrase du geste (« … : vue en entier. »), une fois la page
+    // relue (la phrase garde sa place), jamais pendant la relecture.
+    // Sur la fiche, l'état « Vu » du panneau « Ton suivi » frappe aussi, juste après.
+    const fin = e.complet === true;
+    const saluer = (phrase) => {
+      if (!fin || !window.kinzoMoment) return;
+      window.kinzoMoment(phrase, 'texte');
+      const etat = document.querySelector(`.suivi-panneau ${attribut('data-suivi-libelle', e.oeuvre)}`);
+      if (etat) setTimeout(() => window.kinzoMoment(etat, 'etat'), 220);
+    };
     if (zones && zones.aRelire(complet)) {
-      if (await zones.rafraichir({ form, geste, haut }) === null) window.location.reload();
+      const phrase = await zones.rafraichir({ form, geste, haut });
+      if (phrase === null) { window.location.reload(); return; }
+      if (phrase !== true) saluer(phrase.isConnected ? phrase : geste);
+    } else {
+      saluer(geste);
     }
   }
 

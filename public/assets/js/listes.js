@@ -21,14 +21,22 @@
     ecrire('[data-listes-compte="vus"]', vus);
     ecrire('[data-listes-compte="pas-vus"]', total - vus);
     page.querySelectorAll('[data-listes-barre]').forEach((r) => r.setAttribute('width', String(vus > 0 ? Math.max(2, part) : 0)));
+    // Palier qui vient d'être atteint : son point est salué ; liste complétée : la phrase aussi (moments forts, site.js).
+    const salues = [];
     page.querySelectorAll('[data-listes-palier]').forEach((p) => {
-      p.classList.toggle('listes-barre__palier--atteint', part >= Number(p.dataset.listesPalier));
+      const atteint = part >= Number(p.dataset.listesPalier);
+      if (atteint && !p.classList.contains('listes-barre__palier--atteint')) salues.push(p);
+      p.classList.toggle('listes-barre__palier--atteint', atteint);
     });
     const prochain = paliers.find((p) => part < p);
     const reste = prochain === undefined ? 0 : Math.max(0, Math.ceil((total * prochain) / 100) - vus);
     ecrire('[data-listes-phrase]', prochain === undefined
       ? 'Liste complétée. Bravo !'
       : `Prochain palier : ${prochain} %, encore ${reste} ${reste > 1 ? 'titres' : 'titre'}.`);
+    if (window.kinzoMoment) {
+      salues.forEach((p) => window.kinzoMoment(p, 'point'));
+      if (prochain === undefined && salues.length) page.querySelectorAll('[data-listes-phrase]').forEach((el) => window.kinzoMoment(el, 'texte'));
+    }
     classement(vus);
   }
 

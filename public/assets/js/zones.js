@@ -60,6 +60,8 @@
 
   /** Copie relue préparée : sans script ni autofocus, avec les images, volets et saisies de l'ancienne zone. */
   function preparer(copie, vieille, envoye) {
+    // Zone relue : les entrées des hauts de page n'y rejouent pas, les gestes et les moments forts oui (site.css).
+    copie.setAttribute('data-relue', '');
     copie.querySelectorAll('script').forEach((s) => s.remove());
     copie.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));
     // Images différées (Affiches::differee) : aucun script ne poserait celles de la copie ; posées ici en chargement
@@ -112,21 +114,30 @@
     }
   }
 
+  /** Remplace les zones ; renvoie les éléments [data-moment] apparus (absents de l'ancienne zone : badge, défi réussi). */
   function echanger(doc, envoye) {
     const neuves = new Map(hautes(doc).map((z) => [z.dataset.zone, z]));
+    const apparus = [];
+    const moments = (copie, vieille) => {
+      const avant = new Set(vieille ? [...vieille.querySelectorAll('[data-moment]')].map((m) => m.dataset.moment) : []);
+      copie.querySelectorAll('[data-moment]').forEach((m) => { if (!avant.has(m.dataset.moment)) apparus.push(m); });
+    };
     hautes(document).forEach((vieille) => {
       const neuve = neuves.get(vieille.dataset.zone);
       neuves.delete(vieille.dataset.zone);
       if (!neuve) { vieille.remove(); return; }
       const copie = document.importNode(neuve, true);
       preparer(copie, vieille, envoye);
+      moments(copie, vieille);
       vieille.replaceWith(copie);
     });
     neuves.forEach((neuve) => {
       const copie = document.importNode(neuve, true);
       preparer(copie, null, null);
+      moments(copie, null);
       inserer(neuve, copie);
     });
+    return apparus;
   }
 
   /**
@@ -170,8 +181,10 @@
       const geste = options.geste || null;
       if (geste) geste.remove();
       const dehors = [...doc.querySelectorAll('[data-geste]')].find((g) => !g.closest(ZONE));
-      echanger(doc, form);
+      const apparus = echanger(doc, form);
       let phrase = geste || document.querySelector('[data-geste]');
+      // Phrase du geste reposée (déjà montrée avant la relecture) : sans nouvelle entrée (site.css, data-repose).
+      if (geste) geste.setAttribute('data-repose', '');
       if (!phrase && dehors) {
         phrase = document.importNode(dehors, true);
         phrase.removeAttribute('autofocus');
@@ -213,6 +226,14 @@
         }
       }
       resultat = phrase && phrase.isConnected ? phrase : (cible || document.body);
+      // Retour du geste (site.css, moins de 300 ms) sur le bouton relu qui remplace celui qu'on vient d'utiliser (cœur,
+      // vote, rejoindre…), sauf après une coche que suivi.js a déjà saluée ; puis les moments forts apparus (défi réussi,
+      // badge gagné).
+      if (!options.geste && equivalent && equivalent === cible && equivalent.matches('button, [type="submit"]')) {
+        equivalent.setAttribute('data-geste-fait', '');
+        setTimeout(() => equivalent.removeAttribute('data-geste-fait'), 400);
+      }
+      if (window.kinzoMoment) apparus.forEach((m, i) => setTimeout(() => window.kinzoMoment(m, m.dataset.momentSorte), i * 220));
     };
     // Transition de vue (fondu du socle, 200 ms) quand le navigateur la connaît et que le mouvement n'est pas réduit ;
     // les clics restent reçus par la page pendant le fondu.

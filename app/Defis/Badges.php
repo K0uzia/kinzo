@@ -21,6 +21,24 @@ final class Badges
 {
     public const SORTES = ['defi_kinzo' => 'Défi', 'defi' => 'Défi', 'incontournable' => 'Incontournable', 'liste' => 'Liste'];
 
+    /**
+     * Badges écrits par actualiser() pendant cette requête (« sorte|cle|palier ») : la page qui les montre les salue une
+     * fois (moment fort, data-moment-nouveau dans defis/liste-badges).
+     * @var array<string, true>
+     */
+    private static array $nouveaux = [];
+
+    /** Vrai si l'un de ces paliers du badge vient d'être gagné dans cette requête. @param list<int> $paliers */
+    public static function nouveau(string $sorte, string $cle, array $paliers): bool
+    {
+        foreach ($paliers as $palier) {
+            if (isset(self::$nouveaux[$sorte . '|' . $cle . '|' . $palier])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Badges manquants de $membre écrits (une ligne par palier atteint). Renvoie le nombre de badges gagnés. */
     public static function actualiser(int $membre): int
     {
@@ -73,6 +91,7 @@ final class Badges
             }
             try {
                 Db::run('INSERT INTO badges (membre_id, sorte, cle, palier, nom, obtenu_le) VALUES (?, ?, ?, ?, ?, ?)', [$membre, $sorte, $cle, $palier, mb_substr($nom, 0, 120), now()]);
+                self::$nouveaux[$sorte . '|' . $cle . '|' . $palier] = true;
                 $n++;
             } catch (\PDOException) {
                 // Deux lectures simultanées : la clé primaire a gardé la première.

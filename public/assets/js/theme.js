@@ -13,6 +13,11 @@
   /* JavaScript présent, posé avant le premier affichage : l'en-tête d'un haut plein cadre est transparent dès la première
      image (site.css), au lieu de passer de plein à transparent quand site.js arrive. */
   racine.classList.add('js');
+  /* Page rendue d'avance (règles de préchargement) : ses animations attendent qu'elle soit montrée (site.css). */
+  if (document.prerendering) {
+    racine.setAttribute('data-prerendu', '');
+    document.addEventListener('prerenderingchange', function () { racine.removeAttribute('data-prerendu'); }, { once: true });
+  }
 
   document.addEventListener('DOMContentLoaded', function () {
     if (racine.dataset.themePret) return;
@@ -78,6 +83,10 @@
   // Promesses rejetées quand une transition est sautée ou annulée : attrapées, jamais d'erreur en console.
   var taire = function (vt) { vt.ready.catch(effacer); vt.updateCallbackDone.catch(effacer); vt.finished.then(effacer, effacer); };
   var effacer = function () { nommes.splice(0).forEach(function (el) { el.style.viewTransitionName = ''; }); };
+  // Retour arrière dans l'historique : la page monte dans l'autre sens (site.css, type « retour »).
+  var arriere = function (vt, entree, depuis) {
+    if (vt.types && entree && depuis && entree.index < depuis.index) vt.types.add('retour');
+  };
   var fiche = function () {
     var oui = nommer(document.querySelector('.fiche-heros:not(.fiche-heros--sans-image) .fiche-heros__scene'));
     if (oui) nommer(document.querySelector('.fiche-heros__panneau'), 'panneau');
@@ -89,16 +98,20 @@
     if (!e.viewTransition) return;
     taire(e.viewTransition);
     if (!e.activation || !e.activation.entry) return;
+    if (e.activation.navigationType === 'traverse') arriere(e.viewTransition, e.activation.entry, e.activation.from);
     if (lien && adresse(lien.href) === adresse(e.activation.entry.url)) nommer(lien.querySelector('img'));
     else if (e.activation.navigationType === 'traverse') fiche();
   });
   window.addEventListener('pagereveal', function (e) {
     effacer();
+    // Retour dans l'historique (page relue, pas tirée du cache) : les entrées des hauts de page ne rejouent pas (site.css).
+    if (window.navigation && navigation.activation && navigation.activation.navigationType === 'traverse') racine.setAttribute('data-retour', '');
     var vt = e.viewTransition;
     if (!vt) return;
     taire(vt);
     var venu = window.navigation && navigation.activation && navigation.activation.from;
     if (!venu) return;
+    if (navigation.activation.navigationType === 'traverse') arriere(vt, navigation.activation.entry, venu);
     var de = adresse(venu.url);
     if (de === location.pathname + location.search) { vt.skipTransition(); return; }
     if (!fiche()) {

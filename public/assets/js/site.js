@@ -316,7 +316,13 @@
       poser(haut);
     };
     const pret = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    pret.then(() => { largeur = window.innerWidth; mesurer(); });
+    // Positions relevées après l'entrée du haut de fiche (oeuvres.css) : pendant elle, titre et panneau sont décalés par
+    // leur transform, et la page sauterait de ce décalage.
+    const entree = () => {
+      const haut = document.querySelector('.fiche-heros');
+      return haut && haut.getAnimations ? Promise.all(haut.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))) : null;
+    };
+    pret.then(entree).then(() => { largeur = window.innerWidth; mesurer(); });
     window.addEventListener('resize', () => { if (window.innerWidth !== largeur) { largeur = window.innerWidth; mesurer(); } });
     // Zone relue : le nouveau haut de fiche reprend les positions relevées avant d'être affiché (microtâche, avant le rendu).
     new MutationObserver(() => {
@@ -336,10 +342,96 @@
     }), { rootMargin: '0px 0px -8% 0px' });
     const hauteur = window.innerHeight;
     document.querySelectorAll('main :is([data-apparition], .p10-bloc .titre-ligne, :is(.ma-liste__grille, .titres-peu, .resultats) > li)').forEach((el) => {
-      if (el.closest('details:not([open]), [data-sans-apparition]') || el.getBoundingClientRect().top < hauteur) return;
+      if (el.closest('details:not([open]), [data-sans-apparition], [data-moment-nouveau]') || el.getBoundingClientRect().top < hauteur) return;
       el.style.setProperty('--rang', String(Math.min([...el.parentElement.children].indexOf(el), 4)));
       el.classList.add('apparition');
       io.observe(el);
+    });
+  }
+
+  /* ------------------------------------------------------------ moments forts */
+  // docs/maquettes/animations.md : badge gagné, défi réussi, série terminée, palier d'une liste. kinzoMoment(el, sorte) :
+  // l'élément est salué une fois (site.css : data-moment-joue, sorte « texte » ou « point », sinon frappe) avec un éclat
+  // décoratif dessous, retiré à la fin. Appelé par zones.js (élément [data-moment] apparu dans une zone relue), listes.js
+  // et suivi.js ; au chargement, [data-moment-nouveau] (badge que le serveur vient d'attribuer) l'est à son arrivée à
+  // l'écran. Mouvement réduit ou sans JavaScript : rien, l'élément est déjà là.
+  const montre = () => (document.prerendering ? new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true })) : Promise.resolve());
+  const moment = (el, sorte) => {
+    if (reduit || !(el instanceof Element) || !el.isConnected || el.hasAttribute('data-moment-joue')) return false;
+    // Hors de l'écran (zone relue plus bas) : salué à son arrivée.
+    const r = el.getBoundingClientRect();
+    if ((r.bottom < 0 || r.top > window.innerHeight) && 'IntersectionObserver' in window && !el.hasAttribute('data-moment-attente')) {
+      el.setAttribute('data-moment-attente', '');
+      const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); el.removeAttribute('data-moment-attente'); moment(el, sorte); } }, { rootMargin: '0px 0px -12% 0px' });
+      io.observe(el);
+      return true;
+    }
+    const eclat = document.createElement('span');
+    eclat.className = sorte === 'point' ? 'moment-eclat moment-eclat--point' : 'moment-eclat';
+    eclat.setAttribute('aria-hidden', 'true');
+    if (getComputedStyle(el).position === 'static') el.classList.add('moment-hote');
+    // Carte qui porte une médaille (badge, palier, « Réussi ») : seule la médaille frappe (site.css), l'éclat part d'elle.
+    const medaille = el.querySelector(':scope > .medaille');
+    if (medaille) {
+      const a = el.getBoundingClientRect();
+      const m = medaille.getBoundingClientRect();
+      eclat.style.setProperty('--mx', Math.round(m.left - a.left + m.width / 2) + 'px');
+      eclat.style.setProperty('--my', Math.round(m.top - a.top + m.height / 2) + 'px');
+    }
+    el.setAttribute('data-moment-joue', sorte || '');
+    el.prepend(eclat);
+    setTimeout(() => { eclat.remove(); el.removeAttribute('data-moment-joue'); el.classList.remove('moment-hote'); }, 1600);
+    return true;
+  };
+  window.kinzoMoment = moment;
+  const nouveaux = document.querySelectorAll('[data-moment-nouveau]');
+  // Plusieurs à la fois (paliers 25, 50 et 100 d'un coup) : l'un après l'autre.
+  if (nouveaux.length && !reduit) montre().then(() => nouveaux.forEach((el, i) => setTimeout(() => moment(el, el.dataset.momentNouveau), i * 220)));
+
+  /* ------------------------------------------------------------ chiffres qui montent */
+  // [data-monte] : le premier texte en chiffres de l'élément compte de 0 à sa valeur (900 ms, freinage) quand il arrive à
+  // l'écran, tout de suite s'il y est déjà. Reprise du récap : boîte à deux couches, le vrai texte garde la largeur et
+  // reste lu, la copie décorative compte. Plusieurs nombres (« 12 h 05 ») : chacun compte. Mouvement réduit : rien.
+  const NOMBRE = /\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
+  const ecrireNombre = (modele, p) => modele.replace(NOMBRE, (m) => {
+    const sep = (m.match(/[   ]/) || [''])[0];
+    const [ent, dec = ''] = m.replace(/[   ]/g, '').split(',');
+    const [e2, d2 = ''] = (Number(ent + '.' + (dec || '0')) * p).toFixed(dec.length).split('.');
+    const groupe = sep ? e2.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : e2;
+    return dec ? groupe + ',' + d2 : groupe;
+  });
+  const montes = [...document.querySelectorAll('[data-monte]')];
+  if (montes.length && !reduit && !racine.hasAttribute('data-retour') && 'IntersectionObserver' in window) {
+    const compter = (el) => {
+      const n = [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && /\d/.test(c.data));
+      if (!n || /^\D*0\D*$/.test(n.data)) return;
+      const boite = document.createElement('span');
+      const vrai = document.createElement('span');
+      const vu = document.createElement('span');
+      boite.className = 'monte monte--en-cours';
+      vrai.className = 'monte__vrai';
+      vu.className = 'monte__vu';
+      vu.setAttribute('aria-hidden', 'true');
+      vrai.textContent = n.data;
+      vu.textContent = ecrireNombre(n.data, 0);
+      boite.append(vrai, vu);
+      n.replaceWith(boite);
+      const debut = performance.now() + (Number(el.dataset.monte) || 0);
+      const pas = (t) => {
+        const p = Math.max(0, Math.min(1, (t - debut) / 900));
+        vu.textContent = ecrireNombre(vrai.textContent, 1 - (1 - p) ** 3);
+        if (p < 1) requestAnimationFrame(pas);
+        else boite.classList.remove('monte--en-cours');
+      };
+      requestAnimationFrame(pas);
+    };
+    montre().then(() => {
+      const io = new IntersectionObserver((entrees) => entrees.forEach((e) => {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        compter(e.target);
+      }), { rootMargin: '0px 0px -8% 0px' });
+      montes.forEach((el) => { if (!el.closest('details:not([open])')) io.observe(el); });
     });
   }
 

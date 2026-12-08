@@ -362,6 +362,8 @@ final class SuiviController
             'part' => $e['total'] > 0 ? (int) round(100 * $e['vus'] / $e['total']) : 0,
             'reste' => Suivi::reste($e['reste']),
             'coche' => $d['saison'] !== null && $d['episode'] !== null ? $d['saison'] . ':' . $d['episode'] : null,
+            // Série vue en entier (moment fort de suivi.js) ; une série en cours de diffusion à jour n'en est pas une.
+            'complet' => !empty($e['complet']),
             'suivant' => $s === null ? null : [
                 'cle' => $s['saison'] . ':' . $s['episode'],
                 'saison' => $s['saison'],

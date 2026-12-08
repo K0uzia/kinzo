@@ -347,6 +347,8 @@ $voir($cyd, 'film', 602, $maintenant);
 Progression::oublier();
 Badges::actualiser($cyd);
 $ok($paliers($cyd, 'defi', (string) $public['id']) === [25, 50] && $paliers($cyd, 'defi', (string) $inc['id']) === [25, 50, 100], 'badges : 3 sur 4 reste à 50 % ; 2 sur 2 donne 100 %');
+$ok(Badges::nouveau('defi', (string) $inc['id'], [100]) && !Badges::nouveau('defi', (string) $public['id'], [100]) && !Badges::nouveau('defi', 'inconnu', [25, 50, 100]),
+    'badges : le palier écrit pendant la requête est signalé nouveau (moment fort), pas un palier jamais gagné');
 Badges::actualiser($cyd);
 $ok((int) Db::run('SELECT COUNT(*) FROM badges WHERE membre_id = ?', [$cyd])->fetchColumn() === count(Db::run('SELECT DISTINCT sorte, cle, palier FROM badges WHERE membre_id = ?', [$cyd])->fetchAll()), 'badges : relire ne double rien');
 $ok($paliers($cyd, 'incontournable', 'horreur') === [25, 50, 100], 'badges : Incontournable complété (2 titres vus sur 2)');
