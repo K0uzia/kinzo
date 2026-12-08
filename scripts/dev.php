@@ -15,8 +15,9 @@ if (PHP_SAPI !== 'cli') {
 }
 
 const MIN_PHP = '8.2.0';
-// Extensions chargées à la volée si le php.ini ne les active pas (sans modifier le php.ini).
-const LOADABLE = ['pdo_sqlite', 'openssl', 'sodium', 'mbstring'];
+// Extensions chargées à la volée si le php.ini ne les active pas (sans modifier le php.ini). curl : lectures de TMDB
+// regroupées et en parallèle, comme sur le serveur (sans elle, une à une par les flux de PHP).
+const LOADABLE = ['pdo_sqlite', 'openssl', 'sodium', 'mbstring', 'curl'];
 const REQUIRED = ['pdo_sqlite', 'pdo_mysql', 'openssl', 'sodium', 'mbstring'];
 // Conseillées, jamais bloquantes : gd (avec WebP) convertit les images sur le serveur ; sans elle, le navigateur le fait
 // (modules/mediatheque, conversion_serveur).

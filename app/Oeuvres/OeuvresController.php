@@ -192,7 +192,7 @@ final class OeuvresController
         if (preg_match(self::SAISON, $n) !== 1) {
             throw HttpException::notFound();
         }
-        $oeuvre = self::charger(static fn (int $i): ?array => Catalogue::serie($i), $id);
+        $oeuvre = self::charger(static fn (int $i): ?array => Catalogue::serie($i, null, (int) $n), $id);
         $saison = self::sansPanne(static fn (): ?array => Catalogue::saison($oeuvre, (int) $n));
         if ($saison === null) {
             throw HttpException::notFound();
@@ -251,7 +251,11 @@ final class OeuvresController
     private static function fiche(string $id, string $voulu): void
     {
         $membre = self::membre();
-        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::serie($n), $id);
+        // Fiche à lire chez TMDB : la saison ouverte plus bas vient dans le même appel (la dernière que le membre a
+        // cochée, sinon la première) ; mauvaise supposition, un second appel comme avant.
+        $vue = $membre !== null && preg_match(self::ID, $id) === 1 ? \App\Core\Db::run('SELECT MAX(saison) FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND saison > 0',
+            [(int) $membre['id'], 'serie', (int) $id])->fetchColumn() : null;
+        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::serie($n, null, is_numeric($vue) ? (int) $vue : 1), $id);
         if ($oeuvre['type'] !== $voulu) {
             throw HttpException::redirect(Catalogue::lien((string) $oeuvre['type'], (int) $oeuvre['tmdb_id']), 301);
         }
@@ -337,6 +341,8 @@ final class OeuvresController
     {
         $visiteur = MembreAuth::current() === null;
         $fiche = $gabarit !== 'oeuvres/recherche';
+        // Page gardée en mémoire (View::render l'écrit d'un bloc) puis envoyée par envoyer().
+        ob_start();
         View::render($gabarit, $donnees + [
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
@@ -349,6 +355,29 @@ final class OeuvresController
             'visiteur' => $visiteur,
             'entrees' => self::entrees((string) ($donnees['retour'] ?? '/')),
         ], (string) config('app.layout', 'layout'));
+        self::envoyer((string) ob_get_clean());
+    }
+
+    /**
+     * Page envoyée, puis les lectures secondaires de TMDB en attente (saga d'un film lu pour la première fois) : le
+     * navigateur n'attend pas un appel dont la page n'a pas besoin. Réponse close par fastcgi_finish_request (PHP-FPM)
+     * ou litespeed_finish_request ; sans elles, rien n'attend (Catalogue::$apresEnvoi : lecture faite avant la page).
+     */
+    private static function envoyer(string $page): void
+    {
+        echo $page;
+        if (!Catalogue::aFaireApresEnvoi()) {
+            return;
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close(); // les autres requêtes du membre n'attendent pas la fin de la lecture
+        }
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            litespeed_finish_request();
+        }
+        Catalogue::finirDifferes();
     }
 
 }

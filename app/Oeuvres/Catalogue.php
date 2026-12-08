@@ -504,11 +504,12 @@ final class Catalogue
     /**
      * Fiche d'une série ou d'un anime avec la liste de ses saisons, ou null.
      * $jours : fraîcheur voulue (calendrier : dates de diffusion relues plus souvent), sinon tmdb.rafraichir_jours.
+     * $saison : saison que la page va montrer ; fiche à relire, ses épisodes viennent dans le même appel à TMDB.
      * @return ?array<string, mixed>
      */
-    public static function serie(int $tmdbId, ?int $jours = null): ?array
+    public static function serie(int $tmdbId, ?int $jours = null, ?int $saison = null): ?array
     {
-        $oeuvre = self::fiche('serie', $tmdbId, $jours);
+        $oeuvre = self::fiche('serie', $tmdbId, $jours, $saison);
         if ($oeuvre === null) {
             return null;
         }
@@ -549,7 +550,7 @@ final class Catalogue
     }
 
     /** @return ?array<string, mixed> */
-    private static function fiche(string $media, int $tmdbId, ?int $jours = null): ?array
+    private static function fiche(string $media, int $tmdbId, ?int $jours = null, ?int $saison = null): ?array
     {
         $ligne = Db::run('SELECT * FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch() ?: null;
         // Fiche entière lue avant les fiches riches (details vide) : relue une fois pour avoir distribution, équipe, images.
@@ -557,7 +558,7 @@ final class Catalogue
             && $ligne['recupere_le'] >= self::avant($jours ?? (int) config('tmdb.rafraichir_jours', 7));
         if (!$fraiche) {
             try {
-                if (self::relire($media, $tmdbId) === null) {
+                if (self::relire($media, $tmdbId, $saison) === null) {
                     return null;
                 }
                 $ligne = Db::run('SELECT * FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch() ?: null;
@@ -573,28 +574,32 @@ final class Catalogue
 
     /**
      * Lit la fiche chez TMDB et l'écrit en base ; null (et ligne supprimée) si TMDB ne la connaît pas.
+     * Un seul appel bloque la page : fiche, et pour une série la saison $saison jointe (SourceGroupee). Le fond d'un film
+     * est choisi tout de suite, ses candidats lus en parallèle ; la saga, second appel facultatif, est lue une fois la
+     * page partie (differer), sauf en ligne de commande.
      * @return ?int identifiant de la ligne
      */
-    private static function relire(string $media, int $tmdbId): ?int
+    private static function relire(string $media, int $tmdbId, ?int $saison = null): ?int
     {
-        $brut = $media === 'film' ? self::source()->film($tmdbId) : self::source()->serie($tmdbId);
+        $source = self::source();
+        $joindre = $media === 'serie' && $saison !== null && $source instanceof SourceGroupee;
+        $brut = match (true) {
+            $media === 'film' => $source->film($tmdbId),
+            $joindre => $source->serieAvecSaisons($tmdbId, [$saison]),
+            default => $source->serie($tmdbId),
+        };
         if ($brut === null || !is_int($brut['id'] ?? null)) {
             self::supprimer('SELECT id FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId]);
             return null;
         }
         $l = $media === 'film' ? self::ligneFilm($brut) : self::ligneSerie($brut);
-        // Saga d'un film : un second appel, facultatif (TMDB muet : la fiche s'écrit sans la saga).
-        $collection = null;
-        if ($media === 'film' && is_array($brut['belongs_to_collection'] ?? null) && is_int($brut['belongs_to_collection']['id'] ?? null)) {
-            try {
-                $collection = self::source()->collection($brut['belongs_to_collection']['id']);
-            } catch (SourceIndisponible $e) {
-                error_log('Saga TMDB : ' . $e->getMessage());
-            }
+        if (is_string($l['fonds'] ?? null)) {
+            [$l['fond'], $l['fonds']] = self::choisirFond($media, $tmdbId, $l['fond'], $l['fonds']);
         }
-        $extraits = self::extraire($media, $brut, $collection);
+        $collection = $media === 'film' && is_int($brut['belongs_to_collection']['id'] ?? null) ? $brut['belongs_to_collection']['id'] : null;
+        $extraits = self::extraire($media, $brut, $collection === null ? [] : null);
         $l['details'] = $extraits['details'];
-        return Db::transaction(static function () use ($media, $tmdbId, $l, $brut, $extraits): int {
+        $id = Db::transaction(static function () use ($media, $tmdbId, $l, $brut, $extraits): int {
             $avant = Db::run('SELECT id, affiche, fond, fonds FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch();
             // fonds : NULL rien à choisir, liste en attente du choix, « [] » choix fait (Affiches::choisirFond).
             // Fond déjà choisi et toujours proposé par TMDB : gardé, pas de nouveau choix.
@@ -622,6 +627,121 @@ final class Catalogue
             self::poserExtraits($id, $extraits);
             return $id;
         });
+        if ($joindre && is_array($brut['season/' . $saison] ?? null)) {
+            $saisonId = Db::run('SELECT id FROM saisons WHERE oeuvre_id = ? AND numero = ?', [$id, $saison])->fetchColumn();
+            if ($saisonId !== false) {
+                self::poserSaison((int) $saisonId, $brut['season/' . $saison]);
+            }
+        }
+        if ($collection !== null) {
+            self::differer(static fn () => self::lireSaga($id, $tmdbId, $collection));
+        }
+        return $id;
+    }
+
+    /**
+     * Autres films de la saga $collection du film $id (TMDB $tmdbId), réécrits en base. TMDB muet : la saga déjà en base
+     * reste, la fiche s'affiche sans elle si elle n'a jamais été lue.
+     */
+    private static function lireSaga(int $id, int $tmdbId, int $collection): void
+    {
+        try {
+            $brut = self::source()->collection($collection);
+        } catch (SourceIndisponible $e) {
+            error_log('Saga TMDB : ' . $e->getMessage());
+            return;
+        }
+        $lignes = self::sagaLegere($brut ?? [], $tmdbId);
+        Db::transaction(static function () use ($id, $lignes): void {
+            if (Db::run('SELECT id FROM oeuvres WHERE id = ?', [$id])->fetchColumn() === false) {
+                return; // fiche supprimée entre-temps
+            }
+            Db::run('DELETE FROM oeuvres_liees WHERE source_id = ? AND sorte = ?', [$id, 'saga']);
+            foreach ($lignes as $rang => $l) {
+                Db::run('INSERT INTO oeuvres_liees (source_id, sorte, rang, oeuvre_id) VALUES (?, ?, ?, ?)', [$id, 'saga', $rang + 1, self::poserLegere($l)['id']]);
+            }
+        });
+    }
+
+    /**
+     * Fond d'un film choisi dès la lecture de la fiche parmi ses candidats ($fonds, JSON), la plus lisible (mesure
+     * d'Affiches::luminance sur la taille w300), candidats lus en parallèle : l'image du haut de page n'attend plus cinq
+     * lectures l'une après l'autre. Fond déjà choisi et toujours proposé, source sans lecture groupée, GD absent ou TMDB
+     * muet : rien ne change ici (choix gardé, ou fait à la première copie par Affiches::choisirFond).
+     * @return array{0: ?string, 1: ?string} fond et fonds (« [] » : choix fait)
+     */
+    private static function choisirFond(string $media, int $tmdbId, ?string $fond, string $fonds): array
+    {
+        $candidats = array_values(array_filter((array) json_decode($fonds, true), 'is_string'));
+        $avant = Db::run('SELECT fond, fonds FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch();
+        $source = self::source();
+        if (($avant && $avant['fonds'] === '[]' && in_array($avant['fond'], $candidats, true))
+            || !$source instanceof SourceGroupee || !function_exists('imagecreatefromstring')) {
+            return [$fond, $fonds];
+        }
+        try {
+            $images = $source->images($candidats, 'w300');
+        } catch (SourceIndisponible $e) {
+            error_log('Choix du fond, TMDB indisponible : ' . $e->getMessage());
+            return [$fond, $fonds];
+        }
+        $meilleur = $fond ?? ($candidats[0] ?? null);
+        $score = -1.0;
+        foreach ($candidats as $c) {
+            $lum = is_string($images[$c] ?? null) ? Affiches::luminance($images[$c]) : null;
+            if ($lum !== null && Affiches::lisibilite($lum) > $score) {
+                $score = Affiches::lisibilite($lum);
+                $meilleur = $c;
+            }
+        }
+        return [$meilleur, '[]'];
+    }
+
+    // ---------------------------------------------------------------- travail après l'envoi de la page
+
+    /** @var list<\Closure(): void> */
+    private static array $differes = [];
+    /**
+     * Lectures secondaires remises après l'envoi de la page : seulement sous un serveur qui sait clore la réponse avant la
+     * fin du script (PHP-FPM, LiteSpeed). Ailleurs (ligne de commande, serveur de développement d'un seul processus, où
+     * la suite bloquerait les fichiers de la page), tout de suite. Null : décidé au premier besoin ; les tests le posent.
+     */
+    public static ?bool $apresEnvoi = null;
+
+    /**
+     * Lecture secondaire faite une fois la page envoyée (OeuvresController::page, sinon à la fin de la requête), ou tout
+     * de suite ($apresEnvoi).
+     * @param \Closure(): void $travail
+     */
+    private static function differer(\Closure $travail): void
+    {
+        self::$apresEnvoi ??= PHP_SAPI !== 'cli' && (function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request'));
+        if (!self::$apresEnvoi) {
+            $travail();
+            return;
+        }
+        if (self::$differes === []) {
+            register_shutdown_function(self::finirDifferes(...));
+        }
+        self::$differes[] = $travail;
+    }
+
+    /** Vrai si une lecture attend l'envoi de la page. */
+    public static function aFaireApresEnvoi(): bool
+    {
+        return self::$differes !== [];
+    }
+
+    /** Lectures en attente faites maintenant, chacune à part (une erreur n'arrête pas les autres). */
+    public static function finirDifferes(): void
+    {
+        while (($travail = array_shift(self::$differes)) !== null) {
+            try {
+                $travail();
+            } catch (\Throwable $e) {
+                error_log('Lecture différée TMDB : ' . $e->getMessage());
+            }
+        }
     }
 
     // ---------------------------------------------------------------- fiche entière : détails, personnes, images, liées
@@ -629,8 +749,9 @@ final class Catalogue
     /**
      * Informations de la fiche entière lues dans la réponse de TMDB (F5) : details (JSON de la colonne), personnes à
      * photo, images supplémentaires, titres similaires, recommandés et autres films de la saga, en lignes légères.
-     * @param array<string, mixed> $t réponse de TMDB @param ?array<string, mixed> $collection saga lue à part (films)
-     * @return array{details: string, personnes: list<array{tmdb_id: int, nom: string, affiche: ?string}>, images: list<array{0: ?string, 1: ?string}>, similaires: ?list<array<string, mixed>>, recommandations: ?list<array<string, mixed>>, saga: list<array<string, mixed>>}
+     * @param array<string, mixed> $t réponse de TMDB
+     * @param ?array<string, mixed> $collection saga lue à part (films) ; [] : pas de saga ; null : saga pas lue ici (gardée)
+     * @return array{details: string, personnes: list<array{tmdb_id: int, nom: string, affiche: ?string}>, images: list<array{0: ?string, 1: ?string}>, similaires: ?list<array<string, mixed>>, recommandations: ?list<array<string, mixed>>, saga: ?list<array<string, mixed>>}
      */
     private static function extraire(string $media, array $t, ?array $collection): array
     {
@@ -747,17 +868,33 @@ final class Catalogue
             return $sortie;
         };
         $defaut = $media === 'film' ? 'movie' : 'tv';
-        $parts = is_array($collection['parts'] ?? null) ? $collection['parts'] : [];
-        // Saga : dans l'ordre de sortie, films sans date en dernier.
-        usort($parts, static fn ($a, $b): int => [!is_string($a['release_date'] ?? null) || $a['release_date'] === '', (string) ($a['release_date'] ?? '')] <=> [!is_string($b['release_date'] ?? null) || $b['release_date'] === '', (string) ($b['release_date'] ?? '')]);
         return [
             'details' => json_encode($details, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'personnes' => $personnes,
             'images' => $images,
             'similaires' => is_array($t['similar'] ?? null) ? $legeres($t['similar']['results'] ?? [], $defaut) : null,
             'recommandations' => is_array($t['recommendations'] ?? null) ? $legeres($t['recommendations']['results'] ?? [], $defaut) : null,
-            'saga' => $legeres($parts, 'movie'),
+            'saga' => $collection !== null ? self::sagaLegere($collection, $tmdbId) : null,
         ];
+    }
+
+    /**
+     * Autres films d'une saga (réponse « collection » de TMDB) en lignes légères, dans l'ordre de sortie, films sans date
+     * en dernier, sans le film $tmdbId lui-même, 20 au plus.
+     * @param array<string, mixed> $collection @return list<array<string, mixed>>
+     */
+    private static function sagaLegere(array $collection, int $tmdbId): array
+    {
+        $parts = is_array($collection['parts'] ?? null) ? $collection['parts'] : [];
+        usort($parts, static fn ($a, $b): int => [!is_string($a['release_date'] ?? null) || $a['release_date'] === '', (string) ($a['release_date'] ?? '')] <=> [!is_string($b['release_date'] ?? null) || $b['release_date'] === '', (string) ($b['release_date'] ?? '')]);
+        $sortie = [];
+        foreach ($parts as $r) {
+            $l = self::ligneLegere($r, 'movie');
+            if ($l !== null && !($l['media'] === 'film' && $l['tmdb_id'] === $tmdbId) && count($sortie) < 20) {
+                $sortie[] = $l;
+            }
+        }
+        return $sortie;
     }
 
     /**
