@@ -169,8 +169,9 @@ if ($compte) {
 <?php
 // avec-onglets : la mise en page du téléphone (.defile qui défile, barres du bas dessous) est posée dès le premier octet ;
 // déduite des onglets (:has), elle ne s'appliquait qu'à leur arrivée, en fin de page, et déplaçait la barre du prochain
-// épisode (décalage de 0,1 mesuré sur une fiche série en réseau lent).
-$classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-onglets' : '']);
+// épisode (décalage de 0,1 mesuré sur une fiche série en réseau lent). avec-prochain, pour la même raison : la place de
+// la barre du prochain épisode est réservée dès le premier affichage (site.css, --barres-h), pas à son arrivée.
+$classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-onglets' : '', $onglets && $barre !== '' ? 'avec-prochain' : '']);
 ?>
 <body<?= $classesCorps !== [] ? ' class="' . implode(' ', $classesCorps) . '"' : '' ?>>
 <div class="defile">
