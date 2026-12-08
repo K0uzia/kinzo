@@ -302,7 +302,20 @@
       haut.style.setProperty('--texte-haut', ancre.texte + 'px');
       haut.dataset.ancre = '';
     };
-    const ecart = (parent, enfant) => (enfant ? Math.round(enfant.getBoundingClientRect().top - parent.getBoundingClientRect().top) : 0);
+    // Hauteur dans la mise en page, sans la transformation propre de l'élément (entrée du haut de fiche, oeuvres.css : le
+    // panneau et la première ligne du texte montent et grandissent) : transformation coupée le temps de la mesure (style
+    // en ligne prioritaire sur l'animation, remis aussitôt, rien n'est affiché entre les deux), mesurable dès le premier
+    // affichage, à la position exacte du repos (parents jamais transformés : la cellule et la colonne de texte).
+    const PROPRIETES = ['transform', 'translate', 'scale', 'rotate'];
+    const hauteur = (el) => {
+      const avant = PROPRIETES.map((p) => [p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
+      PROPRIETES.forEach((p) => el.style.setProperty(p, 'none', 'important'));
+      const y = el.getBoundingClientRect().top;
+      avant.forEach(([p, v, prio]) => { if (v) el.style.setProperty(p, v, prio); else el.style.removeProperty(p); });
+      if (!el.getAttribute('style')) el.removeAttribute('style');
+      return y;
+    };
+    const ecart = (parent, enfant) => (enfant ? hauteur(enfant) - parent.getBoundingClientRect().top : 0);
     const mesurer = () => {
       const haut = document.querySelector('.fiche-heros');
       const cellule = haut && haut.querySelector('.fiche-heros__panneau');
@@ -315,14 +328,12 @@
       ancre = { panneau: ecart(cellule, cellule.querySelector('.p10-panneau')), texte: ecart(texte, texte.firstElementChild) };
       poser(haut);
     };
+    // Positions relevées tout de suite (un « Vu » dès l'ouverture de la fiche ne fait pas sauter la page), puis remesurées
+    // une fois les polices chargées (hauteur des lignes du titre).
     const pret = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-    // Positions relevées après l'entrée du haut de fiche (oeuvres.css) : pendant elle, titre et panneau sont décalés par
-    // leur transform, et la page sauterait de ce décalage.
-    const entree = () => {
-      const haut = document.querySelector('.fiche-heros');
-      return haut && haut.getAnimations ? Promise.all(haut.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))) : null;
-    };
-    pret.then(entree).then(() => { largeur = window.innerWidth; mesurer(); });
+    largeur = window.innerWidth;
+    mesurer();
+    pret.then(() => { largeur = window.innerWidth; mesurer(); });
     window.addEventListener('resize', () => { if (window.innerWidth !== largeur) { largeur = window.innerWidth; mesurer(); } });
     // Zone relue : le nouveau haut de fiche reprend les positions relevées avant d'être affiché (microtâche, avant le rendu).
     new MutationObserver(() => {
