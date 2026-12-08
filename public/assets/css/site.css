@@ -436,7 +436,10 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   .onglets a[aria-current] { font-weight: 700; color: var(--color-marque-sur-fond); }
   /* Compte connecté : la page défile dans .defile, les barres du bas sont dessous dans le flux, jamais sur un contenu.
      Classe posée par le gabarit (layout.php), pas :has(> .onglets) : les onglets arrivent en fin de page. */
-  body.avec-onglets { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+  /* --barres-h : hauteur des barres du bas (onglets, prochain épisode d'une fiche : mesurés à 390 px, en rem pour suivre
+     le texte agrandi), retirée des hauts plein cadre pour que la scène tienne au-dessus d'elles. */
+  body.avec-onglets { --barres-h: calc(4rem + 1px); display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+  body.avec-onglets:has(> .prochain-barre) { --barres-h: calc(9.625rem + 1px); }
   /* Ancêtre positionné : les textes masqués (.sr, en absolu) restent dans la zone qui défile, jamais sous la page. */
   body.avec-onglets > .defile { position: relative; flex: 1 1 auto; min-height: 0; scroll-padding-top: var(--entete-h); overflow-y: auto; }
   body.avec-onglets > .onglets, body.avec-onglets > .prochain-barre { position: static; flex: none; }
@@ -625,9 +628,15 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
     @view-transition { navigation: auto; types: page; }
   }
 }
-/* Fondu simple et court du contenu (aucun déplacement : rien à recalculer). Affiche : l'image nette de la page qui arrive
-   grandit depuis la carte (réduite, jamais agrandie : aucun flou), la petite carte s'efface tout de suite. */
+/* Fondu simple et court du contenu (aucun déplacement : rien à recalculer). Affiche (theme.js) : l'image de la carte
+   cliquée devient l'image du haut de la fiche, voile compris ; texte, fil d'Ariane et panneau passent par-dessus. Vers la
+   fiche : la petite affiche (agrandie, donc floue si elle restait) s'efface au départ, l'image nette de la fiche (réduite)
+   prend sa place. */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--duration-sortie); animation-timing-function: linear; }
+/* Zone relue (zones.js) : l'ancien contenu part avant que le nouveau n'arrive, au lieu de se superposer à lui (deux
+   panneaux « Ton suivi » mêlés, illisibles, pendant le fondu). */
+::view-transition-old(root) { animation-duration: 90ms; }
+::view-transition-new(root) { animation-delay: 60ms; animation-duration: 140ms; }
 /* Changement de page (type « page », posé par @view-transition ; les zones relues gardent le fondu seul) : l'ancienne page
    s'efface en reculant un peu, la nouvelle monte à sa place ; retour arrière (type « retour », theme.js) : dans l'autre sens.
    Opacité et transform de deux images de la page : rien n'est recalculé. */
@@ -639,10 +648,19 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 @keyframes vt-monte { from { opacity: 0; transform: translateY(1.25rem); } }
 @keyframes vt-descend { to { opacity: 0; transform: translateY(0.75rem) scale(0.985); } }
 @keyframes vt-revient { from { opacity: 0; transform: translateY(-1.25rem); } }
-::view-transition-group(affiche) { animation-duration: var(--duration-base); animation-timing-function: var(--ease); }
+/* Le cadre part lentement : l'affiche devient l'image de la fiche tant qu'elle est encore petite (ni floue ni recadrée
+   longtemps), puis l'image nette grandit. */
+::view-transition-group(affiche) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.5, 0, 0.15, 1); }
 ::view-transition-old(affiche), ::view-transition-new(affiche) { height: 100%; object-fit: cover; }
-::view-transition-old(affiche) { animation: vt-sortie 90ms linear both; }
-::view-transition-new(affiche) { animation: none; }
+::view-transition-old(affiche) { animation: vt-sortie 140ms ease-in both; }
+::view-transition-new(affiche) { animation: vt-entre 140ms linear both; }
+/* Retour vers la carte (theme.js, type « rapetisse ») : l'image nette de la fiche reste presque jusqu'au bout, l'affiche
+   (agrandie au départ) ne la remplace qu'une fois le cadre petit. */
+:active-view-transition-type(rapetisse)::view-transition-old(affiche) { animation: vt-sortie 120ms ease-in 240ms both; }
+:active-view-transition-type(rapetisse)::view-transition-new(affiche) { animation: vt-entre 120ms linear 220ms both; }
+/* Texte et fil d'Ariane de la fiche : une fois l'image presque en place, jamais flottants sur la page qui part. */
+::view-transition-new(fiche-texte), ::view-transition-new(ariane) { animation: vt-monte 320ms var(--ease) 200ms both; }
+@keyframes vt-entre { from { opacity: 0; } }
 ::view-transition-group(trait-menu), ::view-transition-group(trait-onglet), ::view-transition-group(trait-page) { animation-duration: var(--duration-base); animation-timing-function: var(--ease-ressort); }
 /* En-tête et son trait au-dessus de l'affiche, nommée par la seule page qui arrive (son groupe passerait devant) : l'en-tête
    ne disparaît plus le temps de la transition vers une fiche. */
@@ -709,9 +727,12 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
    l'onglet courant glisse d'un onglet à l'autre au changement de page. */
 .profil-onglets .trait { view-transition-name: trait-page; }
 
-/* Onglets du bas : nommés, trait de l'onglet courant qui glisse, appui sur l'icône. */
+/* Onglets du bas : nommés, trait de l'onglet courant qui glisse, appui sur l'icône. Barres du bas au-dessus de tout
+   pendant une transition : le texte d'une fiche (nommé, theme.js) n'y passe jamais dessus. */
 @media (max-width: 55.99rem) {
   .onglets { view-transition-name: onglets; }
+  body.avec-onglets > .prochain-barre { view-transition-name: prochain-barre; }
+  ::view-transition-group(onglets), ::view-transition-group(prochain-barre), ::view-transition-group(trait-onglet) { z-index: 2; }
   .onglets a { position: relative; transition: color var(--duration-fast) var(--ease); }
   .onglets .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
   .onglets a:active .ico { transform: scale(0.88); }

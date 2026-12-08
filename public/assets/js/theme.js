@@ -87,9 +87,15 @@
   var arriere = function (vt, entree, depuis) {
     if (vt.types && entree && depuis && entree.index < depuis.index) vt.types.add('retour');
   };
+  // Image de la fiche (voile compris, oeuvres.css) nommée seule : le texte, le fil d'Ariane et le panneau ont leur nom
+  // pour passer au-dessus d'elle pendant la transition, au lieu d'être rétrécis avec elle.
   var fiche = function () {
-    var oui = nommer(document.querySelector('.fiche-heros:not(.fiche-heros--sans-image) .fiche-heros__scene'));
-    if (oui) nommer(document.querySelector('.fiche-heros__panneau'), 'panneau');
+    var oui = nommer(document.querySelector('.fiche-heros__image'));
+    if (oui) {
+      nommer(document.querySelector('.fiche-heros__texte'), 'fiche-texte');
+      nommer(document.querySelector('.fiche-heros__scene > .ariane'), 'ariane');
+      nommer(document.querySelector('.fiche-heros__panneau'), 'panneau');
+    }
     return oui;
   };
   document.addEventListener('click', function (e) { lien = e.target.closest ? e.target.closest('a[href]') : null; }, true);
@@ -115,8 +121,13 @@
     var de = adresse(venu.url);
     if (de === location.pathname + location.search) { vt.skipTransition(); return; }
     if (!fiche()) {
-      var carte = Array.prototype.find.call(document.querySelectorAll('main a[href]'), function (a) { return adresse(a.href) === de && a.querySelector('img'); });
-      if (carte) nommer(carte.querySelector('img'));
+      // Retour vers une carte dont l'image n'est posée qu'à l'approche (rangées « À voir ensuite », Affiches::differee) :
+      // elle est posée tout de suite, pour que l'image de la fiche rejoigne sa carte comme ailleurs.
+      var carte = Array.prototype.find.call(document.querySelectorAll('main a[href]'), function (a) { return adresse(a.href) === de && a.querySelector('img, template[data-approche]'); });
+      var plus = carte && !carte.querySelector('img') && carte.querySelector('template[data-approche]');
+      if (plus) plus.replaceWith(plus.content.cloneNode(true));
+      // L'image de la fiche rapetisse vers sa carte : elle reste jusqu'au bout (site.css, type « rapetisse »).
+      if (carte && nommer(carte.querySelector('img')) && vt.types) vt.types.add('rapetisse');
     }
   });
 })();

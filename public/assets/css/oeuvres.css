@@ -37,8 +37,9 @@
 .fiche-heros__image img { object-fit: cover; object-position: center 20%; }
 /* Dégradé latéral calé sur la colonne de texte (40 rem depuis le bord du conteneur), plus en pourcentage de l'écran :
    encore 85 % d'opacité au bout de la plus longue ligne, puis l'image revient. Mesuré sur une image toute blanche (pire
-   cas) : 4,5:1 au moins pour le texte courant, 3:1 pour le titre, de 1024 à 2560 px. */
-.fiche-heros__scene::after {
+   cas) : 4,5:1 au moins pour le texte courant, 3:1 pour le titre, de 1024 à 2560 px. Posé dans le cadre de l'image (même
+   boîte que la scène) : il la suit pendant la transition vers la fiche (theme.js). */
+.fiche-heros__image::after {
   --h-texte-fin: calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2 + 40rem);
   position: absolute;
   inset: 0;
@@ -470,11 +471,10 @@
 @media (max-width: 63.99rem) {
   .fiche-heros { display: block; }
   
-  .fiche-heros__scene { --h-image: min(60svh, 32rem); min-height: 0; }
+  /* Image calée sur la hauteur visible, barres du bas retirées (site.css, --barres-h) : le texte remonte d'autant. */
+  .fiche-heros__scene { --h-image: min(0.6 * (100svh - var(--barres-h, 0px)), 32rem); min-height: 0; }
   .fiche-heros__image { bottom: auto; height: var(--h-image); }
-  .fiche-heros__scene::after {
-    bottom: auto;
-    height: var(--h-image);
+  .fiche-heros__image::after {
     background:
       linear-gradient(to top, var(--h-fond) 0%, var(--h-fond) 12%, color-mix(in srgb, var(--h-fond) 70%, transparent) 42%, transparent 72%),
       linear-gradient(to bottom, color-mix(in srgb, var(--h-fond) 90%, transparent) 0%, color-mix(in srgb, var(--h-fond) 78%, transparent) 22%, transparent 42%);
@@ -484,7 +484,7 @@
   .fiche-heros .p10-panneau { width: auto; box-shadow: none; }
 }
 @media (max-width: 63.99rem) and (orientation: portrait) {
-  .fiche-heros__image, .fiche-heros__scene::after { top: var(--entete-h); height: calc(var(--h-image) - var(--entete-h)); }
+  .fiche-heros__image { top: var(--entete-h); height: calc(var(--h-image) - var(--entete-h)); }
 }
 @media (max-width: 47.99rem) {
   
