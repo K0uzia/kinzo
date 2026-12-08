@@ -89,6 +89,26 @@
   .top-ligne__outils { gap: var(--space-1) var(--space-2); }
 }
 
+/* Colonne étroite (320 px) : la poignée descend à côté des flèches, le titre garde la largeur d'une ligne lisible ; plus
+   étroite encore (texte agrandi à 200 %), le titre passe sous le rang et l'affiche. Sélecteurs renforcés : profil.css,
+   chargée après, règle la taille des affiches. */
+.top-liste { container: top-liste / inline-size; }
+@container top-liste (max-width: 22rem) {
+  .top-ligne { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "rang affiche texte" "poignee outils outils"; }
+  .top-ligne__poignee { align-self: start; }
+  .top-ligne:not(:has(> .top-ligne__poignee:not([hidden]))) .top-ligne__outils { grid-column: 1 / -1; }
+  .top-liste .top-ligne .top-ligne__affiche { width: 4rem; }
+  .top-liste .top-ligne--premier .top-ligne__affiche { width: 5rem; }
+}
+@container top-liste (max-width: 14rem) {
+  .top-ligne { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "rang affiche" "poignee affiche" "texte texte" "outils outils"; grid-template-rows: auto 1fr auto auto; column-gap: var(--space-2); }
+  .top-ligne__poignee { align-self: start; }
+  .top-ligne:not(:has(.top-ligne__outils)) .top-ligne__texte { grid-row: texte; }
+  .top-ligne:not(:has(> .top-ligne__poignee:not([hidden]))) .top-ligne__outils { grid-column: outils; }
+  .top-liste .top-ligne .top-ligne__rang { font-size: 2.25rem; }
+  .top-liste .top-ligne .top-ligne__affiche, .top-liste .top-ligne--premier .top-ligne__affiche { width: 3.5rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .top-ligne, .top-ligne__affiche, .top-ligne__poignee, .top-ligne__bouton, .top-choix a { transition: none; }
 }

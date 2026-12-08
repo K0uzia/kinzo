@@ -167,11 +167,13 @@
 .profil-avis__masquer, .profil-avis__spoiler[open] .profil-avis__afficher { display: none; }
 .profil-avis__spoiler[open] .profil-avis__masquer { display: inline; }
 
-/* Tête compacte des sous-pages (stats, top) : le bandeau rouge du profil en version basse. */
-.profil-entete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); padding: var(--space-4) clamp(1.25rem, 1rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+/* Tête compacte des sous-pages (stats, top) : le bandeau rouge du profil en version basse. Rangée souple : quand le texte
+   n'a plus 10 rem à côté de l'avatar (texte agrandi à 200 % sur téléphone), il passe dessous au lieu de déborder. */
+.profil-entete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); padding: var(--space-4) clamp(1.25rem, 1rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
 .profil-entete :focus-visible { outline-color: var(--color-marque-2-texte); }
-.profil-entete__avatar { width: clamp(3.5rem, 3rem + 2vw, 5rem); height: clamp(3.5rem, 3rem + 2vw, 5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
-.profil-entete__texte { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-entete__avatar { flex: none; width: clamp(3.5rem, 3rem + 2vw, 5rem); height: clamp(3.5rem, 3rem + 2vw, 5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.profil-entete__texte { display: grid; flex: 1 1 10rem; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-entete__action { flex: none; }
 .profil-entete h1 { overflow-wrap: anywhere; }
 .profil-entete .message { color: inherit; }
 .profil-entete__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; font-weight: 600; }
@@ -188,6 +190,7 @@
 /* Top 10 : le numéro 1 nettement plus grand ; vu d'un autre (sans outils), lignes plus basses et affiches réduites. */
 .top-ligne--premier .top-ligne__affiche { width: clamp(6.5rem, 2rem + 12vw, 12rem); }
 .top--lecture .top-ligne:not(.top-ligne--premier) { padding-block: var(--space-2); }
+.top-choix { container: top-choix / inline-size; }
 .top-choix ul { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-pill); }
 .top-choix a { min-height: var(--target); margin-bottom: 0; padding-inline: var(--space-3); border-bottom: 0; border-radius: var(--radius-pill); font-size: var(--step--1); transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
 .top-choix a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
@@ -259,8 +262,8 @@
   .anneau--scene .anneau__libelle { max-width: 6rem; line-height: 1.2; }
   .top-choix ul { flex-wrap: nowrap; }
   .top-choix a { padding-inline: var(--space-2); }
-  .profil-entete { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-3) var(--space-4); }
-  .profil-entete__action { grid-column: 1 / -1; }
+  .profil-entete { padding: var(--space-3) var(--space-4); }
+  .profil-entete__action { flex-basis: 100%; }
   .profil-top__titre--premier .profil-top__lien { align-items: center; }
 }
 /* Colonne étroite (texte agrandi à 200 % sur téléphone) : deux affiches par rangée, barres sous leur genre. */
@@ -280,6 +283,14 @@
 @container (max-width: 18rem) {
   .profil-billet .profil-billet__chiffres { grid-template-columns: minmax(0, 1fr); }
   .profil-billet .profil-billet__chiffres div + div { padding-left: 0; border-left: 0; }
+}
+/* Choix du top trop large pour une rangée (320 px, texte agrandi) : deux colonnes égales, puis une seule. */
+@container top-choix (max-width: 21rem) {
+  .top-choix ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--radius-grand); }
+  .top-choix a { display: flex; justify-content: center; }
+}
+@container top-choix (max-width: 13rem) {
+  .top-choix ul { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   .profil-top__autre, .ami-menu__bouton, .ami-menu__entree { transition: none; }

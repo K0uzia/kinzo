@@ -181,28 +181,33 @@
       if (saisi && !saisi.contains(e.relatedTarget) && e.relatedTarget) poser(false);
     });
 
-    // Glisser au pointeur : la ligne suit le pointeur, les voisines s'écartent quand il passe leur milieu.
-    let glisse = null;
-    liste.addEventListener('pointerdown', (e) => {
-      const poignee = e.target.closest('[data-reord-poignee]');
-      if (!poignee || e.button !== 0 || saisi) return;
-      const li = poignee.closest('[data-reord-item]');
-      const r = li.getBoundingClientRect();
-      glisse = { li, poignee, id: e.pointerId, y0: e.clientY, prise: e.clientY - r.top, ty: 0, actif: false, depart: rang(li) - 1 };
-      poignee.setPointerCapture(e.pointerId);
-    });
-    liste.addEventListener('pointermove', (e) => {
-      if (!glisse || e.pointerId !== glisse.id) return;
-      const g = glisse;
-      if (!g.actif) {
-        if (Math.abs(e.clientY - g.y0) < SEUIL) return;
-        g.actif = true;
-        g.li.setAttribute('data-reord-glisse', '');
-        annoncer(`« ${nom(g.li)} » saisi, position ${rang(g.li)} sur ${items().length}.`);
+    // Zone qui défile autour de la liste (.defile du compte sur téléphone, sinon la page) et sa bande visible, sous un
+    // en-tête collant ou fixe qui la recouvre.
+    const zoneDefilante = () => {
+      for (let n = liste.parentElement; n && n !== document.body; n = n.parentElement) {
+        const o = getComputedStyle(n).overflowY;
+        if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
       }
-      e.preventDefault();
+      return document.scrollingElement || document.documentElement;
+    };
+    const bandeVisible = (zone) => {
+      const page = zone === document.scrollingElement || zone === document.documentElement;
+      const r = page ? { top: 0, bottom: window.innerHeight } : zone.getBoundingClientRect();
+      let haut = r.top;
+      const entete = document.querySelector('.entete');
+      if (entete && /^(fixed|sticky)$/.test(getComputedStyle(entete).position)) haut = Math.max(haut, entete.getBoundingClientRect().bottom);
+      return { haut, bas: Math.min(r.bottom, window.innerHeight) };
+    };
+
+    // Glisser au pointeur : la ligne suit le pointeur, les voisines s'écartent quand il passe leur milieu. Près du bord
+    // haut ou bas de la zone visible, la zone défile (plus vite au plus près du bord) tant que la liste n'est pas au bout :
+    // un titre se pose aussi à une place hors de l'écran.
+    const BANDE = 72;
+    const PAS = 16;
+    let glisse = null;
+    const suivre = (g) => {
       const li = g.li;
-      const haut = e.clientY - g.prise; // haut voulu de la ligne, sous le pointeur
+      const haut = g.y - g.prise; // haut voulu de la ligne, sous le pointeur
       const centre = haut + li.offsetHeight / 2;
       const milieu = (x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; };
       // Plusieurs voisines franchies d'un coup (geste rapide) : on boucle.
@@ -219,11 +224,51 @@
       const naturel = li.getBoundingClientRect().top - g.ty;
       g.ty = haut - naturel;
       li.style.transform = `translateY(${g.ty}px)`;
+    };
+    const defiler = () => {
+      const g = glisse;
+      if (!g || !g.actif) return;
+      g.raf = requestAnimationFrame(defiler);
+      const { haut, bas } = bandeVisible(g.zone);
+      const r = liste.getBoundingClientRect();
+      let v = 0;
+      if (g.y < haut + BANDE && r.top < haut) v = -PAS * Math.min(1, (haut + BANDE - g.y) / BANDE);
+      else if (g.y > bas - BANDE && r.bottom > bas) v = PAS * Math.min(1, (g.y - (bas - BANDE)) / BANDE);
+      if (v === 0) return;
+      const avant = g.zone.scrollTop;
+      g.zone.scrollTop = avant + Math.round(v);
+      if (g.zone.scrollTop !== avant) suivre(g);
+    };
+    liste.addEventListener('pointerdown', (e) => {
+      const poignee = e.target.closest('[data-reord-poignee]');
+      if (!poignee || e.button !== 0 || saisi) return;
+      const li = poignee.closest('[data-reord-item]');
+      const r = li.getBoundingClientRect();
+      glisse = { li, poignee, id: e.pointerId, y0: e.clientY, y: e.clientY, prise: e.clientY - r.top, ty: 0, actif: false, depart: rang(li) - 1, zone: null, raf: 0 };
+      poignee.setPointerCapture(e.pointerId);
+    });
+    // Suite du geste écoutée sur le document : déplacer la ligne dans la liste lui fait perdre la capture du pointeur, et le
+    // pointeur peut être lâché hors de la liste (barre du bas, en-tête) pendant le défilement.
+    document.addEventListener('pointermove', (e) => {
+      if (!glisse || e.pointerId !== glisse.id) return;
+      const g = glisse;
+      g.y = e.clientY;
+      if (!g.actif) {
+        if (Math.abs(e.clientY - g.y0) < SEUIL) return;
+        g.actif = true;
+        g.li.setAttribute('data-reord-glisse', '');
+        g.zone = zoneDefilante();
+        g.raf = requestAnimationFrame(defiler);
+        annoncer(`« ${nom(g.li)} » saisi, position ${rang(g.li)} sur ${items().length}.`);
+      }
+      e.preventDefault();
+      suivre(g);
     });
     const finir = (e, annuler) => {
       if (!glisse || e.pointerId !== glisse.id) return;
       const g = glisse;
       glisse = null;
+      cancelAnimationFrame(g.raf);
       if (g.poignee.hasPointerCapture(e.pointerId)) g.poignee.releasePointerCapture(e.pointerId);
       if (!g.actif) return;
       g.li.style.transform = '';
@@ -233,8 +278,8 @@
       annoncer(`« ${nom(g.li)} » posé en position ${rang(g.li)} sur ${items().length}.`);
       enregistrer();
     };
-    liste.addEventListener('pointerup', (e) => finir(e, false));
-    liste.addEventListener('pointercancel', (e) => finir(e, true));
+    document.addEventListener('pointerup', (e) => finir(e, false));
+    document.addEventListener('pointercancel', (e) => finir(e, true));
     // Un clic qui termine un glisser ne doit pas aussi activer la poignée.
     liste.addEventListener('click', (e) => { if (e.target.closest('[data-reord-poignee]')) e.preventDefault(); });
 
