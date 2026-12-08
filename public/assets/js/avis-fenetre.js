@@ -9,11 +9,13 @@
    zones de la page relues (zones.js), la confirmation reçoit le focus ; arrivée sur une autre page (liste créée ou
    supprimée) : on y va. Volet [data-fenetre-reste] (ajouter des titres) : la fenêtre reste ouverte, la recherche (GET)
    et chaque ajout s'y relisent, la page derrière est mise à jour. Sans fenêtre native ou sans fetch : volets dépliés
-   dans la page, envoi classique. */
-(() => {
+   dans la page, envoi classique.
+   Module chargé par site.js à la première ouverture (import dynamique, poids de la page) : ouvrirVolet() ouvre ce
+   premier volet, l'écouteur de clic ci-dessous prend les suivants. */
+export const ouvrirVolet = (() => {
   'use strict';
   const fen = document.querySelector('[data-avis-fenetre]');
-  if (!fen || fen.dataset.init !== undefined || typeof fen.showModal !== 'function' || !window.fetch || !window.DOMParser || !window.CSS || !CSS.escape) return;
+  if (!fen || fen.dataset.init !== undefined || typeof fen.showModal !== 'function' || !window.fetch || !window.DOMParser || !window.CSS || !CSS.escape) return null;
   fen.dataset.init = '';
   const titre = fen.querySelector('.fenetre__titre');
   const contenu = fen.querySelector('[data-avis-fenetre-contenu]');
@@ -187,4 +189,5 @@
       })
       .catch(normal);
   });
+  return ouvrir;
 })();

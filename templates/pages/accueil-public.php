@@ -98,7 +98,7 @@ $graphe = ['@context' => 'https://schema.org', '@graph' => [
   <h3 class="tendances__rangee"><?= e($nom) ?></h3>
   <ul class="tendances__affiches">
 <?php foreach ($liste as $o): ?>
-    <li><a class="carte-affiche" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>"><img <?= Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE, (string) $o['affiche'], Affiches::sizesGrille([[0, 3, 0.75], [48, 3, 1.25], [64, 6, 1.25]])) ?> alt="" width="342" height="513" loading="lazy" decoding="async"><span class="carte-affiche__nom"<?= ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '' ?>><?= e((string) $o['titre']) ?></span></a></li>
+    <li><a class="carte-affiche" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>"><span class="tendances__cadre"><?= Affiches::differee('<img ' . Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE, (string) $o['affiche'], Affiches::sizesGrille([[0, 3, 0.75], [48, 3, 1.25], [64, 6, 1.25]])) . ' alt="" width="342" height="513" decoding="async">') ?></span><span class="carte-affiche__nom"<?= ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '' ?>><?= e((string) $o['titre']) ?></span></a></li>
 <?php endforeach ?>
   </ul>
 <?php endforeach ?>

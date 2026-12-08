@@ -48,7 +48,8 @@ $iconeCoche = (string) ob_get_clean();
 $iconeAjout = App\Core\View::capture('communaute/icone', ['nom' => 'ajout']);
 /**
  * Un résultat. $r : ligne d'œuvre, ou null pour le modèle vide de recherche.js (marques data-r-*). $rang : place dans la
- * page ; à partir du 7e (sous la première vue), l'affiche est posée à l'approche (Affiches::differee, poids de la page).
+ * page ; les deux premières (première vue d'un téléphone) chargées tout de suite, jamais en différé ; les suivantes
+ * posées à l'approche (Affiches::differee) : un chargement paresseux natif les prendrait toutes dans les 1 250 px.
  * @param ?array<string, mixed> $r
  */
 $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, $entrees, $retour, $iconeCoche, $iconeAjout): void {
@@ -71,8 +72,8 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
         <span class="affiche affiche--<?= e($sorte) ?> resultat__affiche" data-r="affiche">
 <?php if ($modele): ?>
           <img src="data:," hidden alt="" width="154" height="231" loading="lazy" decoding="async">
-<?php elseif ($image !== null): $img = '<img ' . $image . ' alt="" width="154" height="231" loading="lazy" decoding="async">' ?>
-          <?= $rang >= 6 ? Affiches::differee($img) : $img ?>
+<?php elseif ($image !== null): $img = '<img ' . $image . ' alt="" width="154" height="231" decoding="async">' ?>
+          <?= $rang >= 2 ? Affiches::differee($img) : $img ?>
 <?php endif ?>
         </span>
         <span class="resultat__texte">

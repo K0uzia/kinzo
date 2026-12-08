@@ -117,8 +117,10 @@ $accroche = (string) ob_get_clean();
         default => 4,
     };
     $disposition = $n === 1 ? 'reprise--une' : ($n === 2 ? 'reprise--deux' : 'reprise--grille reprise--c' . $colonnes);
-    $tailleUne = '(min-width: 48rem) 52vw, 7rem';
-    $tailleCarte = $n === 2 ? '(min-width: 80rem) 26vw, (min-width: 48rem) 52vw, 7rem' : '(min-width: 64rem) ' . (int) floor(86 / $colonnes) . 'vw, (min-width: 48rem) 45vw, 7rem';
+    // Téléphone (accueil-compte.css) : la carte en tête sur toute la largeur, les autres en vignettes de 8 rem au plus.
+    // Images sous le haut plein cadre, donc hors de la première vue : posées à l'approche (Affiches::differee).
+    $tailleUne = '(min-width: 48rem) 52vw, calc(100vw - 2rem)';
+    $tailleCarte = $n === 2 ? '(min-width: 80rem) 26vw, (min-width: 48rem) 52vw, 8rem' : '(min-width: 64rem) ' . (int) floor(86 / $colonnes) . 'vw, (min-width: 48rem) 45vw, 8rem';
 ?>
 <section class="conteneur reprise-bloc" aria-labelledby="t-reprendre" data-zone="a-cocher" data-zone-json>
   <div class="titre-ligne"><h2 id="t-reprendre">À cocher</h2><?php if (($statuts['en_cours'] ?? 0) > $n + 1): ?><a class="lien-fleche" href="/liste/?statut=en_cours">Tout voir<span class="sr"> : séries en cours</span><?= $iconeChevron ?></a><?php endif ?></div>
@@ -129,7 +131,7 @@ $accroche = (string) ob_get_clean();
     $s = $et['suivant'];
     $cleOeuvre = 'serie:' . (int) $o['tmdb_id'];
     $une = $i === 0 && $n !== 2;
-    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::FOND, is_string($o['fond']) ? $o['fond'] : null, $une ? $tailleUne : $tailleCarte);
+    $image = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::FOND_CARTE, is_string($o['fond']) ? $o['fond'] : null, $une ? $tailleUne : $tailleCarte);
     $champ = static fn (string $nom): string => ' data-suivi-champ="' . $nom . '" data-suivi-oeuvre="' . e($cleOeuvre) . '"';
 ?>
     <li class="reprise__carte<?= $une ? ' reprise__carte--une' : '' ?>" data-suivi-carte="<?= e($cleOeuvre) ?>" data-apparition>
@@ -137,7 +139,7 @@ $accroche = (string) ob_get_clean();
         <a class="reprise__lien" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>">
           <span class="image169 image169--<?= e((string) $o['type']) ?> reprise__image">
 <?php if ($image !== null): ?>
-            <img <?= $image ?> alt="" width="780" height="439"<?= $une ? '' : ' loading="lazy"' ?> decoding="async">
+            <?= Affiches::differee('<img ' . $image . ' alt="" width="780" height="439" decoding="async">') ?>
 <?php else: ?>
             <span class="image169__titre" aria-hidden="true"><?= e((string) $o['titre']) ?></span>
 <?php endif ?>
@@ -201,7 +203,7 @@ $bilan = $semaine['minutes'] > 0;
           <a class="agenda__lien" href="<?= e(Catalogue::lien($type, (int) $o['tmdb_id'])) ?>">
             <span class="affiche affiche--<?= e($type) ?> suivi-affiche agenda__affiche">
 <?php if ($image !== null): ?>
-              <img <?= $image ?> alt="" width="92" height="138" loading="lazy" decoding="async">
+              <?= Affiches::differee('<img ' . $image . ' alt="" width="92" height="138" decoding="async">') ?>
 <?php endif ?>
             </span>
             <span class="agenda__texte">
@@ -233,7 +235,7 @@ $bilan = $semaine['minutes'] > 0;
       <a class="carte-affiche" href="<?= e(Catalogue::lien($type, (int) $o['tmdb_id'])) ?>">
         <span class="affiche affiche--<?= e($type) ?> suivi-affiche">
 <?php if ($image !== null): ?>
-          <img <?= $image ?> alt="" width="342" height="513" loading="lazy" decoding="async">
+          <?= Affiches::differee('<img ' . $image . ' alt="" width="342" height="513" decoding="async">') ?>
 <?php else: ?>
           <span class="affiche__titre" aria-hidden="true"><?= e((string) $o['titre']) ?></span>
 <?php if ($o['annee'] !== null): ?>

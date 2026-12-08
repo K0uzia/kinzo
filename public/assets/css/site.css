@@ -59,6 +59,8 @@ body {
   background: var(--color-bg);
 }
 img, svg { display: block; max-width: 100%; }
+/* Image masquée (site.js : image de TMDB indisponible) : jamais d'icône d'image cassée, même sous un display posé ailleurs. */
+img[hidden] { display: none !important; }
 a { color: inherit; }
 /* Un mot plus long que la colonne (texte agrandi à 200 % sur téléphone) passe à la ligne au lieu de faire défiler la page. */
 h1, h2, h3 { margin: 0; font-family: var(--font-titres); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; text-wrap: balance; }

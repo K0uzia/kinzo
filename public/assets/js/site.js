@@ -52,6 +52,11 @@
   } else {
     [...differees.keys()].forEach(poser);
   }
+  // Image de TMDB indisponible (503, 404) : masquée plutôt qu'une icône d'image cassée ; son cadre (affiche, 16:9) garde sa
+  // place et sa couleur. Écoute en capture (l'événement error ne remonte pas), images posées plus tard comprises.
+  const cassee = (img) => { if (img instanceof HTMLImageElement && (img.currentSrc || img.src).includes('/images/')) img.hidden = true; };
+  document.addEventListener('error', (e) => cassee(e.target), true);
+  [...document.images].forEach((img) => { if (img.complete && img.naturalWidth === 0 && img.getAttribute('src') !== 'data:,') cassee(img); });
 
   /* ------------------------------------------------------------ fenêtres */
   const declencheurs = new WeakMap();
@@ -101,6 +106,38 @@
       if (fenetre.hasAttribute('data-recherche-fenetre') || !saisie()) fenetre.close();
     });
   });
+
+  /* ------------------------------------------------------------ fenêtre des formulaires, chargée à la demande */
+  // avis-fenetre.js (templates/partials/fenetre-formulaire.php) n'est demandé qu'à la première ouverture d'un volet
+  // [data-fenetre-titre] (résumé, ou lien [data-fenetre-volet]) : la page ne le charge pas. Survol ou focus d'un
+  // déclencheur : demandé d'avance. Chargé, il prend la main (fen.dataset.init). Échec du chargement : le volet se déplie
+  // dans la page, comme sans JavaScript.
+  const fenForm = document.querySelector('[data-avis-fenetre][data-avis-fenetre-script]');
+  if (fenForm && typeof fenForm.showModal === 'function') {
+    let module = null;
+    const charger = () => module || (module = import(fenForm.dataset.avisFenetreScript).catch((x) => { module = null; throw x; }));
+    const volet = (cible) => {
+      if (!(cible instanceof Element) || fenForm.open || fenForm.dataset.init !== undefined) return null;
+      const resume = cible.closest('details[data-fenetre-titre]:not([open]) > summary');
+      const lien = resume ? null : cible.closest('a[data-fenetre-volet]');
+      const v = resume ? resume.parentElement : lien && document.getElementById(lien.dataset.fenetreVolet);
+      return v && v.matches('details[data-fenetre-titre]:not([open])') ? [v, resume || lien] : null;
+    };
+    document.addEventListener('click', (e) => {
+      const trouve = volet(e.target);
+      if (!trouve) return;
+      e.preventDefault();
+      const [v, declencheur] = trouve;
+      const deplier = () => {
+        if (declencheur.matches('a[href]')) { location.assign(declencheur.href); return; }
+        v.open = true;
+      };
+      charger().then((m) => { if (fenForm.open) return; if (typeof m.ouvrirVolet === 'function' && fenForm.dataset.init !== undefined) m.ouvrirVolet(v, declencheur); else deplier(); }, deplier);
+    });
+    const prevoir = (e) => { if (!module && volet(e.target)) charger().catch(() => {}); };
+    document.addEventListener('pointerover', prevoir, { passive: true });
+    document.addEventListener('focusin', prevoir);
+  }
 
   /* ------------------------------------------------------------ recherche */
   const fr = document.querySelector('[data-recherche-fenetre]');

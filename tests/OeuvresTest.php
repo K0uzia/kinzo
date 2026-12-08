@@ -273,6 +273,12 @@ if ($gd) {
     $appeler(static fn () => O::image('oeuvre', (string) $id, 'a780'));
     $info = getimagesize(Affiches::fichier('oeuvre', $id, 'a780'));
     $ok($info !== false && $info[0] === 400 && end($source->tailles) === 'w780', 'affiche : grand format lu en w780 chez TMDB, jamais agrandi au-delà de la source (400 px)');
+    $avant = $source->appels;
+    touch(Affiches::fichier('oeuvre', $id, 'a780'), time() - 100 * 86400);
+    $appeler(static fn () => O::image('oeuvre', (string) $id, 'a240'));
+    $info = getimagesize(Affiches::fichier('oeuvre', $id, 'a240'));
+    $ok($source->appels === $avant && $info !== false && $info[0] === 240 && filemtime(Affiches::fichier('oeuvre', $id, 'a240')) === filemtime(Affiches::fichier('oeuvre', $id, 'a780')),
+        'affiche : taille intermédiaire tirée de la plus grande copie locale, sans appel à TMDB, même âge que sa source (purge à 180 jours)');
     $source->tailles = [];
     $avant = $source->appels;
     $appeler(static fn () => O::image('oeuvre', (string) $id, 'f1920'));
@@ -314,6 +320,12 @@ $ok(Affiches::sizesGrille([[0, 1, 0]]) === '(min-width: 116.28rem) 100rem, (min-
     && str_contains(Affiches::sizesGrille([[0, 3, 0.75], [48, 3, 1.25], [64, 6, 1.25]]), '(min-width: 64rem) calc((60rem - 6.25rem) / 6), (min-width: 62rem) calc((60rem - 2.5rem) / 3)')
     && str_starts_with(Affiches::sizesRemplissage(9.5, 1), '(min-width: 116.28rem) calc((100rem - 8rem) / 9)'),
     'images : sizes recopiés des grilles CSS (conteneur, colonnes, écarts)');
+$attributs = (string) Affiches::attributs('oeuvre', 7, ['a185', 'a342'], '/x.jpg', '8rem');
+$ok(preg_match('#a185\.webp\?v=[0-9a-f]{8} 185w, [^,]+a240\.webp\?v=[0-9a-f]{8} 240w, [^,]+a342\.webp\?v=[0-9a-f]{8} 342w#', $attributs) === 1
+    && !str_contains((string) Affiches::attributs('oeuvre', 7, ['f480', 'f780'], '/x.jpg', '8rem'), 'f300'),
+    'images : srcset complété des tailles intermédiaires entre la plus petite et la plus grande demandées');
+$ok(Affiches::cache(true) === 'public, max-age=2592000, immutable' && Affiches::cache(false) === 'public, max-age=86400',
+    'images : adresse à jour (?v= juste) gardée 30 jours sans revalidation, autre adresse un jour');
 foreach ([['oeuvre', '..%2F..%2Fapp', 'a185'], ['oeuvre', '0', 'a185'], ['autre', '1', 'a185'], ['oeuvre', '1', 'original'], ['oeuvre', '999999', 'a185']] as [$g, $i, $fmt]) {
     [, $e] = $appeler(static fn () => O::image($g, $i, $fmt));
     $ok($e !== null && $e->status === 404, "image : $g/$i/$fmt refusée (404)");

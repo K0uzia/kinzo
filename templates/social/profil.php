@@ -59,12 +59,18 @@ $rangee = [
 ];
 $rangee = array_slice($rangee, 0, 6);
 // Carte d'affiche d'un titre (En ce moment, Vous deux) : lien vers la fiche, ligne du dessous propre à chaque section.
-$carte = static function (array $t, string $dessous): string {
+// $n : titres de la rangée (profil.css : 1 à 3 en cartes, 4 en deux colonnes sur téléphone, sinon trois ; une colonne
+// par titre sur grand écran, six au plus). Trois premières affiches chargées tout de suite (première vue), les
+// suivantes posées à l'approche (Affiches::differee).
+$rangCarte = 0;
+$carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): string {
     $sorte = (string) $t['type'];
-    $image = Affiches::attributs('oeuvre', (int) $t['id'], Affiches::AFFICHE, $t['affiche'], '(min-width: 48rem) 11rem, 9rem');
+    $sizes = $n <= 3 ? '(min-width: 48rem) 9rem, 6rem' : Affiches::sizesGrille([[0, $n === 4 ? 2 : 3, 1], [48, min($n, 6), 1]]);
+    $image = Affiches::attributs('oeuvre', (int) $t['id'], Affiches::AFFICHE, $t['affiche'], $sizes);
+    $img = $image !== null ? '<img ' . $image . ' alt="" width="342" height="513" decoding="async">' : '';
     return '<a class="carte-affiche profil-titre" href="' . e(Catalogue::lien($sorte, (int) $t['tmdb_id'])) . '">'
         . '<span class="affiche affiche--' . e($sorte) . ' profil-titre__affiche">'
-        . ($image !== null ? '<img ' . $image . ' alt="" width="342" height="513" loading="lazy" decoding="async">' : '<span class="affiche__titre" aria-hidden="true">' . e((string) $t['titre']) . '</span>')
+        . ($image !== null ? ($rangCarte++ < 3 ? $img : Affiches::differee($img)) : '<span class="affiche__titre" aria-hidden="true">' . e((string) $t['titre']) . '</span>')
         . '<span class="pastille' . ($sorte !== 'film' ? ' pastille--' . e($sorte) : '') . '">' . e(Format::type($sorte)) . '</span></span>'
         . '<span class="profil-titre__texte"><span class="carte-affiche__nom">' . e((string) $t['titre']) . '</span>' . $dessous . '</span></a>';
 };
@@ -153,7 +159,7 @@ $carte = static function (array $t, string $dessous): string {
             . ($note !== null ? '<span class="profil-eval">' . $etoile . '<span class="sr">' . ($moi ? 'Ta note' : 'Sa note') . ' : </span><strong>' . e(Avis::chiffre($note)) . '</strong><span class="profil-eval__sur"> sur 5</span></span>' : '');
     }
 ?>
-    <li data-apparition><?= $carte($t, $dessous) ?></li>
+    <li data-apparition><?= $carte($t, $dessous, count($rangee)) ?></li>
 <?php endforeach ?>
   </ul>
 </section>
@@ -171,7 +177,7 @@ $carte = static function (array $t, string $dessous): string {
   <h3 class="profil-vous__titre"><?= $vousDeux['sorte'] === 'a_regarder' ? 'À regarder ensemble' : 'Vus tous les deux' ?></h3>
   <ul class="profil-rail profil-rail--n<?= count($vousDeux['titres']) ?>">
 <?php foreach ($vousDeux['titres'] as $t): ?>
-    <li data-apparition><?= $carte($t, $vousDeux['sorte'] === 'a_regarder' ? '<span class="profil-titre__date">À voir pour vous deux</span>' : '') ?></li>
+    <li data-apparition><?= $carte($t, $vousDeux['sorte'] === 'a_regarder' ? '<span class="profil-titre__date">À voir pour vous deux</span>' : '', count($vousDeux['titres'])) ?></li>
 <?php endforeach ?>
   </ul>
   </div>

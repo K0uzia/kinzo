@@ -117,7 +117,11 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
     };
 ?>
   <ul class="<?= $peu ? 'titres-peu' : 'ma-liste__grille' ?>">
-<?php foreach ($titres as $t):
+<?php
+// Deux premières affiches (première vue d'un téléphone) chargées tout de suite ; les suivantes posées à l'approche
+// (Affiches::differee) : un chargement paresseux natif prendrait toutes celles des 1 250 premiers pixels.
+$rangCarte = 0;
+foreach ($titres as $t):
     $sorte = (string) $t['type'];
     $nomTitre = $t['titre'] ?? 'Titre indisponible';
     $cleOeuvre = $t['media'] . ':' . (int) $t['tmdb'];
@@ -128,7 +132,8 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
       <a class="carte-affiche carte-titre" href="<?= e(Catalogue::lien($sorte, (int) $t['tmdb'])) ?>">
         <span class="affiche affiche--<?= e($sorte) ?> suivi-affiche">
 <?php if ($image !== null): ?>
-          <img <?= $image ?> alt="" width="342" height="513" loading="lazy" decoding="async">
+<?php $img = '<img ' . $image . ' alt="" width="342" height="513" decoding="async">' ?>
+          <?= $rangCarte++ < 2 ? $img : Affiches::differee($img) ?>
 <?php else: ?>
           <span class="affiche__titre" aria-hidden="true"><?= e($nomTitre) ?></span>
 <?php if ($t['annee'] !== null): ?>

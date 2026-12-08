@@ -12,36 +12,53 @@ use App\Core\HttpException;
  * Récupérées une fois chez TMDB à la taille affichée, converties en WebP (GD), rangées dans tmdb.dossier_images
  * (data/images/<version>/<genre>/<format>/<id>.webp, hors de public/ et de tout dossier vendor), gardées 6 mois au plus.
  * Formats jusqu'à trois fois la plus grande largeur affichée (écrans haute densité) ; fonds de 1920 et 2560 px tirés
- * de l'image d'origine de TMDB, réduite par GD, jamais agrandie.
+ * de l'image d'origine de TMDB, réduite par GD, jamais agrandie. Un format absent est d'abord tiré de la plus petite copie
+ * locale plus grande que lui (aucun appel à TMDB), sinon lu chez TMDB.
+ * Format : WebP. AVIF (GD de PHP 8.3 sous Alpine le sait écrire) mesuré le 2026-12-08 : environ 22 % plus léger à qualité
+ * égale (PSNR), au seuil des 20 % du kit, pour une balise picture à poser partout ; pas retenu pour l'instant.
  * Le chemin du fichier ne contient que des valeurs validées : genre et format en liste blanche, identifiant entier de la base.
  * Conversion reprise de la brique modules/vignettes-images (fichier temporaire puis renommage).
  */
 final class Affiches
 {
-    /** format => [colonne de la base, largeur, taille TMDB] */
+    /**
+     * format => [colonne de la base, largeur, taille TMDB], par largeur croissante dans chaque colonne. a240 et f300 :
+     * vignettes de téléphone (100 à 128 px affichés en densité 2), entre deux tailles de TMDB.
+     */
     public const FORMATS = [
         'a92' => ['affiche', 92, 'w92'],
         'a185' => ['affiche', 185, 'w185'],
+        'a240' => ['affiche', 240, 'w342'],
         'a342' => ['affiche', 342, 'w342'],
         'a500' => ['affiche', 500, 'w500'],
         'a780' => ['affiche', 780, 'w780'],
         'a1280' => ['affiche', 1280, 'original'],
+        'f300' => ['fond', 300, 'w300'],
         'f480' => ['fond', 480, 'w780'],
         'f780' => ['fond', 780, 'w780'],
         'f1280' => ['fond', 1280, 'w1280'],
         'f1920' => ['fond', 1920, 'original'],
         'f2560' => ['fond', 2560, 'original'],
     ];
-    /** Formats proposés au navigateur (srcset), selon l'emplacement. */
+    /**
+     * Formats proposés au navigateur (srcset), selon l'emplacement ; attributs() y ajoute les formats intermédiaires
+     * (a240 entre a185 et a342).
+     */
     public const AFFICHE = ['a185', 'a342', 'a500', 'a780'];
     public const AFFICHE_PETITE = ['a92', 'a185', 'a342'];
     /** Affiche plein écran (haut de page en portrait, téléphone à forte densité) : jusqu'à 1280 px, tirée de l'image d'origine. */
     public const AFFICHE_GRANDE = ['a342', 'a500', 'a780', 'a1280'];
     public const FOND = ['f780', 'f1280', 'f1920', 'f2560'];
+    /** Image 16:9 d'une carte, de la vignette de téléphone (8 rem) à la carte large d'un grand écran. */
+    public const FOND_CARTE = ['f300', 'f480', 'f780', 'f1280'];
     /** genre => table (liste blanche : son nom entre dans le SQL). personne : photo de la distribution (formats portrait) ;
      * image : fond ou affiche supplémentaire d'une fiche. */
     private const GENRES = ['oeuvre' => 'oeuvres', 'saison' => 'saisons', 'personne' => 'personnes', 'image' => 'images_oeuvres'];
-    private const CACHE_SECONDES = 2592000; // 30 jours
+    /**
+     * Cache du navigateur : 30 jours (une copie de TMDB ne se garde pas plus de 6 mois, tmdb.conservation_jours), sans
+     * revalidation quand l'adresse porte la version juste (?v= change avec l'image) ; une autre adresse, un jour.
+     */
+    private const CACHE_SECONDES = 2592000;
     private const QUALITE = 82;
     /** Version des fichiers : changer de formats ou de qualité la change, les anciennes copies sont refaites puis purgées. */
     private const VERSION = 'v2';
@@ -62,15 +79,44 @@ final class Affiches
         if ($chemin === null || $chemin === '' || !isset(self::GENRES[$genre], self::FORMATS[$format]) || $id < 1) {
             return null;
         }
-        return '/images/' . $genre . '/' . $id . '/' . $format . '.webp?v=' . substr(hash('sha256', self::VERSION . $chemin), 0, 8);
+        return '/images/' . $genre . '/' . $id . '/' . $format . '.webp?v=' . self::empreinte($chemin);
+    }
+
+    /** Valeur de ?v= : change avec l'image de TMDB et avec la version des copies. */
+    private static function empreinte(string $chemin): string
+    {
+        return substr(hash('sha256', self::VERSION . $chemin), 0, 8);
+    }
+
+    /** En-tête Cache-Control d'une image : $aJour quand l'adresse demandée porte la version de l'image servie. */
+    public static function cache(bool $aJour): string
+    {
+        return $aJour ? 'public, max-age=' . self::CACHE_SECONDES . ', immutable' : 'public, max-age=86400';
+    }
+
+    /**
+     * Liste de formats complétée des formats de la même colonne compris entre le plus petit et le plus grand demandés,
+     * par largeur croissante : le navigateur choisit au plus près de la taille affichée.
+     * @param list<string> $formats @return list<string>
+     */
+    private static function completer(array $formats): array
+    {
+        $colonnes = array_unique(array_map(static fn (string $f): ?string => self::FORMATS[$f][0] ?? null, $formats));
+        if (count($formats) < 2 || count($colonnes) !== 1 || $colonnes[0] === null) {
+            return $formats;
+        }
+        $largeurs = array_map(static fn (string $f): int => self::FORMATS[$f][1], $formats);
+        [$min, $max] = [min($largeurs), max($largeurs)];
+        return array_keys(array_filter(self::FORMATS, static fn (array $d): bool => $d[0] === $colonnes[0] && $d[1] >= $min && $d[1] <= $max));
     }
 
     /**
      * Attributs src, srcset et sizes d'une image en plusieurs formats, prêts à insérer, ou null sans image.
-     * @param list<string> $formats du plus petit au plus grand ; le premier sert de src
+     * @param list<string> $formats du plus petit au plus grand ; le premier sert de src ; complétés (completer)
      */
     public static function attributs(string $genre, int $id, array $formats, ?string $chemin, string $sizes): ?string
     {
+        $formats = self::completer($formats);
         $src = self::url($genre, $id, $formats[0] ?? '', $chemin);
         if ($src === null) {
             return null;
@@ -98,6 +144,7 @@ final class Affiches
      */
     public static function sourcesJson(string $genre, int $id, array $formats, ?string $chemin): ?array
     {
+        $formats = self::completer($formats);
         $src = self::url($genre, $id, $formats[0] ?? '', $chemin);
         if ($src === null) {
             return null;
@@ -166,7 +213,10 @@ final class Affiches
         return rtrim(rtrim(number_format($x, 2, '.', ''), '0'), '.');
     }
 
-    /** Route /images/{genre}/{id}/{format}.webp : fichier en cache, sinon lu chez TMDB, converti puis servi. */
+    /**
+     * Route /images/{genre}/{id}/{format}.webp : fichier en cache, sinon tiré d'une copie locale plus grande, sinon lu
+     * chez TMDB, converti puis servi.
+     */
     public static function servir(string $genre, string $id, string $format): void
     {
         if (!isset(self::GENRES[$genre], self::FORMATS[$format]) || preg_match('/^[1-9][0-9]{0,9}$/', $id) !== 1) {
@@ -174,15 +224,20 @@ final class Affiches
         }
         $id = (int) $id;
         $fichier = self::fichier($genre, $id, $format);
+        [$colonne, $largeur, $taille] = self::FORMATS[$format];
+        if (!is_file($fichier) && $genre === 'oeuvre' && $colonne === 'fond') {
+            self::choisirFond($id);
+        }
+        $chemin = Db::run('SELECT ' . $colonne . ' FROM ' . self::GENRES[$genre] . ' WHERE id = ?', [$id])->fetchColumn();
+        if (!is_string($chemin) || $chemin === '') {
+            throw HttpException::notFound();
+        }
+        if (!is_file($fichier) && ($locale = self::copieLocale($genre, $id, $format)) !== null
+            && self::convertir((string) file_get_contents($locale), $largeur, $fichier)) {
+            // Même âge que la copie d'origine : la purge des 6 mois (TMDB API Terms §1.C) la retire en même temps.
+            touch($fichier, (int) filemtime($locale));
+        }
         if (!is_file($fichier)) {
-            [$colonne, $largeur, $taille] = self::FORMATS[$format];
-            if ($genre === 'oeuvre' && $colonne === 'fond') {
-                self::choisirFond($id);
-            }
-            $chemin = Db::run('SELECT ' . $colonne . ' FROM ' . self::GENRES[$genre] . ' WHERE id = ?', [$id])->fetchColumn();
-            if (!is_string($chemin) || $chemin === '') {
-                throw HttpException::notFound();
-            }
             try {
                 try {
                     $octets = Catalogue::source()->image($chemin, $taille);
@@ -219,7 +274,8 @@ final class Affiches
         }
         $modifie = (int) filemtime($fichier);
         header('Content-Type: image/webp');
-        header('Cache-Control: public, max-age=' . self::CACHE_SECONDES);
+        $v = $_GET['v'] ?? null;
+        header('Cache-Control: ' . self::cache(is_string($v) && hash_equals(self::empreinte($chemin), $v)));
         header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $modifie) . ' GMT');
         $depuis = strtotime((string) ($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? ''));
         if ($depuis !== false && $depuis >= $modifie) {
@@ -393,6 +449,18 @@ final class Affiches
             }
         }
         return $n;
+    }
+
+    /** Plus petite copie déjà faite de la même image, plus large que $format (réduite par GD au lieu d'un appel à TMDB). */
+    private static function copieLocale(string $genre, int $id, string $format): ?string
+    {
+        [$colonne, $largeur] = self::FORMATS[$format];
+        foreach (self::FORMATS as $autre => [$col, $l]) {
+            if ($col === $colonne && $l > $largeur && is_file($f = self::fichier($genre, $id, $autre))) {
+                return $f;
+            }
+        }
+        return null;
     }
 
     public static function fichier(string $genre, int $id, string $format): string
