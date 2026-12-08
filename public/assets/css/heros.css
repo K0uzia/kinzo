@@ -113,22 +113,23 @@
   }
 }
 
-/* Bande de pellicule (charte, composant Cover ; refaite le 2026-12-07, variante A de docs/maquettes/modernisation.md) :
-   fine, dessinée en filet clair sur l'image (deux filets, perforations en squircle), sur un voile léger qui la garde
-   lisible sur une image claire ; aucun aplat. Les commandes sont dans un photogramme opaque au milieu (perforations cachées) :
-   contraste garanti quelle que soit l'image. Le jaune plein reste au seul bouton principal de l'écran. */
+/* Bande de pellicule (charte, composant Cover ; refaite le 2026-12-07, puis le 2026-12-08 : décision « pellicule de
+   l'accueil ») : fine, dessinée en filet clair sur l'image (deux filets, perforations en squircle), sur un voile léger ;
+   aucun aplat, plus de photogramme noir au milieu : la bande court derrière les commandes, chacune sur son propre fond
+   sombre (bouton, numéro), qui garde son contraste quelle que soit l'image. Centrée sous le menu du compte (2,75 rem,
+   calé sur le bord du conteneur : 0,375 rem de plus à droite). Le jaune plein reste au seul bouton principal de l'écran. */
 .heros__pellicule {
-  --h-filet: color-mix(in srgb, var(--h-texte) 24%, transparent);
+  --h-filet: color-mix(in srgb, var(--h-texte) 42%, transparent);
   position: absolute;
   top: var(--h-entete);
-  right: var(--h-bord);
+  right: calc(var(--h-bord) - 0.375rem);
   bottom: 0;
   display: grid;
   place-items: center;
   width: var(--h-pellicule);
   border-inline: 1px solid var(--h-filet);
   color: var(--h-texte);
-  background: color-mix(in srgb, var(--h-fond) 18%, transparent);
+  background: color-mix(in srgb, var(--h-fond) 26%, transparent);
   z-index: 3;
 }
 .heros__pellicule::before {
@@ -136,10 +137,10 @@
   inset: 0;
   content: "";
   mask: url("/assets/img/perforations-v.svg") 50% 0 / var(--h-pellicule) 1.5rem no-repeat round;
-  background: color-mix(in srgb, var(--h-texte) 35%, transparent);
+  background: color-mix(in srgb, var(--h-texte) 58%, transparent);
 }
 .heros__pellicule :focus-visible { outline-color: var(--h-texte); outline-offset: 0.125rem; }
-.heros__commandes, .heros__nombre { position: relative; border-block: 1px solid var(--h-filet); background: var(--h-fond); }
+.heros__commandes, .heros__nombre { position: relative; }
 .heros__commandes { display: grid; justify-items: center; gap: 0.5rem; width: 100%; padding-block: 0.375rem; }
 .heros__commandes[hidden], .carrousel--js .heros__nombre { display: none; }
 .heros__bouton {
@@ -151,16 +152,38 @@
   border: 2px solid currentColor;
   border-radius: var(--radius);
   color: inherit;
-  background: transparent;
+  background: color-mix(in srgb, var(--h-fond) 78%, transparent);
   transition: background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
   cursor: pointer;
 }
-.heros__bouton:hover { background: color-mix(in srgb, var(--h-texte) 15%, transparent); }
+.heros__bouton:hover { background: color-mix(in srgb, var(--h-texte) 22%, var(--h-fond)); }
 .heros__bouton:active { transform: scale(0.94); }
 .heros__bouton--precedent .ico { transform: scaleX(-1); }
-.heros__position, .heros__nombre { display: grid; justify-items: center; font: 700 var(--step--1)/1.1 var(--font-titres); text-align: center; }
+.heros__position, .heros__nombre { display: grid; justify-items: center; padding: 0.25rem 0.375rem; border-radius: var(--radius-small); font: 700 var(--step--1)/1.1 var(--font-titres); text-align: center; background: color-mix(in srgb, var(--h-fond) 78%, transparent); }
 .heros__position span { font-size: var(--step-2); line-height: 1; }
-.heros__nombre { width: 100%; padding-block: 0.5rem; }
+
+/* La pellicule court sur toute la hauteur de l'accueil (décision du 2026-12-08), fil conducteur : décor latéral de main
+   (filets et perforations, mêmes couleurs que sur l'image), dans la marge réservée à droite du contenu (jamais sur un
+   contenu), même place que celle du haut ; le haut plein cadre passe au-dessus. Décor : rien à lire, rien ne bouge. */
+main:has(.heros__pellicule) { position: relative; }
+main:has(.heros__pellicule) > .heros { z-index: 1; }
+main:has(.heros__pellicule)::after {
+  position: absolute;
+  top: 0;
+  right: calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2 - 0.375rem);
+  bottom: 0;
+  content: "";
+  width: 3.5rem;
+  mask:
+    linear-gradient(currentColor 0 0) 0 0 / 1px 100% no-repeat,
+    linear-gradient(currentColor 0 0) 100% 0 / 1px 100% no-repeat,
+    url("/assets/img/perforations-v.svg") 50% 0 / 3.5rem 1.5rem no-repeat round;
+  background: color-mix(in srgb, var(--color-text) 30%, transparent);
+  pointer-events: none;
+}
+@media (min-width: 48rem) {
+  main:has(.heros__pellicule) .conteneur:not(.heros *) { padding-right: 4.375rem; }
+}
 
 /* Sans tendance (TMDB muet) : couverture de la charte à droite, accroche à gauche. */
 .heros--sans-image { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: auto; min-height: clamp(24rem, 40vw, 32rem); }
@@ -219,6 +242,15 @@
     border-block: 1px solid var(--h-filet);
   }
   .heros__pellicule::before { mask: url("/assets/img/perforations-h.svg") 0 50% / 1.5rem var(--h-pellicule-bas) round no-repeat; }
+  /* Téléphone : sous le haut, la pellicule court dans la gouttière droite (1 rem), fine, perforations en tirets. */
+  main:has(.heros__pellicule)::after {
+    right: 0.125rem;
+    width: 0.625rem;
+    mask:
+      linear-gradient(currentColor 0 0) 0 0 / 1px 100% no-repeat,
+      linear-gradient(currentColor 0 0) 100% 0 / 1px 100% no-repeat,
+      repeating-linear-gradient(transparent 0 0.25rem, currentColor 0.25rem 0.625rem, transparent 0.625rem 0.75rem) 50% 0 / 0.25rem 100% no-repeat;
+  }
   .heros__commandes, .heros__nombre { border-block: 0; border-inline: 1px solid var(--h-filet); }
   .heros__commandes { grid-auto-flow: column; align-items: center; gap: 1rem; width: auto; padding: 0.375rem 0.75rem; }
   .heros__position { grid-auto-flow: column; align-items: baseline; gap: 0.25rem; font-size: var(--step-0); }
@@ -260,6 +292,18 @@
    méta, phrase, actions) en cascade ; la pellicule glisse depuis son bord. Une fois ; rendu d'avance : attend (site.css). */
 @media (prefers-reduced-motion: no-preference) {
   .heros__diapo:first-child .heros__image img { animation: entree-image 1800ms var(--ease) backwards; }
+  /* Faisceau du projecteur, comme sur les fiches : il traverse l'image une fois, sous le voile (texte lisible, mesuré). */
+  .heros__diapo:first-child .heros__image { overflow: hidden; }
+  .heros__diapo:first-child .heros__image::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: linear-gradient(105deg, transparent 36%, color-mix(in srgb, var(--color-marque-2-texte) 50%, transparent) 50%, transparent 64%);
+    mix-blend-mode: screen;
+    transform: translateX(-100%);
+    animation: entree-faisceau 1600ms var(--ease) 350ms backwards;
+    pointer-events: none;
+  }
   .heros__accroche-texte > * { animation: entree-monte 620ms var(--ease-ressort) 80ms backwards; }
   .heros__accroche-texte > :nth-child(2) { animation-delay: 160ms; }
   .heros__accroche-texte > :nth-child(n + 3) { animation-delay: 240ms; }
