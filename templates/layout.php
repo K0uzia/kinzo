@@ -246,7 +246,7 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
   <div class="conteneur pied__bas">
     <p>© <?= $annee > $debut ? $debut . '-' . $annee : $debut ?> <?= e((string) config('legal.nom', 'Kinzo')) ?>. Tous droits réservés.</p>
 <?php if (is_array($credit)): ?>
-    <p class="pied__credit"><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e((string) $credit['apres'] . (string) $credit['fin']) ?></p>
+    <p class="pied__credit"><?= e((string) $credit['avant']) ?><a href="<?= e((string) $credit['lien']['url']) ?>"><?= e((string) $credit['lien']['texte']) ?></a><?= e(str_replace(' EI', "\u{00A0}EI", (string) $credit['apres']) . (string) $credit['fin']) ?></p>
 <?php endif ?>
   </div>
 </footer>
