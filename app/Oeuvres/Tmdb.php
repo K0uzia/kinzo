@@ -232,6 +232,11 @@ final class Tmdb implements Source, SourceGroupee
                     return strlen($bloc);
                 },
             ]);
+            // Windows sans curl.cainfo : curl n'a pas de certificats racines, il lit ceux du système (le flux de PHP le
+            // faisait déjà). Ailleurs (hub sous Linux), le paquet de certificats de curl suffit.
+            if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA') && (string) ini_get('curl.cainfo') === '') {
+                curl_setopt($h, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+            }
             curl_multi_add_handle($this->multi, $h);
             $poignees[$cle] = $h;
         }
