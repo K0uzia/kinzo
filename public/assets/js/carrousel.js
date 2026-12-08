@@ -5,7 +5,7 @@
    [data-carrousel-position] (span = numéro courant), .heros__commandes (hidden sans JavaScript), .heros__piste >
    .heros__diapo (role="group", déjà nommées « 2 sur 5 : titre » par le serveur). Défilement natif gardé (doigt,
    pavé) : la position suit. Parcours en boucle : « Suivant » sur la dernière mène à la première, « Précédent » sur la
-   première à la dernière (saut sans glissement à travers toute la piste). Diapositives hors vue inertes ; après un
+   première à la dernière, avec le même glissement d'un cran que les autres passages. Diapositives hors vue inertes ; après un
    clic, « 2 sur 5 : titre » est annoncé dans la zone [data-carrousel-annonce] (aria-live polite). */
 (() => {
   'use strict';
@@ -40,16 +40,52 @@
       diapos.forEach((d, k) => { d.inert = k !== i; });
       if (position) position.textContent = String(i + 1);
     };
-    // Boucle : au-delà de la dernière, la première ; avant la première, la dernière. Le tour complet saute sans glisser.
+    // Boucle : au-delà de la dernière (i = n), la première ; avant la première (i = -1), la dernière. Le passage en boucle
+    // glisse d'une seule diapositive, comme les autres : la diapositive visée est posée juste à côté de la courante (order),
+    // la piste glisse d'un cran, puis tout reprend sa place sans changer ce qui est à l'écran. Mouvement réduit : saut
+    // immédiat, comme les autres passages.
+    let enCours = null;
+    const glisser = (d, sens, gauche, fin) => {
+      let fait = false;
+      let attente = 0;
+      const arrivee = gauche + sens * pas();
+      // scrollend du saut immédiat (piste recalée) ignoré : seule la fin du glissement compte.
+      const auBout = () => { if (Math.abs(piste.scrollLeft - arrivee) < 2) finir(); };
+      const finir = () => {
+        if (fait) return;
+        fait = true;
+        enCours = null;
+        clearTimeout(attente);
+        piste.removeEventListener('scrollend', auBout);
+        d.style.order = '';
+        piste.scrollLeft = fin;
+        visee = -1;
+      };
+      visee = -2;
+      enCours = finir;
+      d.style.order = sens > 0 ? '1' : '-1';
+      piste.scrollLeft = gauche;
+      piste.addEventListener('scrollend', auBout);
+      attente = setTimeout(finir, 1200);
+      piste.scrollTo({ left: arrivee, behavior: 'smooth' });
+    };
     const aller = (i, annoncer) => {
+      // Un passage en boucle encore en cours se termine d'abord (piste remise dans l'ordre).
+      if (enCours) enCours();
       const n = diapos.length;
       const cible = ((i % n) + n) % n;
-      const tour = Math.abs(cible - courant) > 1;
-      visee = cible;
+      const doux = !(media && media.matches);
+      const boucle = (i < 0 || i >= n) && n > 2 && doux;
       // Légende de la diapositive qui arrive animée (heros.css), seulement après un bouton ou une flèche.
       if (annoncer) c.dataset.bouge = '';
       charger(cible);
-      piste.scrollTo({ left: cible * pas(), behavior: tour || (media && media.matches) ? 'auto' : 'smooth' });
+      if (boucle) {
+        // Suivant sur la dernière : la première passe après elle ; Précédent sur la première : la dernière passe avant.
+        glisser(diapos[cible], i >= n ? 1 : -1, (i >= n ? n - 2 : 1) * pas(), cible * pas());
+      } else {
+        visee = cible;
+        piste.scrollTo({ left: cible * pas(), behavior: Math.abs(cible - courant) > 1 || !doux ? 'auto' : 'smooth' });
+      }
       maj(cible);
       if (annoncer && annonce) annonce.textContent = diapos[cible].getAttribute('aria-label') || '';
     };
@@ -61,7 +97,8 @@
         const i = Math.min(Math.round(piste.scrollLeft / pas()), diapos.length - 1);
         charger(i);
         // Glissement demandé par un bouton : les positions de passage ne changent pas le compteur.
-        if (visee >= 0) {
+        // Passage en boucle (visee = -2) : les positions de la piste réordonnée ne comptent pas non plus.
+        if (visee !== -1) {
           if (i === visee) visee = -1;
           return;
         }
@@ -94,8 +131,8 @@
       const dx = t.clientX - depart.x;
       const immobile = Math.abs(piste.scrollLeft - depart.gauche) < 2;
       if (immobile && Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(t.clientY - depart.y)) {
-        if (dx > 0 && depart.i === 0) aller(n - 1, true);
-        else if (dx < 0 && depart.i === n - 1) aller(0, true);
+        if (dx > 0 && depart.i === 0) aller(-1, true);
+        else if (dx < 0 && depart.i === n - 1) aller(n, true);
       }
       depart = null;
     }, { passive: true });
@@ -117,7 +154,7 @@
       if (Math.abs(cumul) > 120) {
         cumul = 0;
         finDuTour = Date.now() + 700;
-        aller(e.deltaX < 0 ? n - 1 : 0, true);
+        aller(e.deltaX < 0 ? -1 : n, true);
       }
     }, { passive: false });
 
