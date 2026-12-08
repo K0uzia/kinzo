@@ -59,30 +59,45 @@
     },
     "05-pv-recette-v3": {
       "titre": "Procès-verbal de recette de la V3",
-      "version": 5,
+      "version": 6,
       "date": "2026-12-08",
-      "empreinte": "39bc9f493e1acdf5",
-      "empreinteSource": "13a91f394aef439e",
+      "empreinte": "9a8049988040159f",
+      "empreinteSource": "5821ecfccdcd2d08",
       "calculSource": 2,
-      "statut": "brouillon"
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit dans le chat du 2026-12-08 (« 5. ok »)",
+        "date": "2026-12-08",
+        "version": 6
+      }
     },
     "05-pv-recette-v1": {
       "titre": "Procès-verbal de recette de la V1",
-      "version": 3,
+      "version": 4,
       "date": "2026-12-08",
-      "empreinte": "8ba6e3ccca71de27",
-      "empreinteSource": "dbc8322d24c23ed4",
+      "empreinte": "04fe92d23e44e573",
+      "empreinteSource": "e7ffd686ad7517f8",
       "calculSource": 2,
-      "statut": "brouillon"
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit dans le chat du 2026-12-08 (« 5. ok »)",
+        "date": "2026-12-08",
+        "version": 4
+      }
     },
     "05-pv-recette-v2": {
       "titre": "Procès-verbal de recette de la V2",
-      "version": 2,
+      "version": 5,
       "date": "2026-12-08",
-      "empreinte": "3fa8701fc5804382",
-      "empreinteSource": "e22314e0ede5fc91",
+      "empreinte": "c164e5036778fde9",
+      "empreinteSource": "e2465b8d44ff7249",
       "calculSource": 2,
-      "statut": "brouillon"
+      "statut": "validé",
+      "validation": {
+        "par": "Alexandre Kouziaeff, accord écrit dans le chat du 2026-12-08 (« 5. ok »)",
+        "date": "2026-12-08",
+        "version": 5
+      }
     }
   }
 }

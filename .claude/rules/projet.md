@@ -146,7 +146,12 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-07 | V3, récap annuel (F19) : suite d'écrans plein cadre façon story (idée de movix.paris/wrapped et de Spotify Wrapped, recodée, aucun code repris), ouvert à partir du 1er décembre, visible selon le profil, image à télécharger | réponse de l'humain |
 | 2026-12-07 | V3, défis (F24) : calendrier de défis de Kinzo réglé dans la configuration, plus défis créés par les membres (privés, entre amis ou publics, votes et favoris comme les listes) ; badges des défis et des listes complétées à 25, 50 et 100 % (F18) | réponse de l'humain |
 | 2026-12-07 | Appli et notifications, choix techniques internes : manifeste servi à `/manifest.json` et service worker à `/sw.js` par PHP (version tirée des fichiers gardés), sans `clients.claim()` ; push sans contenu, l'appareil relit sa notification par son abonnement (pas par la session, qui ne doit pas être prolongée en arrière-plan) ; au plus une notification par jour, entre 18 h et 22 h ; à la déconnexion, `Clear-Site-Data: "cache"`, caches du service worker vidés, service worker désinscrit et abonnement de l'appareil retiré, mais stockage local gardé (thème et préférences, réponse de l'humain : « garde tout à la déconnexion sur le localStorage de l'appareil ») | rule `lecons-securite` (service worker) ; aucun contenu confié aux services de push |
+| 2026-12-08 | Défis : calendrier des 12 défis de Kinzo validé ; « Défis » dans le menu du haut ; badges des listes perso à partir de 10 titres ; un visionnage ne compte pour un défi qu'à partir du jour où le membre l'a rejoint ; depuis un défi, chaque affiche mène à la fiche du titre (pour le cocher) | réponses de l'humain (« valide + ajout dans la nav + oui + non ») |
+| 2026-12-08 | Après la note d'un film, lien « Écrire ton avis » gardé ; interface de la note, de l'avis et du vote à reprendre (carte à part sur toutes les fiches, confirmation visible) | réponse de l'humain |
+| 2026-12-08 | Import TV Time : archive chiffrée non prise en charge (ni mot de passe demandé, ni guide) | réponse de l'humain (« trop chiant pour des utilisateurs ») |
+| 2026-12-08 | Parcours et interface à revoir en entier (nouveau visiteur, nouveau membre, membre habitué : navigation, accès aux pages, profil) : proposition à valider avant l'intégration | demande de l'humain |
 | 2026-12-08 | Modération : signalements traités gardés 6 mois après la décision, journal des décisions (identifiants seulement, ajout seul) gardé 1 an, purge par `scripts/cron.php` | réponse de l'humain (« 6 mois et 1 an ») ; délai de contestation de 6 mois (DSA art. 20) |
+| 2026-12-08 | Validation 4 bis : PV de recette V1, V2 et V3 validés par Alexandre Kouziaeff, avec leurs réserves | accord écrit de l'humain (« 5. ok »), enregistré par `make valider` |
 
 ## Modèle à respecter
 
@@ -184,7 +189,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 6 | Recette de la V0 | PV de recette | validation 4 | validé le 2026-12-06 (v3) |
 | 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | reportée (2026-12-06), procédure prête |
 | 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | reporté avec l'étape 7 |
-| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 livrée en local (2026-12-07) ; V3 intégrée en local (commits du 2026-12-08), à montrer à l'humain |
+| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 livrée en local (2026-12-07) ; V3 intégrée en local (commits du 2026-12-08), à montrer à l'humain ; recettes V1, V2, V3 validées le 2026-12-08 (avec réserves) |
 
 ## À fournir
 

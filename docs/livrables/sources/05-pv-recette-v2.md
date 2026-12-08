@@ -4,7 +4,7 @@ La recette de la V2 de Kinzo (les anime) a été jouée le 8 décembre 2026, sur
 
 L'import marche dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur. Le découpage est juste sur tous les cas essayés : une saison de MyAnimeList coupée en deux parties retombe dans la même saison TMDB, deux saisons de MyAnimeList dans deux saisons TMDB, un épisode en trop chez MyAnimeList est signalé au lieu d'être inventé.
 
-La condition de passage de la V2, « anime bien découpés pour les testeurs », est tenue sur le poste de recette, avec un export réel et un export construit ; il n'y a pas encore de testeurs. Un défaut gênant est relevé sur la fiche d'un anime, commun aux fiches des films et des séries et déjà noté dans le procès-verbal de la V1 : avec le texte agrandi à 200 %, elle défile de côté sur ordinateur. Il a été corrigé le 8 décembre, puis remesuré. Ce procès-verbal est un brouillon : il attend la validation.
+La condition de passage de la V2, « anime bien découpés pour les testeurs », est tenue sur le poste de recette, avec un export réel et un export construit ; il n'y a pas encore de testeurs. Un défaut gênant est relevé sur la fiche d'un anime, commun aux fiches des films et des séries et déjà noté dans le procès-verbal de la V1 : avec le texte agrandi à 200 %, elle défile de côté sur ordinateur. Il a été corrigé le 8 décembre, puis remesuré. Ce procès-verbal demande la validation 4 bis : l'accord pour clore la recette de la V2, avec les réserves listées plus bas.
 
 # Comment la recette a été faite
 
@@ -60,21 +60,20 @@ Dans les trois moteurs, l'export construit donne le même bilan : 138 lignes imp
 | Contrôle | Résultat |
 |----------|----------|
 | Export XML qui contient une déclaration interdite (lecture d'un fichier du serveur) | refusé avec un message, aucun import créé |
-| Table AnimeAPI | téléchargée par le serveur seul, aucune donnée du membre envoyée ; échec de téléchargement : l'import attend et le dit, sans rien perdre |
+| Table AnimeAPI | téléchargée par le serveur seul, sans donnée du membre ; en cas d'échec, l'import attend et le dit |
 
 # Écarts relevés
 
 | Écart | Gravité | Où | Suite |
 |-------|---------|----|-------|
-| Fiche d'un anime, texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 200 px (rangée de la distribution, choix des saisons) ; même défaut sur les fiches des films et des séries | gênant | Fiches | corrigé le 8 décembre avec la V1 (cause : le bloc « À propos » posé à côté de la bande-annonce), remesuré : aucune fiche ne défile de côté à 320, 390 et 1280 px, texte normal ou agrandi à 200 % |
+| Fiche d'un anime, texte agrandi à 200 % à 1280 px : défilement de côté de 170 à 200 px, comme sur les fiches des films et des séries | gênant | Fiches | corrigé le 8 décembre avec la V1, remesuré : aucune fiche ne défile de côté à 320, 390 et 1280 px, texte normal ou agrandi |
 
 # Réserves et points non vérifiés
 
-Réserve proposée : aucune. Le défaut des fiches avec le texte agrandi est corrigé (8 décembre).
+Réserve acceptée en validant ce procès-verbal : poids et compression, à mesurer dès la mise en ligne (estimation sous l'objectif de 100 Ko).
 
 Non vérifié, avec la raison :
 
-- Deux anime de l'export réel (Kaguya-sama saison 3 et Les Carnets de l'apothicaire) : leurs épisodes n'étaient pas dans les fiches gardées sur le poste de recette, sans clé TMDB ; ils n'ont été que reliés à leur fiche, pas importés. Sans TMDB, l'import attend et le dit (« l'import reprendra tout seul »).
-- Exports volumineux (plusieurs milliers d'anime) : non essayés.
-- Testeurs : la condition « anime bien découpés pour les testeurs » est vérifiée sur deux exports ; aucun testeur n'a encore importé le sien.
-- Safari sur un vrai iPhone ou Mac, lecteur d'écran : non essayés.
+- Deux anime de l'export réel (Kaguya-sama saison 3 et Les Carnets de l'apothicaire) : seulement reliés à leur fiche, pas importés, faute de clé TMDB sur le poste de recette.
+- Testeurs : aucun n'a encore importé son export ; la condition est vérifiée sur deux exports.
+- Exports volumineux (plusieurs milliers d'anime), Safari sur un vrai iPhone ou Mac, lecteur d'écran : non essayés.

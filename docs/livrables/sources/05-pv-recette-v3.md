@@ -2,9 +2,9 @@
 
 La recette de la V3 de Kinzo a été jouée le 8 décembre 2026, sur une copie de la base et du code arrêté au dernier enregistrement de la V3, sans envoyer aucun e-mail ni aucune notification réelle. Les fonctions de la V3 marchent dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur : récap annuel, stats absurdes, badges, listes perso, favoris, votes, signalements et modération, Explorer, défis, appli installable. Une notification a été envoyée de bout en bout vers un faux service de push, signature vérifiée.
 
-Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, comme pour la V0, et il est sous l'objectif de 100 Ko sur toutes les pages mesurées. Deux défauts gênants sont relevés : sans JavaScript, le bouton de l'image du récap s'affiche alors qu'il ne fait rien ; dans le WebKit d'essai, la déconnexion échoue une fois l'appli installée en arrière-plan, ce qui reste à vérifier sur un vrai Safari. Le premier est corrigé depuis, le second a été changé et passe maintenant dans le WebKit d'essai ; seul un vrai abonné sur Safari reste à essayer. Quatre questions restent à trancher (plus bas).
+Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, comme pour la V0, et il est sous l'objectif de 100 Ko sur toutes les pages mesurées. Deux défauts gênants sont relevés : sans JavaScript, le bouton de l'image du récap s'affiche alors qu'il ne fait rien ; dans le WebKit d'essai, la déconnexion échoue une fois l'appli installée en arrière-plan, ce qui reste à vérifier sur un vrai Safari. Le premier est corrigé depuis, le second a été changé et passe maintenant dans le WebKit d'essai ; seul un vrai abonné sur Safari reste à essayer. Les quatre questions posées ont été tranchées le 8 décembre (plus bas).
 
-Ce procès-verbal est un brouillon : il attend la décision sur les réserves, puis la validation.
+Ce procès-verbal demande la validation 4 bis : l'accord pour clore la recette de la V3, avec les réserves listées plus bas.
 
 # Comment la recette a été faite
 
@@ -78,12 +78,15 @@ Au-delà de ce que demande WCAG 2.2, à 320 px avec le texte à 200 % : le réca
 
 # Réserves et points non vérifiés
 
-Questions à trancher avant la validation :
+Réserves acceptées en validant ce procès-verbal (décisions du 8 décembre) :
 
-- Le calendrier des 12 défis de Kinzo, de décembre 2026 à novembre 2027 (thèmes, objectifs) : à relire et à accepter tel quel ou à corriger.
-- « Défis » n'est pas dans le menu du haut : la page s'atteint par le pied de page, le profil et Explorer. À ajouter au menu ou à laisser ainsi.
-- Une liste perso (la sienne ou une liste en favori) ne donne de badge qu'à partir de 10 titres : seuil à confirmer.
-- Un défi compte les visionnages depuis son premier jour, même ceux faits avant de l'avoir rejoint (constat de P9 : deux films vus le 3 et le 4 décembre comptés pour un défi rejoint le 8) : à confirmer, ou ne compter qu'à partir de l'inscription au défi.
+- Calendrier des 12 défis de Kinzo, de décembre 2026 à novembre 2027 (thèmes, objectifs) : accepté tel quel.
+- « Défis » n'est pas dans le menu du haut (la page s'atteint par le pied de page, le profil et Explorer) ; à faire : l'ajouter au menu du haut.
+- Badge d'une liste perso (la sienne ou une liste en favori) à partir de 10 titres : seuil confirmé.
+- Un défi compte aujourd'hui les visionnages depuis son premier jour, même ceux faits avant de l'avoir rejoint (constat de P9 : deux films vus le 3 et le 4 décembre comptés pour un défi rejoint le 8) ; à faire : ne compter un visionnage qu'à partir du jour où l'on a rejoint le défi.
+- Depuis la page d'un défi, à faire : chaque affiche mène à la fiche de son titre.
+- Votes sur les listes et les défis : à faire, reprendre l'interface du vote, avec celles de la note et de l'avis de la V1.
+- Poids et compression : à mesurer dès la mise en ligne (estimation sous l'objectif de 100 Ko sur les 18 pages mesurées).
 
 Non vérifié, avec la raison :
 
@@ -91,5 +94,4 @@ Non vérifié, avec la raison :
 - Safari sur un vrai iPhone ou Mac, appli installée sur l'écran d'accueil : seul son moteur a été essayé, sous Windows.
 - Page « Pas de réseau » dans Firefox : la coupure du réseau simulée n'a pas coupé le serveur local, essai non concluant.
 - Lecteur d'écran (NVDA, VoiceOver) : non essayé ; aucun niveau d'accessibilité n'est donc annoncé.
-- Poids et compression en ligne : la V3 n'est pas en ligne.
 - Les retouches en cours sur les pages communautaires (Explorer, listes, favoris, profil, modération) : faites après le code recetté, elles demandent un nouveau passage sur ces pages.
