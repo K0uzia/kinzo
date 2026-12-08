@@ -204,7 +204,7 @@
 .recap-c-trajet .recap__phrase { max-width: 28ch; }
 
 
-/* ------------------------------------------------------------ duo : le binôme de l'année */
+/* ------------------------------------------------------------ duo : l'âme sœur de l'année (ami le plus compatible) */
 .recap-duo { display: flex; justify-content: center; margin-top: auto; }
 .recap-duo__membre { display: grid; justify-items: center; gap: var(--space-1); font-weight: 700; }
 .recap-duo__membre + .recap-duo__membre { margin-left: -1.25rem; }

@@ -7,10 +7,11 @@
  * Graphiques : listes dont chaque élément se lit en entier ; dessins en SVG décoratifs (positions en %, aucune règle de
  * style en ligne). Entrées des barres au défilement par stats.js ; sans JavaScript, tout est à sa place.
  * V3 : accès au récap annuel (F19) sous le billet, « Les absurdes » (F18) entre « Quand tu regardes » et le binôme
- * (App\Recap\Blocs, templates/recap/acces et absurdes).
+ * (App\Recap\Blocs, templates/recap/acces et absurdes). « Tes revisionnages » (F8, section 8) en fin de « Ce que tu
+ * regardes » : billet en trois parties (titre le plus revu, heures à revoir, part du temps), absent sans revisionnage.
  * @var string $periode
  * Colonnes : points {long, court, valeur, texte (court, visible), lu (complet, lu par les lecteurs d'écran)}.
- * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int} $stats
+ * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int, revus: ?array<string, mixed>} $stats
  * @var bool $jamais aucun visionnage, toutes périodes confondues
  */
 use App\Oeuvres\Format;
@@ -123,6 +124,30 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
       </ol>
 <?php endif ?>
       <p class="stats-note">Un titre compte dans chacun de ses genres. Chaque visionnage compte, revisionnages compris.</p>
+    </div>
+<?php endif ?>
+<?php if ($stats['revus'] !== null): $revus = $stats['revus']; $revu = $revus['titre']; ?>
+    <div class="stats-revus">
+      <h3 class="stats-revus__titre">Tes revisionnages</h3>
+      <dl class="stats-revus__billet<?= $revu === null ? ' stats-revus__billet--deux' : '' ?>" data-apparition>
+<?php if ($revu !== null): ?>
+        <div class="stats-revus__partie stats-revus__partie--titre">
+          <dt>Ton titre le plus revu</dt>
+          <dd class="stats-revus__nom"><a href="<?= e(App\Oeuvres\Catalogue::lien($revu['type'], $revu['tmdb_id'])) ?>"><?= e($revu['titre']) ?></a></dd>
+          <dd class="stats-revus__detail"><?= $revu['media'] === 'film' ? 'revu ' . ($revu['fois'] > 1 ? $revu['fois'] . "\u{00A0}fois" : 'une fois') : $revu['fois'] . "\u{00A0}" . $pluriel($revu['fois'], 'épisode revu', 'épisodes revus') ?><?= $revu['minutes'] < $revus['minutes'] ? ', ' . e($duree($revu['minutes'])) : '' ?></dd>
+        </div>
+<?php endif ?>
+        <div class="stats-revus__partie">
+          <dt>Heures passées à revoir</dt>
+          <dd class="stats-revus__chiffre"><?= e($duree($revus['minutes'])) ?></dd>
+          <dd class="stats-revus__detail">en connaissant déjà la&nbsp;fin</dd>
+        </div>
+        <div class="stats-revus__partie">
+          <dt>Part de ton temps</dt>
+          <dd class="stats-revus__chiffre"><?= $revus['part'] < 1 ? "moins de 1\u{00A0}%" : $revus['part'] . "\u{00A0}%" ?></dd>
+          <dd class="stats-revus__detail">passée à revoir</dd>
+        </div>
+      </dl>
     </div>
 <?php endif ?>
   </section>

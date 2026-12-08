@@ -16,6 +16,9 @@ namespace App\Suivi;
  * - Rythme (refonte du 2026-12-06) : temps par jour de la semaine (lundi = 1) ; chronologie mois par mois (« Ce mois » :
  *   semaine par semaine ; « Cette année » : de janvier à ce mois ; « Depuis toujours » : 12 mois au plus, depuis le premier
  *   visionnage) ; moyenne par semaine depuis le premier visionnage de la période, seulement à partir de deux semaines.
+ * - Revisionnages (section 8, « Nouvelles stats ») : un visionnage est un revisionnage quand le même film ou le même
+ *   épisode a déjà été vu avant, toutes périodes confondues (passages après le premier, revoir un seul épisode compris) ;
+ *   heures passées à revoir et part du temps de la période ; titre le plus revu = le plus de temps passé à le revoir.
  */
 final class Stats
 {
@@ -33,7 +36,7 @@ final class Stats
      * $maintenant : horodatage de référence (tests), l'heure courante sinon.
      * @return array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>,
      *   semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>},
-     *   premier: ?string, parSemaine: ?int}
+     *   premier: ?string, parSemaine: ?int, revus: ?array{minutes: int, part: int, titre: ?array{media: string, tmdb_id: int, type: string, titre: string, minutes: int, fois: int}}}
      */
     public static function calculer(int $membre, string $periode, ?int $maintenant = null): array
     {
@@ -52,7 +55,24 @@ final class Stats
         $series = [];
         $types = ['film' => 0, 'serie' => 0, 'anime' => 0];
         $genres = [];
-        foreach (Durees::visionnages($membre, $depuis) as $v) {
+        // Tout l'historique est lu : un film vu l'an dernier et revu cette année est un revisionnage de cette année.
+        $dejaVus = [];
+        $revus = 0;
+        $parTitre = [];
+        foreach (Durees::visionnages($membre) as $v) {
+            $unite = $v['media'] . ':' . $v['tmdb_id'] . ':' . $v['saison'] . ':' . $v['episode'];
+            $revu = isset($dejaVus[$unite]);
+            $dejaVus[$unite] = true;
+            if ($depuis !== null && $v['vu_le'] < $depuis) {
+                continue;
+            }
+            if ($revu) {
+                $revus += $v['duree'];
+                $oeuvre = $v['media'] . ':' . $v['tmdb_id'];
+                $parTitre[$oeuvre] ??= ['media' => $v['media'], 'tmdb_id' => $v['tmdb_id'], 'type' => $v['type'], 'titre' => $v['titre'], 'minutes' => 0, 'fois' => 0];
+                $parTitre[$oeuvre]['minutes'] += $v['duree'];
+                $parTitre[$oeuvre]['fois']++;
+            }
             $minutes += $v['duree'];
             $quand = strtotime($v['vu_le']) ?: $t;
             $premier ??= substr($v['vu_le'], 0, 10);
@@ -78,7 +98,24 @@ final class Stats
         $semaines = $premier !== null ? ($t - (int) strtotime($premier . ' 00:00:00')) / (7 * 86400) : 0;
         return ['minutes' => $minutes, 'films' => count($films), 'series' => count($series), 'episodes' => $episodes, 'types' => $types, 'genres' => $genres,
             'semaine' => $semaine, 'chrono' => self::chrono($periode, $parCle, $premier, $t), 'premier' => $premier,
-            'parSemaine' => $semaines >= 2 ? (int) round($minutes / $semaines) : null];
+            'parSemaine' => $semaines >= 2 ? (int) round($minutes / $semaines) : null, 'revus' => self::revus($revus, $minutes, $parTitre)];
+    }
+
+    /**
+     * Revisionnages de la période, ou null sans aucun. Titre le plus revu : le plus de temps passé à le revoir (à égalité,
+     * le plus de revisionnages, puis l'ordre alphabétique) ; un titre absent du cache (sans nom) n'est jamais montré.
+     * fois : revisionnages du titre dans la période (films revus, ou épisodes revus d'une série).
+     * @param array<string, array{media: string, tmdb_id: int, type: string, titre: ?string, minutes: int, fois: int}> $parTitre
+     * @return ?array{minutes: int, part: int, titre: ?array{media: string, tmdb_id: int, type: string, titre: string, minutes: int, fois: int}}
+     */
+    private static function revus(int $revus, int $minutes, array $parTitre): ?array
+    {
+        if ($revus === 0 || $minutes === 0) {
+            return null;
+        }
+        $connus = array_values(array_filter($parTitre, static fn (array $t): bool => $t['titre'] !== null && $t['titre'] !== ''));
+        usort($connus, static fn (array $a, array $b): int => [$b['minutes'], $b['fois'], $a['titre']] <=> [$a['minutes'], $a['fois'], $b['titre']]);
+        return ['minutes' => $revus, 'part' => (int) round(100 * $revus / $minutes), 'titre' => $connus[0] ?? null];
     }
 
     /**

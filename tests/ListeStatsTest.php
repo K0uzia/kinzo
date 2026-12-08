@@ -204,6 +204,26 @@ $ok($st['genres']['Drame'] === 110 + 135 && $st['genres']['Thriller'] === 110 &&
 Suivi::cocher($alex, ['revu' => true] + $d('film', 500, 'film'));
 $st2 = Stats::calculer($alex, 'tout');
 $ok($st2['minutes'] === $st['minutes'] + 110 && $st2['films'] === 2, 'stats : un revisionnage ajoute son temps, le film compte une fois');
+// Revisionnages (section 8, « Nouvelles stats ») : passages après le premier, par film ou par épisode.
+$ok($st['revus'] === null, 'revisionnages : aucun titre revu, aucune donnée (bloc absent)');
+$rv = $st2['revus'];
+$ok($rv !== null && $rv['minutes'] === 110 && $rv['part'] === (int) round(100 * 110 / $st2['minutes']) && $rv['part'] === 22
+    && ($rv['titre']['tmdb_id'] ?? 0) === 500 && $rv['titre']['fois'] === 1 && $rv['titre']['minutes'] === 110, 'revisionnages : film revu une fois, 110 min à revoir, 22 % du temps, titre le plus revu');
+$dernier = (int) Db::run('SELECT MAX(id) FROM visionnages')->fetchColumn();
+for ($i = 0; $i < 3; $i++) {
+    Suivi::cocher($alex, ['revu' => true] + $d('serie', 100, 'episode', 1, 1));
+}
+$rv = Stats::calculer($alex, 'tout')['revus'];
+$ok($rv['minutes'] === 110 + 3 * 50 && ($rv['titre']['tmdb_id'] ?? 0) === 100 && $rv['titre']['media'] === 'serie' && $rv['titre']['fois'] === 3 && $rv['titre']['minutes'] === 150,
+    'revisionnages : un épisode revu 3 fois (150 min) passe devant le film (110 min) ; heures à revoir additionnées');
+Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND media = ? AND id <= ?', [(date('Y') - 1) . '-06-01 20:00:00', $alex, 'serie', $dernier]);
+$an = Stats::calculer($alex, 'annee');
+$ok($an['revus']['minutes'] === 260 && $an['revus']['part'] === (int) round(100 * 260 / $an['minutes']), 'revisionnages : épisode vu l\'an dernier et revu cette année, compté dans « Cette année »');
+Db::run('UPDATE oeuvres SET titre = ? WHERE media = ? AND tmdb_id = ?', ['', 'serie', 100]);
+$ok((Stats::calculer($alex, 'tout')['revus']['titre']['tmdb_id'] ?? 0) === 500, 'revisionnages : titre sans nom dans le cache jamais montré, le suivant le remplace');
+Db::run('UPDATE oeuvres SET titre = ? WHERE media = ? AND tmdb_id = ?', ['La Série', 'serie', 100]);
+Db::run('DELETE FROM visionnages WHERE id > ?', [$dernier]);
+$ok(Stats::calculer($alex, 'tout')['revus']['minutes'] === 110, 'revisionnages : cas remis en place');
 Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND media = ?', [(date('Y') - 1) . '-06-01 20:00:00', $alex, 'serie']);
 $an = Stats::calculer($alex, 'annee');
 $ok($an['episodes'] === 0 && $an['series'] === 0 && $an['films'] === 2, 'stats : période « cette année », les épisodes de l\'an dernier sortent');
@@ -276,6 +296,11 @@ $_SERVER['REQUEST_URI'] = '/stats/';
 [$html] = $appeler([P::class, 'stats']);
 $ok(str_contains($html, 'Tes genres') && str_contains($html, '<p class="stats-champion__nom">') && str_contains($html, 'films vus') && str_contains($html, 'Quand tu regardes'), 'page Mes stats : billet, genre en tête, rythme');
 $ok(str_contains($html, 'aria-current="true">Depuis toujours</a>') && str_contains($html, 'href="/stats/?periode=mois"') && !str_contains($html, '<select') && str_contains($html, 'src="' . asset('/assets/js/stats.js') . '"') && !str_contains($html, ' style="'), 'page Mes stats : période en vrais liens, courante marquée ; aucun style en ligne');
+// Alex : la série 100 revue en entier puis son épisode 1 (4 épisodes revus, 185 min), le film 500 revu une fois (110 min).
+$revusHtml = substr($html, (int) strpos($html, 'class="stats-revus"'), 2000);
+$ok(str_contains($html, 'Tes revisionnages') && str_contains($revusHtml, 'Ton titre le plus revu') && str_contains($revusHtml, 'href="/serie/100/">La Série</a>')
+    && str_contains($revusHtml, "4\u{00A0}épisodes revus, 3\u{00A0}h\u{00A0}05") && str_contains($revusHtml, "4\u{00A0}h\u{00A0}55") && str_contains($revusHtml, 'Part de ton temps') && str_contains($revusHtml, Stats::calculer($alex, 'tout')['revus']['part'] . "\u{00A0}%"),
+    'page Mes stats : bloc des revisionnages (titre le plus revu lié à sa fiche, heures à revoir, part du temps)');
 $ok(Stats::heures(0) === "0\u{00A0}h" && Stats::heures(95) === "1\u{00A0}h\u{00A0}35" && App\Oeuvres\Format::duree(45) === "45\u{00A0}min", 'durées : espaces insécables entre nombre et unité, jamais coupées en fin de ligne');
 $html = View::capture('legal/confidentialite', ['page_titre' => 'Confidentialité', 'traitements' => []]);
 $ok(str_contains($html, 'thème clair') && str_contains($html, 'stockage local') && str_contains($html, 'sans cookie'), 'confidentialité : le choix du thème gardé dans le navigateur, sans cookie, est cité');
@@ -295,6 +320,11 @@ $_SERVER['REQUEST_URI'] = '/bienvenue/';
 $ok(str_contains($html, 'Tu l\'as vu ?') && str_contains($html, '1 / 3') && str_contains($html, 'name="retour" value="/bienvenue/?n=2"') && str_contains($html, 'href="/bienvenue/?n=2"') && !str_contains($html, 'class="onglets"'), 'Bienvenue : premier titre, Vu revient au suivant, Pas vu passe, sans onglets du bas');
 $ok(!str_contains($html, ' data-suivi>') && str_contains($html, 'name="portee" value="film"'), 'Bienvenue : « Vu » en envoi classique (la page suivante est le titre suivant)');
 Suivi::cocher($lea, $d('serie', 100, 'serie'));
+$_SERVER['REQUEST_URI'] = '/stats/';
+$_GET = [];
+[$html] = $appeler([P::class, 'stats']);
+$ok(str_contains($html, 'Ce que tu regardes') && !str_contains($html, 'Tes revisionnages') && !str_contains($html, 'stats-revus'), 'page Mes stats : rien de revu, bloc des revisionnages absent');
+$_SERVER['REQUEST_URI'] = '/bienvenue/';
 $_GET = ['n' => '2'];
 [$html] = $appeler([P::class, 'bienvenue']);
 $ok(str_contains($html, '3 / 3') && str_contains($html, 'Élan'), 'Bienvenue : un titre déjà dans la liste est sauté');

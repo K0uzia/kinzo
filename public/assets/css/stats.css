@@ -94,6 +94,23 @@
 .stats-classement__barre rect { fill: var(--color-accent); transform-box: fill-box; transform-origin: left; }
 .stats-classement__duree { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
+/* Revisionnages : un billet en trois parties séparées par des perforations (filet pointillé et encoches du fond de page). */
+.stats-revus { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.stats-revus__billet { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); margin: 0; border-radius: var(--radius-grand); background: var(--color-surface); overflow: hidden; }
+.stats-revus__billet--deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Trois rangées partagées (intitulé, chiffre, détail) : les chiffres voisins restent alignés quand un intitulé passe sur deux lignes. */
+.stats-revus__partie { position: relative; display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: var(--space-2); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); }.stats-revus__partie + .stats-revus__partie { border-left: var(--filet-fort) dashed var(--color-line-strong); }
+.stats-revus__partie + .stats-revus__partie::before, .stats-revus__partie + .stats-revus__partie::after { position: absolute; left: calc(-0.75rem - var(--filet-fort) / 2); content: ""; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-bg); corner-shape: round; }
+.stats-revus__partie + .stats-revus__partie::before { top: -0.75rem; }
+.stats-revus__partie + .stats-revus__partie::after { bottom: -0.75rem; }
+.stats-revus dt { font-weight: 600; color: var(--color-text-muted); }
+.stats-revus dd { margin: 0; }
+/* Le nom calé en bas de sa rangée : même écart avec « revu une fois » que la rangée soit haute (chiffres voisins) ou non. */
+.stats-revus__nom { align-self: end; font:700 var(--step-2)/1.1 var(--font-titres); overflow-wrap: break-word; }
+.stats-revus__nom a { text-underline-offset: 0.25rem; color: inherit; }
+.stats-revus__chiffre { font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-accent); }
+.stats-revus__detail { color: var(--color-text-muted); }
+
 /* ------------------------------------------------------------ bande « Quand tu regardes » */
 .stats-bande { margin-bottom: var(--space-6); padding-block: var(--space-6); background: var(--color-surface); }
 :root[data-theme="light"] .stats-bande { background: var(--color-surface-2); }
@@ -203,6 +220,20 @@
 /* ------------------------------------------------------------ largeurs (conteneur en rem : suit le texte agrandi) */
 @container stats (max-width: 52rem) {
   .stats-genres, .stats-notes__grille, .stats-quand, .stats-face { grid-template-columns: minmax(0, 1fr); }
+  /* Revisionnages : le titre au-dessus, perforation horizontale, puis les deux chiffres côte à côte. */
+  .stats-revus__billet { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats-revus__partie--titre { grid-column: 1 / -1; border-bottom: var(--filet-fort) dashed var(--color-line-strong); }
+  .stats-revus__partie--titre::before, .stats-revus__partie--titre::after { position: absolute; bottom: calc(-0.75rem - var(--filet-fort) / 2); content: ""; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-bg); corner-shape: round; }
+  .stats-revus__partie--titre::before { left: -0.75rem; }
+  .stats-revus__partie--titre::after { right: -0.75rem; }
+  .stats-revus__partie--titre + .stats-revus__partie { border-left: 0; }
+  .stats-revus__partie--titre + .stats-revus__partie::before, .stats-revus__partie--titre + .stats-revus__partie::after, .stats-revus__partie--titre ~ .stats-revus__partie::before { display: none; }
+}
+@container stats (max-width: 20rem) {
+  .stats-revus__billet { grid-template-columns: minmax(0, 1fr); }
+  .stats-revus__partie + .stats-revus__partie { border-top: var(--filet-fort) dashed var(--color-line-strong); border-left: 0; }
+  .stats-revus__partie--titre { border-bottom: 0; }
+  .stats-revus__partie + .stats-revus__partie::before, .stats-revus__partie + .stats-revus__partie::after { display: none; }
 }
 @container stats (max-width: 40rem) {
   .stats-billet { grid-template-columns: minmax(0, 1fr); }
@@ -275,7 +306,8 @@
 /* Billet des équivalences : aplat ambre, deux parties séparées par une perforation. */
 .stats-absurde--billet { grid-template-columns: minmax(0, 1fr); border-color: transparent; color: var(--color-bouton-texte); background: var(--color-bouton); }
 .stats-absurde--billet .stats-absurde__sur { color: inherit; }
-.stats-absurde--billet .stats-absurde__grand { font-size: clamp(3rem, 2rem + 4vw, 5.5rem); }
+/* Plafond en largeur de la bande : « 19 fois » (insécable) tient à 320 px avec le texte à 200 %. */
+.stats-absurde--billet .stats-absurde__grand { font-size: min(clamp(3rem, 2rem + 4vw, 5.5rem), 22cqi); }
 .stats-absurde__partie { display: grid; align-content: start; gap: var(--space-1); }
 .stats-absurde__partie + .stats-absurde__partie { padding-top: var(--space-3); border-top: var(--filet-fort) dashed color-mix(in srgb, var(--color-bouton-texte) 35%, transparent); }
 /* Cartes à affiche : l'affiche à gauche du texte. */

@@ -140,6 +140,8 @@ $ok(($ecrans['annee']['grand'] ?? '') === '2014', 'récap : année de sortie aux
 $ok(($ecrans['acteur']['grand'] ?? '') === 'Une Actrice', 'récap : tête d\'affiche croisée dans 2 titres');
 $ok(($ecrans['note']['affiche']['titre'] ?? '') === 'Film A' && ($ecrans['note']['grand'] ?? '') === '4,5' && ($ecrans['note']['unite'] ?? '') === 'sur 5', 'récap : titre le mieux noté de l\'année, 4,5 sur 5');
 $ok(($ecrans['ami']['avatar']['pseudo'] ?? '') === 'lea' && ($ecrans['ami']['grand'] ?? '') === "25\u{00A0}%", 'récap : ami le plus compatible de l\'année, profil visible (lea, 1 titre commun sur 4) ; zoe, profil privé, écartée');
+$ok(($ecrans['ami']['sur'] ?? '') === 'Ton âme sœur de l\'année' && !str_contains(implode(' ', array_column($r['ecrans'], 'sur')), 'binôme'),
+    'récap : l\'ami le plus compatible s\'appelle « Ton âme sœur de l\'année », jamais « binôme » (réservé au binôme de canapé de Mes stats)');
 $ok(isset($ecrans['cimetiere']) && $ecrans['cimetiere']['grand'] === "4\u{00A0}h" && str_contains($ecrans['cimetiere']['phrase'], 'ta série abandonnée'), 'récap : cimetière, 8 épisodes restants de 30 min (4 h)');
 $ok(isset($ecrans['pile']) && str_contains($ecrans['pile']['phrase'], 'au moins') && str_contains($ecrans['pile']['phrase'], '(2 titres)') && $ecrans['pile']['grand'] === "1\u{00A0}h\u{00A0}40", 'récap : pile de la honte « au moins » 1 h 40 (film sans fiche à 100 min, série sans nombre d\'épisodes non comptée)');
 $ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['genre']['affiches'] ?? null) === [] && count($ecrans['mois']['barres'] ?? []) === 12, 'récap : affiches des films sans Film A (gardé pour le mieux noté), genre sans affiche (toutes déjà montrées), barres des 12 mois');
@@ -173,7 +175,7 @@ $ok(count(array_unique(array_column($r['ecrans'], 'compo'))) >= count($r['ecrans
 
 $autre = Recap::calculer($alex, 2026, false, false, 'alex', $t('2026-12-07'));
 $ids = array_column($autre['ecrans'], 'id');
-$ok(!in_array('note', $ids, true) && !in_array('ami', $ids, true), 'récap d\'un ami : sans ses notes (non lisibles) ni son binôme');
+$ok(!in_array('note', $ids, true) && !in_array('ami', $ids, true), 'récap d\'un ami : sans ses notes (non lisibles) ni son âme sœur');
 $passe = Recap::calculer($alex, 2026, true, true, 'alex', $t('2027-01-15'));
 $ok(!in_array('cimetiere', array_column($passe['ecrans'], 'id'), true), 'récap d\'une année passée : ni cimetière ni pile (état d\'aujourd\'hui)');
 $ok(Recap::calculer($alex, 2025, true, true, 'alex')['ecrans'] === [], 'récap : année sans visionnage, aucun écran');
@@ -192,6 +194,7 @@ $ok(str_contains(Blocs::acces($t('2026-12-07')), '/stats/recap/2026/') && !str_c
 $_SERVER['REQUEST_URI'] = '/stats/recap/2026/';
 [$html, $e] = $appeler(static fn () => R::moi('2026'));
 $ok($e === null && str_contains($html, 'data-recap') && str_contains($html, 'Télécharger l\'image') && str_contains($html, 'noindex'), 'page : récap 2026 d\'alex, écrans et bouton d\'image');
+$ok(!str_contains($html, 'binôme') && (!str_contains($html, 'recap-duo') || str_contains($html, 'Ton âme sœur de l')), 'page : écran de l\'ami le plus compatible titré « Ton âme sœur de l\'année », aucun « binôme »');
 foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));
     $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');
@@ -205,7 +208,7 @@ $ok($e2 !== null && $e2->status === 404 && $e2->getMessage() === $e->getMessage(
 MembreAuth::deconnexion();
 $ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
 [$html, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'Ton binôme'), 'page : lea voit le récap de son ami alex (profil « amis »), sans le binôme d\'alex');
+$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'âme sœur') && !str_contains($html, 'binôme'), 'page : lea voit le récap de son ami alex (profil « amis »), sans l\'âme sœur d\'alex');
 MembreAuth::deconnexion();
 [, $e] = $appeler(static fn () => R::moi('2026'));
 $ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/compte/connexion/'), 'accès : sans session, renvoi vers la connexion');

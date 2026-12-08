@@ -272,7 +272,7 @@ final class Recap
         }
         if ($moi && ($ami = self::amiCompatible($membre, $depuis, $avant)) !== null) {
             $mien = Db::run('SELECT avatar FROM membres WHERE id = ?', [$membre])->fetchColumn();
-            $ecrans[] = ['id' => 'ami', 'sur' => 'Ton binôme de l\'année', 'grand' => $ami['pourcent'] . "\u{00A0}%", 'avatar' => $ami,
+            $ecrans[] = ['id' => 'ami', 'sur' => 'Ton âme sœur de l\'année', 'grand' => $ami['pourcent'] . "\u{00A0}%", 'avatar' => $ami,
                 'moi' => Profil::avatar($mien === false ? null : $mien, $membre),
                 'phrase' => 'de compatibilité avec ' . $ami['pseudo'] . "\u{00A0}: " . $ami['nombre'] . ' ' . ($ami['nombre'] > 1 ? 'titres vus' : 'titre vu') . ' tous les deux cette année.'];
         }
