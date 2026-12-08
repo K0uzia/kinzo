@@ -83,13 +83,13 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
     <p class="profil-scene__lien"><span><?= e($lien) ?></span><?php if (!$moi): ?> <span class="profil-scene__visibilite"><?php if ($profil['visibilite'] !== 'public'): ?><?= $cadenas ?><?php endif ?><?= e($visible) ?></span><?php endif ?></p>
 <?php if (!$rien): ?>
     <a class="profil-scene__chiffres" href="<?= e($lienStats) ?>"><span class="sr"><?= $moi ? 'Mes stats' : 'Ses stats' ?> : </span>
-      <span><strong><?= e(Stats::jours($stats['minutes'])) ?></strong> <?= $stats['minutes'] < 2 * 1440 ? 'jour devant l\'écran' : 'jours devant l\'écran' ?></span>
+      <span><strong data-monte="250"><?= e(Stats::jours($stats['minutes'])) ?></strong> <?= $stats['minutes'] < 2 * 1440 ? 'jour devant l\'écran' : 'jours devant l\'écran' ?></span>
 <?php if ($stats['films'] > 0): ?>
-      <span><strong><?= $stats['films'] ?></strong> <?= $pluriel($stats['films'], 'film vu', 'films vus') ?></span>
+      <span><strong data-monte="320"><?= $stats['films'] ?></strong> <?= $pluriel($stats['films'], 'film vu', 'films vus') ?></span>
 <?php endif ?>
 <?php if ($stats['series'] > 0): ?>
-      <span><strong><?= $stats['series'] ?></strong> <?= $pluriel($stats['series'], 'série', 'séries') ?></span>
-      <span><strong><?= $stats['episodes'] ?></strong> <?= $pluriel($stats['episodes'], 'épisode', 'épisodes') ?></span>
+      <span><strong data-monte="390"><?= $stats['series'] ?></strong> <?= $pluriel($stats['series'], 'série', 'séries') ?></span>
+      <span><strong data-monte="460"><?= $stats['episodes'] ?></strong> <?= $pluriel($stats['episodes'], 'épisode', 'épisodes') ?></span>
 <?php endif ?>
     </a>
 <?php endif ?>
@@ -103,7 +103,7 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
 <?php if (!$moi && $compatibilite === 0 && !$rien): ?>
     <p class="profil-scene__commun">Rien en commun pour l'instant</p>
 <?php elseif (!$moi && $compatibilite !== null && $compatibilite > 0): ?>
-    <p class="anneau anneau--scene"><span class="anneau__rond"><svg class="anneau__dessin" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle class="anneau__fond" cx="20" cy="20" r="17" pathLength="100"/><circle class="anneau__part" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="<?= $compatibilite ?> 100"/></svg><span class="anneau__chiffre<?= $compatibilite >= 100 ? ' anneau__chiffre--cent' : '' ?>"><?= $compatibilite ?>&nbsp;%</span></span> <span class="anneau__libelle">en commun avec toi</span></p>
+    <p class="anneau anneau--scene"><span class="anneau__rond"><svg class="anneau__dessin" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle class="anneau__fond" cx="20" cy="20" r="17" pathLength="100"/><circle class="anneau__part" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="<?= $compatibilite ?> 100"/></svg><span class="anneau__chiffre<?= $compatibilite >= 100 ? ' anneau__chiffre--cent' : '' ?>" data-monte="300"><?= $compatibilite ?>&nbsp;%</span></span> <span class="anneau__libelle">en commun avec toi</span></p>
 <?php endif ?>
     <div class="profil-scene__actions">
 <?php if ($moi): ?>

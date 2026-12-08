@@ -32,6 +32,8 @@
   overflow: hidden;
 }
 .fiche-heros__image, .fiche-heros__image img { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* L'image qui recule à l'entrée (plus bas) reste dans son cadre, sous le voile : aucun bord clair sous le texte. */
+.fiche-heros__image { overflow: hidden; }
 .fiche-heros__image img { object-fit: cover; object-position: center 20%; }
 /* Dégradé latéral calé sur la colonne de texte (40 rem depuis le bord du conteneur), plus en pourcentage de l'écran :
    encore 85 % d'opacité au bout de la plus longue ligne, puis l'image revient. Mesuré sur une image toute blanche (pire
@@ -516,6 +518,38 @@
   .fiche-episodes .episodes--fiche .episode { grid-template-columns: var(--target) minmax(0, 1fr); }
   .fiche-episodes .episodes--fiche .episode > :not(.episode__coche, .episode__num) { grid-column: 1 / -1; }
 }
+/* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
+   projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en
+   cascade ; le panneau « Ton suivi » arrive en dernier. Au premier affichage seulement : jamais dans la zone relue après
+   une coche (data-relue), ni pendant un rendu d'avance (site.css). Texte lisible pendant le faisceau (mesuré). */
+@media (prefers-reduced-motion: no-preference) {
+  .fiche-heros:not([data-relue] *) {
+    & .fiche-heros__image img { animation: entree-image 1600ms var(--ease) backwards; }
+    &:not(.fiche-heros--sans-image) .fiche-heros__scene::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--color-marque) 12%, transparent) 50%, transparent 62%);
+      transform: translateX(-100%);
+      animation: fiche-faisceau 1500ms var(--ease) 250ms backwards;
+      z-index: 1;
+      pointer-events: none;
+    }
+    & .fiche-heros__texte > :not(h1) { animation: entree-monte 620ms var(--ease-ressort) backwards; }
+    & .fiche-heros__texte > :nth-child(3) { animation-delay: 260ms; }
+    & .fiche-heros__texte > :nth-child(4) { animation-delay: 320ms; }
+    & .fiche-heros__texte > :nth-child(5) { animation-delay: 380ms; }
+    & .fiche-heros__texte > :nth-child(n + 6) { animation-delay: 440ms; }
+    & h1 .mot { animation: entree-mot 560ms var(--ease-ressort) 60ms backwards; }
+    & h1 .mot:nth-child(2) { animation-delay: 110ms; }
+    & h1 .mot:nth-child(3) { animation-delay: 160ms; }
+    & h1 .mot:nth-child(4) { animation-delay: 210ms; }
+    & h1 .mot:nth-child(n + 5) { animation-delay: 250ms; }
+    & .p10-panneau { animation: fiche-panneau 700ms var(--ease) 300ms backwards; }
+  }
+}
+@keyframes fiche-faisceau { to { transform: translateX(100%); } }
+@keyframes fiche-panneau { from { opacity: 0; transform: translateY(1.5rem) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
   .bande-annonce__lecture, .bande-annonce__vignette img, .rangee--images a, .rangee--courte .carte-affiche, .defileur__bouton, .saison-pastille, .statut-choix__bouton,
   .fiche-episodes .episodes--fiche .episode, .fiche-episodes .episodes--fiche .case, .fiche-episodes .episodes--fiche .case .ico, .saison-progression .barre-suivi__part { transition: none; }

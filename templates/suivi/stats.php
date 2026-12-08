@@ -56,7 +56,7 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
     <div class="stats-billet__principal">
       <div class="stats-billet__chiffre">
       <h2 class="stats-billet__sur" id="t-billet"><?= $jamais ? 'Ton compteur' : e(Stats::PERIODES[$periode]) ?><span class="sr">, ton temps devant l'écran</span></h2>
-      <p class="stats-billet__temps"><?php if ($m < 60): ?><span class="stats-billet__nombre"><?= $m ?></span><span class="stats-billet__unite"><?= $m > 0 ? "\u{00A0}min" : "\u{00A0}h" ?></span><?php else: ?><span class="stats-billet__nombre"><?= intdiv($m, 60) ?></span><span class="stats-billet__unite">&nbsp;h</span><?php if ($m % 60 > 0): ?><span class="stats-billet__nombre stats-billet__nombre--minutes">&nbsp;<?= sprintf('%02d', $m % 60) ?></span><?php endif ?><?php endif ?> <span class="stats-billet__legende">devant l'écran</span></p>
+      <p class="stats-billet__temps"><?php if ($m < 60): ?><span class="stats-billet__nombre"><?= $m ?></span><span class="stats-billet__unite"><?= $m > 0 ? "\u{00A0}min" : "\u{00A0}h" ?></span><?php else: ?><span class="stats-billet__nombre" data-monte="100"><?= intdiv($m, 60) ?></span><span class="stats-billet__unite">&nbsp;h</span><?php if ($m % 60 > 0): ?><span class="stats-billet__nombre stats-billet__nombre--minutes">&nbsp;<?= sprintf('%02d', $m % 60) ?></span><?php endif ?><?php endif ?> <span class="stats-billet__legende">devant l'écran</span></p>
       </div>
       <div class="stats-billet__suite">
 <?php if ($jamais): ?>
@@ -74,9 +74,9 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
       </div>
     </div>
     <dl class="stats-billet__talon">
-      <div><dt><?= $pluriel($stats['films'], 'film vu', 'films vus') ?></dt><dd class="stats-billet__compte"><?= $stats['films'] ?></dd></div>
-      <div><dt><?= $pluriel($stats['series'], 'série regardée', 'séries regardées') ?></dt><dd class="stats-billet__compte"><?= $stats['series'] ?></dd></div>
-      <div><dt><?= $pluriel($stats['episodes'], 'épisode vu', 'épisodes vus') ?></dt><dd class="stats-billet__compte"><?= $stats['episodes'] ?></dd></div>
+      <div><dt><?= $pluriel($stats['films'], 'film vu', 'films vus') ?></dt><dd class="stats-billet__compte" data-monte="300"><?= $stats['films'] ?></dd></div>
+      <div><dt><?= $pluriel($stats['series'], 'série regardée', 'séries regardées') ?></dt><dd class="stats-billet__compte" data-monte="380"><?= $stats['series'] ?></dd></div>
+      <div><dt><?= $pluriel($stats['episodes'], 'épisode vu', 'épisodes vus') ?></dt><dd class="stats-billet__compte" data-monte="460"><?= $stats['episodes'] ?></dd></div>
     </dl>
   </section>
 <?= $jamais ? '' : App\Recap\Blocs::acces() ?>

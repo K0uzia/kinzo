@@ -81,10 +81,10 @@
 .stats-genres { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: start; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
 .stats-genres__titre, .stats-genres .stats-note { grid-column: 1 / -1; }
 .stats-genres--seul { grid-template-columns: minmax(0, 1fr); }
-.stats-champion { display: grid; gap: var(--space-1); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); border-radius: var(--radius-grand); color: var(--color-bouton-texte); background: var(--color-bouton); }
+.stats-champion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); border-radius: var(--radius-grand); color: var(--color-bouton-texte); background: var(--color-bouton); }
 .stats-champion p { margin: 0; }
 .stats-champion__sur { font-weight: 700; }
-.stats-champion__nom { font: 700 var(--step-3)/1.05 var(--font-titres); overflow-wrap: break-word; }
+.stats-champion__nom { font: 700 var(--step-3)/1.05 var(--font-titres); overflow-wrap: anywhere; }
 .stats-champion__duree { font: 700 var(--step-2)/1.1 var(--font-titres); font-variant-numeric: tabular-nums; }
 .stats-classement { display: grid; }
 .stats-classement__ligne { display: grid; grid-template-columns: 2ch minmax(7rem, 11rem) minmax(0, 1fr) 4.75rem; align-items: center; gap: var(--space-3); padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); }
@@ -194,9 +194,12 @@
 .stats-face__phrase { grid-column: 1 / -1; margin: 0; font-size: var(--step-1); font-weight: 600; }
 .stats-duos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--space-3); }
 .stats-duos--seul { grid-template-columns: minmax(0, 1fr); }
-.stats-duo { --rail-fond: var(--color-surface); container: duo / inline-size; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-bg); }
+/* Carte d'un ami : colonne bornée à la carte, marges intérieures réduites sur un écran étroit au texte agrandi (320 px à
+   200 % : la carte gardait 3 rem de marges et le pseudo sortait de l'écran). */
+.stats-duo { --rail-fond: var(--color-surface); container: duo / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-2); padding: var(--space-3) min(var(--space-4), 7.5vw); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-bg); }
 .stats-duo p { margin: 0; }
-.stats-duo__ami { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-2); min-height: var(--target); font-weight: 700; text-decoration: none; color: var(--color-text); }
+.stats-duo__ami { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-2); max-width: 100%; min-height: var(--target); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; color: var(--color-text); }
+.stats-duo__ami .avatar { flex: none; }
 .stats-duo__ami:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
 .stats-duo__ecart { font-weight: 600; }
 .stats-duo__chiffres { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--step--1); }
@@ -211,8 +214,21 @@
 .graphe--attente :is(.stats-colonnes__h, .stats-classement__barre rect), .graphe--attente.stats-types__barre rect { transform: scaleX(0); }
 .graphe--attente .stats-colonnes__v { transform: scaleY(0); }
 .graphe--attente .stats-colonnes__valeur { opacity: 0; }
-.graphe--joue :is(.stats-colonnes__v, .stats-colonnes__h, .stats-classement__barre rect), .graphe--joue.stats-types__barre rect { transition: transform var(--duration-base) var(--ease) var(--delai, 0ms); }
-.graphe--joue .stats-colonnes__valeur { transition: opacity var(--duration-base) var(--ease) var(--delai, 0ms); }
+.graphe--joue :is(.stats-colonnes__v, .stats-colonnes__h, .stats-classement__barre rect), .graphe--joue.stats-types__barre rect { transition: transform 700ms var(--ease) var(--delai, 0ms); }
+.graphe--joue .stats-colonnes__valeur { transition: opacity var(--duration-base) var(--ease) calc(var(--delai, 0ms) + 300ms); }
+/* Graphique déjà à l'écran au chargement (stats.js, graphe--entree) : il se remplit aussitôt, en cascade (décoratif, la
+   valeur est écrite à côté : rien n'attend pour être lu). */
+.graphe--entree :is(.stats-colonnes__h, .stats-classement__barre rect), .graphe--entree.stats-types__barre rect { animation: stats-allonge 900ms var(--ease) calc(150ms + var(--delai, 0ms)) backwards; }
+.graphe--entree .stats-colonnes__v { animation: stats-pousse 800ms var(--ease-ressort) calc(150ms + var(--delai, 0ms)) backwards; }
+@keyframes stats-allonge { from { transform: scaleX(0); } }
+@keyframes stats-pousse { from { transform: scaleY(0); } }
+/* Billet du haut (moment fort) : posé comme un ticket qu'on tend, le talon détaché glisse à sa place juste après. */
+@media (prefers-reduced-motion: no-preference) {
+  .stats > .stats-billet { animation: stats-billet 760ms var(--ease-ressort) backwards; }
+  .stats-billet__talon { animation: stats-talon 700ms var(--ease) 220ms backwards; }
+}
+@keyframes stats-billet { from { opacity: 0.15; transform: translateY(1.5rem) rotate(-1.5deg); } }
+@keyframes stats-talon { from { opacity: 0; transform: translateX(1.5rem) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) {
   .graphe--attente :is(rect, .stats-colonnes__valeur) { opacity: 1; transform: none; }
 }

@@ -67,7 +67,7 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
 <?php partial('ariane', ['etapes' => $etapes]) ?>
     <div class="conteneur fiche-heros__texte">
       <p class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></p>
-      <h1 id="t-oeuvre"><?= e($titre) ?></h1>
+      <h1 id="t-oeuvre"><?= Format::mots($titre) ?></h1>
 <?php if ($meta !== []): ?>
       <p class="meta"><?= e(implode(' · ', $meta)) ?></p>
 <?php endif ?>

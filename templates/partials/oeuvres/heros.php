@@ -87,7 +87,7 @@ $phrase = static function (?string $resume): string {
         <div class="heros__bas">
         <div class="conteneur heros__legende">
           <p class="heros__raison"><?= e($raison) ?></p>
-          <h2 class="heros__titre"<?= ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '' ?>><?= e($titre) ?></h2>
+          <h2 class="heros__titre"<?= ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '' ?>><?= Format::mots($titre) ?></h2>
           <p class="heros__meta"><span class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></span><?= $meta !== [] ? ' ' . e(implode(' · ', $meta)) : '' ?></p>
 <?php if ($texte !== ''): ?>
           <p class="heros__phrase"><?= e($texte) ?></p>

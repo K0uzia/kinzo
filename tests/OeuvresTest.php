@@ -371,7 +371,7 @@ $ok($e !== null && $e->status === 404, 'film inconnu chez TMDB : 404 du site');
 
 $_SERVER['REQUEST_URI'] = '/film/438631/';
 [$html] = $appeler(static fn () => O::film('438631'));
-$ok(str_contains($html, '<h1 id="t-oeuvre">Dune (nouveau titre)</h1>') && str_contains($html, 'name="robots" content="noindex"'), 'fiche film : rendue, noindex');
+$ok(str_contains($html, '<h1 id="t-oeuvre"><span class="mot">Dune</span> <span class="mot">(nouveau</span> <span class="mot">titre)</span></h1>') && str_contains($html, 'name="robots" content="noindex"'), 'fiche film : rendue, noindex');
 $ok(str_contains($html, 'fetchpriority="high"') && str_contains($html, '/images/oeuvre/'), 'fiche film : image principale servie par Kinzo, prioritaire');
 $ok(str_contains($html, 'n\'est ni approuvé, ni certifié, ni autrement validé par TMDB'), 'fiche film : crédit TMDB au pied de page');
 $ok(!str_contains($html, 'image.tmdb.org') && !str_contains($html, 'themoviedb.org/t/p'), 'fiche film : aucune image chargée depuis TMDB par le navigateur');

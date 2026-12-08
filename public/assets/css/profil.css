@@ -323,6 +323,27 @@
 .profil-scene__recap .lien-fleche:hover, .profil-scene__annee:hover { text-decoration-thickness: var(--filet-fort); }
 .profil-scene__annee { display: inline-flex; align-items: center; font-weight: 600; text-underline-offset: 0.25em; }
 
+/* Entrées du profil (moments forts, docs/maquettes/animations.md). Haut : le bandeau se pose, l'avatar arrive à ressort en
+   tournant, les chiffres montent (site.js, data-monte) et l'anneau de compatibilité se remplit. Top 10 : le numéro 1
+   pivote vers soi et son « 1 » frappe, les rangs des suivants sautent en cascade, quand le bloc arrive à l'écran (ou
+   aussitôt s'il y est). Une fois ; mouvement réduit : rien. */
+@media (prefers-reduced-motion: no-preference) {
+  .profil-scene { animation: entree-monte 600ms var(--ease-ressort) backwards; }
+  .profil-scene__avatar { animation: profil-avatar 760ms var(--ease-ressort) 120ms backwards; }
+  .profil-scene__texte > * { animation: entree-monte 560ms var(--ease-ressort) 180ms backwards; }
+  .profil-scene__texte > :nth-child(2) { animation-delay: 240ms; }
+  .profil-scene__texte > :nth-child(n + 3) { animation-delay: 300ms; }
+  .anneau--scene .anneau__part { animation: anneau-remplit 1100ms var(--ease) 300ms backwards; }
+  .profil-top__titre--premier .profil-top__lien { perspective: 60rem; }
+  .profil-top__titre:is(.apparu, :not(.apparition)) .profil-top__rang { animation: profil-rang 520ms var(--ease-ressort) calc(200ms + var(--rang, 0) * 80ms) backwards; }
+  .profil-top__titre--premier:is(.apparu, :not(.apparition)) .profil-top__affiche { animation: profil-pivote 850ms var(--ease) backwards; }
+  .profil-top__titre--premier:is(.apparu, :not(.apparition)) .profil-top__un { animation: moment-frappe 700ms var(--ease-ressort) 450ms backwards; }
+}
+@keyframes profil-avatar { from { opacity: 0; scale: 0.4; rotate: -18deg; } }
+@keyframes anneau-remplit { from { stroke-dasharray: 0 100; } }
+@keyframes profil-rang { from { opacity: 0; scale: 0.3; } }
+@keyframes profil-pivote { from { opacity: 0.2; rotate: y -70deg; translate: -1.5rem 0; } }
+
 /* Vous deux (profil d'un ami) : la phrase à gauche, les affiches à droite sur grand écran (une ou deux affiches ne
    laissent pas une ligne aux deux tiers vide) ; l'une sous l'autre sur téléphone. */
 .profil-vous__corps { display: grid; gap: var(--space-3) var(--space-5); }

@@ -107,6 +107,17 @@ final class Format
         return $fin !== null && $fin !== $debut ? $debut . ' à ' . $fin : (string) $debut;
     }
 
+    /**
+     * Titre en mots (HTML échappé) : chaque mot dans un span.mot, espaces gardés entre eux, pour l'entrée mot à mot des
+     * hauts de page (site.css, docs/maquettes/animations.md). Le texte lu reste le même ; une espace insécable reste dans
+     * son mot.
+     */
+    public static function mots(string $texte): string
+    {
+        $mots = preg_split('/[ \t\n]+/', trim($texte)) ?: [];
+        return implode(' ', array_map(static fn (string $m): string => '<span class="mot">' . e($m) . '</span>', array_filter($mots, static fn (string $m): bool => $m !== '')));
+    }
+
     /** Liste lisible : « a, b et c ». @param list<string> $liste */
     public static function liste(array $liste): string
     {
