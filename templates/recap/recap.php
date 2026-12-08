@@ -210,10 +210,15 @@ $miroir = false;
       <p class="recap-niveau__part" data-recap-compte><?= $part ?>&nbsp;%</p>
       <?= $phrase ?>
 
-      <span class="recap-salle" aria-hidden="true" data-recap-cascade>
+<?php // La salle vue du fond, en perspective : l'écran au loin (l'image du décor de l'écran, un titre du pays), les dix
+      // rangs en gradins qui s'éloignent vers lui. ?>
+      <span class="recap-salle" aria-hidden="true">
+        <span class="recap-salle__ecran"><?php if (!empty($e['decor']) && ($si = Affiches::attributs('oeuvre', (int) $e['decor']['oeuvre_id'], ['f780', 'f1280'], $e['decor']['fond'], '(orientation: landscape) and (min-width: 48rem) 34vw, 80vw')) !== null): ?><img <?= $si ?> alt="" width="1280" height="720" loading="lazy" decoding="async"><?php endif ?></span>
+        <span class="recap-salle__gradins" data-recap-cascade>
 <?php for ($r = 0; $r < 10; $r++): ?>
-        <span class="recap-salle__rang"><?php for ($s = 0; $s < 10; $s++): $k = $r * 10 + $s; ?><i class="recap-salle__siege<?= (61 * $k + 17) % 100 < $part ? ' recap-salle__siege--pris' : '' ?>"></i><?php endfor ?></span>
+          <span class="recap-salle__rang"><?php for ($s = 0; $s < 10; $s++): $k = $r * 10 + $s; ?><i class="recap-salle__siege<?= (61 * $k + 17) % 100 < $part ? ' recap-salle__siege--pris' : '' ?>"></i><?php endfor ?></span>
 <?php endfor ?>
+        </span>
       </span>
 
 <?php elseif ($c === 'eventail'): $n = count($e['affiches']); ?>
@@ -265,10 +270,12 @@ $miroir = false;
 
       <?= $grand ?>
 
-<?php if ($nb >= 1): $col = min(20, $nb); $lignes = (int) ceil($nb / 20); ?>
-<?php // La bibliothèque : vingt livres par étagère, hauteurs et teintes de dos variées (ordre fixe), une planche sous chaque
+<?php if ($nb >= 1): foreach ([[10, 'etroit'], [20, 'large']] as [$parRang, $variante]): $col = min($parRang, $nb); $lignes = (int) ceil($nb / $parRang); ?>
+<?php // La bibliothèque, en deux versions (dix livres par étagère sur téléphone, vingt sur grand écran ; recap.css n'en montre
+      // qu'une) : hauteurs et teintes de dos variées (ordre fixe), une planche sous chaque
       // rang ; un seul livre se remplit à la part lue. ?>
-      <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" data-recap-cascade viewBox="-2 0 <?= $col * 9 + 2 ?> <?= $lignes * 30 ?>" focusable="false" aria-hidden="true"><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 20) * 9; $base = intdiv($k, 20) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="<?= $h ?>" rx="0.8"/><rect<?= $k % 3 === 1 ? ' class="recap-livres__clair"' : '' ?> x="<?= $x ?>" y="<?= $haut ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php if ($k % 20 === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
+      <svg class="recap-livres recap-livres--<?= $variante ?><?= $nb === 1 ? ' recap-livres--un' : '' ?>" data-recap-cascade viewBox="-5 -5 <?= $col * 9 + 8 ?> <?= $lignes * 30 + 8 ?>" focusable="false" aria-hidden="true"><defs><linearGradient id="recap-dos-<?= $variante ?>"><stop offset="0" class="recap-livres__ombre"/><stop offset="0.35" class="recap-livres__lumiere"/><stop offset="1" class="recap-livres__ombre"/></linearGradient><linearGradient id="recap-dos-clair-<?= $variante ?>"><stop offset="0" class="recap-livres__ombre-clair"/><stop offset="0.35" class="recap-livres__lumiere-clair"/><stop offset="1" class="recap-livres__ombre-clair"/></linearGradient></defs><rect class="recap-livres__meuble" x="-5" y="-5" width="<?= $col * 9 + 8 ?>" height="<?= $lignes * 30 + 8 ?>" rx="1.5"/><rect class="recap-livres__fond-meuble" x="-2.5" y="-2.5" width="<?= $col * 9 + 3 ?>" height="<?= $lignes * 30 + 3 ?>" rx="0.8"/><?php for ($k = 0; $k < $nb; $k++): $x = ($k % $parRang) * 9; $base = intdiv($k, $parRang) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="<?= $h ?>" rx="0.8"/><rect fill="url(#recap-dos-<?= $k % 3 === 1 ? 'clair-' : '' ?><?= $variante ?>)" x="<?= $x ?>" y="<?= $haut ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php if ($k % $parRang === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
+<?php endforeach ?>
 <?php if ($par > 1): ?>
       <p class="recap-livres__echelle" aria-hidden="true">Un livre pour <?= $par ?> lectures</p>
 <?php endif ?>

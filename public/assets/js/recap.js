@@ -517,6 +517,12 @@
     const cacher = () => { img.style.visibility = 'hidden'; };
     if (img.complete && img.naturalWidth === 0 && img.currentSrc) cacher();
     else img.addEventListener('error', cacher);
+    // Image décodée dès son arrivée (img.decode) : avec decoding="async", Chromium peignait d'abord un cadre vide et ne
+    // repeignait pas l'image une fois décodée tant que rien ne bougeait (écran en pause ou entrées finies) ; mesuré : 3
+    // affiches blanches sur 6 au mur des films en pause, aucune une fois l'image décodée avant d'être peinte.
+    const decoder = () => { if (img.naturalWidth && img.decode) img.decode().catch(() => null); };
+    if (img.complete) decoder();
+    else img.addEventListener('load', decoder, { once: true });
   });
   lecture.addEventListener('click', basculer);
   quitter.addEventListener('click', sortir);

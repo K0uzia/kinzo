@@ -191,19 +191,35 @@
 .recap-niveau__part { font: 700 clamp(3rem, 0.5rem + 26cqi, 8rem)/0.85 var(--font-titres); color: var(--e-accent); }
 .recap__ecran { --e-allume: var(--color-marque); }
 .recap__ecran--ambre { --e-allume: var(--color-marque-2); }
-.recap-salle { display: grid; gap: clamp(0.25rem, 1.2cqi, 0.75rem); align-self: center; width: min(100%, 20rem); margin-top: auto; padding-top: var(--space-2); transform: perspective(40rem) rotateX(24deg); transform-origin: 50% 100%; }
-.recap-salle__rang { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 0.6fr repeat(5, minmax(0, 1fr)); gap: clamp(0.2rem, 1cqi, 0.6rem); }
-.recap-salle__siege { display: block; aspect-ratio: 1.35; border-radius: 0.35em 0.35em 0.15em 0.15em; font-size: clamp(0.5rem, 2cqi, 1rem); background: color-mix(in srgb, var(--e-fauteuil) 72%, var(--e-fond)); box-shadow: inset 0 -0.3em 0 color-mix(in srgb, var(--color-ombre) 30%, transparent); }
+/* Perspective sur le conteneur fixe (la salle) ; seuls les gradins pivotent, l'écran reste face au spectateur. */
+.recap-salle { display: grid; justify-items: center; gap: clamp(0.5rem, 2.5cqh, 1.5rem); align-self: center; width: min(100%, 21rem); margin-top: auto; padding: var(--space-2) 0 0; border-radius: 0.75rem; background: radial-gradient(ellipse 70% 45% at 50% 12%, color-mix(in srgb, var(--e-teinte) 22%, transparent), transparent 70%); }
+.recap-salle__ecran { display: block; position: relative; width: 82%; aspect-ratio: 2.35; border: 0.2rem solid color-mix(in srgb, var(--color-ombre) 60%, transparent); border-radius: 0.2rem; background: linear-gradient(color-mix(in srgb, var(--color-marque-2-texte) 22%, transparent), color-mix(in srgb, var(--color-marque-2-texte) 10%, transparent)); box-shadow: 0 0 2.5rem color-mix(in srgb, var(--e-teinte) 35%, transparent), 0 1.5rem 2rem -1rem var(--e-ombre); overflow: hidden; }
+.recap-salle__ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Profondeur par l'échelle : chaque rang plus étroit et plus sombre que celui de devant, jusqu'à l'écran (un calque 3D
+   coûtait des images sur téléphone : 51 à 56 par seconde mesurées, 60 sans). */
+.recap-salle__gradins { display: grid; gap: clamp(0.25rem, 1cqi, 0.6rem); width: 100%; }
+.recap-salle__rang:nth-child(1) { --recul: 40%; padding-inline: 20%; }
+.recap-salle__rang:nth-child(2) { --recul: 35%; padding-inline: 18%; }
+.recap-salle__rang:nth-child(3) { --recul: 30%; padding-inline: 16%; }
+.recap-salle__rang:nth-child(4) { --recul: 25%; padding-inline: 14%; }
+.recap-salle__rang:nth-child(5) { --recul: 20%; padding-inline: 12%; }
+.recap-salle__rang:nth-child(6) { --recul: 15%; padding-inline: 9.5%; }
+.recap-salle__rang:nth-child(7) { --recul: 10%; padding-inline: 7%; }
+.recap-salle__rang:nth-child(8) { --recul: 5%; padding-inline: 4.5%; }
+.recap-salle__rang:nth-child(9) { padding-inline: 2%; }
+.recap-salle__rang { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 0.6fr repeat(5, minmax(0, 1fr)); gap: clamp(0.2rem, 1cqi, 0.6rem); padding-bottom: 0.3em; background: linear-gradient(to top, color-mix(in srgb, var(--color-ombre) 40%, transparent) 0 0.3em, transparent 0.3em); font-size: clamp(0.5rem, 2cqi, 1rem); }
+.recap-salle__siege { display: block; aspect-ratio: 1.2; border-radius: 0.45em 0.45em 0.15em 0.15em; font-size: clamp(0.5rem, 2cqi, 1rem); background: linear-gradient(to bottom, color-mix(in srgb, var(--color-marque-2-texte) 16%, transparent) 0, transparent 45%), color-mix(in srgb, color-mix(in srgb, var(--e-fauteuil) 72%, var(--e-fond)), var(--color-ombre) var(--recul, 0%)); box-shadow: inset 0 -0.35em 0 color-mix(in srgb, var(--color-ombre) 35%, transparent); }
+.recap-c-remplissage > .recap__decor { display: none; }
 /* Fauteuils vides rouge fauteuil (sur le rouge : la couleur de la salle), les pris s'allument. */
 .recap__ecran { --e-fauteuil: var(--color-marque-2); }
 .recap__ecran:is(.recap__ecran--rouge, .recap__ecran--ambre) { --e-fauteuil: var(--color-bg); }
 .recap-salle__siege:nth-child(6) { grid-column: 7; }
 /* Pas de halo flou par fauteuil : cent ombres floues à redessiner quand les rangs arrivent coûtaient des images (mesuré). */
-.recap-salle__siege--pris { background: var(--e-allume); box-shadow: inset 0 -0.3em 0 color-mix(in srgb, var(--color-ombre) 22%, transparent), 0 0 0 0.08em color-mix(in srgb, var(--e-allume) 55%, transparent); }
+.recap-salle__siege--pris { background: linear-gradient(to bottom, color-mix(in srgb, var(--color-marque-2-texte) 30%, transparent) 0, transparent 50%), color-mix(in srgb, var(--e-allume), var(--color-ombre) var(--recul, 0%)); box-shadow: inset 0 -0.3em 0 color-mix(in srgb, var(--color-ombre) 22%, transparent), 0 0 0 0.08em color-mix(in srgb, var(--e-allume) 55%, transparent); }
 
 /* ------------------------------------------------------------ éventail : l'année de sortie */
 .recap-eventail { display: flex; justify-content: center; align-items: flex-end; margin-top: auto; padding: var(--space-3) 6cqi 0; }
-.recap-eventail__affiche { flex: 0 0 auto; width: 44cqi; margin-inline: -6cqi; }
+.recap-eventail__affiche { flex: 0 0 auto; width: 36cqi; margin-inline: -5cqi; }
 .recap-eventail--1 .recap-eventail__affiche { width: 60cqi; }
 .recap-eventail__affiche:nth-child(1) { order: 2; transform: translateY(-0.75rem); z-index: 3; }
 .recap-eventail__affiche:nth-child(2) { order: 1; transform: rotate(-8deg); z-index: 2; }
@@ -250,17 +266,21 @@
 /* ------------------------------------------------------------ livres : un livre par lecture */
 .recap-livres { display: block; width: 100%; max-height: 12rem; margin-block: auto; }
 .recap-livres--un { width: min(30%, 6rem); }
-.recap-livres rect { fill: var(--r-accent); }
+.recap-livres rect:not([fill], [class]) { fill: var(--r-accent); }
 .recap-livres .recap-livres__fond { fill: var(--e-doux); }
 .recap-livres__echelle { margin-top: calc(-1 * var(--space-2)); font-size: var(--step--1); font-weight: 700; }
 
 /* ------------------------------------------------------------ trajet : Paris-Huelgoat à pied */
 .recap-trajet { display: grid; grid-template-rows: auto minmax(4rem, 1fr) auto; flex: 1 1 auto; font: 700 var(--step-1)/1 var(--font-titres); text-transform: uppercase; }
 .recap-trajet svg { width: 100%; height: 100%; contain: size; overflow: visible; }
+/* La route en perspective : posée sur le sol, elle file vers l'horizon (Paris au loin, Huelgoat devant). Perspective sur
+   le conteneur fixe, seule la route pivote ; le sol est un dégradé sous l'horizon. */
+.recap-trajet { perspective: 40rem; perspective-origin: 50% 0; background: radial-gradient(ellipse 65% 70% at 50% 70%, color-mix(in srgb, var(--color-ombre) 14%, transparent), transparent 75%); }
+.recap-trajet svg { transform: rotateX(48deg) scale(1.15); transform-origin: 50% 100%; }
 .recap-trajet path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 /* La route : une chaussée large, le chemin fait tracé dessus. */
-.recap-trajet__route { stroke: color-mix(in srgb, var(--e-texte) 16%, transparent); stroke-width: clamp(1rem, 2.4cqi, 2.25rem); }
-.recap-trajet__fait { stroke: var(--e-texte); stroke-width: clamp(0.3rem, 0.7cqi, 0.6rem); }
+.recap-trajet__route { stroke: color-mix(in srgb, var(--e-texte) 16%, transparent); stroke-width: clamp(1.75rem, 2.6cqi, 2.5rem); }
+.recap-trajet__fait { stroke: var(--e-texte); stroke-width: clamp(0.45rem, 0.8cqi, 0.7rem); }
 .recap-trajet__ville--fin { justify-self: end; }
 .recap-c-trajet .recap__phrase { max-width: 28ch; }
 
@@ -341,8 +361,9 @@
   background: linear-gradient(155deg, color-mix(in srgb, var(--r-texte) 7%, var(--r-surface)) 0%, var(--r-surface) 55%);
   box-shadow: 0 2.5rem 4rem -1.5rem var(--e-ombre), 0 0.5rem 1rem var(--e-ombre);
 }
+.recap-fin__ticket { position: relative; }
 .recap-fin__ticket > .recap-fin__titre { padding: var(--space-3) var(--space-3) 0; }
-.recap-fin__ticket > .recap-fin__corps { padding: var(--space-2) var(--space-3) var(--space-3); }
+.recap-fin__ticket > .recap-fin__corps { grid-template-rows: auto 1fr; padding: var(--space-2) var(--space-3) var(--space-3); }
 .recap-fin__ticket .recap-fin__billet { margin: 0; border-radius: 0 0 var(--radius-grand) var(--radius-grand); color: var(--color-marque-texte); background: var(--color-marque); }
 .recap-fin__ticket .recap-fin__billet::before, .recap-fin__ticket .recap-fin__billet::after { top: 0; }
 .recap-fin__ticket :is(.recap-fin__heures, .recap-fin__jours) { color: var(--color-marque-texte); }
@@ -703,13 +724,19 @@ html.recap-immersif { overflow: hidden; }
 .recap--anime .recap__ecran--joue .recap-eventail > * { transform-origin: 50% 100%; animation: recap-e-deplie 800ms var(--ease-ressort) calc(var(--t2) - 300ms + var(--retard, 0ms)) both; }
 .recap--anime .recap__ecran--joue .recap-classement li { animation: recap-e-glisse 450ms var(--ease) calc(var(--t3) + var(--retard, 0ms)) both; }
 .recap--anime .recap__ecran--joue .recap-classement__barre rect:not(.recap-classement__rail) { transform-origin: left; animation: recap-e-allonge 800ms var(--ease) calc(var(--t3) + 300ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran--joue :is(.recap-mois__barres, .recap-livres) rect:not(.recap-livres__planche) { transform-box: fill-box; transform-origin: bottom; animation: recap-e-pousse 600ms var(--ease-ressort) calc(var(--t2) + 200ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-mois__barres rect { transform-box: fill-box; transform-origin: bottom; animation: recap-e-pousse 600ms var(--ease-ressort) calc(var(--t2) + 200ms + var(--retard, 0ms)) both; }
 .recap--anime .recap__ecran--joue .recap-livres .recap-livres__fond { animation: none; }
-.recap--anime .recap__ecran--joue .recap-salle__rang { animation: recap-e-arrive 500ms var(--ease-ressort) calc(var(--t2) - 300ms + var(--retard, 0ms)) both; }
+/* Les gradins arrivent d'un bloc (un calque), pas rang par rang. */
+.recap--anime .recap__ecran--joue .recap-salle__gradins { animation: recap-e-gradins 800ms var(--ease) calc(var(--t2) - 300ms) both; }
+@keyframes recap-e-gradins { from { opacity: 0; transform: translateY(12%) scale(1.08); } }
+@keyframes recap-e-gradins-large { from { opacity: 0; transform: rotateX(64deg) translateY(10%); } to { transform: rotateX(34deg); } }
+/* Sur grand écran, la salle tient dans la hauteur : écran et gradins pivotés compris. */
 .recap--anime .recap__ecran--joue .recap-anneau svg { animation: recap-e-tourne 1100ms var(--ease) calc(var(--t2) - 200ms) both; }
 .recap--anime .recap__ecran--joue .recap-note__affiche { animation: recap-e-pivote 800ms var(--ease) calc(var(--t2) - 400ms) both; }
 .recap--anime .recap__ecran--joue .recap-note .recap__grand { animation: recap-e-tampon 600ms var(--ease) calc(var(--t2) + 400ms) both; }
-.recap--anime .recap__ecran--joue .recap-trajet svg { animation: recap-e-trace 1500ms var(--ease) var(--t2) both; }
+/* La route se trace sur grand écran ; sur téléphone elle arrive d'un bloc (tracer une route en perspective la redessine
+   à chaque image : 55 images par seconde mesurées). */
+.recap--anime .recap__ecran--joue .recap-trajet svg { animation: recap-e-arrive 600ms var(--ease) var(--t2) both; }
 .recap--anime .recap__ecran--joue .recap-duo__membre:first-child { animation: recap-e-gauche 650ms var(--ease-ressort) calc(var(--t2) - 300ms) both; }
 .recap--anime .recap__ecran--joue .recap-duo__membre + .recap-duo__membre { animation: recap-e-droite 650ms var(--ease-ressort) calc(var(--t2) - 300ms) both; }
 .recap--anime .recap__ecran--joue .recap-tombe { transform-origin: bottom; animation: recap-e-leve 700ms var(--ease) calc(var(--t2) + 200ms + var(--retard, 0ms)) both; }
@@ -739,7 +766,7 @@ html.recap-immersif { overflow: hidden; }
    épisodes), horloge du hall (le binge), salle (le pays), loge d'artiste (l'acteur), scène à rideaux (le mieux noté),
    bibliothèque (Harry Potter), fauteuils côte à côte (l'âme sœur), cimetière dans la brume, billet souvenir (la fin). */
 /* Billets : un par jour, encoches, pointillés du talon ; l'entamé est coupé à sa part. */
-.recap-billets { --e-billet: var(--e-accent); --e-trait: color-mix(in srgb, var(--e-fond) 70%, transparent); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem 0.4rem; width: 100%; }
+.recap-billets { --e-billet: var(--e-accent); --e-trait: color-mix(in srgb, var(--e-fond) 70%, transparent); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem 0.5rem; width: 100%; margin-block: auto; }
 .recap-billet {
   display: block;
   aspect-ratio: 1.8;
@@ -767,8 +794,18 @@ html.recap-immersif { overflow: hidden; }
 /* Titre d'une affiche absente (cadre de repli) : coupé entre les mots, deux lignes au plus. */
 .recap__ecran .affiche__titre { display: -webkit-box; -webkit-box-orient: vertical; overflow-wrap: normal; hyphens: auto; -webkit-line-clamp: 3; overflow: hidden; }
 /* Bibliothèque : dos, filets, planches. */
-.recap-livres .recap-livres__clair { fill: color-mix(in srgb, var(--r-accent) 72%, var(--e-texte)); }
-.recap-livres .recap-livres__planche { fill: color-mix(in srgb, var(--e-texte) 38%, var(--e-fond)); }
+/* Dos des livres en volume : un dégradé d'ombre à lumière à ombre sur la largeur du dos (deux teintes de reliure). */
+.recap-livres .recap-livres__ombre { stop-color: color-mix(in srgb, var(--r-accent) 62%, var(--color-ombre)); }
+.recap-livres .recap-livres__lumiere { stop-color: color-mix(in srgb, var(--r-accent) 85%, var(--color-marque-2-texte)); }
+.recap-livres .recap-livres__ombre-clair { stop-color: color-mix(in srgb, var(--color-marque-2) 70%, var(--color-ombre)); }
+.recap-livres .recap-livres__lumiere-clair { stop-color: color-mix(in srgb, var(--color-marque-2) 80%, var(--color-marque-2-texte)); }
+.recap-livres .recap-livres__planche { fill: color-mix(in srgb, var(--color-marque) 40%, var(--color-marque-2)); }
+.recap-livres { max-height: 46cqh; }
+.recap-livres--large { display: none; }
+/* Le meuble : montants en bois sombre, fond d'étagère plus sombre encore ; vu de trois quarts sur grand écran. */
+.recap-livres .recap-livres__meuble { fill: color-mix(in srgb, var(--color-marque-2) 35%, var(--color-ombre)); }
+.recap-livres .recap-livres__fond-meuble { fill: color-mix(in srgb, var(--color-marque-2) 12%, var(--color-ombre)); }
+.recap--anime .recap__ecran--joue .recap-salle__ecran { animation: recap-e-arrive 700ms var(--ease) calc(var(--t2) - 500ms) both; }
 /* Horloge : une graduation par heure de la journée. */
 .recap-anneau .recap-anneau__heures { stroke: color-mix(in srgb, var(--e-texte) 45%, transparent); stroke-width: 4; }
 /* Tableau des séances : panneau sombre rayé, lettres capitales. */
@@ -877,9 +914,8 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-c-geant > :not(.recap__decor, .recap__fond, .recap-scene) { width: min(100%, 80cqi); margin-inline: auto; }
   .recap--story .recap-c-geant > .recap__sur { width: fit-content; }
   /* grille : un mur d'affiches incliné, trois colonnes */
-  .recap--story .recap-mur { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: clamp(0.75rem, 1.6cqi, 2rem); padding: 0; transform: rotate(1.5deg); }
-  /* Mur à plat (incliné) : en perspective 3D, Chromium laissait des affiches chargées sans les dessiner. */
-  .recap--story .recap__ecran--miroir .recap-mur { transform: rotate(-1.5deg); }
+  .recap--story .recap-mur { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: clamp(0.75rem, 1.6cqi, 2rem); padding: 0; transform: perspective(90rem) rotateY(-14deg) rotateZ(1.5deg); }
+  .recap--story .recap__ecran--miroir .recap-mur { transform: perspective(90rem) rotateY(14deg) rotateZ(-1.5deg); }
   /* Deux rangées d'affiches 2:3 sur trois colonnes : le mur est aussi haut que large, il tient dans la hauteur. */
   .recap--story .recap__ecran > .recap-mur { width: min(48cqi - var(--e-pad), 100cqh - var(--e-haut) - var(--e-bas) - 3rem); margin-inline: auto; }
   .recap--story .recap-mur > * { transform: none; }
@@ -916,7 +952,7 @@ html.recap-immersif { overflow: hidden; }
   /* remplissage : la salle en grand de l'autre côté, vue du fond */
   .recap--story .recap-c-remplissage > .recap__grand--long { font-size: min(13cqh, 7cqi); }
   .recap--story .recap-niveau__part { font-size: min(24cqh, 13cqi); }
-  .recap--story .recap__ecran > .recap-salle { align-content: center; gap: clamp(0.4rem, 1.4cqh, 1rem); width: min(48cqi - var(--e-pad), (100cqh - var(--e-haut) - var(--e-bas)) * 1.3); margin-inline: auto; padding: 0; }
+  .recap--story .recap__ecran > .recap-salle { align-content: center; gap: clamp(0.6rem, 2.5cqh, 2rem); width: min(48cqi - var(--e-pad), (100cqh - var(--e-haut) - var(--e-bas)) * 0.95); margin-inline: auto; padding: 0; }
   .recap--story .recap-salle__siege { font-size: clamp(0.75rem, 1.2cqi, 1.5rem); }
   /* éventail : les affiches dépliées en grand */
   .recap--story .recap-eventail { display: flex; justify-content: center; align-items: center; padding: 0; }
@@ -964,7 +1000,8 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-fin__ticket .recap-fin__talon { justify-items: center; padding: var(--space-3) 0 0; border-top: var(--filet-fort) dashed color-mix(in srgb, var(--color-marque-texte) 45%, transparent); border-left: 0; }
   .recap--story .recap-fin__heures { font-size: min(13cqh, 6.5cqi); }
   .recap--story .recap-fin__jours { font-size: min(10cqh, 5.5cqi); }
-  .recap--story .recap-fin__chiffres dd { font-size: min(9cqh, 5cqi); }
+  .recap--story .recap-fin__chiffres dd { font-size: min(11cqh, 6cqi); }
+  .recap--story .recap-fin__ticket > .recap-fin__corps { align-content: start; }
   .recap--story .recap-fin__podium li { font-size: clamp(1.0625rem, 0.5rem + 0.8cqi, 1.75rem); }
   .recap--story .recap-fin :is(.recap-fin__chiffres dt, .recap-fin__legende, .recap-fin__podium-titre) { font-size: clamp(1.0625rem, 0.4rem + 0.75cqi, 1.75rem); }
   .recap--story .recap-fin .recap__liens { font-size: clamp(0.9375rem, 0.4rem + 0.5cqi, 1.25rem); }
@@ -976,11 +1013,18 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-c-geant:has(.recap-billets) { align-items: center; text-align: center; }
   .recap--story .recap-c-geant:has(.recap-billets) > .recap__grand { margin-bottom: 0.16em; }
   .recap--story .recap-c-livres > .recap-livres { max-height: none; }
+  .recap--story .recap-c-livres > .recap-livres--large { display: block; }
+  /* Grand écran (mesuré à 60 images par seconde) : la route se trace, les gradins pivotent vers l'écran de la salle. */
+  .recap--anime .recap__ecran--joue .recap-trajet svg { animation: recap-e-trace 1500ms var(--ease) var(--t2) both; }
+  .recap--story .recap__ecran > .recap-salle { perspective: 60rem; perspective-origin: 50% 0; }
+  .recap--story .recap-salle__gradins { width: 82%; transform: rotateX(34deg); transform-origin: 50% 0; }
+  .recap--anime .recap__ecran--joue .recap-salle__gradins { animation-name: recap-e-gradins-large; }
+  .recap--story .recap-c-livres > .recap-livres--etroit { display: none; }
   .recap--story .recap-c-geant:has(.recap-billets) > :not(.recap__decor, .recap__fond, .recap-scene) { width: min(100%, 84cqi); margin-inline: auto; }
   .recap--story .recap-c-geant:has(.recap-billets) > .recap__sur { width: fit-content; }
   .recap--story .recap-billets { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(0.5rem, 1.2cqi, 1.25rem) clamp(0.4rem, 1cqi, 1rem); width: min(72cqi, (100cqh - 24rem) * 3.4); }
   .recap--story .recap-c-livres { justify-content: flex-start; }
-  .recap--story .recap-c-livres > .recap-livres { position: relative; inset: auto; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; margin: 0; }
+  .recap--story .recap-c-livres > .recap-livres { position: relative; inset: auto; flex: 1 1 auto; width: 100%; height: auto; min-height: 0; margin: 0; transform: perspective(80rem) rotateY(-20deg) rotateX(5deg); }
   .recap--story .recap__ecran.recap-c-affiche { align-items: center; padding-inline: calc(9% + 2rem); text-align: center; }
   .recap--story .recap-c-affiche > :not(.recap__decor, .recap__fond, .recap-scene) { margin-inline: auto; }
   .recap--story .recap-c-affiche > .recap-note { position: relative; inset: auto; width: min(20cqi, (100cqh - 22rem) / 1.5); height: auto; margin: var(--space-3) auto; }
