@@ -46,11 +46,20 @@
   });
 
   /* Images qui arrivent : transparentes jusqu'à leur chargement, puis fondu (site.css). Écoute posée avant la
-     première image ; erreur : le fond du cadre reste. Sans JavaScript : rien de masqué. */
+     première image ; erreur : le fond du cadre reste. Sans JavaScript : rien de masqué.
+     Fondu réservé aux images qui arrivent vraiment après l'affichage : la classe js-images n'est posée que 150 ms après
+     la lecture de la page ; une image venue du cache avant (mesuré : 15 à 60 ms) s'affiche tout de suite, sans fondu ni
+     clignotement, et la transition entre pages la montre déjà en place. Une image dont le dessin a commencé (dimensions
+     connues) n'est jamais masquée. Image ajoutée ensuite (zones, rangées à l'approche) : fondu à son arrivée. */
   var arrivee = function (e) { if (e.target instanceof HTMLImageElement) e.target.setAttribute('data-charge', ''); };
   document.addEventListener('load', arrivee, true);
   document.addEventListener('error', arrivee, true);
-  racine.classList.add('js-images');
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+      document.querySelectorAll('img:not([data-charge])').forEach(function (img) { if (img.naturalWidth > 0) img.setAttribute('data-charge', ''); });
+      racine.classList.add('js-images');
+    }, 150);
+  });
 
   /* Transitions entre pages : l'affiche cliquée devient le haut de la fiche (image, voile et titre : aucun saut à la fin),
      et inversement au retour ; le panneau de suivi passe au-dessus. Pas de transition pour une page rechargée sur
