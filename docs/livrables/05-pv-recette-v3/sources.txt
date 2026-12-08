@@ -54,7 +54,7 @@ Au-delà de ce que demande WCAG 2.2, à 320 px avec le texte à 200 % : le réca
 | Réglages sans JavaScript, clés réglées : un bloc vide laisse un blanc dans la section Notifications | finition | Réglages | corrigé le 8 décembre |
 | Après la décision, le membre qui a signalé lit encore « Tu recevras la décision par e-mail » | finition | Listes et défis signalés | corrigé le 8 décembre : « La décision t'est envoyée par e-mail » |
 | À 320 px avec le texte à 200 % : récap qui défile de 6 px, titre sous le fil d'Ariane, dates coupées sous les affiches | finition | Récap, profil, favoris | corrigé le 8 décembre : titres et dates entiers, plus aucun défilement de côté (remesuré dans Chromium) |
-| Message de sécurité dans la console de WebKit (« Refused to apply a stylesheet ») sur Défis et Réglages, sans effet visible relevé | finition | WebKit seulement, comme en V0 | ouvert |
+| Message de sécurité dans la console de WebKit (« Refused to apply a stylesheet ») sur Défis et Réglages, sans effet visible relevé | finition | WebKit seulement, comme en V0 | expliqué le 8 décembre : le WebKit d'essai le produit pour toute liste déroulante sous cette règle de sécurité, même sur une page vide de Kinzo, sans effet visible ; à confirmer sur un vrai Safari |
 # Réserves et points non vérifiés
 Questions à trancher avant la validation :
 - Le calendrier des 12 défis de Kinzo, de décembre 2026 à novembre 2027 (thèmes, objectifs) : à relire et à accepter tel quel ou à corriger.

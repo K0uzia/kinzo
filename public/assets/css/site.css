@@ -197,6 +197,7 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .affiche {
   position: relative;
   display: flex;
+  container: affiche / inline-size;
   flex-direction: column;
   justify-content: flex-end;
   gap: 0.5rem;
@@ -240,7 +241,13 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 }
 .pastille--serie { background: var(--color-type-serie); }
 .pastille--anime { background: var(--color-type-anime); }
-.affiche .pastille { position: absolute; top: 0.75rem; left: 0.75rem; }
+/* Pastille sur une affiche : jamais plus large que l'affiche (texte agrandi, affiche étroite). Affiche de moins de 4rem
+   (taille du texte comprise) : pastille rapprochée du bord, posée sur la pellicule s'il le faut ; taille du texte bornée
+   par la largeur de l'affiche (« Anime », libellé le plus long, fait 2,8 em). */
+.affiche .pastille { position: absolute; top: 0.75rem; left: 0.75rem; font-size: min(var(--step--2), calc((100cqi + 0.25rem) / 3)); }
+@container affiche (width < 4rem) {
+  .affiche .pastille, .affiche:not(:has(img, template, noscript)) .pastille { top: 0.375rem; left: 0.375rem; padding-inline: 0.25rem; }
+}
 
 /* Carte « en cours » */
 .encours { display: grid; gap: 0.75rem; align-content: start; }
