@@ -360,8 +360,9 @@
 /* Trois classes : passent devant site.css et suivi.css (posé après pour un compte). */
 /* Carte d'épisode : coche, miniature 16:9 (numéro dessus), puis étiquettes, durée et date, et le titre dessous. Les cartes
    d'une rangée ne s'étirent pas (align-items: start) : un résumé ouvert agrandit la sienne seule, vers le bas ; rien en
-   colonne fixe à côté du titre, qui prend toute la largeur restante. */
-.fiche-episodes .episodes--fiche { container: episodes / inline-size; display: grid; align-items: start; gap: var(--space-1); border-top: 0; }
+   colonne fixe à côté du titre, qui prend toute la largeur restante. Aucun trait entre les épisodes : l'espace entre les
+   cartes les sépare (un filet à 3:1 sur chaque carte chargeait la liste). */
+.fiche-episodes .episodes--fiche { container: episodes / inline-size; display: grid; align-items: start; gap: var(--space-3); border-top: 0; }
 .fiche-episodes .episodes--fiche .episode {
   --vignette: 8rem;
   grid-template-columns: var(--target) var(--vignette) minmax(0, 1fr);
@@ -444,7 +445,7 @@
    baisse, une seule colonne. */
 .fiche-episodes > .conteneur { container: fiche-episodes / inline-size; }
 @container fiche-episodes (min-width: 60rem) {
-  .fiche-episodes .episodes--fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); }
+  .fiche-episodes .episodes--fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); }
 }
 @container fiche-episodes (min-width: 96rem) {
   .fiche-episodes .episodes--fiche { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -574,6 +575,22 @@
   .fiche-episodes .episodes--fiche .episode__coche { grid-area: 1 / 1; margin-top: 0; }
   .fiche-episodes .episodes--fiche .episode__ligne { grid-area: 1 / 2; }
   .fiche-episodes .episodes--fiche .episode__vignette { grid-area: 2 / 1 / 3 / -1; width: min(100%, 12rem); }
+}
+/* Épisode suivant (le prochain à regarder) : miniature en grand (42 % de la carte), étiquettes et titre à côté, centrés
+   sur elle. Liste de moins de 30 rem (téléphone, texte agrandi) : coche et étiquettes en haut, miniature sur toute la
+   largeur de la carte, titre dessous. */
+.fiche-episodes .episodes--fiche .episode--suivant { grid-template-columns: var(--target) minmax(var(--vignette), 42%) minmax(0, 1fr); }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__coche { align-self: center; margin-top: 0; }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__corps { display: flex; grid-column: 3; align-self: center; }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__titre { font-size: var(--step-1); }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__vignette:not(.episode__vignette--image) .episode__num { font-size: var(--step-3); }
+@container episodes (max-width: 29.99rem) {
+  .fiche-episodes .episodes--fiche .episode--suivant { grid-template-columns: var(--target) minmax(0, 1fr); }
+  .fiche-episodes .episodes--fiche .episode--suivant .episode__coche { grid-area: 1 / 1; }
+  .fiche-episodes .episodes--fiche .episode--suivant .episode__corps { display: contents; }
+  .fiche-episodes .episodes--fiche .episode--suivant .episode__ligne { grid-area: 1 / 2; align-self: center; }
+  .fiche-episodes .episodes--fiche .episode--suivant .episode__vignette { grid-area: 2 / 1 / 3 / -1; width: 100%; }
+  .fiche-episodes .episodes--fiche .episode--suivant .episode__corps > :not(.episode__ligne) { grid-column: 1 / -1; }
 }
 /* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
    projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en

@@ -50,7 +50,9 @@ $iconeCoche = (string) ob_get_clean();
         $vuPassage !== null ? 'vu le ' . Format::date(substr((string) $vuPassage, 0, 10)) : Format::date($date),
     ]));
     $classes = 'episode' . ($vuPassage !== null ? ' episode--vu' : '') . ($estSuivant ? ' episode--suivant' : '') . ($avenir ? ' episode--avenir' : '');
-    $image = isset($ep['id']) ? Affiches::attributs('episode', (int) $ep['id'], Affiches::EPISODE, is_string($ep['image'] ?? null) ? $ep['image'] : null, '8rem') : null;
+    // Épisode suivant : miniature en grand (oeuvres.css), toute la carte sur un téléphone, 42 % de la carte au-delà.
+    $image = isset($ep['id']) ? Affiches::attributs('episode', (int) $ep['id'], $estSuivant ? Affiches::EPISODE_GRAND : Affiches::EPISODE, is_string($ep['image'] ?? null) ? $ep['image'] : null,
+        $estSuivant ? '(min-width: 62rem) 14rem, (min-width: 32rem) calc(40vw - 1rem), calc(100vw - 3.5rem)' : '8rem') : null;
     $cachee = $image !== null && !$dejaVu;
 ?>
   <li class="<?= $classes ?>" data-duree="<?= $duree ?? (int) $dureeDefaut ?>" data-episode="<?= e($k) ?>">

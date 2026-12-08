@@ -45,6 +45,7 @@ final class Affiches
         'f2560' => ['fond', 2560, 'original'],
         'e185' => ['image', 185, 'w185'],
         'e300' => ['image', 300, 'w300'],
+        'e600' => ['image', 600, 'original'],
     ];
     /**
      * Formats proposés au navigateur (srcset), selon l'emplacement ; attributs() y ajoute les formats intermédiaires
@@ -64,6 +65,8 @@ final class Affiches
     public const FOND_CARTE = ['f300', 'f480', 'f780', 'f1280'];
     /** Miniature 16:9 d'un épisode (still_path de TMDB), de 6,5 à 8 rem affichés, densité 2 comprise. */
     public const EPISODE = ['e185', 'e300'];
+    /** Miniature de l'épisode suivant, en grand (toute la carte d'un téléphone, 42 % d'une carte plus large) : jusqu'à 600 px. */
+    public const EPISODE_GRAND = ['e185', 'e300', 'e600'];
     /** genre => table (liste blanche : son nom entre dans le SQL). personne : photo de la distribution (formats portrait) ;
      * image : fond ou affiche supplémentaire d'une fiche ; episode : miniature d'un épisode (formats e*, colonne image,
      * réservés à ce genre). */
@@ -305,9 +308,13 @@ final class Affiches
                 $ok = $octets !== null && self::convertir($octets, $largeur, $fichier);
                 if ($taille === 'original') {
                     // Une seule lecture de l'image d'origine pour les formats qui en viennent ; trop lourde : la plus
-                    // grande taille nommée de TMDB (w1280 pour un fond, w780 pour une affiche).
+                    // grande taille nommée de TMDB (w1280 pour un fond, w780 pour une affiche, w300 pour une miniature).
                     if (!$ok) {
-                        $octets = Catalogue::source()->image($chemin, $colonne === 'affiche' ? 'w780' : 'w1280');
+                        $octets = Catalogue::source()->image($chemin, match ($colonne) {
+                            'affiche' => 'w780',
+                            'image' => 'w300',
+                            default => 'w1280',
+                        });
                         $ok = $octets !== null && self::convertir($octets, $largeur, $fichier);
                     }
                     $autres = array_keys(array_filter(self::FORMATS, static fn (array $d, string $autre): bool

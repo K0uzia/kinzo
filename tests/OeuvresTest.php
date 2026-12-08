@@ -402,6 +402,11 @@ if ($gd) {
     $avant = $source->appels;
     $appeler(static fn () => O::image('episode', (string) $ep, 'e185'));
     $ok($source->appels === $avant && is_file(Affiches::fichier('episode', $ep, 'e185')), 'miniature d\'épisode : petite taille tirée de la copie locale, sans appel à TMDB');
+    $source->tailles = [];
+    $source->origineTropLourde = true;
+    $appeler(static fn () => O::image('episode', (string) $ep, 'e600'));
+    $source->origineTropLourde = false;
+    $ok($source->tailles === ['original', 'w300'] && is_file(Affiches::fichier('episode', $ep, 'e600')), 'miniature en grand (épisode suivant) : image d\'origine trop lourde, repli sur w300 (plus grande taille de TMDB pour un épisode)');
     touch($mini, time() - 181 * 86400);
     Affiches::purger(180);
     $ok(!is_file($mini), 'miniature d\'épisode : supprimée après 180 jours');
@@ -463,6 +468,8 @@ $ok(!str_contains($html, 'image.tmdb.org') && !str_contains($html, 'themoviedb.o
 $_SERVER['REQUEST_URI'] = '/serie/95396/';
 [$html] = $appeler(static fn () => O::serie('95396'));
 $ok(str_contains($html, 'Titre caché') && str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert'), 'fiche série : titres cachés par défaut, texte de TMDB échappé');
+$ok(preg_match('#<li class="episode episode--suivant"[^>]*>(?:(?!</li>).)*?srcset="[^"]+e600\.webp[^"]+" sizes="\(min-width: 62rem\) 14rem#s', $html) === 1
+    && substr_count($html, 'e600.webp') === 1, 'fiche série : miniature de l\'épisode suivant en grand (jusqu\'à 600 px), les autres en petit');
 $ok(preg_match('#<div class="episode__vignette episode__vignette--image episode__vignette--cachee" aria-hidden="true"><img src="/images/episode/\d+/e185\.webp\?v=[0-9a-f]{8}" srcset="[^"]+e300\.webp[^"]+" sizes="[^"]+" alt="" width="300" height="169" loading="lazy"#', $html) === 1
     && str_contains($html, '<div class="episode__vignette" aria-hidden="true"><span class="episode__num">02</span></div>'),
     'fiche série : miniature d\'un épisode pas vu floutée (classe), chargée à l\'approche, cadre réservé ; sans image, le numéro seul');
