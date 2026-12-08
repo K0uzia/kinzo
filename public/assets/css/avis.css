@@ -65,14 +65,17 @@ a.avis__pseudo:hover { text-decoration-color: currentColor; }
 /* Spoilers : replié comme un titre d'épisode jamais vu (F26), « Afficher » par avis. */
 .avis__spoiler summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); list-style: none; width: fit-content; min-height: var(--target); cursor: pointer; }
 .avis__spoiler summary::-webkit-details-marker { display: none; }
-.avis__alerte { padding: 0.125rem var(--space-2); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; color: var(--color-text-muted); }
+/* Étiquette, pas un bouton : cadenas et texte, sans contour ; l'action est « Afficher l'avis », soulignée. */
+.avis__alerte { display: inline-flex; align-items: flex-start; gap: var(--space-1); font-size: var(--step--1); font-weight: 700; color: var(--color-text-muted); }
+.avis__alerte .ico { flex: none; margin-top: 0.125em; }
 .avis__bascule { font-size: var(--step--1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2rem; }
 .avis__masquer, .avis__spoiler[open] .avis__afficher { display: none; }
 .avis__spoiler[open] .avis__masquer { display: inline; }
 .avis__spoiler[open] .avis__texte { margin-top: var(--space-2); }
 
 /* Réactions : « j'aime », réponses d'une ligne, volet « Répondre ». */
-.avis__reactions { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2); }
+/* « J'aime » et « Répondre » sur la même rangée ; réponses et volet ouvert chacun sur toute la largeur. */
+.avis__reactions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .avis__jaime { margin: 0; }
 .avis__bouton-jaime { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-width: 100%; min-height: var(--target); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1 var(--font-ui); color: var(--color-text); background: transparent; transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); cursor: pointer; }
 .avis__bouton-jaime .ico path { fill: none; }
@@ -95,7 +98,8 @@ a.avis__pseudo:hover { text-decoration-color: currentColor; }
 .avis__lien-bouton:hover { color: var(--color-text); }
 .avis__lien-bouton--danger { color: var(--color-danger); }
 .avis__lien-bouton--danger:hover { text-decoration-thickness: 2px; color: var(--color-danger); }
-.avis__volet { width: 100%; }
+.avis__volet { max-width: 100%; }
+.avis__volet[open] { flex-basis: 100%; }
 .avis__volet summary { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--step--1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text-muted); cursor: pointer; }
 .avis__volet summary:hover { color: var(--color-text); }
 .avis__repondre { display: grid; gap: var(--space-1); padding-top: var(--space-1); }

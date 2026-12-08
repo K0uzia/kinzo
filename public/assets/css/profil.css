@@ -162,7 +162,8 @@
 .profil-avis__texte { max-width: var(--measure); margin: var(--space-1) 0 0; overflow-wrap: anywhere; white-space: pre-line; }
 .profil-avis__spoiler summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); list-style: none; width: fit-content; min-height: var(--target); cursor: pointer; }
 .profil-avis__spoiler summary::-webkit-details-marker { display: none; }
-.profil-avis__alerte { padding: 0.125rem var(--space-2); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; color: var(--color-text-muted); }
+.profil-avis__alerte { display: inline-flex; align-items: flex-start; gap: var(--space-1); font-size: var(--step--1); font-weight: 700; color: var(--color-text-muted); }
+.profil-avis__alerte .ico { flex: none; margin-top: 0.125em; }
 .profil-avis__bascule { font-size: var(--step--1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2rem; }
 .profil-avis__masquer, .profil-avis__spoiler[open] .profil-avis__afficher { display: none; }
 .profil-avis__spoiler[open] .profil-avis__masquer { display: inline; }

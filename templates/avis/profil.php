@@ -100,7 +100,7 @@ $autres = array_filter($comptes, static fn (int $n, string $l): bool => $n > 0 &
 <?php endif ?>
 <?php if ($a['spoiler'] && !$a['vu']): ?>
         <details class="profil-avis__spoiler">
-          <summary><span class="profil-avis__alerte">Contient des spoilers</span> <span class="profil-avis__bascule"><span class="profil-avis__afficher">Afficher l'avis</span><span class="profil-avis__masquer">Masquer</span><span class="sr"> sur <?= e($a['titre']) ?></span></span></summary>
+          <summary><span class="profil-avis__alerte"><?php partial('icone', ['nom' => 'cadenas']) ?>Contient des spoilers</span> <span class="profil-avis__bascule"><span class="profil-avis__afficher">Afficher l'avis</span><span class="profil-avis__masquer">Masquer</span><span class="sr"> sur <?= e($a['titre']) ?></span></span></summary>
           <p class="profil-avis__texte"><?= e($a['texte']) ?></p>
         </details>
 <?php else: ?>

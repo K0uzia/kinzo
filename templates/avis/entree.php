@@ -44,7 +44,7 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
 <?php if ($a !== null && $a['texte'] !== null): ?>
 <?php if ($repliable): ?>
   <details class="avis__spoiler">
-    <summary><span class="avis__alerte">Contient des spoilers</span> <span class="avis__bascule"><span class="avis__afficher">Afficher l'avis</span><span class="avis__masquer">Masquer</span><span class="sr"> de <?= e($p) ?></span></span></summary>
+    <summary><span class="avis__alerte"><?php partial('icone', ['nom' => 'cadenas']) ?>Contient des spoilers</span> <span class="avis__bascule"><span class="avis__afficher">Afficher l'avis</span><span class="avis__masquer">Masquer</span><span class="sr"> de <?= e($p) ?></span></span></summary>
     <p class="avis__texte"><?= e($a['texte']) ?></p>
   </details>
 <?php else: ?>

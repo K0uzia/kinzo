@@ -198,6 +198,8 @@ $html = $fiche('film', 500);
 $ok(str_contains($html, 'Notes et avis de tes amis') && str_contains($html, 'href="/@alex/"') && str_contains($html, '4,5') && !str_contains($html, '<script>alert(1)</script>')
     && str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;'), 'bloc : avis d\'un ami affiché, texte échappé');
 $ok(str_contains($html, 'class="avis__spoiler"') && str_contains($html, 'Contient des spoilers') && str_contains($html, "Afficher l'avis"), 'bloc : avis à spoilers replié pour lea, qui n\'a pas tout vu');
+$ok(preg_match('#<span class="avis__alerte"><svg class="ico"[^>]*aria-hidden="true"#', $html) === 1, 'bloc : « Contient des spoilers » en étiquette (cadenas décoratif), pas en bouton');
+$ok(preg_match('#<div class="avis__reactions">\s*<form class="avis__jaime".*?</form>\s*<details class="avis__volet"#s', $html) === 1, 'bloc : « J\'aime » puis « Répondre », voisins dans les réactions (même rangée)');
 $ok(str_contains($html, 'action="/suivi/avis/jaime/"') && str_contains($html, 'action="/suivi/avis/repondre/"') && str_contains($html, '<link rel="stylesheet" href="' . asset('/assets/css/avis.css') . '"'), 'bloc : « J\'aime » et « Répondre » sur l\'avis d\'un ami ; feuille de style demandée');
 $ok(str_contains($html, 'Écris ton avis') && str_contains($html, 'name="spoiler"') && str_contains($html, 'maxlength="500"') && str_contains($html, 'name="visibilite" value="amis" checked'), 'bloc : formulaire de lea (500 caractères, case spoiler), portée choisie (« Mes amis » d\'abord)');
 $suivre($lea, 'film', 500, 8, 1);
