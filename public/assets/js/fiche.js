@@ -82,10 +82,14 @@
     choisir(0, false);
   });
 
+  // Délégation (vaut aussi après une relecture de zone). Miniature floutée d'un épisode pas encore vu (episodes.php) : un
+  // clic la révèle avec le titre caché (même volet que « Afficher », que le clavier utilise), sans rien cocher.
   // Image du bas de la fiche : galerie plein écran (galerie.js, module demandé au premier clic, jamais avec la page) ;
   // clic modifié (nouvel onglet), module ou galerie indisponible : le lien ouvre l'image seule.
   document.addEventListener('click', (e) => {
     const cible = e.target instanceof Element ? e.target : null;
+    const volet = cible && cible.closest('.episode__vignette--cachee')?.parentElement.querySelector('details.episode__cache');
+    if (volet) volet.open = true;
     const lien = cible && cible.closest('[data-galerie] a[href]');
     if (!lien || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

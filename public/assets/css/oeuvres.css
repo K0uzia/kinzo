@@ -358,12 +358,17 @@
 .fiche-heros .saison-progression { gap: var(--space-1); margin: 0; }
 
 /* Trois classes : passent devant site.css et suivi.css (posé après pour un compte). */
-.fiche-episodes .episodes--fiche { container: episodes / inline-size; display: grid; gap: var(--space-1); border-top: 0; }
+/* Carte d'épisode : coche, miniature 16:9 (numéro dessus), puis étiquettes, durée et date, et le titre dessous. Les cartes
+   d'une rangée ne s'étirent pas (align-items: start) : un résumé ouvert agrandit la sienne seule, vers le bas ; rien en
+   colonne fixe à côté du titre, qui prend toute la largeur restante. */
+.fiche-episodes .episodes--fiche { container: episodes / inline-size; display: grid; align-items: start; gap: var(--space-1); border-top: 0; }
 .fiche-episodes .episodes--fiche .episode {
-  grid-template-columns: var(--target) 3.25rem minmax(0, 1fr) auto;
+  --vignette: 8rem;
+  grid-template-columns: var(--target) var(--vignette) minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-2) var(--space-3);
-  min-height: 4.5rem;
-  padding: 0.625rem 1rem 0.625rem 0.75rem;
+  min-height: 0;
+  padding: 0.75rem 1rem 0.75rem 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius-grand);
   background: color-mix(in srgb, var(--color-text) 3%, transparent);
@@ -372,20 +377,48 @@
 .fiche-episodes .episodes--fiche .episode:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .fiche-episodes .episodes--fiche .episode--suivant { border-color: color-mix(in srgb, var(--color-marque-sur-fond) 55%, transparent); background: color-mix(in srgb, var(--color-marque) 10%, transparent); }
 .fiche-episodes .episodes--fiche .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
+/* Coche centrée sur la miniature. */
+.fiche-episodes .episodes--fiche .episode__coche { margin-top: max(0px, (var(--vignette) * 0.5625 - var(--target)) / 2); }
+.episode__vignette {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  overflow: hidden;
+}
+.episode__vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter var(--duration-base) var(--ease), scale var(--duration-base) var(--ease); }
+/* Épisode pas encore vu : miniature floutée au point de ne plus rien lire de la scène (taches de couleur), assombrie,
+   agrandie pour que le flou ne laisse pas de bord clair ; « Afficher » (titre caché ouvert) ou un clic la révèle. */
+.episode__vignette--cachee img { filter: blur(0.9rem) saturate(0.7) brightness(0.65); scale: 1.25; }
+.episode:has(.episode__cache[open]) .episode__vignette--cachee img, .episode--vu .episode__vignette--cachee img { filter: none; scale: 1; }
+.episode:not(.episode--vu, :has(.episode__cache[open])) .episode__vignette--cachee { cursor: pointer; }
 .fiche-episodes .episodes--fiche .episode__num { font: 700 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+/* Sur une image : pastille en bas à gauche, couleurs du thème sur un fond presque plein (lisible sur toute image). */
+.fiche-episodes .episodes--fiche .episode__vignette--image .episode__num {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius-small);
+  font-size: var(--step--1);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+}
 /* Numéro d'un épisode vu : plus discret, 3:1 au moins sur la ligne dans les deux thèmes (grand texte). */
-.fiche-episodes .episodes--fiche .episode--vu .episode__num { color: color-mix(in srgb, var(--color-text-muted) 80%, transparent); }
-.fiche-episodes .episodes--fiche .episode--suivant .episode__num { color: var(--color-marque-sur-fond); }
-.episode__corps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
-.episode__corps > details[open] { flex-basis: 100%; }
-.episode__corps .episode__titre { font-weight: 700; }
-.episode__etiquettes { display: none; gap: var(--space-2); }
-.episode--suivant .episode__etiquettes, .episode__etiquettes:has(.episode__avenir) { display: inline-flex; }
+.fiche-episodes .episodes--fiche .episode--vu .episode__vignette:not(.episode__vignette--image) .episode__num { color: color-mix(in srgb, var(--color-text-muted) 80%, transparent); }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__vignette:not(.episode__vignette--image) .episode__num { color: var(--color-marque-sur-fond); }
+.fiche-episodes .episodes--fiche .episode--suivant .episode__vignette--image .episode__num { color: var(--color-marque-texte); background: var(--color-marque); }
+.episode__corps { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+.episode__corps > details { align-self: stretch; }
+.episode__corps .episode__titre { font-weight: 700; overflow-wrap: anywhere; }
+.episode__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem var(--space-2); min-height: 1.5rem; }
 .episode__suivre, .episode__avenir { padding: 0.125rem 0.5rem; border-radius: var(--radius-pill); font: 700 var(--step--2)/1.4 var(--font-ui); text-transform: uppercase; letter-spacing: var(--etiquette-espacement); }
 .episode__suivre { display: none; color: var(--color-marque-texte); background: var(--color-marque); }
 .episode--suivant .episode__suivre { display: inline; }
 .episode__avenir { border: 1px solid var(--color-line-strong); color: var(--color-text-muted); }
-.fiche-episodes .episodes--fiche .episode__meta { font-size: var(--step--1); white-space: nowrap; }
+.fiche-episodes .episodes--fiche .episode__meta { font-size: var(--step--1); text-align: left; }
 .episode__cache summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; list-style: none; width: auto; min-height: var(--target); font-size: var(--step-0); text-decoration: none; }
 .episode__cache summary::-webkit-details-marker { display: none; }
 .episode__voile { font-weight: 600; color: var(--color-text-muted); }
@@ -523,14 +556,24 @@
   .liees[data-onglets-pret] .fiche-tete--petite { display: none; }
   .liees__onglet { padding-inline: 0.875rem; font-size: var(--step--1); }
 }
-@container episodes (max-width: 34rem) {
-  .fiche-episodes .episodes--fiche .episode { grid-template-columns: var(--target) 2.5rem minmax(0, 1fr); padding-inline: 0.5rem 0.75rem; }
-  .fiche-episodes .episodes--fiche .episode__num { font-size: var(--step-1); }
-  .fiche-episodes .episodes--fiche .episode__meta { grid-column: 3; text-align: left; white-space: normal; }
+/* Carte de moins de 40 rem (téléphone ; deux colonnes jusqu'à 82 rem de liste, trois colonnes) : coche, miniature et
+   ligne des étiquettes en haut ; titre et résumé dessous, sur toute la largeur de la carte (jamais une colonne de
+   quelques mots). Colonnes de la liste : container fiche-episodes plus haut, même largeur que la liste. */
+@container episodes (max-width: 39.99rem) or ((min-width: 60rem) and (max-width: 81.99rem)) or (min-width: 96rem) {
+  .fiche-episodes .episodes--fiche .episode__corps { display: contents; }
+  .fiche-episodes .episodes--fiche .episode__ligne { grid-column: 3; align-self: center; }
+  .fiche-episodes .episodes--fiche .episode__corps > :not(.episode__ligne), .fiche-episodes .episodes--fiche .episode > .geste { grid-column: 1 / -1; }
 }
+@container episodes (max-width: 34rem) {
+  .fiche-episodes .episodes--fiche .episode { --vignette: 6.5rem; padding-inline: 0.5rem 0.75rem; }
+  .fiche-episodes .episodes--fiche .episode__num { font-size: var(--step-1); }
+}
+/* Texte très agrandi : coche et étiquettes en haut, miniature dessous (bornée), puis le titre. */
 @container episodes (max-width: 18rem) {
   .fiche-episodes .episodes--fiche .episode { grid-template-columns: var(--target) minmax(0, 1fr); }
-  .fiche-episodes .episodes--fiche .episode > :not(.episode__coche, .episode__num) { grid-column: 1 / -1; }
+  .fiche-episodes .episodes--fiche .episode__coche { grid-area: 1 / 1; margin-top: 0; }
+  .fiche-episodes .episodes--fiche .episode__ligne { grid-area: 1 / 2; }
+  .fiche-episodes .episodes--fiche .episode__vignette { grid-area: 2 / 1 / 3 / -1; width: min(100%, 12rem); }
 }
 /* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
    projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en
@@ -567,7 +610,7 @@
 @keyframes fiche-panneau { from { opacity: 0; transform: translateY(1.5rem) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
   .bande-annonce__lecture, .bande-annonce__vignette img, .rangee--images a, .rangee--courte .carte-affiche, .defileur__bouton, .saison-pastille, .statut-choix__bouton,
-  .fiche-episodes .episodes--fiche .episode, .fiche-episodes .episodes--fiche .case, .fiche-episodes .episodes--fiche .case .ico, .saison-progression .barre-suivi__part { transition: none; }
+  .fiche-episodes .episodes--fiche .episode, .fiche-episodes .episodes--fiche .case, .fiche-episodes .episodes--fiche .case .ico, .saison-progression .barre-suivi__part, .episode__vignette img { transition: none; }
   .saison-pastille:hover, .rangee--images a:is(:hover, :focus-visible), .bande-annonce__lien:is(:hover, :focus-visible) .bande-annonce__lecture { transform: none; }
   .bande-annonce__lien:is(:hover, :focus-visible) .bande-annonce__vignette img { scale: none; }
 }

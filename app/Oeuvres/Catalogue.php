@@ -598,6 +598,7 @@ final class Catalogue
             try {
                 $brut = self::source()->saison((int) $oeuvre['tmdb_id'], $numero);
                 if ($brut === null) {
+                    self::supprimerMiniatures((int) $saison['id']);
                     Db::run('DELETE FROM saisons WHERE id = ?', [$saison['id']]);
                     return null;
                 }
@@ -1064,7 +1065,12 @@ final class Catalogue
         foreach ($saisons as $s) {
             try {
                 $brut = self::source()->saison((int) $s['tmdb_id'], (int) $s['numero']);
-                $brut === null ? Db::run('DELETE FROM saisons WHERE id = ?', [$s['id']]) : self::poserSaison((int) $s['id'], $brut);
+                if ($brut === null) {
+                    self::supprimerMiniatures((int) $s['id']);
+                    Db::run('DELETE FROM saisons WHERE id = ?', [$s['id']]);
+                } else {
+                    self::poserSaison((int) $s['id'], $brut);
+                }
                 $relues++;
             } catch (SourceIndisponible $e) {
                 error_log('Rafraîchissement d\'une saison TMDB : ' . $e->getMessage());
@@ -1084,12 +1090,14 @@ final class Catalogue
         Db::run('DELETE FROM recommandations_lectures WHERE essaye_le < ?', [$limite]);
         $vieilles = Db::run('SELECT id FROM saisons WHERE recupere_le < ?', [$limite])->fetchAll(\PDO::FETCH_COLUMN);
         foreach ($vieilles as $id) {
+            self::supprimerMiniatures((int) $id);
             Affiches::supprimer('saison', (int) $id);
             Db::run('DELETE FROM saisons WHERE id = ?', [$id]);
             $n++;
         }
         $episodes = Db::run('SELECT id FROM saisons WHERE episodes_le IS NOT NULL AND episodes_le < ?', [$limite])->fetchAll(\PDO::FETCH_COLUMN);
         foreach ($episodes as $id) {
+            self::supprimerMiniatures((int) $id);
             $n += Db::run('DELETE FROM episodes WHERE saison_id = ?', [$id])->rowCount();
             Db::run('UPDATE saisons SET episodes_le = NULL WHERE id = ?', [$id]);
         }
@@ -1154,6 +1162,7 @@ final class Catalogue
         }
         foreach (Db::run('SELECT id, numero FROM saisons WHERE oeuvre_id = ?', [$oeuvreId])->fetchAll() as $s) {
             if (!in_array((int) $s['numero'], $gardees, true)) {
+                self::supprimerMiniatures((int) $s['id']);
                 Affiches::supprimer('saison', (int) $s['id']);
                 Db::run('DELETE FROM saisons WHERE id = ?', [$s['id']]);
             }
@@ -1164,21 +1173,40 @@ final class Catalogue
     private static function poserSaison(int $saisonId, array $brut): void
     {
         Db::transaction(static function () use ($saisonId, $brut): void {
-            Db::run('DELETE FROM episodes WHERE saison_id = ?', [$saisonId]);
+            // Un épisode relu garde sa ligne (même identifiant) et la copie de sa miniature (Affiches, genre episode) ;
+            // image changée chez TMDB ou épisode retiré : la copie part.
+            $avant = [];
+            foreach (Db::run('SELECT id, numero, image FROM episodes WHERE saison_id = ?', [$saisonId])->fetchAll() as $l) {
+                $avant[(int) $l['numero']] = $l;
+            }
             $vus = [];
             foreach ((array) ($brut['episodes'] ?? []) as $ep) {
                 if (!is_array($ep) || !is_int($ep['episode_number'] ?? null) || $ep['episode_number'] < 0 || isset($vus[$ep['episode_number']])) {
                     continue;
                 }
-                $vus[$ep['episode_number']] = true;
-                Db::run('INSERT INTO episodes (saison_id, numero, titre, resume, duree, date_diffusion) VALUES (?, ?, ?, ?, ?, ?)', [
-                    $saisonId,
-                    $ep['episode_number'],
+                $n = $ep['episode_number'];
+                $vus[$n] = true;
+                $valeurs = [
                     self::texte($ep['name'] ?? null, 300),
                     self::texte($ep['overview'] ?? null, 5000),
                     self::minutes($ep['runtime'] ?? null),
                     self::date($ep['air_date'] ?? null),
-                ]);
+                    self::cheminImage($ep['still_path'] ?? null),
+                ];
+                $ancien = $avant[$n] ?? null;
+                unset($avant[$n]);
+                if ($ancien === null) {
+                    Db::run('INSERT INTO episodes (saison_id, numero, titre, resume, duree, date_diffusion, image) VALUES (?, ?, ?, ?, ?, ?, ?)', [$saisonId, $n, ...$valeurs]);
+                    continue;
+                }
+                Db::run('UPDATE episodes SET titre = ?, resume = ?, duree = ?, date_diffusion = ?, image = ? WHERE id = ?', [...$valeurs, $ancien['id']]);
+                if ($ancien['image'] !== $valeurs[4]) {
+                    Affiches::supprimer('episode', (int) $ancien['id']);
+                }
+            }
+            foreach ($avant as $l) {
+                Affiches::supprimer('episode', (int) $l['id']);
+                Db::run('DELETE FROM episodes WHERE id = ?', [$l['id']]);
             }
             Db::run('UPDATE saisons SET titre = COALESCE(?, titre), resume = COALESCE(?, resume), nb_episodes = ?, episodes_le = ?, recupere_le = ? WHERE id = ?', [
                 self::texte($brut['name'] ?? null, 300),
@@ -1197,6 +1225,7 @@ final class Catalogue
         $n = 0;
         foreach (Db::run($sql, $params)->fetchAll(\PDO::FETCH_COLUMN) as $id) {
             foreach (Db::run('SELECT id FROM saisons WHERE oeuvre_id = ?', [$id])->fetchAll(\PDO::FETCH_COLUMN) as $s) {
+                self::supprimerMiniatures((int) $s);
                 Affiches::supprimer('saison', (int) $s);
             }
             foreach (Db::run('SELECT id FROM images_oeuvres WHERE oeuvre_id = ?', [$id])->fetchAll(\PDO::FETCH_COLUMN) as $i) {
@@ -1206,6 +1235,14 @@ final class Catalogue
             $n += Db::run('DELETE FROM oeuvres WHERE id = ?', [$id])->rowCount();
         }
         return $n;
+    }
+
+    /** Copies des miniatures des épisodes d'une saison supprimées (avant que la saison ou ses épisodes partent). */
+    private static function supprimerMiniatures(int $saisonId): void
+    {
+        foreach (Db::run('SELECT id FROM episodes WHERE saison_id = ? AND image IS NOT NULL', [$saisonId])->fetchAll(\PDO::FETCH_COLUMN) as $e) {
+            Affiches::supprimer('episode', (int) $e);
+        }
     }
 
     // ---------------------------------------------------------------- lecture des réponses de TMDB

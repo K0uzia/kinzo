@@ -43,6 +43,8 @@ final class Affiches
         'f1440' => ['fond', 1440, 'original'],
         'f1920' => ['fond', 1920, 'original'],
         'f2560' => ['fond', 2560, 'original'],
+        'e185' => ['image', 185, 'w185'],
+        'e300' => ['image', 300, 'w300'],
     ];
     /**
      * Formats proposés au navigateur (srcset), selon l'emplacement ; attributs() y ajoute les formats intermédiaires
@@ -60,9 +62,12 @@ final class Affiches
     public const FOND = ['f780', 'f1280', 'f1920', 'f2560'];
     /** Image 16:9 d'une carte, de la vignette de téléphone (8 rem) à la carte large d'un grand écran. */
     public const FOND_CARTE = ['f300', 'f480', 'f780', 'f1280'];
+    /** Miniature 16:9 d'un épisode (still_path de TMDB), de 6,5 à 8 rem affichés, densité 2 comprise. */
+    public const EPISODE = ['e185', 'e300'];
     /** genre => table (liste blanche : son nom entre dans le SQL). personne : photo de la distribution (formats portrait) ;
-     * image : fond ou affiche supplémentaire d'une fiche. */
-    private const GENRES = ['oeuvre' => 'oeuvres', 'saison' => 'saisons', 'personne' => 'personnes', 'image' => 'images_oeuvres'];
+     * image : fond ou affiche supplémentaire d'une fiche ; episode : miniature d'un épisode (formats e*, colonne image,
+     * réservés à ce genre). */
+    private const GENRES = ['oeuvre' => 'oeuvres', 'saison' => 'saisons', 'personne' => 'personnes', 'image' => 'images_oeuvres', 'episode' => 'episodes'];
     /**
      * Cache du navigateur : 30 jours (une copie de TMDB ne se garde pas plus de 6 mois, tmdb.conservation_jours), sans
      * revalidation quand l'adresse porte la version juste (?v= change avec l'image) ; une autre adresse, un jour.
@@ -97,10 +102,16 @@ final class Affiches
     /** Adresse publique de l'image, ou null si TMDB n'en a pas ; ?v= change quand TMDB change d'image. */
     public static function url(string $genre, int $id, string $format, ?string $chemin): ?string
     {
-        if ($chemin === null || $chemin === '' || !isset(self::GENRES[$genre], self::FORMATS[$format]) || $id < 1) {
+        if ($chemin === null || $chemin === '' || !self::accepte($genre, $format) || $id < 1) {
             return null;
         }
         return '/images/' . $genre . '/' . $id . '/' . $format . '.webp?v=' . self::empreinte($chemin);
+    }
+
+    /** Genre et format connus, et faits l'un pour l'autre : la colonne image n'existe que dans la table des épisodes. */
+    private static function accepte(string $genre, string $format): bool
+    {
+        return isset(self::GENRES[$genre], self::FORMATS[$format]) && (self::FORMATS[$format][0] === 'image') === ($genre === 'episode');
     }
 
     /** Valeur de ?v= : change avec l'image de TMDB et avec la version des copies. */
@@ -132,7 +143,7 @@ final class Affiches
         if (!isset(self::GENRES[$genre]) || $id < 1 || !self::enPanne()) {
             return $formats;
         }
-        return array_values(array_filter($formats, static fn (string $f): bool => isset(self::FORMATS[$f])
+        return array_values(array_filter($formats, static fn (string $f): bool => self::accepte($genre, $f)
             && (is_file(self::fichier($genre, $id, $f)) || self::copieLocale($genre, $id, $f) !== null)));
     }
 
@@ -261,7 +272,7 @@ final class Affiches
      */
     public static function servir(string $genre, string $id, string $format): void
     {
-        if (!isset(self::GENRES[$genre], self::FORMATS[$format]) || preg_match('/^[1-9][0-9]{0,9}$/', $id) !== 1) {
+        if (!self::accepte($genre, $format) || preg_match('/^[1-9][0-9]{0,9}$/', $id) !== 1) {
             throw HttpException::notFound();
         }
         $id = (int) $id;
@@ -448,8 +459,7 @@ final class Affiches
         }
         if (Db::run('UPDATE oeuvres SET fond = ?, fonds = ? WHERE id = ? AND fonds = ?', [$meilleur, '[]', $id, $ligne['fonds']])->rowCount() === 1 && $meilleur !== $ligne['fond']) {
             foreach (self::FORMATS as $format => [$colonne]) {
-                $f = self::fichier('oeuvre', $id, $format);
-                if ($colonne === 'fond' && is_file($f)) {
+                if ($colonne === 'fond' && is_file($f = self::fichier('oeuvre', $id, $format))) {
                     unlink($f);
                 }
             }
@@ -506,8 +516,8 @@ final class Affiches
             return;
         }
         foreach (array_keys(self::FORMATS) as $format) {
-            $f = self::fichier($genre, $id, $format);
-            if (is_file($f)) {
+            $f = self::accepte($genre, $format) ? self::fichier($genre, $id, $format) : '';
+            if ($f !== '' && is_file($f)) {
                 unlink($f);
             }
         }
@@ -549,7 +559,7 @@ final class Affiches
 
     public static function fichier(string $genre, int $id, string $format): string
     {
-        if (!isset(self::GENRES[$genre], self::FORMATS[$format]) || $id < 1) {
+        if (!self::accepte($genre, $format) || $id < 1) {
             throw new \InvalidArgumentException('Image inconnue.');
         }
         return self::racine() . '/' . self::VERSION . '/' . $genre . '/' . $format . '/' . $id . '.webp';

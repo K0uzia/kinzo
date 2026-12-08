@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Épisodes d'une saison avec leur coche (F7, F26, F29), refonte du 2026-12-06 (docs/maquettes/fiches.md, point 3).
- * Une ligne par épisode : coche (premier élément, ordre du clavier), numéro en grand, titre, durée et date, étiquettes
- * « À suivre » (épisode suivant, déplacée par suivi.js avec la classe episode--suivant) et « À venir » (pas encore diffusé).
+ * Une carte par épisode : coche (premier élément, ordre du clavier), miniature 16:9 avec le numéro (le numéro en grand
+ * sans image), puis une ligne d'étiquettes « À suivre » (épisode suivant, déplacée par suivi.js avec la classe
+ * episode--suivant) et « À venir » (pas encore diffusé), durée et date, et dessous le titre. Rien en colonne fixe à
+ * côté du titre : un titre long ou un résumé ouvert agrandit sa carte vers le bas seulement (oeuvres.css).
  * Anti-spoiler : titre et résumé des épisodes jamais vus cachés par défaut, « Afficher » par épisode (details, sans
  * JavaScript) ; le texte caché est remplacé par « Titre caché », jamais seulement flouté. Épisodes déjà vus : titre visible.
+ * Miniature (image de l'épisode chez TMDB, copiée par Affiches, chargée à l'approche) : nette pour un épisode déjà vu,
+ * floutée sinon (décision du 2026-12-08) ; « Afficher » la révèle avec le titre, un clic sur elle aussi (fiche.js), sans
+ * rien cocher. Décor (alt vide, aria-hidden) : le titre dit tout.
  * Une coche = un formulaire POST ; recocher un épisode déjà vu demande « Tu l'as revu ? ». data-duree : minutes comptées
  * par suivi.js pour le temps restant de la saison après une coche sans rechargement.
  * @var list<array<string, mixed>> $episodes @var array<string, mixed> $suivi état de Suivi::etatSerie()
@@ -14,6 +19,7 @@
  * formulaire, qui garde l'épisode (App\Suivi\GesteAttente : coché une fois le compte confirmé, sur cette page) ;
  * string $titreOeuvre (titre et phrase de la fenêtre du compte).
  */
+use App\Oeuvres\Affiches;
 use App\Oeuvres\Format;
 use App\Suivi\GesteAttente;
 
@@ -44,6 +50,8 @@ $iconeCoche = (string) ob_get_clean();
         $vuPassage !== null ? 'vu le ' . Format::date(substr((string) $vuPassage, 0, 10)) : Format::date($date),
     ]));
     $classes = 'episode' . ($vuPassage !== null ? ' episode--vu' : '') . ($estSuivant ? ' episode--suivant' : '') . ($avenir ? ' episode--avenir' : '');
+    $image = isset($ep['id']) ? Affiches::attributs('episode', (int) $ep['id'], Affiches::EPISODE, is_string($ep['image'] ?? null) ? $ep['image'] : null, '8rem') : null;
+    $cachee = $image !== null && !$dejaVu;
 ?>
   <li class="<?= $classes ?>" data-duree="<?= $duree ?? (int) $dureeDefaut ?>" data-episode="<?= e($k) ?>">
 <?php if ($inscription !== null): ?>
@@ -57,16 +65,17 @@ $iconeCoche = (string) ob_get_clean();
     'contenu' => $iconeCoche,
 ]) ?>
 <?php endif ?>
-    <span class="episode__num" aria-hidden="true"><?= str_pad((string) $n, 2, '0', STR_PAD_LEFT) ?></span>
+    <div class="episode__vignette<?= $image !== null ? ' episode__vignette--image' : '' ?><?= $cachee ? ' episode__vignette--cachee' : '' ?>" aria-hidden="true"><?php if ($image !== null): ?><img <?= $image ?> alt="" width="300" height="169" loading="lazy"><?php endif ?><span class="episode__num"><?= str_pad((string) $n, 2, '0', STR_PAD_LEFT) ?></span></div>
     <div class="episode__corps">
+      <p class="episode__ligne"><span class="episode__suivre">À suivre</span><?php if ($avenir): ?><span class="episode__avenir">À venir</span><?php endif ?><?php if ($meta !== []): ?><span class="episode__meta"><?= e(implode(' · ', $meta)) ?></span><?php endif ?></p>
 <?php if ($dejaVu && $titre !== ''): ?>
       <p class="episode__titre"><span class="sr">Épisode <?= $n ?> : </span><?= e($titre) ?></p>
 <?php if ($resume !== ''): ?>
       <details class="episode__plus"><summary>Résumé<span class="sr"> de l'épisode <?= $n ?></span></summary><p class="episode__resume"><?= e($resume) ?></p></details>
 <?php endif ?>
-<?php elseif ($titre !== '' || $resume !== ''): ?>
+<?php elseif ($titre !== '' || $resume !== '' || $cachee): ?>
       <details class="episode__cache">
-        <summary><span class="sr">Épisode <?= $n ?> : </span><span class="episode__voile">Titre caché</span> <span class="episode__bascule"><span class="episode__afficher">Afficher</span><span class="episode__masquer">Masquer</span></span></summary>
+        <summary><span class="sr">Épisode <?= $n ?> : </span><span class="episode__voile"><?= $titre !== '' || $resume !== '' ? 'Titre caché' : 'Image cachée' ?></span> <span class="episode__bascule"><span class="episode__afficher">Afficher</span><span class="episode__masquer">Masquer</span></span></summary>
 <?php if ($titre !== ''): ?>
         <p class="episode__titre"><?= e($titre) ?></p>
 <?php endif ?>
@@ -77,11 +86,7 @@ $iconeCoche = (string) ob_get_clean();
 <?php else: ?>
       <p class="episode__titre">Épisode <?= $n ?></p>
 <?php endif ?>
-      <p class="episode__etiquettes"><span class="episode__suivre">À suivre</span><?php if ($avenir): ?><span class="episode__avenir">À venir</span><?php endif ?></p>
     </div>
-<?php if ($meta !== []): ?>
-    <p class="episode__meta"><?= e(implode(' · ', $meta)) ?></p>
-<?php endif ?>
   </li>
 <?php endforeach ?>
 </ol>

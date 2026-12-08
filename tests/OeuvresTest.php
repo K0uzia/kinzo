@@ -134,13 +134,15 @@ final class FausseSource implements Source
             return null;
         }
         return ['name' => 'Saison ' . $numero, 'episodes' => [
-            ['episode_number' => 1, 'name' => 'Bonjour, Mme Cobel', 'overview' => 'Mark revient.', 'runtime' => 57, 'air_date' => '2025-01-17'],
+            ['episode_number' => 1, 'name' => 'Bonjour, Mme Cobel', 'overview' => 'Mark revient.', 'runtime' => 57, 'air_date' => '2025-01-17', 'still_path' => $this->still],
             ['episode_number' => 2, 'name' => '<script>alert(1)</script>', 'overview' => '', 'runtime' => null, 'air_date' => null],
             ['episode_number' => 2, 'name' => 'Doublon', 'overview' => ''],
         ]];
     }
 
     public bool $origineTropLourde = false;
+    /** Image (still_path) de l'épisode 1 de chaque saison de Severance. */
+    public ?string $still = '/ep1.jpg';
 
     public function image(string $chemin, string $taille): ?string
     {
@@ -232,6 +234,20 @@ $ok($sa !== null && count($sa['episodes']) === 2 && $sa['episodes'][0]['titre'] 
 $avant = $source->appels;
 Catalogue::saison($s, 2);
 $ok($source->appels === $avant, 'saison : servie depuis la base une fois lue');
+$ok($sa['episodes'][0]['image'] === '/ep1.jpg' && $sa['episodes'][1]['image'] === null, 'saison : image de l\'épisode (still_path) gardée, absente sans image');
+// Relecture : l'épisode garde sa ligne et sa miniature ; image changée chez TMDB, la copie part.
+$ep1 = (int) $sa['episodes'][0]['id'];
+$copie = Affiches::fichier('episode', $ep1, 'e185');
+mkdir(dirname($copie), 0775, true);
+file_put_contents($copie, 'copie');
+$vieillir('saisons', 8, 'episodes_le');
+$sa = Catalogue::saison($s, 2);
+$ok((int) $sa['episodes'][0]['id'] === $ep1 && is_file($copie), 'saison relue : même épisode (même identifiant), miniature gardée');
+$source->still = '/ep1-autre.jpg';
+$vieillir('saisons', 8, 'episodes_le');
+$sa = Catalogue::saison($s, 2);
+$ok((int) $sa['episodes'][0]['id'] === $ep1 && $sa['episodes'][0]['image'] === '/ep1-autre.jpg' && !is_file($copie), 'saison relue : image changée chez TMDB, ancienne copie supprimée');
+file_put_contents($copie, 'copie');
 $ok(Catalogue::saison($s, 7) === null, 'saison absente de la série : null (404)');
 $a = Catalogue::serie(1429);
 $ok($a !== null && $a['type'] === 'anime' && (int) $a['annee_fin'] === 2023, 'anime : série japonaise d\'animation, années de diffusion');
@@ -252,6 +268,7 @@ Catalogue::purger();
 $restent = Db::run('SELECT tmdb_id FROM oeuvres ORDER BY tmdb_id')->fetchAll(PDO::FETCH_COLUMN);
 $ok(array_map('intval', $restent) === [438631], 'purge : tout ce qui a plus de 180 jours supprimé, le reste gardé');
 $ok((int) Db::run('SELECT COUNT(*) FROM saisons')->fetchColumn() === 0 && (int) Db::run('SELECT COUNT(*) FROM episodes')->fetchColumn() === 0, 'purge : saisons et épisodes supprimés avec leur série');
+$ok(!is_file($copie), 'purge : miniatures des épisodes supprimées avec leur saison (6 mois au plus, TMDB API Terms §1.C)');
 
 // ---------------------------------------------------------------- affiches
 $gd = function_exists('imagewebp') && function_exists('imagecreatetruecolor') && function_exists('imagejpeg');
@@ -332,6 +349,20 @@ if ($gd) {
     touch($fichier, time() - 181 * 86400);
     Affiches::purger(180);
     $ok(!is_file($fichier), 'affiche : supprimée après 180 jours');
+    // Miniature d'un épisode : fabriquée à la demande (w300 chez TMDB), purgée à 180 jours comme les autres copies.
+    Catalogue::saison(Catalogue::serie(95396), 1);
+    $ep = (int) Db::run("SELECT e.id FROM episodes e JOIN saisons s ON s.id = e.saison_id WHERE s.numero = 1 AND e.numero = 1")->fetchColumn();
+    $source->tailles = [];
+    [$sortie] = $appeler(static fn () => O::image('episode', (string) $ep, 'e300'));
+    $mini = Affiches::fichier('episode', $ep, 'e300');
+    $info = is_file($mini) ? getimagesize($mini) : false;
+    $ok($ep > 0 && $source->tailles === ['w300'] && $info !== false && $info[2] === IMAGETYPE_WEBP && $info[0] === 300 && $sortie === file_get_contents($mini), 'miniature d\'épisode : lue en w300 chez TMDB, convertie en WebP, servie');
+    $avant = $source->appels;
+    $appeler(static fn () => O::image('episode', (string) $ep, 'e185'));
+    $ok($source->appels === $avant && is_file(Affiches::fichier('episode', $ep, 'e185')), 'miniature d\'épisode : petite taille tirée de la copie locale, sans appel à TMDB');
+    touch($mini, time() - 181 * 86400);
+    Affiches::purger(180);
+    $ok(!is_file($mini), 'miniature d\'épisode : supprimée après 180 jours');
 } else {
     fwrite(STDOUT, 'passé  affiche : GD avec WebP absent, conversion non testée' . PHP_EOL);
 }
@@ -345,7 +376,9 @@ $ok(preg_match('#a185\.webp\?v=[0-9a-f]{8} 185w, [^,]+a240\.webp\?v=[0-9a-f]{8} 
     'images : srcset complété des tailles intermédiaires entre la plus petite et la plus grande demandées');
 $ok(Affiches::cache(true) === 'public, max-age=2592000, immutable' && Affiches::cache(false) === 'public, max-age=86400',
     'images : adresse à jour (?v= juste) gardée 30 jours sans revalidation, autre adresse un jour');
-foreach ([['oeuvre', '..%2F..%2Fapp', 'a185'], ['oeuvre', '0', 'a185'], ['autre', '1', 'a185'], ['oeuvre', '1', 'original'], ['oeuvre', '999999', 'a185']] as [$g, $i, $fmt]) {
+$ok(Affiches::url('oeuvre', 7, 'e185', '/x.jpg') === null && Affiches::url('episode', 7, 'a185', '/x.jpg') === null && str_starts_with((string) Affiches::url('episode', 7, 'e300', '/x.jpg'), '/images/episode/7/e300.webp?v='),
+    'images : formats des miniatures (e*) réservés aux épisodes, et seulement eux');
+foreach ([['oeuvre', '..%2F..%2Fapp', 'a185'], ['oeuvre', '0', 'a185'], ['autre', '1', 'a185'], ['oeuvre', '1', 'original'], ['oeuvre', '999999', 'a185'], ['oeuvre', '1', 'e185'], ['episode', '1', 'a185'], ['episode', '999999', 'e185']] as [$g, $i, $fmt]) {
     [, $e] = $appeler(static fn () => O::image($g, $i, $fmt));
     $ok($e !== null && $e->status === 404, "image : $g/$i/$fmt refusée (404)");
 }
@@ -388,7 +421,16 @@ $ok(!str_contains($html, 'image.tmdb.org') && !str_contains($html, 'themoviedb.o
 $_SERVER['REQUEST_URI'] = '/serie/95396/';
 [$html] = $appeler(static fn () => O::serie('95396'));
 $ok(str_contains($html, 'Titre caché') && str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert'), 'fiche série : titres cachés par défaut, texte de TMDB échappé');
-$ok(str_contains($html, 'href="/serie/95396/saison/1/" aria-current="true"'), 'fiche série : saison 1 ouverte, saisons en liens réels');
+$ok(preg_match('#<div class="episode__vignette episode__vignette--image episode__vignette--cachee" aria-hidden="true"><img src="/images/episode/\d+/e185\.webp\?v=[0-9a-f]{8}" srcset="[^"]+e300\.webp[^"]+" sizes="[^"]+" alt="" width="300" height="169" loading="lazy"#', $html) === 1
+    && str_contains($html, '<div class="episode__vignette" aria-hidden="true"><span class="episode__num">02</span></div>'),
+    'fiche série : miniature d\'un épisode pas vu floutée (classe), chargée à l\'approche, cadre réservé ; sans image, le numéro seul');
+$ok(str_contains($html, '<p class="episode__ligne"><span class="episode__suivre">À suivre</span>'), 'fiche série : étiquettes, durée et date sur une ligne au-dessus du titre (aucune colonne fixe à côté)');
+$_SERVER['REQUEST_URI'] = '/film/438631/';
+$galerie = View::capture('oeuvres/morceaux/details', ['oeuvre' => Catalogue::film(438631), 'riche' => ['images' => [['id' => 5, 'fond' => '/autre.jpg', 'affiche' => null], ['id' => 6, 'fond' => null, 'affiche' => '/aff.jpg']]]]);
+$ok(preg_match('#<ul class="rangee rangee--images" id="rangee-images" data-galerie="/assets/(min/)?js/galerie\.js\?v=\d+" data-galerie-style="/assets/(min/)?css/galerie\.css\?v=\d+">#', $galerie) === 1
+    && str_contains($galerie, 'href="/images/image/5/f1920.webp?v=') && !str_contains($galerie, 'download') && !str_contains($galerie, 'galerie.js" defer'),
+    'images d\'une fiche : liens vers l\'image seule (sans JavaScript), galerie demandée au clic, jamais avec la page, aucun téléchargement');
+$_SERVER['REQUEST_URI'] = '/serie/95396/';
 [, $e] = $appeler(static fn () => O::anime('95396'));
 $ok($e !== null && $e->status === 301 && $e->location === '/serie/95396/', 'série demandée en anime : redirection vers /serie/');
 [, $e] = $appeler(static fn () => O::serie('1429'));
