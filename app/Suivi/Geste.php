@@ -6,6 +6,7 @@ namespace App\Suivi;
 
 use App\Core\Csrf;
 use App\Core\Session;
+use App\Core\View;
 
 /**
  * Dernier geste de suivi confirmé sur place (décision du 2026-12-05 : aucune bulle flottante).
@@ -180,7 +181,10 @@ final class Geste
         $l = $g['lien'] ?? null;
         $lien = $l !== null ? ' <a class="geste__lien" href="' . e($l['href']) . '">' . e($l['texte']) . '<span class="sr">' . e($l['detail']) . '</span></a>' : '';
         if ($g['jeton'] === null) {
-            return '<p class="geste" data-geste tabindex="-1"' . $af . '>' . e($g['message']) . $lien . '</p>';
+            // Confirmation sans « Annuler » (note, « Annulé. ») : coche et phrase, comme les autres envois (messages
+            // « confirmation ») ; la note ne change pas d'allure sur son bouton, la phrase seule la confirme.
+            return '<p class="geste message--fait" data-geste tabindex="-1"' . $af . '>' . trim(View::capture('partials/icone', ['nom' => 'coche']))
+                . '<span>' . e($g['message']) . $lien . '</span></p>';
         }
         return '<form class="geste" method="post" action="/suivi/annuler/" data-geste>'
             . Csrf::field()

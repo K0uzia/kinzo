@@ -9,9 +9,9 @@
  * Image : fond de l'œuvre en paysage, affiche en portrait (téléphone) ; élément principal de la page, fetchpriority="high",
  * jamais en chargement différé.
  * Panneau « Ton suivi » (F6 à F8, F29, F35) : état écrit en toutes lettres, bouton principal Vu (film) ou épisode suivant
- * (série), statut, « Tout cocher » ou « Revoir la série », « Vu avec ». Titre de l'épisode suivant caché s'il n'a jamais
- * été vu (F26). La note n'y est plus (décision du 2026-12-08) : elle est dans la carte « Ta note et ton avis », juste
- * sous le haut de fiche, la même sur toutes les fiches (templates/avis/fiche.php).
+ * (série), statut, puis l'accès rapide (retour de l'humain du 2026-12-08) : ta note écrite et un lien vers la carte
+ * « Ta note » (#note-<id>, juste sous le haut de fiche, templates/avis/fiche.php), « Vu avec » ; enfin « Tout cocher » ou
+ * « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
  * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
  * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
  * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche. Aucun formulaire, aucune session.
@@ -19,6 +19,7 @@
  * @var array<string, mixed> $suivi état de Suivi::etatFilm() ou Suivi::etatSerie() @var string $retour
  * @var bool $visiteur @var array{inscription: string, connexion: string} $entrees
  */
+use App\Avis\Avis;
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Format;
 use App\Suivi\Suivi;
@@ -125,6 +126,10 @@ $visiteur = !empty($visiteur);
     </div>
 <?php endif ?>
 <?php partial('suivi/statut', ['media' => $media, 'tmdb' => $tmdb, 'statut' => $suivi['statut'], 'retour' => $retour, 'id' => 'statut-' . $tmdb]) ?>
+<?php if ($suivi['ligne'] !== null): $maNote = $suivi['ligne']['note']; ?>
+    <p class="p10-sous"><?php if ($maNote !== null): ?>Ta note : <?= e(Avis::chiffre($maNote)) ?> sur 5. <a class="lien" href="#note-<?= $tmdb ?>">Changer<span class="sr"> ta note</span></a><?php else: ?><a class="lien" href="#note-<?= $tmdb ?>">Noter<span class="sr"> <?= e($titre) ?></span></a><?php endif ?></p>
+<?= App\Social\VuAvec::ligne($media, $tmdb, $retour, $titre) ?>
+<?php endif ?>
 <?php if ($media === 'serie' && $suivant !== null): ?>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'suivi-tout',
@@ -133,7 +138,6 @@ $visiteur = !empty($visiteur);
     'bouton' => 'lien suivi-tout__bouton', 'contenu' => 'Tout cocher la série',
 ]) ?>
 <?php endif ?>
-<?= $suivi['ligne'] !== null ? App\Social\VuAvec::ligne($media, $tmdb, $retour, $titre) : '' ?>
 <?= App\Communaute\Blocs::fiche($oeuvre, $retour) ?>
 <?= App\Suivi\Geste::zone($cleOeuvre) ?>
   </section>

@@ -277,7 +277,7 @@ $_POST = ['_csrf' => Csrf::token(), 'token' => $geste['jeton'], 'back' => '/seri
 [, $e] = $appeler([S::class, 'annuler']);
 $ok($e !== null && $e->location === '/serie/100/' && $nbVus($alex) === $avant, 'sans JavaScript : « Annuler » défait la coche');
 $html = $page();
-$ok(preg_match('#data-episode="1:1">.*?</form>\s*<p class="geste" data-geste tabindex="-1" autofocus>Annulé\.</p>#s', $html) === 1, 'sans JavaScript : « Annulé. » à la même place, le focus y reste');
+$ok(preg_match('#data-episode="1:1">.*?</form>\s*<p class="geste message--fait" data-geste tabindex="-1" autofocus><svg[^>]*>.*?</svg><span>Annulé\.</span></p>#s', $html) === 1, 'sans JavaScript : « Annulé. » à la même place (coche et phrase), le focus y reste');
 // Annulation possible après la coche, puis plus proposée après une autre action.
 $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/'], [S::class, 'vu']);
 $premier = (string) ($_SESSION['geste']['jeton'] ?? '');
@@ -336,18 +336,23 @@ $html = $film();
 $ok(preg_match('#name="portee" value="film">.*?</details>\s*</form>\s*<form class="geste" method="post" action="/suivi/annuler/" data-geste>.*?Le Film : vu\. Tu lui mets combien \?</span> <a class="geste__lien" href="/film/500/\#note-500">Noter<span class="sr"> Le Film</span></a> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button></form>#s', $html) === 1
     && substr_count($html, 'data-geste') === 1 && strpos($html, 'data-geste') < strpos($html, 'id="t-avis"'),
     'P10 sans JavaScript : phrase et « Annuler » (focus) juste après le bouton « Vu » utilisé, une seule fois ; « Noter » mène à la carte de la note');
-$ok(preg_match('#<aside class="p10-carte avis-moi" id="avis-moi"[^>]*>\s*<h3 id="t-mon-avis">Ta note et ton avis</h3>\s*<form class="suivi-note" method="post" action="/suivi/note/" data-suivi>#', $html) === 1
+$ok(preg_match('#<section class="p10-carte avis-moi avis-note" id="ta-note" aria-labelledby="t-ta-note">\s*<h3 id="t-ta-note">Ta note</h3>\s*<form class="suivi-note" method="post" action="/suivi/note/" data-suivi>.*?<legend class="sr">Ta note</legend>.*?</section>\s*<aside class="p10-carte avis-moi" id="avis-moi" aria-labelledby="t-mon-avis">\s*<h3 id="t-mon-avis">Ton avis</h3>#s', $html) === 1
     && substr_count($html, 'action="/suivi/note/"') === 1,
-    'fiche : la note du titre est dans la carte « Ta note et ton avis », en tête, et nulle part ailleurs (plus dans « Ton suivi »)');
+    'fiche : deux cartes distinctes, « Ta note » (le seul formulaire de la note, légende lue seulement) puis « Ton avis »');
+$ok(preg_match('#id="statut-500".*?</form>\s*<p class="p10-sous"><a class="lien" href="\#note-500">Noter<span class="sr"> Le Film</span></a></p>#s', $html) === 1,
+    'Ton suivi : sous le statut, accès rapide à la note (lien vers la carte « Ta note »)');
 $ok(str_contains($html, '<fieldset class="etoiles-saisie" id="note-500">'), 'P10 : l\'ancre du lien « Noter » existe sur la fiche');
 $ok(S::noter($lea, 500) === ['href' => '/film/500/#note-500', 'texte' => 'Noter', 'detail' => ' Le Film'], 'P10 : même lien « Noter » dans la réponse JSON, d\'où qu\'on coche (recherche, Ma liste, accueil)');
 [, $e] = $poster(['media' => 'film', 'id' => '500', 'note' => '7', 'retour' => '/film/500/'], [S::class, 'note']);
 $g = $_SESSION['geste'] ?? [];
 $ok($g['message'] === 'Noté 3,5 sur 5.' && ($g['lien']['href'] ?? '') === '/film/500/#avis-ecrire' && $g['jeton'] === null, 'P10 : film noté sans avis, « Écrire ton avis » proposé');
 $html = $film();
-$ok(str_contains($html, '<p class="geste" data-geste tabindex="-1" autofocus>Noté 3,5 sur 5. <a class="geste__lien" href="/film/500/#avis-ecrire">Écrire ton avis<span class="sr"> sur ce film</span></a></p>'), 'P10 : phrase de la note avec « Écrire ton avis » vers le formulaire de l\'avis');
-$ok(substr_count($html, 'Écrire ton avis') === 1 && !str_contains($html, '<details class="avis-ecrire">') && preg_match('#data-geste[^>]*>Noté 3,5 sur 5\..*?</p>\s*<form class="avis-form" id="avis-ecrire" method="post" action="/suivi/avis/ecrire/">#s', $html) === 1,
+$ok(preg_match('#<p class="geste message--fait" data-geste tabindex="-1" autofocus><svg[^>]*class="ico"[^>]*>.*?</svg><span>Noté 3,5 sur 5\. <a class="geste__lien" href="/film/500/\#avis-ecrire">Écrire ton avis<span class="sr"> sur ce film</span></a></span></p>#s', $html) === 1,
+    'P10 : note confirmée par une coche et la phrase, avec « Écrire ton avis » vers le formulaire de l\'avis');
+$ok(substr_count($html, 'Écrire ton avis') === 1 && !str_contains($html, '<details class="avis-ecrire">') && preg_match('#data-geste[^>]*>.*?Noté 3,5 sur 5\..*?</p>\s*</section>\s*<aside[^>]*id="avis-moi"[^>]*>\s*<h3 id="t-mon-avis">Ton avis</h3>\s*<form class="avis-form" id="avis-ecrire" method="post" action="/suivi/avis/ecrire/">#s', $html) === 1,
     'P10 : juste après la note, un seul « Écrire ton avis » (le lien de la phrase), formulaire de l\'avis déplié juste dessous');
+$ok(preg_match('#<p class="p10-sous">Ta note : 3,5 sur 5\. <a class="lien" href="\#note-500">Changer<span class="sr"> ta note</span></a></p>#', $html) === 1,
+    'Ton suivi : la note se lit sous le statut, avec un lien pour la changer');
 $_SESSION['geste'] = null;
 $html = $film();
 $ok(substr_count($html, '<summary>Écrire ton avis</summary>') === 1 && !str_contains($html, 'geste__lien') && !str_contains($html, 'id="avis-ecrire"'), 'P10 : page suivante, le formulaire vide se replie derrière son « Écrire ton avis »');

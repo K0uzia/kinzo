@@ -148,7 +148,7 @@ final class AvisController
         if ($media !== 'serie' || $saison < 1 || $note === null || ($note !== '' && preg_match('/^([1-9]|10)$/', $note) !== 1)) {
             throw new HttpException(400, self::DEMANDE_INVALIDE);
         }
-        self::fin(Avis::noterSaison($membre, $tmdb, $saison, $note === '' ? null : (int) $note), self::retour(), 'avis-moi');
+        self::fin(Avis::noterSaison($membre, $tmdb, $saison, $note === '' ? null : (int) $note), self::retour(), 'ta-note');
     }
 
     // ---------------------------------------------------------------- réactions (F40)
@@ -259,7 +259,10 @@ final class AvisController
     // ---------------------------------------------------------------- outils
 
     /**
-     * Message pour la page suivante, puis redirection 303 vers $retour et son ancre. Ressource introuvable : 404.
+     * Message pour la page suivante, puis redirection 303 vers $retour. Ressource introuvable : 404.
+     * Réussite sur une fiche : sans ancre, car la confirmation porte autofocus (coche et phrase, à côté de ce qu'elle
+     * confirme, avis/fiche) et un navigateur n'applique jamais autofocus sur une page ouverte à une ancre : elle serait
+     * affichée sans être lue. Refus, ou page du top : vers l'ancre de l'endroit visé, où s'écrit le message.
      * @param array{etat: string, message: string} $r
      */
     private static function fin(array $r, string $retour, string $ancre, string $zone = 'fiche'): never
@@ -269,7 +272,7 @@ final class AvisController
         }
         Session::start();
         $_SESSION['avis_message'] = ['message' => $r['message'], 'type' => $r['etat'] === 'ok' ? 'succes' : 'erreur', 'zone' => $zone, 'cible' => $ancre];
-        throw HttpException::redirect($retour . '#' . $ancre);
+        throw HttpException::redirect($r['etat'] === 'ok' && $zone === 'fiche' ? $retour : $retour . '#' . $ancre);
     }
 
     /** Saisie rendue au formulaire après une erreur. @param array<string, mixed> $valeurs */

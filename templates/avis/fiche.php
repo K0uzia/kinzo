@@ -8,11 +8,12 @@
  * avis des amis (ou invitation à en ajouter) à gauche, ta carte et ton top à droite ; sur téléphone, toujours ta carte,
  * puis les amis, puis ton top. Formulaire replié derrière « Écrire ton avis » tant qu'il est vide (colonnes équilibrées),
  * sauf juste après la note d'un film : déplié, la phrase de la note porte alors le seul « Écrire ton avis ».
- * Ta carte « Ta note et ton avis », la même sur toutes les fiches (décision du 2026-12-08) : ta note en demi-étoiles (titre :
- * suivi/note ; saison : même formulaire, envoyé à /suivi/avis/noter/), puis ton avis de 500
- * caractères avec la case « contient des spoilers », et sur une fiche ton top 10 (un bouton par top où le titre peut
- * entrer). Après un envoi, la confirmation (coche et phrase, messages « confirmation ») se pose en tête de la carte ou
- * sur l'avis visé, et prend le focus : lue par les lecteurs d'écran, avec ou sans JavaScript.
+ * Tes cartes, les mêmes sur toutes les fiches (décisions du 2026-12-08) : « Ta note » en demi-étoiles (titre : suivi/note ;
+ * saison : même formulaire, envoyé à /suivi/avis/noter/), puis « Ton avis » de 500 caractères avec la case « contient des
+ * spoilers » (deux blocs distincts, retour de l'humain du 2026-12-08 ; titre pas encore dans la liste : une seule carte
+ * qui le dit), et sur une fiche ton top 10 (un bouton par top où le titre peut entrer). Après un envoi, la confirmation
+ * (coche et phrase) se pose en tête de la carte visée, après la note ou sur l'avis visé, et prend le focus : lue par les
+ * lecteurs d'écran, avec ou sans JavaScript (sans lui, retour sans ancre : AvisController::fin).
  * Zone « avis » (data-zone, zones.js) : relue après une action sans rechargement (coche, statut, note) ; ses formulaires
  * partent aussi sans rechargement avec JavaScript (zones.js), en vrais POST sans lui.
  * @var array<string, mixed> $oeuvre @var int $saison 0 : le titre @var string $retour
@@ -51,7 +52,7 @@ $idTexte = 'avis-texte-' . str_replace(':', '-', $cle);
 $msg = static fn (string $cible): ?array => $message !== null && $message['cible'] === $cible ? $message : null;
 $aUnAvis = $mien !== null && $mien['texte'] !== null;
 // Un message se pose à côté de ce qu'il confirme ; si cet endroit n'est plus dans la page, en tête du bloc.
-$ancres = ['avis-moi', ...($listes !== [] ? ['avis-top'] : []), ...($aUnAvis ? ['avis-' . $mien['id']] : []),
+$ancres = ['avis-moi', ...($dansListe ? ['ta-note'] : []), ...($listes !== [] ? ['avis-top'] : []), ...($aUnAvis ? ['avis-' . $mien['id']] : []),
     ...array_map(static fn (array $a): string => 'avis-' . $a['avis']['id'], array_filter($amis, static fn (array $a): bool => $a['avis'] !== null))];
 $messageLibre = $message !== null && !in_array($message['cible'], $ancres, true) ? $message : null;
 $entree = static fn (array $v): string => View::capture('avis/entree', $v + ['retour' => $retour, 'toutVu' => $toutVu]);
@@ -144,14 +145,20 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?php if ($amis === []): // Aucune note d'ami : la phrase d'abord, sous le titre auquel elle répond, puis les cartes côte à côte. ?>
 <?= $blocAmis ?>
 <?php endif ?>
+<?php $surSaison = $saison > 0 ? '<span class="sr"> sur ' . e($laSaison) . '</span>' : ''; ?>
+<?php if (!$dansListe): ?>
       <aside class="p10-carte avis-moi" id="avis-moi" aria-labelledby="t-mon-avis">
-        <h3 id="t-mon-avis">Ta note et ton avis<?php if ($saison > 0): ?><span class="sr"> sur <?= e($laSaison) ?></span><?php endif ?></h3>
+        <h3 id="t-mon-avis">Ta note et ton avis<?= $surSaison ?></h3>
 <?php if (($m = $msg('avis-moi')) !== null): ?>
 <?php partial('messages', ['messages' => [$m], 'confirmation' => true]) ?>
 <?php endif ?>
-<?php if (!$dansListe): ?>
         <p class="avis-moi__texte"><?php if ($saison > 0): ?>Ajoute <a class="lien" href="<?= e(Catalogue::lien($type, $tmdb)) ?>"><?= e($titre) ?></a> à ta liste, depuis sa fiche, pour noter ses saisons et écrire un avis.<?php else: ?>Ajoute <?= e($ceci) ?> à ta liste (statut dans <a class="lien" href="#t-suivi">« Ton suivi »</a>) pour le noter et écrire un avis.<?php endif ?></p>
-<?php else: ?>
+<?php else: // Deux cartes (retour de l'humain du 2026-12-08) : la note, puis l'avis, chacune sa confirmation. ?>
+      <section class="p10-carte avis-moi avis-note" id="ta-note" aria-labelledby="t-ta-note">
+        <h3 id="t-ta-note">Ta note<?= $surSaison ?></h3>
+<?php if (($m = $msg('ta-note')) !== null): ?>
+<?php partial('messages', ['messages' => [$m], 'confirmation' => true]) ?>
+<?php endif ?>
 <?php if ($saison === 0): ?>
 <?php partial('suivi/note', ['media' => $media, 'tmdb' => $tmdb, 'note' => $noteTitre, 'retour' => $retour, 'titre' => $titre]) ?>
 <?php else: // Saison : même formulaire que la note d'un titre (étoiles, « Sans note », « Noter »), envoyé à part de l'avis. ?>
@@ -160,6 +167,12 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?= View::capture('avis/etoiles', ['id' => 'avis-note-' . str_replace(':', '-', $cle), 'valeur' => $noteSaisie, 'legende' => 'Ta note']) ?>
           <p class="suivi-note__pied"><button class="bouton-secondaire" type="submit">Noter<span class="sr"> <?= e($laSaison) ?></span></button></p>
         </form>
+<?php endif ?>
+      </section>
+      <aside class="p10-carte avis-moi" id="avis-moi" aria-labelledby="t-mon-avis">
+        <h3 id="t-mon-avis">Ton avis<?= $surSaison ?></h3>
+<?php if (($m = $msg('avis-moi')) !== null): ?>
+<?php partial('messages', ['messages' => [$m], 'confirmation' => true]) ?>
 <?php endif ?>
 <?php if ($aUnAvis): ?>
         <ul class="avis-liste avis-liste--mien" aria-label="Ton avis tel que tes amis le voient">

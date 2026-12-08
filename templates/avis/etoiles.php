@@ -6,12 +6,13 @@
  * contour selon le choix (forme, pas seulement couleur), par :has() ; la valeur choisie s'écrit à côté (décor : le bouton
  * coché la porte déjà). Posé dans le formulaire de l'avis d'une saison (templates/avis/fiche.php).
  * @var string $id préfixe unique des champs @var ?int $valeur demi-points (1 à 10), null : sans note @var string $legende
+ * Légende lue seulement : la carte qui porte les étoiles est déjà titrée « Ta note ».
  */
 use App\Avis\Avis;
 
 ?>
           <fieldset class="etoiles-saisie" id="<?= e($id) ?>">
-            <legend class="etoiles-saisie__legende"><?= e($legende) ?></legend>
+            <legend class="sr"><?= e($legende) ?></legend>
             <div class="etoiles-saisie__ligne">
               <span class="etoiles-saisie__etoiles">
 <?php for ($n = 1; $n <= 10; $n++): ?>

@@ -385,10 +385,11 @@ $ok($e !== null && $e->status === 403, 'session : envoi sans compte connecté, 4
 $ok($connecter('lea'), 'compte lea connecté');
 $post(['media' => 'film', 'id' => '500', 'saison' => '0', 'texte' => 'Mon avis <b>gras</b>', 'spoiler' => '1', 'retour' => '/film/500/']);
 [, $e] = $appeler([A::class, 'ecrire']);
-$ok($e !== null && $e->status === 303 && $e->location === '/film/500/#avis-moi' && Avis::mien($lea, 'film', 500, 0)['spoiler'], 'formulaire : avis publié, retour sur la fiche, ancre sur la carte');
+$ok($e !== null && $e->status === 303 && $e->location === '/film/500/' && Avis::mien($lea, 'film', 500, 0)['spoiler'],
+    'formulaire : avis publié, retour sur la fiche sans ancre (sinon le navigateur ignore autofocus et la confirmation n\'est pas lue)');
 $html = $fiche('film', 500);
 $ok(str_contains($html, 'Avis publié.') && str_contains($html, 'Mon avis &lt;b&gt;gras&lt;/b&gt;') && str_contains($html, 'Modifier ou supprimer mon avis') && str_contains($html, 'Supprimer mon avis'), 'formulaire : message posé dans la carte, avis rendu échappé, Modifier et Supprimer');
-$ok(preg_match('#<h3 id="t-mon-avis">Ta note et ton avis</h3>\s*<p class="message message--fait" role="status" tabindex="-1" autofocus><svg[^>]*class="ico"[^>]*>.*?</svg>Avis publié\.</p>#s', $html) === 1,
+$ok(preg_match('#<h3 id="t-mon-avis">Ton avis</h3>\s*<p class="message message--fait" role="status" tabindex="-1" autofocus><svg[^>]*class="ico"[^>]*>.*?</svg>Avis publié\.</p>#s', $html) === 1,
     'formulaire : avis publié, confirmation visible (coche) en tête de la carte, annoncée et focus au chargement (sans JavaScript)');
 $post(['media' => 'film', 'id' => '500', 'saison' => '0', 'texte' => str_repeat('b', 520), 'retour' => '/film/500/']);
 [, $e] = $appeler([A::class, 'ecrire']);
@@ -397,18 +398,22 @@ $ok($e !== null && $e->status === 303 && str_contains($html, '500 caractères au
     && str_contains($html, '<details class="avis-modifier" open>'), 'formulaire : texte trop long, erreur reliée au champ, saisie rendue, volet ouvert');
 $post(['media' => 'film', 'id' => '500', 'saison' => '0', 'texte' => 'x', 'retour' => '//piege.exemple/']);
 [, $e] = $appeler([A::class, 'ecrire']);
-$ok($e !== null && $e->location === '/#avis-moi', 'formulaire : retour vers un autre site, ramené à l\'accueil');
+$ok($e !== null && $e->location === '/', 'formulaire : retour vers un autre site, ramené à l\'accueil');
+$post(['media' => 'film', 'id' => '500', 'saison' => '0', 'texte' => str_repeat('c', 520), 'retour' => '/film/500/']);
+[, $e] = $appeler([A::class, 'ecrire']);
+$fiche('film', 500);
+$ok($e !== null && $e->location === '/film/500/#avis-moi', 'formulaire : texte refusé, retour à l\'ancre de la carte (le champ en erreur y est)');
 // Saison : même carte que la fiche d'un titre (décision du 2026-12-08) : note en demi-étoiles dans son propre formulaire
 // (« Noter », bouton secondaire), puis l'avis ; un seul bouton principal.
 $html = $fiche('serie', 100, 1);
-$ok(preg_match('~<h3 id="t-mon-avis">Ta note et ton avis<span class="sr"> sur la saison 1</span></h3>\s*(<p class="message[^>]*>.*?</p>\s*)?<form class="suivi-note" method="post" action="/suivi/avis/noter/">~s', $html) === 1
+$ok(preg_match('~<h3 id="t-ta-note">Ta note<span class="sr"> sur la saison 1</span></h3>\s*(<p class="message[^>]*>.*?</p>\s*)?<form class="suivi-note" method="post" action="/suivi/avis/noter/">.*?</section>\s*<aside[^>]*id="avis-moi"[^>]*>\s*<h3 id="t-mon-avis">Ton avis<span class="sr"> sur la saison 1</span></h3>~s', $html) === 1
     && str_contains($html, 'class="etoiles-saisie"') && substr_count($html, 'name="note" value="') === 11 && str_contains($html, 'name="note" value="9" checked')
     && !str_contains($html, '<select') && substr_count($html, 'class="bouton ') === 1 && str_contains($html, '<summary>Écrire ton avis</summary>'),
     'saison : note en étoiles (dix demi-points et « Sans note ») en tête de la carte, comme sur les fiches, un seul bouton principal');
 $saisonLea = ['media' => 'serie', 'id' => '100', 'saison' => '1', 'retour' => '/serie/100/saison/1/'];
 $post($saisonLea + ['note' => '', 'texte' => '  ']);
 [, $e] = $appeler([A::class, 'ecrire']);
-$ok($e !== null && $e->location === '/serie/100/saison/1/#avis-moi' && ($_SESSION['avis_message']['message'] ?? '') === 'Note de la saison effacée.' && Avis::mien($lea, 'serie', 100, 1) === null, 'saison : « Sans note » et avis vide, la note part');
+$ok($e !== null && $e->location === '/serie/100/saison/1/' && ($_SESSION['avis_message']['message'] ?? '') === 'Note de la saison effacée.' && Avis::mien($lea, 'serie', 100, 1) === null, 'saison : « Sans note » et avis vide, la note part');
 $post($saisonLea + ['note' => '', 'texte' => '']);
 [, $e] = $appeler([A::class, 'ecrire']);
 $ok($e !== null && ($_SESSION['avis_message']['message'] ?? '') === 'Choisis une note ou écris quelques mots.' && $_SESSION['avis_message']['type'] === 'erreur' && Avis::mien($lea, 'serie', 100, 1) === null, 'saison : ni note ni avis, erreur sans écriture');
@@ -450,14 +455,14 @@ foreach ([(string) $avisTom, '999999'] as $cible) {
 $ok(array_unique(array_values($rep)) === ['404 ' . Avis::INTROUVABLE], 'droits : avis d\'un non-ami ou inexistant, même 404 pour « j\'aime » et « répondre »');
 $post(['avis' => (string) $avisAlex, 'aime' => '1', 'retour' => '/film/500/']);
 [, $e] = $appeler([A::class, 'jaime']);
-$ok($e !== null && $e->status === 303 && $e->location === '/film/500/#avis-' . $avisAlex, 'formulaire : « j\'aime », retour sur l\'avis');
+$ok($e !== null && $e->status === 303 && $e->location === '/film/500/', 'formulaire : « j\'aime », retour sur la fiche (la confirmation posée sur l\'avis prend le focus)');
 $html = $fiche('film', 500);
 $ok(preg_match('~<li class="avis" id="avis-' . $avisAlex . '">.*?<p class="message message--fait avis__message" role="status" tabindex="-1" autofocus>.*?Tu aimes l&#039;avis de alex\.</p>~s', $html) === 1,
     'formulaire : « j\'aime » confirmé sur l\'avis visé (coche, phrase annoncée)');
 $post(['avis' => (string) $avisAlex, 'texte' => 'Bien vu', 'retour' => '/film/500/']);
 [, $e] = $appeler([A::class, 'repondre']);
 $html = $fiche('film', 500);
-$ok($e !== null && $e->location === '/film/500/#avis-' . $avisAlex && preg_match('#<li class="avis" id="avis-' . $avisAlex . '">.*?message--fait avis__message[^>]*>.*?Réponse envoyée\.</p>#s', $html) === 1,
+$ok($e !== null && $e->location === '/film/500/' && preg_match('#<li class="avis" id="avis-' . $avisAlex . '">.*?message--fait avis__message[^>]*>.*?Réponse envoyée\.</p>#s', $html) === 1,
     'formulaire : réponse envoyée, confirmée sur l\'avis visé');
 $post(['avis' => (string) $avisAlex, 'texte' => str_repeat('c', 250), 'retour' => '/film/500/']);
 [, $e] = $appeler([A::class, 'repondre']);
@@ -484,7 +489,7 @@ $html = $fiche('film', 501);
 $ok(str_contains($html, 'name="liste" value="film">Ajouter à mon top films</button>') && str_contains($html, 'name="liste" value="mixte">Ajouter à mon top mixte</button>') && !str_contains($html, '<select'), 'top : un bouton par top où le titre peut entrer, sans liste déroulante');
 $post(['media' => 'film', 'id' => '501', 'liste' => 'film', 'retour' => '/film/501/']);
 [, $e] = $appeler([A::class, 'topAjouter']);
-$ok($e !== null && $e->location === '/film/501/#avis-top' && array_column(Top::lire($lea, 'film'), 'cle') === ['film:501'] && count(Top::lire($alex, 'film')) === 9, 'formulaire : ajout au top de lea seulement');
+$ok($e !== null && $e->location === '/film/501/' && array_column(Top::lire($lea, 'film'), 'cle') === ['film:501'] && count(Top::lire($alex, 'film')) === 9, 'formulaire : ajout au top de lea seulement');
 $post(['liste' => 'film', 'cle' => 'film:500', 'sens' => 'bas']);
 [, $e] = $appeler([A::class, 'topOrdre']);
 $ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/@lea/top/?liste=film') && Top::lire($alex, 'film')[0]['cle'] === 'film:500', 'formulaire : « Descendre » un titre absent de son top ne touche pas le top d\'alex');

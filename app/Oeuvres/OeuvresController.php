@@ -329,7 +329,7 @@ final class OeuvresController
             'title' => $titre . ' · Kinzo',
             'noindex' => true,
             // Fiche : oeuvres.css porte aussi les cases des épisodes pour le visiteur ; compte : avis.css dans le head
-            // (carte « Ta note et ton avis », déjà là quand le bloc des avis la redemande) et suivi.css (formulaires de
+            // (cartes « Ta note » et « Ton avis », déjà là quand le bloc des avis la redemande) et suivi.css (formulaires de
             // suivi, confirmations). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
             'styles' => $fiche ? ['/assets/css/oeuvres.css', ...($visiteur ? [] : ['/assets/css/avis.css', '/assets/css/suivi.css'])] : ['/assets/css/recherche.css', '/assets/css/suivi.css'],
             // Fiches : flèches des rangées et onglets des titres liés (amélioration progressive).

@@ -205,7 +205,8 @@
   background: color-mix(in srgb, var(--color-text) 8%, var(--color-surface-2));
   overflow: hidden;
 }
-.personne__photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+/* Photo de TMDB en portrait (2:3) dans un cadre carré : cadrée par le haut, la tête n'est jamais coupée. */
+.personne__photo img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .personne__nom { font-weight: 700; line-height: 1.2; }
 .personne__role { font-size: var(--step--1); line-height: 1.3; color: var(--color-text-muted); }
 .rangee--peu { grid-template-columns: repeat(auto-fill, var(--carte)); grid-auto-flow: row; overflow: visible; }
@@ -397,7 +398,10 @@
 @container fiche-episodes (min-width: 96rem) {
   .fiche-episodes .episodes--fiche { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.fiche-episodes__pied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
+/* Le lien vers la page de la saison s'aligne sur le bouton « Tout cocher » (même hauteur), pas sur le milieu du
+   formulaire, qui porte aussi « Vu un autre jour ? » dessous. */
+.fiche-episodes__pied { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
+.fiche-episodes__page { min-height: var(--target); }
 .oeuvre-saison { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: var(--space-4); }
 .oeuvre-saison__affiche { padding: 0; }
 .oeuvre-saison__affiche img { width: 100%; height: 100%; object-fit: cover; }

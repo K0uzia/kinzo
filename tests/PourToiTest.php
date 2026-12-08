@@ -164,7 +164,7 @@ Suivi::cocher($lea, $d(10));
 Suivi::noter($alex, 'film', 10, 9);
 $ok(Notes::kinzo('film', 10) === ['nombre' => 1, 'moyenne' => 4.5], 'notes : une seule note, sa moyenne affichée dès la première (décision du 2026-12-08)');
 $html = View::capture('partials/oeuvres/notes', ['oeuvre' => $film]);
-$ok(str_contains($html, '>4,5</strong> sur 5') && str_contains($html, '>1 note</span>') && !str_contains($html, 'assez de notes') && !str_contains($html, 'alex') && !str_contains($html, '/@'),
+$ok(str_contains($html, '>4,5</strong> sur 5') && str_contains($html, '>(1 note)</span>') && !str_contains($html, 'assez de notes') && !str_contains($html, 'alex') && !str_contains($html, '/@'),
     'notes : une note, « 1 note » au singulier, jamais qui a noté (ni pseudo ni lien de profil)');
 Suivi::noter($lea, 'film', 10, 8);
 $ok(Notes::kinzo('film', 10) === ['nombre' => 2, 'moyenne' => 4.3], 'notes : deux notes (4,5 ; 4), moyenne 4,3');
