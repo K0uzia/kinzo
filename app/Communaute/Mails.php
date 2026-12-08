@@ -33,7 +33,7 @@ final class Mails
             $texte = 'Salut ' . $pseudo . ',' . $l . $l
                 . $ta . ' « ' . $nom . ' » a été masqué' . $e . ' par la modération de Kinzo, après un ou plusieurs signalements de membres.' . $l . $l
                 . 'Raison :' . $l . (string) $raison . $l . $l
-                . 'Ce que ça change : ' . ($objet['sorte'] === 'avis' ? 'personne d\'autre ne le lit plus, ni sur la fiche, ni sur ton profil' : 'les autres membres ne ' . $la . ' voient plus, ni dans Explorer, ni sur ton profil') . '. Toi, tu ' . $la
+                . 'Ce que ça change : ' . ($objet['sorte'] === 'avis' ? 'personne d\'autre ne le lit plus, ni sur la fiche, ni sur ton profil' : 'les autres membres ne ' . $la . ' voient plus, ni dans les ' . mb_strtolower(\App\Navigation\Navigation::LISTES_MEMBRES) . ', ni sur ton profil') . '. Toi, tu ' . $la
                 . ' vois encore, avec cette raison écrite dessus, et tu peux ' . $la . ' modifier ou ' . $la . ' supprimer.' . $l
                 . ($adresse !== null ? 'Adresse : ' . $adresse . $l : '') . $l
                 . 'La décision a été prise par une personne, pas par un programme, d\'après les conditions de publication de Kinzo'

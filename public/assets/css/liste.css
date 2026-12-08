@@ -5,6 +5,8 @@
 /* Ma liste : tête, statuts en onglets-tuiles, réglages en commandes segmentées, grille d'affiches ou lignes. */
 .ma-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-3) var(--space-6); }
 .ma-liste__tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
+/* Titre du haut de page à la même échelle que les pages de Découvrir (listes.css), aligné à gauche ici. */
+.ma-liste__tete h1 { font-size: clamp(2.75rem, 2rem + 3vw, 4rem); }
 .ma-liste__total { font-weight: 600; color: var(--color-text-muted); }
 
 /* Statuts : onglets soulignés (libellé, nombre en Oswald à côté), comme le menu ; l'onglet courant porte le filet ambre,
@@ -62,10 +64,10 @@
 .ma-liste__vide { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-5) var(--space-3); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; }
 .ma-liste__vide p { max-width: 40ch; }
 
-/* Grille : affiches avec la progression posée dans le bas, « Vu » de l'épisode suivant sous la carte. Moins de 8 titres
-   (5 à 7, les cartes larges prennent 1 à 4) : les affiches s'étirent pour remplir la rangée. */
-.ma-liste__grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-5) var(--space-3); }
-.ma-liste__grille:not(:has(> li:nth-child(8))) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+/* Grille : affiches avec la progression posée dans le bas, « Vu » de l'épisode suivant sous la carte. Moins de titres que
+   de places sur une rangée (les cartes larges prennent 1 à 4) : les affiches s'étirent pour la remplir, jamais une place
+   vide au bout (8 titres à 1920 px, revue du 2026-12-08). */
+.ma-liste__grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-5) var(--space-3); }
 .carte-liste { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
 .ma-liste__grille .carte-affiche { grid-template-columns: minmax(0, 1fr); align-content: start; overflow-wrap: anywhere; color: inherit; }
 .carte-liste .affiche .barre-suivi { position: absolute; right: 0.625rem; bottom: 0.625rem; left: 0.625rem; width: calc(100% - 1.25rem); height: 0.3125rem; box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-ombre) 35%, transparent); z-index: 1; }
@@ -166,6 +168,11 @@
      partagent la rangée et passent à la ligne quand le texte est agrandi. */
   .ma-liste__reglages { display: grid; gap: var(--space-3); }
   .ma-liste__groupe--vue { margin-left: 0; }
+  /* Statuts sur une rangée à 390 px (écarts plus courts) ; passés à la ligne (texte agrandi), un filet sous chaque
+     rangée, le trait ambre sous l'onglet courant (revue du 2026-12-08). */
+  .ma-liste__statuts ul { gap: 0; border-bottom: 0; }
+  .ma-liste__statuts li { flex-grow: 1; padding-right: var(--space-3); border-bottom: 1px solid var(--color-line); }
+  .ma-liste__statuts li:last-child { padding-right: 0; }
   .segment li { flex: 1 1 auto; }
   .segment a { padding-inline: var(--space-2); }
   .ligne-titre { grid-template-columns: min(3.5rem, 22%) minmax(0, 1fr); }

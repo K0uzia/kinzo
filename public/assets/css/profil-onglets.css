@@ -10,15 +10,16 @@
 .profil-onglets a[aria-current] { color: var(--color-text); }
 .profil-onglets .trait { position: absolute; right: 0; bottom: -1px; left: 0; height: 0.1875rem; border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); }
 /* Sous-navigation d'un espace (partials/sous-nav) : un composant à elle, distinct des onglets soulignés des filtres et
-   statuts de la page (revue visuelle du 2026-12-08) : pastilles à contour, la page courante en aplat inversé (même dessin
-   que le choix de saison des fiches) ; centrée sous un titre centré (Découvrir). */
+   statuts de la page (revue visuelle du 2026-12-08) : pastilles à contour, la page courante à contour double ambre et
+   texte plein, jamais en aplat (réservé aux segments et filtres de Ma liste, seconde revue du 2026-12-08) ; centrée
+   sous un titre centré (Découvrir). */
 .sous-nav { margin-block: var(--space-2) var(--space-3); }
 /* Pastilles de 36 px de haut (24 px au moins, WCAG 2.5.8), serrées : les trois de Découvrir tiennent sur une ligne dès 375 px (390 px mesuré). */
 .sous-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }
 .sous-nav--centree ul { justify-content: center; }
 .sous-nav a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.625rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
 .sous-nav a:not([aria-current]):hover { border-color: var(--color-text); color: var(--color-text); }
-.sous-nav a[aria-current] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
+.sous-nav a[aria-current] { border-color: var(--color-marque-sur-fond); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-marque-sur-fond); }
 /* Téléphone : cinq onglets au plus (Listes, V3) ; chez soi, libellés courts (« Listes ») pour tenir sur une rangée. */
 .profil-onglets__court { display: none; }
 @media (max-width: 47.99rem) {
