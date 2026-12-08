@@ -8,14 +8,18 @@ namespace App\Core;
  * Copies servies des feuilles de style et des scripts, sans commentaires (décision du 2026-12-06) : les sources
  * commentées restent dans public/assets/css et public/assets/js ; les copies, générées, vont dans public/assets/min
  * (jamais versionnées, jamais modifiées à la main). asset() sert la copie quand elle est à jour, sinon la source.
- * Seuls les commentaires, les retraits en début de ligne et les lignes vides sont retirés : le code reste identique,
- * chaîne par chaîne et ligne par ligne (fin de ligne gardée pour l'insertion automatique des points-virgules du JS).
+ * Script : seuls les commentaires, les retraits en début de ligne et les lignes vides sont retirés ; le code reste
+ * identique, chaîne par chaîne et ligne par ligne (fin de ligne gardée pour l'insertion automatique des points-virgules).
+ * Feuille de style : en plus, les blancs sans effet (autour de { } ; , et après :) et le dernier point-virgule d'un
+ * bloc ; chaînes et url() intactes (vérifié : mêmes règles lues par Chromium et Firefox, toutes les feuilles du site).
  * La ligne SPDX (licence) est gardée.
  */
 final class Allegement
 {
     public const DOSSIER = '/assets/min';
     private const FIN = "\n";
+    /** Script : ponctuation autour de laquelle une espace ne change rien. */
+    private const COLLANTS = '{}(),;:=';
 
     /** Adresse de la copie d'une source de public/assets/css ou js, null pour tout autre fichier. */
     public static function adresse(string $source): ?string
@@ -103,35 +107,66 @@ final class Allegement
         }
     }
 
-    /** Feuille de style sans commentaires ni retraits ; chaînes et url() recopiées telles quelles. */
+    /**
+     * Feuille de style sans commentaires ni retraits ; chaînes et url() recopiées telles quelles. Hors chaîne, les blancs
+     * se réduisent à une espace, retirée autour de { } ; , et après : (jamais avant : « a :hover » garde sa signification).
+     */
     public static function css(string $texte): string
     {
         $sortie = '';
+        $blanc = false;
+        // Ajoute du code ou une chaîne ; un blanc en attente devient une espace seulement là où elle compte.
+        $poser = static function (string $morceau) use (&$sortie, &$blanc): void {
+            if ($blanc && $sortie !== '' && !str_contains("{};,:\n", substr($sortie, -1)) && !str_contains('{};,', $morceau[0])) {
+                $sortie .= ' ';
+            }
+            $blanc = false;
+            // Dernier point-virgule d'un bloc : sans effet.
+            if ($morceau === '}' && str_ends_with($sortie, ';')) {
+                $sortie = substr($sortie, 0, -1);
+            }
+            $sortie .= $morceau;
+        };
+        $code = static function (string $morceau) use (&$blanc, $poser): void {
+            foreach (str_split($morceau) as $c) {
+                if (ctype_space($c)) {
+                    $blanc = true;
+                } else {
+                    $poser($c);
+                }
+            }
+        };
         $n = strlen($texte);
         $i = 0;
         while ($i < $n) {
             $c = $texte[$i];
             if ($c === '"' || $c === "'") {
                 $fin = self::finChaine($texte, $i, $c);
-                $sortie .= substr($texte, $i, $fin - $i);
+                $poser(substr($texte, $i, $fin - $i));
                 $i = $fin;
             } elseif ($c === '/' && ($texte[$i + 1] ?? '') === '*') {
                 $fin = strpos($texte, '*/', $i + 2);
                 $fin = $fin === false ? $n : $fin + 2;
-                self::code($sortie, self::remplacant(substr($texte, $i, $fin - $i), $sortie, $texte[$fin] ?? '', true));
+                $commentaire = substr($texte, $i, $fin - $i);
+                if (str_contains($commentaire, 'SPDX-License-Identifier')) {
+                    $poser($commentaire);
+                    $sortie .= self::FIN;
+                } else {
+                    $code(self::remplacant($commentaire, $sortie, $texte[$fin] ?? '', true));
+                }
                 $i = $fin;
             } elseif (strncasecmp(substr($texte, $i, 4), 'url(', 4) === 0 && preg_match('/\G\s*[^"\'\s]/A', $texte, $m, 0, $i + 4) === 1) {
                 // url() sans guillemets : « // » ou « /* » y sont du texte.
                 $fin = strpos($texte, ')', $i);
                 $fin = $fin === false ? $n : $fin + 1;
-                $sortie .= substr($texte, $i, $fin - $i);
+                $poser(substr($texte, $i, $fin - $i));
                 $i = $fin;
             } else {
-                self::code($sortie, $c);
+                $code($c);
                 $i++;
             }
         }
-        return ltrim($sortie) === '' ? '' : rtrim($sortie) . self::FIN;
+        return trim($sortie) === '' ? '' : trim($sortie) . self::FIN;
     }
 
     /** Script sans commentaires ni retraits ; chaînes, gabarits `…${}…` et expressions régulières recopiés tels quels. */
@@ -183,13 +218,18 @@ final class Allegement
                 $fin = strpos($texte, "\n", $i);
                 $fin = $fin === false ? $n : $fin;
                 if (str_contains(substr($texte, $i, $fin - $i), 'SPDX-License-Identifier')) {
-                    self::code($sortie, substr($texte, $i, $fin - $i));
+                    $sortie .= substr($texte, $i, $fin - $i);
                 }
                 $i = $fin;
             } elseif ($c === '/' && $suivant === '*') {
                 $fin = strpos($texte, '*/', $i + 2);
                 $fin = $fin === false ? $n : $fin + 2;
-                self::code($sortie, self::remplacant(substr($texte, $i, $fin - $i), $sortie, $texte[$fin] ?? '', false));
+                $commentaire = substr($texte, $i, $fin - $i);
+                if (str_contains($commentaire, 'SPDX-License-Identifier')) {
+                    $sortie .= $commentaire;
+                } else {
+                    self::code($sortie, self::remplacant($commentaire, $sortie, $texte[$fin] ?? '', false));
+                }
                 $i = $fin;
             } elseif ($c === '/' && self::debutRegex($dernier, $mot)) {
                 $j = $i + 1;
@@ -286,8 +326,10 @@ final class Allegement
     }
 
     /**
-     * Ajoute du code hors chaîne : retrait en début de ligne, blancs en fin de ligne et lignes vides retirés (le texte des
-     * chaînes et des gabarits, ajouté à part, n'y passe jamais).
+     * Ajoute du code de script hors chaîne : retrait en début de ligne, blancs en fin de ligne et lignes vides retirés ;
+     * espaces retirées autour de { } ( ) , ; : = (aucun jeton ne s'y forme en collant ses voisins ; les fins de ligne,
+     * qui décident des points-virgules automatiques, restent). Le texte des chaînes, gabarits et expressions régulières,
+     * ajouté à part, n'y passe jamais : une espace en fin de sortie vient toujours du code.
      */
     private static function code(string &$sortie, string $texte): void
     {
@@ -298,9 +340,14 @@ final class Allegement
                 if (!($sortie === '' || str_ends_with($sortie, "\n"))) {
                     $sortie .= "\n";
                 }
-            } elseif (($c === ' ' || $c === "\t" || $c === "\r") && $debutDeLigne) {
-                continue;
+            } elseif ($c === ' ' || $c === "\t" || $c === "\r") {
+                if (!$debutDeLigne && !str_contains(self::COLLANTS . ' ', substr($sortie, -1))) {
+                    $sortie .= ' ';
+                }
             } else {
+                if (str_contains(self::COLLANTS, $c)) {
+                    $sortie = rtrim($sortie, ' ');
+                }
                 $sortie .= $c;
             }
         }

@@ -437,7 +437,7 @@ $prives = array_filter((array) $fichiers, static function (string $u): bool {
 });
 $ok(is_array($fichiers) && $fichiers[0] === '/hors-ligne/' && $prives === [] && count(array_filter($fichiers, static fn (string $u): bool => str_starts_with($u, '/assets/'))) === count($fichiers) - 1,
     'service worker : seule la page hors ligne et des fichiers de /assets/ sont gardés, aucune page privée');
-$ok(preg_match('/^const VERSION = "[0-9a-f]{16}";$/m', $sw) === 1 && str_contains($sw, "credentials: page ? 'omit'") && str_contains($sw, 'no-store|private') && !str_contains($sw, 'innerHTML'), 'service worker : version, page hors ligne demandée sans cookie, réponses private ou no-store refusées');
+$ok(preg_match('/^const VERSION = "[0-9a-f]{16}";$/m', $sw) === 1 && preg_match("/credentials: ?page \\? 'omit'/", $sw) === 1 && str_contains($sw, 'no-store|private') && !str_contains($sw, 'innerHTML'), 'service worker : version, page hors ligne demandée sans cookie, réponses private ou no-store refusées');
 unset($_COOKIE[App\Core\Session::name()]);
 $_SERVER['REQUEST_URI'] = '/hors-ligne/';
 $_SERVER['REQUEST_METHOD'] = 'GET';
