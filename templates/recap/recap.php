@@ -45,8 +45,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
 /** Grand chiffre qui compte jusqu'à sa valeur : un nombre, jamais une année (ouverture, année de sortie) ni un nom. */
 $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'], ['ouverture', 'annee'], true) && preg_match('/\d/', (string) ($e['grand'] ?? '')) === 1;
 /** Écran en deux côtés sur grand écran (texte et visuel, recap.css) : les côtés alternent d'un tel écran au suivant. */
-$deuxCotes = static fn (array $e): bool => in_array($e['compo'], ['grille', 'liste', 'anneau', 'remplissage', 'eventail', 'portrait', 'affiche', 'livres', 'duo', 'tombes', 'pile'], true)
-    || ($e['compo'] === 'geant' && !empty($e['cases']));
+$deuxCotes = static fn (array $e): bool => in_array($e['compo'], ['grille', 'liste', 'anneau', 'remplissage', 'eventail', 'portrait', 'tombes', 'pile'], true);
 $miroir = false;
 ?>
 <?php partial('ariane', ['etapes' => $ariane]) ?>
@@ -122,13 +121,18 @@ $miroir = false;
       <p class="recap__aide" hidden data-recap-aide="auto"><span class="recap__aide-doigt">Ça défile tout seul. Touche à gauche ou à droite pour naviguer, garde le doigt posé pour une pause.</span><span class="recap__aide-souris">Ça défile tout seul. Clique à gauche ou à droite, ou prends les flèches du clavier ; Espace met en pause.</span></p>
       <p class="recap__aide" hidden data-recap-aide="manuel"><span class="recap__aide-doigt">Touche à droite, ou appuie sur la flèche, pour la suite.</span><span class="recap__aide-souris">Clique à droite, ou prends la flèche droite du clavier, pour la suite.</span></p>
 <?php endif ?>
-<?php elseif ($c === 'geant'): ?>
+<?php elseif ($c === 'geant'):
+    if (empty($e['cases'])):
+        // Sans jours (série terminée, mieux noté sans image) : la bobine de la cabine de projection derrière le chiffre. ?>
+      <svg class="recap-scene recap-bobine" viewBox="0 0 200 200" focusable="false" aria-hidden="true"><circle cx="100" cy="100" r="96"/><circle class="recap-bobine__creux" cx="100" cy="100" r="14"/><?php for ($t = 0; $t < 6; $t++): $a = deg2rad(60 * $t - 90); ?><circle class="recap-bobine__creux" cx="<?= round(100 + 52 * cos($a), 2) ?>" cy="<?= round(100 + 52 * sin($a), 2) ?>" r="26"/><?php endfor ?><circle class="recap-bobine__bord" cx="100" cy="100" r="96"/></svg>
+<?php endif ?>
       <?= $sur ?>
 
       <?= $grand ?>
 
-<?php if (!empty($e['cases'])): $n = count($e['cases']); ?>
-      <svg class="recap-cases" data-recap-cascade viewBox="0 0 <?= min(10, $n) * 12 - 2 ?> <?= (int) ceil($n / 10) * 12 - 2 ?>" focusable="false" aria-hidden="true"><?php foreach ($e['cases'] as $k => $part): $x = ($k % 10) * 12; $y = intdiv($k, 10) * 12; ?><rect class="recap-cases__fond" x="<?= $x ?>" y="<?= $y ?>" width="10" height="10" rx="2"/><rect class="recap-cases__plein" x="<?= $x ?>" y="<?= $y ?>" width="<?= round(10 * $part, 2) ?>" height="10" rx="2"/><?php endforeach ?></svg>
+<?php if (!empty($e['cases'])):
+    // Un billet de cinéma par jour passé devant l'écran ; le dernier, entamé, est déchiré à sa part (au quart près). ?>
+      <span class="recap-billets" aria-hidden="true" data-recap-cascade><?php foreach ($e['cases'] as $part): $q = (int) round(4 * (float) $part); ?><i class="recap-billet<?= $q < 4 ? ' recap-billet--q' . max(1, $q) : '' ?>"></i><?php endforeach ?></span>
 <?php endif ?>
       <?= $phrase ?>
 
@@ -173,7 +177,7 @@ $miroir = false;
       <?= $sur ?>
 
       <div class="recap-anneau">
-        <svg viewBox="0 0 120 120" focusable="false" aria-hidden="true"><circle class="recap-anneau__fond" cx="60" cy="60" r="54"/><circle class="recap-anneau__part" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="<?= min(100, (int) $e['journee']) ?> 100"/></svg>
+        <svg viewBox="0 0 120 120" focusable="false" aria-hidden="true"><circle class="recap-anneau__fond" cx="60" cy="60" r="54"/><circle class="recap-anneau__heures" cx="60" cy="60" r="45" pathLength="24" stroke-dasharray="0.07 0.93"/><circle class="recap-anneau__part" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="<?= min(100, (int) $e['journee']) ?> 100"/></svg>
         <?= $grand ?>
 
         <span class="recap-anneau__part-texte" aria-hidden="true"><?= (int) $e['journee'] ?>&nbsp;% de la journée</span>
@@ -239,6 +243,7 @@ $miroir = false;
       <?= $phrase ?>
 
 <?php elseif ($c === 'affiche'): ?>
+      <span class="recap-scene recap-scene--rideaux" aria-hidden="true"></span>
       <?= $sur ?>
 
       <div class="recap-note">
@@ -260,8 +265,10 @@ $miroir = false;
 
       <?= $grand ?>
 
-<?php if ($nb >= 1): $col = min(10, $nb); $lignes = (int) ceil($nb / 10); ?>
-      <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" data-recap-cascade viewBox="0 0 <?= $col * 9 - 2 ?> <?= $lignes * 26 - 2 ?>" focusable="false" aria-hidden="true"><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 10) * 9; $y = intdiv($k, 10) * 26; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="24" rx="1"/><rect x="<?= $x ?>" y="<?= $r < 0.95 ? round($y + 24 * (1 - $r), 2) : $y ?>" width="7" height="<?= $r < 0.95 ? round(24 * $r, 2) : 24 ?>" rx="1"/><?php endfor ?></svg>
+<?php if ($nb >= 1): $col = min(20, $nb); $lignes = (int) ceil($nb / 20); ?>
+<?php // La bibliothèque : vingt livres par étagère, hauteurs et teintes de dos variées (ordre fixe), une planche sous chaque
+      // rang ; un seul livre se remplit à la part lue. ?>
+      <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" data-recap-cascade viewBox="-2 0 <?= $col * 9 + 2 ?> <?= $lignes * 30 ?>" focusable="false" aria-hidden="true"><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 20) * 9; $base = intdiv($k, 20) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="<?= $h ?>" rx="0.8"/><rect<?= $k % 3 === 1 ? ' class="recap-livres__clair"' : '' ?> x="<?= $x ?>" y="<?= $haut ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php if ($k % 20 === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
 <?php if ($par > 1): ?>
       <p class="recap-livres__echelle" aria-hidden="true">Un livre pour <?= $par ?> lectures</p>
 <?php endif ?>
@@ -333,6 +340,7 @@ $miroir = false;
     <section class="recap__ecran recap__ecran--fin recap-fin" id="ecran-fin" aria-labelledby="t-fin" data-ecran data-recap-fin
       data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
       data-titre="<?= e((string) ($fin['tete']['titre'] ?? '')) ?>"<?php if (($fin['tete']['oeuvre_id'] ?? null) !== null && ($u = Affiches::url('oeuvre', (int) $fin['tete']['oeuvre_id'], 'a500', $fin['tete']['affiche'])) !== null): ?> data-affiche="<?= e($u) ?>"<?php endif ?>>
+      <div class="recap-fin__ticket" data-recap-cascade>
       <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="<?= e(asset('/assets/kinzo-mark.svg')) ?>" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
       <div class="recap-fin__corps">
 <?= $affiche($fin['tete'], 'recap-fin__affiche', '(orientation: landscape) and (min-width: 48rem) 20vw, 45vw') ?>
@@ -355,6 +363,7 @@ $miroir = false;
 <?php endif ?>
       </div>
       <p class="recap-fin__billet"><span class="recap-fin__temps"><span class="recap-fin__heures" data-recap-compte><?= e((string) $fin['heures']) ?></span> <span class="recap-fin__legende">devant l'écran</span></span> <span class="recap-fin__talon"><span class="recap-fin__legende">soit</span> <span class="recap-fin__jours" data-recap-compte><?= e($joursNombre) ?></span> <span class="recap-fin__legende"><?= e($joursUnite) ?></span></span></p>
+      </div>
       <div class="recap__actions" data-recap-actions>
         <button class="bouton" type="button" hidden aria-haspopup="dialog" data-recap-ouvrir>Partager l'image</button>
         <p class="recap__note" data-recap-sans-js>Partager ou télécharger l'image demande JavaScript : sans lui, une capture d'écran fera l'affaire.</p>

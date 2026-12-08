@@ -264,7 +264,7 @@
     const l = r.getBoundingClientRect().width;
     const taille = parseFloat(getComputedStyle(g).fontSize);
     if (!l || !dispo) return;
-    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * (grand ? 0.42 : 0.3));
+    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * (grand && !e.querySelector('.recap-billets') ? 0.42 : 0.3));
     if (cible > taille * 1.05) g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
   };
   // Images de l'écran suivant chargées pendant que l'écran courant se lit : elles sont là quand il entre.
@@ -774,6 +774,9 @@
     };
     ouvrir.addEventListener('click', () => {
       dire('');
+      // La fenêtre s'ouvre hors du plein écran du navigateur (le récap reste en plein cadre) : sinon Firefox garde la
+      // première pression sur Échap pour sortir de son plein écran, et la fenêtre ne se ferme pas.
+      if (plein && document.exitFullscreen) { plein = false; document.exitFullscreen().catch(() => null); }
       fenetre.showModal();
       montrer();
     });
