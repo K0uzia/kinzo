@@ -27,19 +27,13 @@ try {
 }
 $chemin = current_path();
 $courant = static fn (string $href): bool => $href === '/' ? $chemin === '/' : str_starts_with($chemin, $href);
-// Contenu des membres (V3) : Explorer dans le menu, Mes listes, Mes favoris et, pour l'administrateur, Signalements dans le
-// menu du compte ; absents tant que la migration 490 n'est pas appliquée. Défis à côté d'Explorer (décision du 2026-12-08),
-// absent tant que la migration 510 n'est pas appliquée.
+// Navigation en quatre espaces (App\Navigation\Navigation, décision du 2026-12-08) : l'entrée de l'espace reste courante
+// sur toutes ses pages (Découvrir sur Incontournables, Listes des membres et Défis ; Ma liste sur le Calendrier…).
+// Contenu des membres (V3) : Signalements dans le menu du compte pour l'administrateur, après la migration 490.
 $communaute = $compte && class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
-$defis = $compte && \App\Defis\Defis::actif();
-$menu = $compte ? ['/' => ['Accueil', 'accueil'], '/liste/' => ['Ma liste', 'liste'], '/ce-soir/' => ['Ce soir', 'lecture'], '/incontournables/' => ['Incontournables', 'listes']] + ($communaute ? ['/explorer/' => ['Explorer', 'listes']] : []) + ($defis ? ['/defis/' => ['Défis', 'listes']] : []) + ['/amis/' => ['Amis', 'amis'], '/calendrier/' => ['Calendrier', 'calendrier'], '/stats/' => ['Stats', 'stats']] : [];
-$onglets = $compte && empty($sansOnglets) ? ['/' => ['Accueil', 'accueil'], '/recherche/' => ['Recherche', 'recherche'], '/liste/' => ['Ma liste', 'liste'], '/incontournables/' => ['Incontournables', 'listes'], '/stats/' => ['Stats', 'stats']] : [];
-$pages = $compte
-    ? ['/' => 'Accueil', '/liste/' => 'Ma liste', '/ce-soir/' => 'Ce soir', '/incontournables/' => 'Incontournables'] + ($communaute ? ['/explorer/' => 'Explorer'] : [])
-        + ['/amis/' => 'Amis', '/calendrier/' => 'Calendrier', '/stats/' => 'Stats', '/recherche/' => 'Recherche', '/@' . rawurlencode((string) $compte['pseudo']) . '/' => 'Mon profil']
-        + ($communaute ? ['/@' . rawurlencode((string) $compte['pseudo']) . '/listes/' => 'Mes listes'] + \App\Communaute\Blocs::pages($compte) : [])
-        + (\App\Defis\Defis::actif() ? ['/defis/' => 'Défis'] : []) + [\App\Membre\MembreMails::page() => 'Réglages']
-    : ['/' => 'Accueil', '/recherche/' => 'Recherche', '/compte/inscription/' => 'Créer mon compte', '/compte/connexion/' => 'Se connecter'];
+$espace = $compte ? \App\Navigation\Navigation::espace($chemin, (string) $compte['pseudo']) : null;
+$menu = $compte ? \App\Navigation\Navigation::menu() : [];
+$onglets = $compte && empty($sansOnglets) ? \App\Navigation\Navigation::onglets($compte) : [];
 $credit = config('credit');
 // Trait de la page courante (menu du haut, onglets du bas) : élément à part pour glisser d'un lien à l'autre pendant la
 // transition entre pages (view-transition-name dans site.css) ; décor seul.
@@ -166,8 +160,8 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
 <?php if ($menu): ?>
     <nav class="menu" aria-label="Menu principal">
       <ul>
-<?php foreach ($menu as $href => [$libelle]): ?>
-        <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= e($libelle) ?><?= $courant($href) ? $trait : '' ?></a></li>
+<?php foreach ($menu as $href => [$libelle, $sien]): $ici = $sien === $espace; ?>
+        <li<?= $sien === 'recherche' ? ' class="menu__recherche"' : '' ?>><a href="<?= e($href) ?>"<?= $ici ? ' aria-current="' . ($href === $chemin ? 'page' : 'true') . '"' : '' ?>><?= e($libelle) ?><?= $ici ? $trait : '' ?></a></li>
 <?php endforeach ?>
       </ul>
     </nav>
@@ -176,17 +170,6 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
       <button class="icone-bouton" type="button" data-theme-bascule aria-pressed="false" aria-label="Thème clair" title="Thème clair" hidden><?php partial('icone', ['nom' => 'theme']) ?></button>
       <a class="icone-bouton" href="/recherche/" aria-label="Rechercher" data-recherche-ouvrir<?= str_starts_with($chemin, '/recherche/') ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'recherche']) ?></a>
 <?php if ($compte): ?>
-<?php // Téléphone : le menu du haut est masqué et les onglets du bas n'ont que 5 places ; ce bouton ouvre toutes les pages (sans JavaScript : details). ?>
-      <details class="menu-mobile" data-menu-mobile>
-        <summary class="icone-bouton" aria-label="Menu"><?php partial('icone', ['nom' => 'menu']) ?></summary>
-        <nav class="menu-mobile__panneau" aria-label="Toutes mes pages">
-          <ul>
-<?php foreach ($pages as $href => $libelle): if ($href === '/recherche/') { continue; } ?>
-            <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
-<?php endforeach ?>
-          </ul>
-        </nav>
-      </details>
 <?php // Menu du compte sur l'avatar (décision du 2026-12-08) : details, sans JavaScript aussi ; Échap et clic ailleurs par site.js (data-menu). Déconnexion : vrai formulaire POST (adresse d'envoi des notifications jointe par site.js). ?>
       <details class="menu-compte" data-menu>
         <summary class="avatar" aria-label="Menu du compte"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></summary>
@@ -208,8 +191,12 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
           </form>
         </div>
       </details>
-<?php else: ?>
-      <a class="lien-connexion" href="<?= e(\App\Membre\MembreMails::chemin('connexion/') . ($retourPage !== null && $retourPage !== '/' ? '?retour=' . rawurlencode($retourPage) : '')) ?>"><span class="lien-connexion__texte">Se connecter</span><span class="lien-connexion__court"><span class="lien-connexion__lie"> à ton </span>compte</span></a>
+<?php else: $suiteVisiteur = $retourPage !== null && $retourPage !== '/' ? '?retour=' . rawurlencode($retourPage) : ''; ?>
+      <a class="lien-connexion" href="<?= e(\App\Membre\MembreMails::chemin('connexion/') . $suiteVisiteur) ?>"><span class="lien-connexion__texte">Se connecter</span><span class="lien-connexion__court"><span class="lien-connexion__lie"> à ton </span>compte</span></a>
+<?php // Visiteur (navigation.md, point 8) : « Créer un compte » en bouton secondaire quand la ligne a la place ; sinon la fenêtre du compte le propose. ?>
+<?php if (!str_starts_with($chemin, \App\Membre\MembreMails::chemin(''))): ?>
+      <a class="bouton-secondaire entete__inscription" href="<?= e(\App\Membre\MembreMails::chemin('inscription/') . $suiteVisiteur) ?>">Créer un compte</a>
+<?php endif ?>
 <?php endif ?>
     </div>
   </div>
@@ -256,8 +243,8 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
 <?php if ($onglets): ?>
 <nav class="onglets" aria-label="Navigation rapide">
   <ul>
-<?php foreach ($onglets as $href => [$libelle, $icone]): ?>
-    <li><a href="<?= e($href) ?>"<?= $courant($href) ? ' aria-current="page"' : '' ?>><?= $courant($href) ? $trait : '' ?><?php partial('icone', ['nom' => $icone]) ?><span><?= e($libelle) ?></span></a></li>
+<?php foreach ($onglets as $href => [$libelle, $icone, $sien]): $ici = $sien === $espace; ?>
+    <li><a href="<?= e($href) ?>"<?= $ici ? ' aria-current="' . ($href === $chemin ? 'page' : 'true') . '"' : '' ?>><?= $ici ? $trait : '' ?><?php if ($icone !== null): partial('icone', ['nom' => $icone]); else: ?><span class="avatar onglets__avatar" aria-hidden="true"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></span><?php endif ?><span><?= e($libelle) ?></span></a></li>
 <?php endforeach ?>
   </ul>
 </nav>

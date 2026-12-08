@@ -182,7 +182,9 @@ $_COOKIE = [];
 $ok($e === null && str_contains($html, 'Le Premier') && !str_contains($html, 'Ton suivi') && !str_contains($html, 'Mes visionnages')
     && !str_contains($html, 'dernière fois') && !str_contains($html, 'alex') && !str_contains($html, 'name="note"'), 'visiteur : fiche lisible, sans aucune donnée de membre (suivi, visionnages, note)');
 $inscription = '/compte/inscription/?retour=' . rawurlencode('/film/10/');
-$ok(substr_count($html, 'href="' . e($inscription) . '"') === 3 && !str_contains($html, 'action="/suivi/'), 'visiteur : « Vu », « Ajouter », « Noter » mènent à la création de compte avec retour sur la fiche');
+$principal = (string) strstr($html, '<main');
+$ok(substr_count($principal, 'href="' . e($inscription) . '"') === 3 && !str_contains($html, 'action="/suivi/'), 'visiteur : « Vu », « Ajouter », « Noter » mènent à la création de compte avec retour sur la fiche');
+$ok(str_contains((string) strstr($html, '<main', true), 'class="bouton-secondaire entete__inscription" href="' . e($inscription) . '">Créer un compte</a>'), 'visiteur : « Créer un compte » dans l\'en-tête, avec retour sur la page');
 $ok(str_contains($html, '>4,5</strong> sur 5'), 'visiteur : moyenne de Kinzo visible sur la fiche');
 $_SERVER['REQUEST_URI'] = '/film/10/?retour=//autre.exemple';
 $ok(O::entrees('//autre.exemple')['inscription'] === '/compte/inscription/', 'visiteur : un retour qui sort du site est ignoré');

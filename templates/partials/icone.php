@@ -15,6 +15,8 @@ $traces = [
     'externe' => 'M14 4 H20 V10 M20 4 L11 13 M18 14 V20 H4 V6 H10',
     'plus' => 'M5 12 H5.01 M12 12 H12.01 M19 12 H19.01',
     'cadenas' => 'M6 11 H18 V20 H6 Z M8.5 11 V8 a3.5 3.5 0 0 1 7 0 V11',
+    'amis' => 'M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7z M3 20 a6 6 0 0 1 12 0 M15.5 4.6 a3.3 3.3 0 0 1 0 6.3 M17.5 14 a5.5 5.5 0 0 1 3.5 6',
+    'decouvrir' => 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18z M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z',
 ];
 ?>
 <svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="<?= e($traces[$nom]) ?>" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>

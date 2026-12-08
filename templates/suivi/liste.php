@@ -63,6 +63,7 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/liste/', 'Ma liste']]]) ?>
 <?php if ($total === 0): ?>
+<?php partial('sous-nav', ['espace' => 'liste', 'courante' => '/liste/']) ?>
 <section class="conteneur suivi-vide" aria-labelledby="t-liste" data-zone="liste" data-zone-json>
   <img class="suivi-vide__logo" src="/assets/kinzo-mark.svg" width="160" height="160" alt="">
   <h1 id="t-liste">Ta liste est vide</h1>
@@ -76,6 +77,7 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
     <h1 id="t-liste">Ma liste</h1>
     <p class="ma-liste__total"><?= $total ?> titre<?= $total > 1 ? 's' : '' ?> suivi<?= $total > 1 ? 's' : '' ?></p>
   </div>
+<?php partial('sous-nav', ['espace' => 'liste', 'courante' => '/liste/', 'dans' => true]) ?>
   <nav class="ma-liste__statuts" aria-label="Statut">
     <ul>
 <?php foreach (Liste::ORDRE_STATUTS as $cle): $libelle = Suivi::STATUTS[$cle]; ?>

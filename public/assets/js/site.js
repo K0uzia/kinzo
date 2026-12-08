@@ -206,10 +206,10 @@
     });
   }
 
-  // Menus en details (menu du téléphone, details[data-menu] : menus d'actions des cartes et du profil) : Échap ferme
+  // Menus en details (details[data-menu] : menu du compte, menus d'actions des cartes et du profil) : Échap ferme
   // le menu ouvert et rend le focus à son bouton, sans fermer autre chose (fenêtre) ; un clic ailleurs le ferme ;
   // en ouvrir un ferme les autres. Sans JavaScript : details natif.
-  const MENU = 'details[data-menu-mobile], details[data-menu]';
+  const MENU = 'details[data-menu]';
   const fermerMenus = (sauf) => document.querySelectorAll(MENU).forEach((m) => { if (m.open && m !== sauf) m.open = false; });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -247,7 +247,7 @@
   document.addEventListener('click', (e) => {
     const resume = e.target.closest ? e.target.closest('summary') : null;
     const volet = resume && resume.parentElement;
-    if (!volet || volet.tagName !== 'DETAILS' || volet.open || volet.matches('.menu-mobile, [data-menu]')) return;
+    if (!volet || volet.tagName !== 'DETAILS' || volet.open || volet.matches('[data-menu]')) return;
     volet.dataset.ouverture = '';
     setTimeout(() => { delete volet.dataset.ouverture; }, 400);
   }, true);

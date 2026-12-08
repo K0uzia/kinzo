@@ -26,6 +26,11 @@
 .heros:not(.heros--sans-image) { display: grid; grid-template-rows: auto 1fr; row-gap: 2rem; height: auto; min-height: max(34rem, 100svh); }
 /* Compte avec des séries en cours : la scène laisse voir le haut de « À cocher » (action principale de l'accueil). */
 .heros--court:not(.heros--sans-image) { min-height: max(30rem, calc(100svh - 7rem)); }
+/* Tablette avec la barre du bas (site.css, sous 56 rem) : la scène tient au-dessus de la barre. */
+@media (min-width: 48rem) and (max-width: 55.99rem) {
+  body:has(> .onglets) .heros:not(.heros--sans-image) { min-height: max(34rem, calc(100svh - 4rem - 1px)); }
+  body:has(> .onglets) .heros--court:not(.heros--sans-image) { min-height: max(30rem, calc(100svh - 11rem)); }
+}
 .heros :focus-visible { outline-color: var(--h-texte); }
 
 /* Accroche (h1) : posée sur la scène, hors de la piste, sous l'en-tête posé sur la scène ; elle laisse passer le

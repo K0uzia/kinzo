@@ -109,9 +109,9 @@ small { font-size: 0.45em; font-weight: 600; }
 .menu a { position: relative; display: block; padding: 0.5rem 0; font-weight: 600; text-decoration: none; text-underline-offset: 0.4em; white-space: nowrap; }
 /* Page courante : .trait, qui glisse d'un lien à l'autre pendant une transition entre pages. */
 /* Survol : trait qui se déploie depuis le centre (même place que celui de la page courante). */
-.menu a:not([aria-current="page"])::after { position: absolute; right: 0; bottom: 0.0625rem; left: 0; content: ""; height: var(--filet-fort); border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease); }
-.menu a:not([aria-current="page"]):hover::after { opacity: 0.55; transform: none; }
-.menu a[aria-current="page"] { color: var(--color-text); }
+.menu a:not([aria-current])::after { position: absolute; right: 0; bottom: 0.0625rem; left: 0; content: ""; height: var(--filet-fort); border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease); }
+.menu a:not([aria-current]):hover::after { opacity: 0.55; transform: none; }
+.menu a[aria-current] { color: var(--color-text); }
 .menu .trait {
   position: absolute;
   right: 0;
@@ -137,6 +137,11 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .icone-bouton:hover .ico { transform: scale(1.12); }
 .lien-connexion { font-weight: 700; text-underline-offset: 0.25rem; }
 .lien-connexion__court { display: none; }
+/* Visiteur : « Créer un compte » seulement quand la ligne a la place (sinon la fenêtre du compte le propose). */
+.entete .entete__inscription { display: none; }
+@container entete (min-width: 40em) {
+  .entete .entete__inscription { display: inline-flex; min-height: 2.75rem; padding-block: 0.5rem; }
+}
 .avatar {
   display: grid;
   place-items: center;
@@ -376,15 +381,6 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .pied__plan { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 1.5rem; }
 .pied__plan::before { content: ""; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: var(--color-text-muted); }
 
-/* Menu du téléphone : bouton « Menu » dans l'en-tête, toutes les pages dans un panneau (le menu du haut y est masqué). */
-.menu-mobile { position: relative; display: none; }
-.menu-mobile > summary { list-style: none; cursor: pointer; }
-.menu-mobile > summary::-webkit-details-marker { display: none; }
-.menu-mobile[open] > summary { color: var(--color-marque-sur-fond); }
-.menu-mobile__panneau { position: absolute; top: calc(100% + 0.5rem); right: 0; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
-.menu-mobile__panneau a { display: flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; border-radius: var(--radius-small); font-weight: 600; text-decoration: none; color: inherit; }
-.menu-mobile__panneau a:hover, .menu-mobile__panneau a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
-
 /* Menu du compte : l'avatar de l'en-tête ouvre Mon profil, Réglages (Signalements pour l'administrateur) et Se déconnecter. */
 .menu-compte { position: relative; }
 .menu-compte > summary { list-style: none; cursor: pointer; }
@@ -398,16 +394,14 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .menu-compte__panneau :is(a, button):hover, .menu-compte__panneau a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
 .menu-compte[open] .menu-compte__panneau { transform-origin: top right; animation: panneau-entre var(--duration-fast) var(--ease) both; }
 
-/* Barre d'onglets du bas : téléphone seulement */
+/* Barre d'onglets du bas (navigation.md, point 3), téléphone et tablette : sous 56 rem (le menu de six liens tient dès
+   50 rem environ, mesuré dans Chromium : 246 px de reste à 1 024 px ; marge gardée pour les autres moteurs et les polices
+   de repli) ; en rem, suit aussi le texte agrandi. Jamais une largeur sans l'un ni l'autre. */
 .onglets { display: none; }
 
-@media (max-width: 47.99rem) {
-  :root { --header-h: 4rem; }
+@media (max-width: 55.99rem) {
   html { scroll-padding-bottom: 5rem; }
   .menu { display: none; }
-  .menu-mobile { display: block; }
-  .entete__ligne { gap: 1rem; min-height: 4rem; }
-  .pied__colonnes { grid-template-columns: 1fr; gap: 1.5rem; }
   .onglets {
     position: sticky;
     bottom: 0;
@@ -416,28 +410,36 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
     background: var(--color-surface);
     z-index: 5;
   }
-  /* Colonnes égales, sauf celle d'un libellé plus long (« Incontournables »), à sa largeur : tout tient sur une ligne
-     dès 352 px (barre de 22 fois la taille du texte) ; moins de place (320 px) : colonnes à la largeur de leur libellé,
-     qui passe à la ligne dans sa colonne (césure, sinon coupure), jamais sur le voisin. */
-  .onglets ul { display: grid; grid-auto-columns: minmax(2.75rem, auto); grid-auto-flow: column; }
+  /* Cinq colonnes égales, chacune au moins à la largeur de son libellé ; moins de place (320 px) : colonnes à la largeur
+     de leur libellé, qui passe à la ligne dans sa colonne (césure, sinon coupure), jamais sur le voisin. Tablette : la
+     barre garde des onglets de téléphone, centrée (48 rem au plus). */
+  .onglets ul { display: grid; grid-auto-columns: minmax(2.75rem, auto); grid-auto-flow: column; max-width: 48rem; margin-inline: auto; }
   @container onglets (min-width: 22em) {
     .onglets ul { grid-auto-columns: minmax(max-content, 1fr); }
   }
   .onglets a { display: grid; justify-items: center; gap: 0.125rem; min-height: 4rem; padding-top: 0.625rem; font-size: var(--step--2); text-align: center; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; color: var(--color-text-muted); }
   .onglets a > span { justify-self: stretch; min-width: 0; line-height: 1.15; }
-  /* Texte très agrandi (barre de moins de 18 fois la taille du texte : jamais à taille normale, 18,8 dès 320 px) : trois
-     onglets au lieu de cinq, chacun à la largeur de son libellé ; Listes et Stats restent dans le menu de l'en-tête. */
+  /* « Moi » : l'avatar dessiné à la place d'une icône, à la taille des icônes voisines. */
+  .onglets a > .onglets__avatar { justify-self: center; width: 1.5em; height: 1.5em; margin-block: -0.125em; border-radius: 0.375em; }
+  /* Texte très agrandi (barre de moins de 18 fois la taille du texte : jamais à taille normale, 18,8 dès 320 px) : les
+     cinq onglets gardent leur icône et leur nom (lu, masqué à l'écran) ; aucun ne disparaît, la navigation reste entière. */
   .onglets { container: onglets / inline-size; }
   @container onglets (max-width: 18em) {
-    .onglets ul { grid-auto-columns: auto; }
-    .onglets li:nth-child(n + 4) { display: none; }
+    .onglets ul { grid-auto-columns: 1fr; }
+    .onglets a > span:last-child { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
   }
-  .onglets a[aria-current="page"] { font-weight: 700; color: var(--color-marque-sur-fond); }
+  .onglets a[aria-current] { font-weight: 700; color: var(--color-marque-sur-fond); }
   /* Compte connecté : la page défile dans .defile, les barres du bas sont dessous dans le flux, jamais sur un contenu. */
   body:has(> .onglets) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
   /* Ancêtre positionné : les textes masqués (.sr, en absolu) restent dans la zone qui défile, jamais sous la page. */
   body:has(> .onglets) > .defile { position: relative; flex: 1 1 auto; min-height: 0; scroll-padding-top: var(--entete-h); overflow-y: auto; }
   body:has(> .onglets) > .onglets, body:has(> .onglets) > .prochain-barre { position: static; flex: none; }
+}
+
+@media (max-width: 47.99rem) {
+  :root { --header-h: 4rem; }
+  .entete__ligne { gap: 1rem; min-height: 4rem; }
+  .pied__colonnes { grid-template-columns: 1fr; gap: 1.5rem; }
   .episode { grid-template-columns: 2.75rem 2.5rem 1fr; }
   .episode__meta { grid-column: 3; text-align: left; }
   .prochain {
@@ -456,17 +458,6 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 /* 320 px : le nom à côté du logo passe en texte masqué (nom du lien gardé), l'en-tête tient sur une ligne. */
 @media (max-width: 22.49rem) {
   .entete .logo span { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
-}
-/* Compte connecté, de 48 à 60 rem : les neuf liens du menu (Défis compris) ne tiennent pas sur la ligne avec le logo et
-   les actions ; le bouton « Menu » les remplace sur la même ligne. De 60 à 75,25 rem, ils tiennent avec des écarts
-   resserrés (mesuré, Chromium : 75,25 rem avec les écarts ordinaires). En rem : suit aussi le texte agrandi. */
-@media (min-width: 48rem) and (max-width: 59.99rem) {
-  .menu { display: none; }
-  .menu-mobile { display: block; }
-}
-@media (min-width: 60rem) and (max-width: 75.24rem) {
-  .entete__ligne { gap: 1rem; }
-  .menu ul { gap: 0.875rem; }
 }
 /* Texte très agrandi sur un écran étroit (ligne de moins de 20 fois la taille du texte : jamais à taille normale, 20
    dès 320 px) : les contrôles de l'en-tête gardent 44 px au lieu de grandir avec le texte, marges et écarts se
@@ -498,7 +489,7 @@ h1 { font-size: var(--step-3); line-height: 1.05; }
    première image, sans attendre site.js ; :where garde la spécificité d'un attribut. */
 .entete:where(.js .avec-heros *):not([data-defile]) { border-bottom-color: transparent; color: var(--color-text); background: transparent; }
 :root[data-theme="light"] .entete:where(.js .avec-heros *):not([data-defile]) { color: var(--color-bg); }
-.entete:where(.js .avec-heros *):not([data-defile]) :is(.menu a, .menu a:hover, .menu a[aria-current="page"]) { color: inherit; }
+.entete:where(.js .avec-heros *):not([data-defile]) :is(.menu a, .menu a:hover, .menu a[aria-current]) { color: inherit; }
 .entete:where(.js .avec-heros *):not([data-defile]) :focus-visible { outline-color: currentColor; }
 .entete:where(.js .avec-heros *):not([data-defile]) .icone-bouton:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 
@@ -655,32 +646,20 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 }
 @keyframes volet-entre { from { opacity: 0; transform: translateY(-0.375rem); } }
 
-/* Menu du téléphone : entrée en fondu et glissement, sortie en fondu (::details-content). */
-.menu-mobile[open] .menu-mobile__panneau { transform-origin: top right; animation: panneau-entre var(--duration-fast) var(--ease) both; }
+/* Menu du compte : entrée en fondu et glissement. */
 @keyframes panneau-entre { from { opacity: 0; transform: translateY(-0.5rem) scale(0.97); } }
-.menu-mobile[open] li { animation: volet-entre var(--duration-base) var(--ease) both; }
-.menu-mobile[open] li:nth-child(n + 2) { animation-delay: 25ms; }
-.menu-mobile[open] li:nth-child(n + 4) { animation-delay: 50ms; }
-.menu-mobile[open] li:nth-child(n + 6) { animation-delay: 75ms; }
-.menu-mobile[open] li:nth-child(n + 8) { animation-delay: 100ms; }
 
 /* Navigation qui tarde (plus de 150 ms après le clic, site.js : data-navigation) : barre de progression au bas de
    l'en-tête, posée dans l'en-tête (jamais sur le contenu), qui avance puis attend la page suivante. */
 :root[data-navigation] .entete::after { position: absolute; bottom: -1px; left: 0; content: ""; width: 100%; height: 0.1875rem; background: var(--color-marque-sur-fond); transform: scaleX(0.35); transform-origin: left; animation: navigation-progres 6s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
 @keyframes navigation-progres { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
-@supports selector(::details-content) {
-  @media (prefers-reduced-motion: no-preference) {
-    .menu-mobile::details-content { opacity: 0; transition: opacity var(--duration-fast) var(--ease-sortie), content-visibility var(--duration-fast) allow-discrete; }
-    .menu-mobile[open]::details-content { opacity: 1; }
-  }
-}
 
 /* Onglets propres à une famille de pages (profil, ses stats, son top, la comparaison) : un seul nom commun, le trait de
    l'onglet courant glisse d'un onglet à l'autre au changement de page. */
 .profil-onglets .trait { view-transition-name: trait-page; }
 
 /* Onglets du bas : nommés, trait de l'onglet courant qui glisse, appui sur l'icône. */
-@media (max-width: 47.99rem) {
+@media (max-width: 55.99rem) {
   .onglets { view-transition-name: onglets; }
   .onglets a { position: relative; transition: color var(--duration-fast) var(--ease); }
   .onglets .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
