@@ -42,6 +42,7 @@ $sectionDefis = static function () use ($defis, $participants, $apercusDefis, $m
 };
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/explorer/', 'Explorer']]]) ?>
+<?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/explorer/']) ?>
 <div class="conteneur explorer">
   <header class="listes-perso__tete">
     <h1>Explorer</h1>

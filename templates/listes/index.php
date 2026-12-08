@@ -33,6 +33,7 @@ $mosaique = static function (string $slug, string $type, string $classe) use ($a
 };
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/incontournables/', 'Incontournables']]]) ?>
+<?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/incontournables/']) ?>
 <div class="conteneur listes">
   <header class="listes__tete">
     <h1>Incontournables</h1>

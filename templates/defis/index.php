@@ -26,6 +26,7 @@ $retour = '/defis/';
 $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/defis/', 'Défis']]]) ?>
+<?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/defis/']) ?>
 <div class="conteneur defis">
   <header class="listes__tete">
     <h1>Défis</h1>

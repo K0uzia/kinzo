@@ -77,18 +77,18 @@ final class Navigation
     }
 
     /**
-     * Sous-navigations : espace => [nom du repère, adresse => libellé] ; onglets absents tant que leur migration n'est
-     * pas appliquée (Listes des membres : 490, Défis : 510).
-     * @return array<string, array{nom: string, liens: array<string, string>}>
+     * Sous-navigations : espace => [nom du repère, adresse => libellé, centrée] ; onglets absents tant que leur migration
+     * n'est pas appliquée (Listes des membres : 490, Défis : 510). Centrée : sur les pages au titre centré.
+     * @return array<string, array{nom: string, liens: array<string, string>, centree: bool}>
      */
     public static function sousNavigations(): array
     {
         $communaute = class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
         return [
-            'decouvrir' => ['nom' => 'Découvrir', 'liens' => ['/incontournables/' => 'Incontournables']
+            'decouvrir' => ['nom' => 'Découvrir', 'centree' => true, 'liens' => ['/incontournables/' => 'Incontournables']
                 + ($communaute ? ['/explorer/' => self::LISTES_MEMBRES] : [])
                 + (\App\Defis\Defis::actif() ? ['/defis/' => 'Défis'] : [])],
-            'liste' => ['nom' => 'Ma liste', 'liens' => ['/liste/' => 'Ma liste', '/calendrier/' => 'Calendrier']],
+            'liste' => ['nom' => 'Ma liste', 'centree' => false, 'liens' => ['/liste/' => 'Ma liste', '/calendrier/' => 'Calendrier']],
         ];
     }
 

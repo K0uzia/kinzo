@@ -79,8 +79,8 @@ $recapSection = static function () use ($recap, $prochainEnvoi, $message): void 
 };
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/liste/', 'Ma liste'], ['/calendrier/', 'Calendrier']]]) ?>
-<?php if ($suivies === 0): ?>
 <?php partial('sous-nav', ['espace' => 'liste', 'courante' => '/calendrier/']) ?>
+<?php if ($suivies === 0): ?>
 <section class="conteneur suivi-vide" aria-labelledby="t-calendrier">
   <img class="suivi-vide__logo" src="/assets/kinzo-mark.svg" width="160" height="160" alt="">
   <h1 id="t-calendrier">Calendrier</h1>
@@ -96,7 +96,6 @@ $recapSection = static function () use ($recap, $prochainEnvoi, $message): void 
     <h1 id="t-calendrier">Calendrier</h1>
     <p class="calendrier__intro">Les sorties de la semaine, rien d'autre. <a class="lien" href="#recap">Récap par e-mail</a></p>
   </header>
-<?php partial('sous-nav', ['espace' => 'liste', 'courante' => '/calendrier/', 'dans' => true]) ?>
   <div class="calendrier__corps">
     <div class="calendrier__principal">
     <section class="calendrier__semaine" aria-labelledby="t-semaine">

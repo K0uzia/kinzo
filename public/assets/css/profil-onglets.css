@@ -9,6 +9,9 @@
 .profil-onglets a:not([aria-current]):hover { text-decoration: underline var(--filet-fort) var(--color-line-strong); text-underline-offset: 0.5em; color: var(--color-text); }
 .profil-onglets a[aria-current] { color: var(--color-text); }
 .profil-onglets .trait { position: absolute; right: 0; bottom: -1px; left: 0; height: 0.1875rem; border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); }
+/* Sous-navigation d'un espace (partials/sous-nav) : même dessin ; centrée sous un titre centré (Découvrir). */
+.sous-nav { margin-block: var(--space-2) var(--space-5); }
+.sous-nav--centree ul { justify-content: center; }
 /* Téléphone : cinq onglets au plus (Listes, V3) ; chez soi, libellés courts (« Listes ») pour tenir sur une rangée. */
 .profil-onglets__court { display: none; }
 @media (max-width: 47.99rem) {
