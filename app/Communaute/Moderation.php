@@ -234,6 +234,7 @@ final class Moderation
         return match ($sorte) {
             'liste' => 'cette liste',
             'defi' => 'ce défi',
+            'avis' => 'cet avis',
             default => 'ce contenu',
         };
     }

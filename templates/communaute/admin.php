@@ -23,6 +23,7 @@ $date = static fn (string $d): string => $insecable(Format::date(substr($d, 0, 1
 $sorte = static fn (array $o): string => match ($o['sorte']) {
     'liste' => 'Liste publique',
     'defi' => 'Défi public',
+    'avis' => 'Avis public',
     default => 'Contenu',
 };
 $formulaire = static function (array $o, string $decision, string $bouton, bool $raisonRequise, string $libelle, string $aide, string $effet, array $saisie): string {

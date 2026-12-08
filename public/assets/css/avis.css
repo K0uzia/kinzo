@@ -74,7 +74,7 @@ a.avis__pseudo:hover { text-decoration-color: currentColor; }
 /* Réactions : « j'aime », réponses d'une ligne, volet « Répondre ». */
 .avis__reactions { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-2); }
 .avis__jaime { margin: 0; }
-.avis__bouton-jaime { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; gap: var(--space-2); min-height: var(--target); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1 var(--font-ui); color: var(--color-text); background: transparent; transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); cursor: pointer; }
+.avis__bouton-jaime { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); max-width: 100%; min-height: var(--target); padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill); font: 600 var(--step--1)/1 var(--font-ui); color: var(--color-text); background: transparent; transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); cursor: pointer; }
 .avis__bouton-jaime .ico path { fill: none; }
 .avis__bouton-jaime:hover { border-color: var(--color-marque-sur-fond); }
 .avis__bouton-jaime[aria-pressed="true"] { border-color: var(--color-marque-sur-fond); color: var(--color-marque-sur-fond); }
@@ -124,6 +124,8 @@ textarea.avis__champ { min-height: 7.5rem; resize: vertical; }
 .avis-form__aide { margin: 0; font-size: var(--step--1); font-weight: 400; color: var(--color-text-muted); }
 .avis-case { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--target); font-weight: 600; cursor: pointer; }
 .avis-case input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-marque-sur-fond); }
+.avis-portee { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; }
+.avis-portee legend { padding: 0; font-weight: 700; }
 .avis-form__envoi { justify-self: start; max-width: 100%; padding-inline: var(--space-3); white-space: normal; }
 .avis-modifier summary, .avis-ecrire summary { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; cursor: pointer; }
 .avis-modifier[open] summary { margin-bottom: var(--space-2); }

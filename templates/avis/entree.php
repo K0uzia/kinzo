@@ -10,11 +10,18 @@
  * @var array{jaime: int, moi: bool, reponses: list<array{id: int, pseudo: string, avatar: string, texte: string, cree_le: string, supprimable: bool, moi: bool}>} $reactions
  * @var bool $mien @var bool $toutVu @var string $retour @var ?array{texte: string, erreur: string} $saisie réponse refusée
  * @var ?array{message: string, type: string} $message message du dernier envoi sur cet avis
+ * Avis public (« Avis des membres », Publics) : $public vrai, ni réponse ni « Répondre » (les réponses restent entre
+ * amis) ; $visiteur vrai : aucun formulaire, le nombre de « j'aime » seul. $signaler : volet « Signaler » (HTML déjà
+ * rendu) sous l'avis public d'un autre, ou rien.
+ * @var bool $public @var bool $visiteur @var string $signaler
  */
 use App\Avis\Avis;
 use App\Core\Csrf;
 use App\Oeuvres\Format;
 
+$public ??= false;
+$visiteur ??= false;
+$signaler ??= '';
 $a = $avis;
 $p = $auteur['pseudo'];
 $avatar = static function (string $nom): string {
@@ -49,11 +56,11 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
 <?php if ($message !== null): ?>
 <?php partial('messages', ['messages' => [$message], 'classe' => 'avis__message', 'confirmation' => true]) ?>
 <?php endif ?>
-<?php if (!$mien || $reactions['jaime'] > 0 || $reactions['reponses'] !== []): ?>
+<?php if ((!$mien && !$visiteur) || $reactions['jaime'] > 0 || $reactions['reponses'] !== []): ?>
   <div class="avis__reactions">
-<?php if ($mien): ?>
+<?php if ($mien || $visiteur): $qui = $a['visibilite'] === 'public' ? ['membre aime', 'membres aiment'] : ['ami aime', 'amis aiment']; ?>
 <?php if ($reactions['jaime'] > 0): ?>
-    <p class="avis__jaimes"><?= $coeur ?><?= $reactions['jaime'] ?> <?= $reactions['jaime'] > 1 ? 'amis aiment' : 'ami aime' ?> ton avis</p>
+    <p class="avis__jaimes"><?= $coeur ?><?= $reactions['jaime'] ?> <?= $qui[$reactions['jaime'] > 1 ? 1 : 0] ?> <?= $mien ? 'ton avis' : 'cet avis' ?></p>
 <?php endif ?>
 <?php else: ?>
     <form class="avis__jaime" method="post" action="/suivi/avis/jaime/">
@@ -64,7 +71,7 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
       <button class="avis__bouton-jaime" type="submit" aria-pressed="<?= $reactions['moi'] ? 'true' : 'false' ?>"><?= $coeur ?>J'aime<span class="sr"> l'avis de <?= e($p) ?></span><?php if ($reactions['jaime'] > 0): ?> <span class="avis__compte"><?= $reactions['jaime'] ?><span class="sr"> en tout</span></span><?php endif ?></button>
     </form>
 <?php endif ?>
-<?php if ($reactions['reponses'] !== []): ?>
+<?php if (!$public && $reactions['reponses'] !== []): ?>
     <ul class="avis__reponses" aria-label="Réponses à <?= $mien ? 'ton avis' : 'l\'avis de ' . e($p) ?>">
 <?php foreach ($reactions['reponses'] as $r): ?>
       <li class="reponse" id="reponse-<?= $r['id'] ?>">
@@ -83,7 +90,7 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
 <?php endforeach ?>
     </ul>
 <?php endif ?>
-<?php if (!$mien): // On ne se répond pas à soi-même ; les réponses des amis sous son avis restent lisibles. ?>
+<?php if (!$mien && !$public): // On ne se répond pas à soi-même ; les réponses des amis sous son avis restent lisibles. ?>
 <?php $champ = 'reponse-texte-' . (int) $a['id']; $erreur = $saisie['erreur'] ?? null; ?>
     <details class="avis__volet"<?= $erreur !== null ? ' open' : '' ?>>
       <summary><?= $reactions['reponses'] === [] ? 'Répondre' : 'Répondre aussi' ?><span class="sr"> à <?= e($p) ?></span></summary>
@@ -104,5 +111,6 @@ $repliable = $a !== null && $a['spoiler'] && !$mien && !$toutVu;
 <?php endif ?>
   </div>
 <?php endif ?>
+<?= $signaler ?>
 <?php endif ?>
 </li>

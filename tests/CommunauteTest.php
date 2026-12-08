@@ -403,6 +403,38 @@ $ok(ListesPerso::supprimer($lea, $l['id']) && !Favoris::est($tom, 'liste', $l['i
 Db::run('UPDATE signalements SET traite_le = ? WHERE etat <> ?', [date('Y-m-d H:i:s', time() - 200 * 86400), 'ouvert']);
 $ok(Moderation::purger() >= 0 && (int) Db::run('SELECT COUNT(*) FROM signalements WHERE etat <> ?', ['ouvert'])->fetchColumn() === 0 && count(Moderation::journal()) === 3, 'purge : signalements traités depuis 6 mois effacés, journal de moins d\'un an gardé');
 
+// ---------------------------------------------------------------- avis publics des fiches (décision du 2026-12-08)
+Db::run('DELETE FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$lea, 'film', 500]);
+Db::run('INSERT INTO suivis (membre_id, media, tmdb_id, statut, passage, fois, maj_le, ajoute_le, note) VALUES (?, ?, ?, ?, 1, 1, ?, ?, 7)', [$lea, 'film', 500, 'vu', now(), now()]);
+App\Avis\Avis::ecrire($lea, 'film', 500, 0, 'Entre amis seulement.', false);
+$avisLea = (int) Db::run('SELECT id FROM avis WHERE membre_id = ?', [$lea])->fetchColumn();
+$ok(Moderation::signaler($tom, 'avis', $avisLea, 'spam', '')['etat'] === 'introuvable' && Objets::decrire('avis', $avisLea, $tom) === null, 'avis « Mes amis » : ni lu ni signalé par un inconnu (même réponse qu\'un avis inexistant)');
+App\Avis\Avis::ecrire($lea, 'film', 500, 0, 'Achetez sur pirate.exemple', false, 'public');
+$ok($connecter('tom'), 'compte tom connecté');
+$post(['sorte' => 'avis', 'id' => (string) $avisLea, 'motif' => 'spam', 'precision' => 'Lien pirate.', 'retour' => '/film/500/']);
+[, $e] = $appeler([C::class, 'signaler']);
+$ok($e !== null && $e->status === 303 && $e->location === '/film/500/#signaler-avis-' . $avisLea && Moderation::dejaSignale($tom, 'avis', $avisLea),
+    'avis public : signalé par le formulaire, retour à son propre volet');
+$post(['sorte' => 'avis', 'id' => (string) $avisLea, 'aime' => '1']);
+[, $e] = $appeler([C::class, 'vote']);
+$ok($e !== null && $e->status === 400, 'avis public : ni vote ni favori (sorte hors de leurs listes blanches)');
+$ok(Moderation::signaler($lea, 'avis', $avisLea, 'spam', '')['etat'] === 'refuse', 'avis public : son auteur ne le signale pas');
+$ok($connecter('boss'), 'compte boss (administrateur) connecté');
+$get('/admin/signalements/');
+[$html] = $appeler([M::class, 'page']);
+$ok(str_contains($html, 'Avis public') && str_contains($html, 'Achetez sur pirate.exemple') && str_contains($html, 'href="/film/500/#avis-' . $avisLea . '"'), 'administration : avis signalé, son texte et le lien vers lui sur la fiche');
+Mails::$dernier = null;
+$post(['sorte' => 'avis', 'id' => (string) $avisLea, 'decision' => 'masquer', 'raison' => 'Publicité pour un site illégal.']);
+[, $e] = $appeler([M::class, 'decider']);
+$masque = App\Avis\Avis::mien($lea, 'film', 500, 0);
+$ok($e !== null && $e->status === 303 && $masque['masque'] === 'Publicité pour un site illégal.' && App\Avis\Publics::pour($tom, 'film', 500, 0, [], 'aimes') === [] && App\Avis\Publics::pour(0, 'film', 500, 0, [], 'aimes') === [],
+    'avis masqué : raison posée, plus lu ni d\'un membre ni d\'un visiteur');
+$ok(Mails::$dernier !== null && Mails::$dernier['to'] === 'tom@exemple.org' && Moderation::journal()[0]['sorte'] === 'avis'
+    && (int) Db::run('SELECT COUNT(*) FROM signalements WHERE sorte = ? AND etat = ?', ['avis', 'masque'])->fetchColumn() === 1, 'avis masqué : décision à qui l\'a signalé, journal, signalement classé');
+$ok(in_array(['sorte' => 'avis', 'id' => $avisLea], Objets::masques(), true), 'avis masqué : dans les contenus masqués (Rétablir)');
+$ok(Moderation::decider($boss, 'avis', $avisLea, 'retablir', '')['etat'] === 'ok' && count(App\Avis\Publics::pour(0, 'film', 500, 0, [], 'aimes')) === 1, 'avis rétabli : de nouveau lu de tous');
+$ok(App\Avis\Avis::supprimer($lea, 'film', 500, 0) && (int) Db::run('SELECT COUNT(*) FROM signalements WHERE sorte = ? AND objet_id = ?', ['avis', $avisLea])->fetchColumn() === 0, 'avis supprimé : ses signalements partent avec lui');
+
 // ---------------------------------------------------------------- objets génériques (défis à venir)
 Objets::enregistrer('defi', ['decrire' => static fn (int $id, int $lecteur): ?array => $id === 1 ? ['sorte' => 'defi', 'id' => 1, 'nom' => 'Défi', 'type' => 'defi', 'adresse' => '/defis/x/', 'auteur' => $lea, 'public' => true, 'masque' => false, 'raison' => null, 'texte' => null] : null]);
 $ok(Votes::voter($tom, 'defi', 1, 1)['etat'] === 'ok' && Favoris::basculer($tom, 'defi', 1, true)['etat'] === 'ok' && Moderation::signaler($tom, 'defi', 1, 'spam', '')['etat'] === 'ok', 'générique : une sorte enregistrée (défi) se vote, se met en favori et se signale sans autre code');

@@ -24,6 +24,7 @@ final class Blocs
     private const MIGRATION = '490_communaute.sql';
     private static ?bool $actif = null;
     private static bool $style = false;
+    private static bool $styleSignaler = false;
     /** @var array<string, array{message: string, type: string}> */
     private static array $reussites = [];
 
@@ -146,10 +147,25 @@ final class Blocs
         return '<link rel="stylesheet" href="' . e(asset('/assets/css/communaute.css')) . '">' . PHP_EOL;
     }
 
+    /**
+     * Liens vers communaute.css (champs du formulaire) et signaler.css, une fois par page : demandés par le volet
+     * « Signaler » (liste, défi, avis publics d'une fiche, saison comprise). Une feuille déjà dans l'en-tête n'est pas
+     * reposée (le gabarit remonte et dédoublonne les feuilles du corps).
+     */
+    public static function styleSignaler(): string
+    {
+        if (self::$styleSignaler) {
+            return '';
+        }
+        self::$styleSignaler = true;
+        return self::style() . '<link rel="stylesheet" href="' . e(asset('/assets/css/signaler.css')) . '">' . PHP_EOL;
+    }
+
     /** Remise à zéro entre deux rendus (tests). */
     public static function oublier(): void
     {
         self::$style = false;
+        self::$styleSignaler = false;
         self::$reussites = [];
         self::$actif = null;
     }

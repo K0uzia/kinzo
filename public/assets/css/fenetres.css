@@ -25,9 +25,12 @@
 @starting-style { .fenetre[open]::backdrop { opacity: 0; } }
 :root:has(.fenetre:modal) { scrollbar-gutter: stable; overflow: hidden; }
 .fenetre :focus-visible { outline-color: var(--color-focus); }
-/* Compte : la croix reste en haut, seul le corps défile (inscription sur téléphone) ; la croix ne couvre jamais un champ. */
-.fenetre.fenetre--compte { container-type: inline-size; padding: 0; overflow: hidden; }
-.fenetre--compte[open] { display: flex; flex-direction: column; }
+/* Compte et formulaires de contexte (avis : templates/avis/fenetre.php) : la croix reste en haut, seul le corps défile
+   (inscription sur téléphone) ; la croix ne couvre jamais un champ. */
+.fenetre:is(.fenetre--compte, .fenetre--formulaire) { container-type: inline-size; padding: 0; overflow: hidden; }
+:is(.fenetre--compte, .fenetre--formulaire)[open] { display: flex; flex-direction: column; }
+.fenetre--formulaire { width: min(100% - 2rem, 36rem); }
+.fenetre__formulaire { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .fenetre__fermer { flex: none; align-self: flex-end; margin: var(--space-2) var(--space-2) 0; }
 .fenetre__corps { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow: auto; scroll-padding-block: var(--space-3); }
 
@@ -103,7 +106,7 @@
    intérieures réduites, le bouton tient dans la fenêtre. */
 @container (max-width: 9rem) {
   .fenetre__corps { padding-inline: var(--space-2); }
-  .fenetre--compte .bouton { padding-inline: 0.5rem; }
+  :is(.fenetre--compte, .fenetre--formulaire) .bouton { padding-inline: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fenetre, .fenetre::backdrop, .fenetre-recherche__resultat { transition: none; }

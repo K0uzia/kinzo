@@ -23,7 +23,11 @@
  * @var int $nbAmis @var array<int, array<string, mixed>> $reactions @var bool $toutVu @var ?array{nombre: int, moyenne: ?float} $kinzo
  * @var list<string> $listes @var array<string, int> $positions @var array<string, int> $comptes
  * @var ?array{message: string, type: string, cible: string} $message
- * @var ?array{texte: string, spoiler: bool, erreur: string, note?: ?string} $saisieAvis @var array<string, array<string, mixed>> $saisiesReponses
+ * @var ?array{texte: string, spoiler: bool, erreur: string, note?: ?string, visibilite?: string} $saisieAvis @var array<string, array<string, mixed>> $saisiesReponses
+ * Avis publics (décision du 2026-12-08) : $choix vrai, le formulaire demande « Mes amis » (coché pour un nouvel avis) ou
+ * « Public » ; l'avis public d'un ami garde sa place ici, avec « Signaler » ($signaler) ; ceux des autres membres sont
+ * dans « Avis des membres » (avis/publics, après cette section), dont les ancres sont $ancresPubliques.
+ * @var bool $choix @var ?callable(int, string): string $signaler @var list<string> $ancresPubliques
  */
 use App\Avis\Avis;
 use App\Avis\AvisController;
@@ -53,7 +57,7 @@ $msg = static fn (string $cible): ?array => $message !== null && $message['cible
 $aUnAvis = $mien !== null && $mien['texte'] !== null;
 // Un message se pose à côté de ce qu'il confirme ; si cet endroit n'est plus dans la page, en tête du bloc.
 $ancres = ['avis-moi', ...($dansListe ? ['ta-note'] : []), ...($listes !== [] ? ['avis-top'] : []), ...($aUnAvis ? ['avis-' . $mien['id']] : []),
-    ...array_map(static fn (array $a): string => 'avis-' . $a['avis']['id'], array_filter($amis, static fn (array $a): bool => $a['avis'] !== null))];
+    ...array_map(static fn (array $a): string => 'avis-' . $a['avis']['id'], array_filter($amis, static fn (array $a): bool => $a['avis'] !== null)), ...$ancresPubliques];
 $messageLibre = $message !== null && !in_array($message['cible'], $ancres, true) ? $message : null;
 $entree = static fn (array $v): string => View::capture('avis/entree', $v + ['retour' => $retour, 'toutVu' => $toutVu]);
 $champsCible = Csrf::field() . '<input type="hidden" name="media" value="' . e($media) . '"><input type="hidden" name="id" value="' . $tmdb . '">'
@@ -63,21 +67,26 @@ $spoilerSaisi = $saisieAvis !== null ? (bool) $saisieAvis['spoiler'] : (bool) ($
 $erreurAvis = $saisieAvis['erreur'] ?? null;
 // Note d'une saison saisie avec un avis refusé (envoi commun encore accepté par /suivi/avis/ecrire/) : rendue telle quelle.
 $noteSaisie = isset($saisieAvis['note']) ? ($saisieAvis['note'] === '' ? null : (int) $saisieAvis['note']) : ($mien['note'] ?? null);
+// Qui lit l'avis : la saisie refusée, sinon l'avis écrit, sinon « Mes amis » (rien d'ouvert à tous sans un geste, RGPD art. 25, 2).
+$visibiliteSaisie = $saisieAvis['visibilite'] ?? ($aUnAvis ? $mien['visibilite'] : 'amis');
+$prive = $moi['visibilite'] === 'prive';
 $etoiles = static fn (int $demiPoints): string => '<span class="avis-etoiles avis-etoiles--' . max(1, min(10, $demiPoints)) . '" aria-hidden="true"></span>';
 // Film tout juste noté : la phrase de la note porte « Écrire ton avis » vers le champ ; le formulaire est alors déplié,
 // sans son propre « Écrire ton avis » juste dessous (un seul chemin, maquette film-fiche).
 $suiteNote = $saison === 0 && $media === 'film' && (Geste::courant()['lien']['href'] ?? null) === SuiviController::lienAvis($tmdb);
-/** Avis (titre ou saison) : formulaire entier replié tant qu'il est vide, bouton dedans. La note a son propre formulaire. */
-$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis, $suiteNote): void {
+/**
+ * Avis (titre ou saison) : formulaire entier replié tant qu'il est vide. La note a son propre formulaire. Volet replié
+ * (data-fenetre-titre) : ouvert dans une fenêtre avec JavaScript (avis-fenetre.js), déplié dans la page sans lui.
+ */
+$formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoilerSaisi, $erreurAvis, $aUnAvis, $suiteNote, $choix, $visibiliteSaisie, $prive): void {
     $replie = !$aUnAvis && $erreurAvis === null && $texteSaisi === '' && !$suiteNote;
-    $boutonDedans = $replie;
 ?>
+<?php if ($replie): ?>
+      <details class="avis-ecrire" data-fenetre-titre="Écrire ton avis">
+        <summary>Écrire ton avis</summary>
+<?php endif ?>
       <form class="avis-form"<?= $suiteNote ? ' id="avis-ecrire"' : '' ?> method="post" action="/suivi/avis/ecrire/">
 <?= $champsCible ?>
-<?php if ($replie): ?>
-        <details class="avis-ecrire">
-          <summary>Écrire ton avis</summary>
-<?php endif ?>
         <label class="avis-form__libelle" for="<?= e($idTexte) ?>"><?= $aUnAvis ? 'Ton avis' : 'Écris ton avis' ?></label>
         <p class="avis-form__aide" id="<?= e($idTexte) ?>-aide">Court : <?= Avis::TEXTE_MAX ?> caractères au plus.</p>
 <?php if ($erreurAvis !== null): ?>
@@ -85,16 +94,19 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?php endif ?>
         <textarea class="avis__champ" id="<?= e($idTexte) ?>" name="texte" rows="4" maxlength="<?= Avis::TEXTE_MAX ?>" aria-describedby="<?= e($idTexte) ?>-aide<?= $erreurAvis !== null ? ' ' . e($idTexte) . '-erreur' : '' ?>"<?= $erreurAvis !== null ? ' aria-invalid="true"' . autofocus_erreur(true) : '' ?>><?= e((string) $texteSaisi) ?></textarea>
         <label class="avis-case"><input type="checkbox" name="spoiler" value="1"<?= $spoilerSaisi ? ' checked' : '' ?>> Contient des spoilers <span class="avis-form__aide">(replié pour qui n'a pas tout vu)</span></label>
-<?php if ($boutonDedans): ?>
-        <button class="bouton avis-form__envoi" type="submit">Publier</button>
+<?php if ($choix): ?>
+        <fieldset class="avis-portee">
+          <legend>Qui le lit ?</legend>
+          <label class="avis-case"><input type="radio" name="visibilite" value="amis"<?= $visibiliteSaisie !== 'public' ? ' checked' : '' ?>> Mes amis<?= $prive ? ' <span class="avis-form__aide">(personne d\'autre : ton profil est privé)</span>' : '' ?></label>
+          <label class="avis-case"><input type="radio" name="visibilite" value="public"<?= $visibiliteSaisie === 'public' ? ' checked' : '' ?>> Public <span class="avis-form__aide">(tout visiteur de la fiche, avec ton pseudo et ta note)</span></label>
+          <p class="avis-form__aide">Un avis public suit les <a class="lien" href="/mentions/#publier">conditions de publication</a>.</p>
+        </fieldset>
 <?php endif ?>
-<?php if ($replie): ?>
-        </details>
-<?php endif ?>
-<?php if (!$boutonDedans): ?>
         <button class="bouton avis-form__envoi" type="submit"><?= $aUnAvis ? 'Enregistrer' : 'Publier' ?></button>
-<?php endif ?>
       </form>
+<?php if ($replie): ?>
+      </details>
+<?php endif ?>
 <?php
 };
 ?>
@@ -136,6 +148,7 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
     'reactions' => $avisId !== null ? $reactions[$avisId] : ['jaime' => 0, 'moi' => false, 'reponses' => []],
     'saisie' => $avisId !== null ? ($saisiesReponses[(string) $avisId] ?? null) : null,
     'message' => $avisId !== null ? $msg('avis-' . $avisId) : null,
+    'signaler' => $avisId !== null && $signaler !== null && $x['avis']['visibilite'] === 'public' ? $signaler($avisId, 'avis de ' . $x['ami']['pseudo']) : '',
 ]) ?>
 <?php endforeach ?>
         </ul>
@@ -174,8 +187,11 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 <?php if (($m = $msg('avis-moi')) !== null): ?>
 <?php partial('messages', ['messages' => [$m], 'confirmation' => true]) ?>
 <?php endif ?>
+<?php if ($aUnAvis && $mien['masque'] !== null): ?>
+        <p class="avis__erreur">Masqué par la modération de Kinzo : personne d'autre ne le lit. Raison : <?= e($mien['masque']) ?> <a class="lien" href="/mentions/#publier">Conditions de publication</a></p>
+<?php endif ?>
 <?php if ($aUnAvis): ?>
-        <ul class="avis-liste avis-liste--mien" aria-label="Ton avis tel que tes amis le voient">
+        <ul class="avis-liste avis-liste--mien" aria-label="Ton avis tel que <?= $mien['visibilite'] === 'public' ? 'les visiteurs le lisent' : 'tes amis le voient' ?>">
 <?= $entree([
     'auteur' => ['id' => $moi['id'], 'pseudo' => $moi['pseudo'], 'avatar' => $moi['avatar']], 'lienProfil' => false,
     'note' => null, 'avis' => $mien, 'mien' => true,
@@ -183,7 +199,7 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
 ]) ?>
         </ul>
         <div class="avis-moi__pied">
-          <details class="avis-modifier"<?= $erreurAvis !== null ? ' open' : '' ?>>
+          <details class="avis-modifier" data-fenetre-titre="Modifier ton avis"<?= $erreurAvis !== null ? ' open' : '' ?>>
             <summary>Modifier ou supprimer mon avis</summary>
 <?php $formulaire() ?>
             <form class="avis-supprimer" method="post" action="/suivi/avis/supprimer/">
@@ -191,11 +207,13 @@ $formulaire = static function () use ($champsCible, $idTexte, $texteSaisi, $spoi
               <button class="avis__lien-bouton avis__lien-bouton--danger" type="submit">Supprimer mon avis<span class="sr"> et ses réactions</span></button>
             </form>
           </details>
-          <p class="avis-moi__portee"><?= e(Avis::portee($moi['visibilite'])) ?></p>
+          <p class="avis-moi__portee"><?= e(Avis::portee($moi['visibilite'], $mien['visibilite'])) ?></p>
         </div>
 <?php else: ?>
 <?php $formulaire() ?>
+<?php if (!$choix): // Avec le choix « Mes amis » ou « Public », le formulaire dit déjà qui lira l'avis. ?>
         <p class="avis-moi__portee"><?= e(Avis::portee($moi['visibilite'])) ?></p>
+<?php endif ?>
 <?php endif ?>
 <?php endif ?>
       </aside>

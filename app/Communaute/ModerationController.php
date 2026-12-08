@@ -37,7 +37,7 @@ final class ModerationController
         Acces::prive();
         Csrf::check();
         $admin = self::admin();
-        $o = Objets::poste($_POST, Objets::PUBLICS);
+        $o = Objets::poste($_POST, Objets::SIGNALABLES);
         if ($o === null) {
             throw new HttpException(400, Acces::DEMANDE_INVALIDE);
         }

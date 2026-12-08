@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* « Avis des membres » (avis publics d'une fiche, templates/avis/publics.php) : demandée par la section, seulement quand
+   elle existe. Titre et compte comme « Notes et avis de tes amis » (oeuvres.css, avis.css) ; cartes .avis d'avis.css
+   reprises ; ajouts en var(--…). Grand écran : deux colonnes, cartes d'une rangée à la même hauteur ; un avis seul sur
+   sa rangée prend toute la ligne (jamais une demi-ligne vide). */
+.avis-publics__compte { margin: calc(-1 * var(--space-2)) 0 var(--space-3); color: var(--color-text-muted); }
+.avis-publics__tri { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-3); }
+.avis-publics__ordre { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease); }
+.avis-publics__ordre:hover { color: var(--color-text); }
+.avis-publics__ordre[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35rem; color: var(--color-text); }
+.avis-publics__liste { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+.avis-publics__liste > .avis { align-content: start; }
+.avis-publics__liste > .avis:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.avis-publics__suite, .avis-publics__signaler { margin: 0; }
+.avis-publics__suite { margin-top: var(--space-4); }
+/* Visiteur : « Signaler par e-mail », discret comme « Signaler » d'un membre (signaler.css). */
+.avis-publics__signaler a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); font-size: var(--step--1); font-weight: 600; text-underline-offset: 0.25rem; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease); }
+.avis-publics__signaler a:hover { color: var(--color-text); }
+.avis-publics__invite { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: var(--space-5) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--color-line); color: var(--color-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .avis-publics__ordre, .avis-publics__signaler a { transition: none; }
+}

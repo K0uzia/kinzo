@@ -74,7 +74,7 @@ final class AvisController
     // ---------------------------------------------------------------- avis (F39) et notes de saison (F38)
 
     /**
-     * POST /suivi/avis/ecrire/ : media, id, saison, texte, spoiler, retour ; saison : note aussi (vide : sans note), un
+     * POST /suivi/avis/ecrire/ : media, id, saison, texte, spoiler, visibilite (amis, public), retour ; saison : note aussi (vide : sans note), un
      * seul envoi pour la note et l'avis. Avis vide d'une saison : la note seule s'enregistre (si elle dit quelque chose).
      */
     public static function ecrire(): void
@@ -82,6 +82,11 @@ final class AvisController
         $membre = self::membrePost();
         [$media, $tmdb, $saison] = self::cible();
         $retour = self::retour();
+        // « Mes amis » ou « Public » (Publics::VISIBILITES) ; absent (formulaire d'avant le choix) : inchangé.
+        $visibilite = Publics::choix($_POST['visibilite'] ?? null);
+        if ($visibilite === false) {
+            throw new HttpException(400, self::DEMANDE_INVALIDE);
+        }
         $avecNote = $saison > 0 && array_key_exists('note', $_POST);
         $note = null;
         if ($avecNote) {
@@ -91,16 +96,16 @@ final class AvisController
             }
             $note = $brute === '' ? null : (int) $brute;
         }
-        $erreur = static function (string $message) use ($media, $tmdb, $saison, $avecNote, $note, $retour): never {
+        $erreur = static function (string $message) use ($media, $tmdb, $saison, $avecNote, $note, $retour, $visibilite): never {
             self::garder('avis', self::cleCible($media, $tmdb, $saison), [
                 'texte' => is_string($_POST['texte'] ?? null) ? mb_substr($_POST['texte'], 0, 2 * Avis::TEXTE_MAX) : '',
                 'spoiler' => ($_POST['spoiler'] ?? '') === '1',
                 'erreur' => $message,
-            ] + ($avecNote ? ['note' => $note === null ? '' : (string) $note] : []));
+            ] + ($visibilite !== null ? ['visibilite' => $visibilite] : []) + ($avecNote ? ['note' => $note === null ? '' : (string) $note] : []));
             self::fin(['etat' => 'erreur', 'message' => $message], $retour, 'avis-moi');
         };
         if (!$avecNote) {
-            $r = Avis::ecrire($membre, $media, $tmdb, $saison, $_POST['texte'] ?? null, ($_POST['spoiler'] ?? '') === '1');
+            $r = Avis::ecrire($membre, $media, $tmdb, $saison, $_POST['texte'] ?? null, ($_POST['spoiler'] ?? '') === '1', $visibilite);
             if ($r['etat'] === 'erreur') {
                 $erreur($r['message']);
             }
@@ -117,7 +122,7 @@ final class AvisController
             }
             self::fin(Avis::noterSaison($membre, $tmdb, $saison, $note), $retour, 'avis-moi');
         }
-        $r = Avis::ecrire($membre, $media, $tmdb, $saison, $_POST['texte'], ($_POST['spoiler'] ?? '') === '1');
+        $r = Avis::ecrire($membre, $media, $tmdb, $saison, $_POST['texte'], ($_POST['spoiler'] ?? '') === '1', $visibilite);
         if ($r['etat'] === 'erreur') {
             $erreur($r['message']);
         }

@@ -18,8 +18,11 @@ use App\Social\Amis;
  * une ressource qui n'existe pas (INTROUVABLE).
  * Cible : (media, tmdb_id, saison), saison 0 pour le titre entier, comme la table avis. La note d'un titre reste
  * suivis.note (F8, une seule source) ; la note d'une saison est avis.note.
- * Réactions (F40) : « j'aime » (pas sur son propre avis) et réponses d'une ligne, par qui lit l'avis. Une réaction d'un
- * membre bloqué par l'auteur de l'avis, ou en blocage avec le lecteur, n'est montrée à personne de concerné.
+ * Avis public (choix de l'auteur, décision du 2026-12-08 ; Publics) : lu aussi de tout visiteur de la fiche, hors blocage ;
+ * masqué par la modération, il n'est plus lu que de son auteur. Les règles ci-dessus restent celles d'un avis « Mes amis ».
+ * Réactions (F40) : « j'aime » (pas sur son propre avis) par qui lit l'avis ; réponses d'une ligne entre amis seulement,
+ * même sous un avis public (Publics). Une réaction d'un membre bloqué par l'auteur de l'avis, ou en blocage avec le
+ * lecteur, n'est montrée à personne de concerné.
  * Toutes les écritures portent le membre connecté ; les textes sont nettoyés et plafonnés ici, échappés à l'affichage.
  */
 final class Avis
@@ -71,9 +74,12 @@ final class Avis
         return $m !== null && Profil::visibilite($m['visibilite'] ?? null) === 'prive' ? 'visible de toi seul' : 'visible de tes amis';
     }
 
-    /** Phrase qui dit au membre qui verra sa note et son avis. */
-    public static function portee(string $visibilite): string
+    /** Phrase qui dit au membre qui verra sa note et son avis ($visibilite : celle de son profil ; $avis : amis ou public). */
+    public static function portee(string $visibilite, string $avis = 'amis'): string
     {
+        if ($avis === 'public') {
+            return 'Public : tout visiteur de la fiche le lit, avec ton pseudo et ta note.';
+        }
         return $visibilite === 'prive' ? 'Ton profil est privé : toi seul le vois.' : 'Visible de tes amis.';
     }
 
@@ -146,11 +152,16 @@ final class Avis
     // ---------------------------------------------------------------- écriture
 
     /**
-     * Publier ou modifier son avis sur une cible (F39).
+     * Publier ou modifier son avis sur une cible (F39). $visibilite : « amis » ou « public » (Publics::VISIBILITES) ; null
+     * garde celle de l'avis existant (« amis » pour un nouvel avis). Repassé entre amis, l'avis perd les « j'aime » des
+     * membres qui ne sont pas des amis de l'auteur (ils ne le lisent plus).
      * @return array{etat: string, message: string} etat : ok, refuse, erreur (erreur de saisie, le texte est rendu)
      */
-    public static function ecrire(int $membre, string $media, int $tmdb, int $saison, mixed $brut, bool $spoiler): array
+    public static function ecrire(int $membre, string $media, int $tmdb, int $saison, mixed $brut, bool $spoiler, ?string $visibilite = null): array
     {
+        if ($visibilite !== null && (!isset(Publics::VISIBILITES[$visibilite]) || !Publics::actif())) {
+            $visibilite = null;
+        }
         $refus = self::refusCible($membre, $media, $tmdb, $saison);
         if ($refus !== null) {
             return ['etat' => 'refuse', 'message' => $refus];
@@ -162,15 +173,32 @@ final class Avis
         if (self::trop('ecrire', $membre, self::ECRITURES_PAR_HEURE)) {
             return ['etat' => 'refuse', 'message' => self::TROP];
         }
-        return Db::transaction(static function () use ($membre, $media, $tmdb, $saison, $n, $spoiler): array {
-            $l = Db::run('SELECT id, texte FROM avis WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND saison = ?', [$membre, $media, $tmdb, $saison])->fetch();
+        return Db::transaction(static function () use ($membre, $media, $tmdb, $saison, $n, $spoiler, $visibilite): array {
+            $l = Db::run('SELECT id, texte, ' . Publics::colonnes('avis') . ' FROM avis WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND saison = ?', [$membre, $media, $tmdb, $saison])->fetch();
+            $avant = $l && $l['texte'] !== null ? (string) $l['visibilite'] : null;
+            $apres = $visibilite ?? ($l ? (string) $l['visibilite'] : 'amis');
             if ($l) {
                 Db::run('UPDATE avis SET texte = ?, spoiler = ?, ecrit_le = ? WHERE id = ?', [$n['texte'], $spoiler ? 1 : 0, now(), (int) $l['id']]);
-                return ['etat' => 'ok', 'message' => $l['texte'] === null ? 'Avis publié.' : 'Avis modifié.'];
+                $id = (int) $l['id'];
+            } else {
+                $id = Db::insert('INSERT INTO avis (membre_id, media, tmdb_id, saison, texte, spoiler, ecrit_le, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$membre, $media, $tmdb, $saison, $n['texte'], $spoiler ? 1 : 0, now(), now()]);
             }
-            Db::run('INSERT INTO avis (membre_id, media, tmdb_id, saison, texte, spoiler, ecrit_le, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [$membre, $media, $tmdb, $saison, $n['texte'], $spoiler ? 1 : 0, now(), now()]);
-            return ['etat' => 'ok', 'message' => 'Avis publié.'];
+            if (Publics::actif() && (!$l || (string) $l['visibilite'] !== $apres)) {
+                Db::run('UPDATE avis SET visibilite = ? WHERE id = ?', [$apres, $id]);
+                if ($apres === 'amis') {
+                    $amis = Amis::ids($membre);
+                    Db::run('DELETE FROM avis_jaime WHERE avis_id = ?' . ($amis !== [] ? ' AND membre_id NOT IN (' . implode(',', array_fill(0, count($amis), '?')) . ')' : ''), [$id, ...$amis]);
+                }
+            }
+            if ($avant === null) {
+                return ['etat' => 'ok', 'message' => $apres === 'public' ? 'Avis publié pour tous.' : 'Avis publié.'];
+            }
+            return ['etat' => 'ok', 'message' => match (true) {
+                $avant === $apres => 'Avis modifié.',
+                $apres === 'public' => 'Avis modifié : il est public maintenant.',
+                default => 'Avis modifié : il n\'est plus public.',
+            }];
         });
     }
 
@@ -190,6 +218,13 @@ final class Avis
                 Db::run('DELETE FROM avis WHERE id = ?', [$id]);
             } else {
                 Db::run('UPDATE avis SET texte = NULL, spoiler = 0, ecrit_le = NULL WHERE id = ?', [$id]);
+                if (Publics::actif()) {
+                    Db::run('UPDATE avis SET visibilite = ?, masque_le = NULL, masque_raison = NULL WHERE id = ?', ['amis', $id]);
+                }
+            }
+            // Ses signalements partent avec le texte (le journal de modération reste).
+            if (Publics::actif()) {
+                \App\Communaute\Objets::oublier('avis', $id);
             }
             return true;
         });
@@ -232,7 +267,7 @@ final class Avis
             return ['etat' => 'introuvable', 'message' => self::INTROUVABLE];
         }
         if ($a['membre_id'] === $membre) {
-            return ['etat' => 'refuse', 'message' => 'C\'est ton avis : seuls tes amis peuvent l\'aimer.'];
+            return ['etat' => 'refuse', 'message' => 'C\'est ton avis : les autres peuvent l\'aimer, pas toi.'];
         }
         if (self::trop('jaime', $membre, self::JAIME_PAR_HEURE)) {
             return ['etat' => 'refuse', 'message' => self::TROP];
@@ -258,7 +293,9 @@ final class Avis
     public static function repondre(int $membre, int $avisId, mixed $brut): array
     {
         $a = self::lisible($membre, $avisId);
-        if ($a === null) {
+        // Réponses entre amis seulement, même sous un avis public (Publics) : un avis lu sans être ami se répond comme un
+        // avis introuvable.
+        if ($a === null || ($a['membre_id'] !== $membre && !$a['ami'])) {
             return ['etat' => 'introuvable', 'message' => self::INTROUVABLE];
         }
         // On ne se répond pas à soi-même : sous son avis, on lit les réponses des amis, on modifie son texte.
@@ -293,24 +330,31 @@ final class Avis
     // ---------------------------------------------------------------- lecture
 
     /**
-     * Avis (avec texte) lisible par $lecteur, ou null : inexistant, sans texte, ou auteur qu'il ne peut pas lire.
-     * @return ?array{id: int, membre_id: int, pseudo: string, media: string, tmdb_id: int, saison: int}
+     * Avis (avec texte) lisible par $lecteur, ou null : inexistant, sans texte, masqué (pour un autre que l'auteur), ou ni
+     * public ni d'un auteur qu'il lit entre amis. ami : vrai si $lecteur le lit comme ami (ou l'a écrit).
+     * @return ?array{id: int, membre_id: int, pseudo: string, media: string, tmdb_id: int, saison: int, ami: bool}
      */
     public static function lisible(int $lecteur, int $avisId): ?array
     {
-        $a = Db::run('SELECT a.id, a.membre_id, a.media, a.tmdb_id, a.saison, m.pseudo, m.visibilite FROM avis a JOIN membres m ON m.id = a.membre_id'
+        $a = Db::run('SELECT a.id, a.membre_id, a.media, a.tmdb_id, a.saison, m.pseudo, m.visibilite AS profil, ' . Publics::colonnes() . ' FROM avis a JOIN membres m ON m.id = a.membre_id'
             . ' WHERE a.id = ? AND a.texte IS NOT NULL AND m.confirme_le IS NOT NULL', [$avisId])->fetch();
-        if (!$a || !self::peutLire($lecteur, (int) $a['membre_id'], Profil::visibilite($a['visibilite'] ?? null))) {
+        if (!$a) {
             return null;
         }
-        return ['id' => (int) $a['id'], 'membre_id' => (int) $a['membre_id'], 'pseudo' => (string) $a['pseudo'],
-            'media' => (string) $a['media'], 'tmdb_id' => (int) $a['tmdb_id'], 'saison' => (int) $a['saison']];
+        $auteur = (int) $a['membre_id'];
+        $ami = self::peutLire($lecteur, $auteur, Profil::visibilite($a['profil'] ?? null));
+        $lit = $lecteur === $auteur || ($a['masque_le'] === null && ($ami || ($a['visibilite'] === 'public' && !Amis::bloque($lecteur, $auteur))));
+        if (!$lit) {
+            return null;
+        }
+        return ['id' => (int) $a['id'], 'membre_id' => $auteur, 'pseudo' => (string) $a['pseudo'],
+            'media' => (string) $a['media'], 'tmdb_id' => (int) $a['tmdb_id'], 'saison' => (int) $a['saison'], 'ami' => $ami];
     }
 
-    /** @return ?array{id: int, note: ?int, texte: ?string, spoiler: bool, ecrit_le: ?string} ligne du membre sur la cible */
+    /** @return ?array{id: int, note: ?int, texte: ?string, spoiler: bool, ecrit_le: ?string, visibilite: string, masque: ?string} ligne du membre sur la cible */
     public static function mien(int $membre, string $media, int $tmdb, int $saison): ?array
     {
-        $l = Db::run('SELECT id, note, texte, spoiler, ecrit_le FROM avis WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND saison = ?', [$membre, $media, $tmdb, $saison])->fetch();
+        $l = Db::run('SELECT a.id, a.note, a.texte, a.spoiler, a.ecrit_le, ' . Publics::colonnes() . ' FROM avis a WHERE a.membre_id = ? AND a.media = ? AND a.tmdb_id = ? AND a.saison = ?', [$membre, $media, $tmdb, $saison])->fetch();
         return $l ? self::ligneAvis($l) : null;
     }
 
@@ -334,7 +378,11 @@ final class Avis
             }
         }
         $avis = [];
-        foreach (Db::run("SELECT id, membre_id, note, texte, spoiler, ecrit_le FROM avis WHERE media = ? AND tmdb_id = ? AND saison = ? AND membre_id IN ($place)", [$media, $tmdb, $saison, ...$ids])->fetchAll() as $l) {
+        foreach (Db::run('SELECT a.id, a.membre_id, a.note, a.texte, a.spoiler, a.ecrit_le, ' . Publics::colonnes() . " FROM avis a WHERE a.media = ? AND a.tmdb_id = ? AND a.saison = ? AND a.membre_id IN ($place)", [$media, $tmdb, $saison, ...$ids])->fetchAll() as $l) {
+            // Avis masqué par la modération : plus lu de personne d'autre que son auteur ; la note reste.
+            if ($l['masque_le'] !== null) {
+                $l['texte'] = null;
+            }
             $avis[(int) $l['membre_id']] = self::ligneAvis($l);
             if ($saison > 0 && $l['note'] !== null) {
                 $notes[(int) $l['membre_id']] = (int) $l['note'];
@@ -454,7 +502,8 @@ final class Avis
         $lignes = Db::run('SELECT a.id, a.media, a.tmdb_id, a.saison, a.note, a.texte, a.spoiler, a.ecrit_le, o.type, o.titre, s.note AS note_titre'
             . ' FROM avis a JOIN oeuvres o ON o.media = a.media AND o.tmdb_id = a.tmdb_id'
             . ' LEFT JOIN suivis s ON s.membre_id = a.membre_id AND s.media = a.media AND s.tmdb_id = a.tmdb_id'
-            . ' WHERE a.membre_id = ? AND a.texte IS NOT NULL ORDER BY a.ecrit_le DESC, a.id DESC LIMIT ' . max(1, min(20, $nombre)), [$auteur['id']])->fetchAll();
+            . ' WHERE a.membre_id = ? AND a.texte IS NOT NULL' . ($lecteur !== $auteur['id'] && Publics::actif() ? ' AND a.masque_le IS NULL' : '')
+            . ' ORDER BY a.ecrit_le DESC, a.id DESC LIMIT ' . max(1, min(20, $nombre)), [$auteur['id']])->fetchAll();
         return array_map(static fn (array $l): array => [
             'id' => (int) $l['id'],
             'media' => (string) $l['media'],
@@ -546,13 +595,16 @@ final class Avis
     /** @return array<string, mixed> */
     public static function exporter(int $membre): array
     {
-        $avis = Db::run('SELECT media, tmdb_id, saison, note, texte, spoiler, ecrit_le, cree_le FROM avis WHERE membre_id = ? ORDER BY id', [$membre])->fetchAll();
+        $avis = Db::run('SELECT a.media, a.tmdb_id, a.saison, a.note, a.texte, a.spoiler, a.ecrit_le, a.cree_le, ' . Publics::colonnes() . ' FROM avis a WHERE a.membre_id = ? ORDER BY a.id', [$membre])->fetchAll();
         $reponses = Db::run('SELECT a.media, a.tmdb_id, a.saison, r.texte, r.cree_le FROM avis_reponses r JOIN avis a ON a.id = r.avis_id WHERE r.membre_id = ? ORDER BY r.id', [$membre])->fetchAll();
         $jaime = Db::run('SELECT a.media, a.tmdb_id, a.saison, j.cree_le FROM avis_jaime j JOIN avis a ON a.id = j.avis_id WHERE j.membre_id = ? ORDER BY j.cree_le', [$membre])->fetchAll();
         return [
             'avis' => array_map(static fn (array $l): array => [
                 'media' => $l['media'], 'tmdb_id' => (int) $l['tmdb_id'], 'saison' => (int) $l['saison'] ?: null,
                 'note_saison' => $l['note'] !== null ? (int) $l['note'] / 2 : null, 'texte' => $l['texte'], 'spoiler' => (int) $l['spoiler'] === 1,
+                // Qui lit l'avis (« amis » ou « public ») ; masqué par la modération : date et raison.
+                'visibilite' => $l['texte'] !== null ? (string) $l['visibilite'] : null,
+                'masque_le' => $l['masque_le'], 'masque_raison' => $l['masque_raison'],
                 'ecrit_le' => $l['ecrit_le'], 'cree_le' => $l['cree_le'],
             ], $avis),
             // Réponses et « j'aime » sur les avis des autres : le titre visé seulement, sans l'auteur de l'avis (sa donnée).
@@ -576,7 +628,10 @@ final class Avis
         return \App\Suivi\Notes::chiffre($m);
     }
 
-    /** @param array<string, mixed> $l @return array{id: int, note: ?int, texte: ?string, spoiler: bool, ecrit_le: ?string} */
+    /**
+     * @param array<string, mixed> $l
+     * @return array{id: int, note: ?int, texte: ?string, spoiler: bool, ecrit_le: ?string, visibilite: string, masque: ?string} masque : raison du masquage
+     */
     private static function ligneAvis(array $l): array
     {
         return [
@@ -585,6 +640,8 @@ final class Avis
             'texte' => is_string($l['texte']) ? $l['texte'] : null,
             'spoiler' => (int) $l['spoiler'] === 1,
             'ecrit_le' => is_string($l['ecrit_le']) ? $l['ecrit_le'] : null,
+            'visibilite' => ($l['visibilite'] ?? 'amis') === 'public' ? 'public' : 'amis',
+            'masque' => ($l['masque_le'] ?? null) !== null ? (string) $l['masque_raison'] : null,
         ];
     }
 

@@ -26,6 +26,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 use App\Avis\Avis;
 use App\Avis\AvisController as A;
 use App\Avis\Blocs;
+use App\Avis\Publics;
 use App\Avis\Top;
 use App\Core\Csrf;
 use App\Core\Db;
@@ -198,7 +199,7 @@ $ok(str_contains($html, 'Notes et avis de tes amis') && str_contains($html, 'hre
     && str_contains($html, '&lt;script&gt;alert(1)&lt;/script&gt;'), 'bloc : avis d\'un ami affiché, texte échappé');
 $ok(str_contains($html, 'class="avis__spoiler"') && str_contains($html, 'Contient des spoilers') && str_contains($html, "Afficher l'avis"), 'bloc : avis à spoilers replié pour lea, qui n\'a pas tout vu');
 $ok(str_contains($html, 'action="/suivi/avis/jaime/"') && str_contains($html, 'action="/suivi/avis/repondre/"') && str_contains($html, '<link rel="stylesheet" href="' . asset('/assets/css/avis.css') . '"'), 'bloc : « J\'aime » et « Répondre » sur l\'avis d\'un ami ; feuille de style demandée');
-$ok(str_contains($html, 'Écris ton avis') && str_contains($html, 'name="spoiler"') && str_contains($html, 'maxlength="500"') && str_contains($html, 'Visible de tes amis.'), 'bloc : formulaire de lea (500 caractères, case spoiler), portée écrite');
+$ok(str_contains($html, 'Écris ton avis') && str_contains($html, 'name="spoiler"') && str_contains($html, 'maxlength="500"') && str_contains($html, 'name="visibilite" value="amis" checked'), 'bloc : formulaire de lea (500 caractères, case spoiler), portée choisie (« Mes amis » d\'abord)');
 $suivre($lea, 'film', 500, 8, 1);
 $html = $fiche('film', 500);
 $ok(!str_contains($html, 'class="avis__spoiler"') && str_contains($html, "Tu as tout vu, il s'affiche."), 'bloc : lea a vu le film, l\'avis à spoilers s\'affiche (F26)');
@@ -395,7 +396,7 @@ $post(['media' => 'film', 'id' => '500', 'saison' => '0', 'texte' => str_repeat(
 [, $e] = $appeler([A::class, 'ecrire']);
 $html = $fiche('film', 500);
 $ok($e !== null && $e->status === 303 && str_contains($html, '500 caractères au plus : ton texte en compte 520.') && str_contains($html, 'aria-invalid="true"') && str_contains($html, str_repeat('b', 520))
-    && str_contains($html, '<details class="avis-modifier" open>'), 'formulaire : texte trop long, erreur reliée au champ, saisie rendue, volet ouvert');
+    && str_contains($html, '<details class="avis-modifier" data-fenetre-titre="Modifier ton avis" open>'), 'formulaire : texte trop long, erreur reliée au champ, saisie rendue, volet ouvert');
 $post(['media' => 'film', 'id' => '500', 'saison' => '0', 'texte' => 'x', 'retour' => '//piege.exemple/']);
 [, $e] = $appeler([A::class, 'ecrire']);
 $ok($e !== null && $e->location === '/', 'formulaire : retour vers un autre site, ramené à l\'accueil');
@@ -429,7 +430,7 @@ $post($saisonLea + ['note' => '10', 'texte' => '']);
 $m = Avis::mien($lea, 'serie', 100, 1);
 $html = $fiche('serie', 100, 1);
 $ok(str_contains($html, 'Ton avis est vide : écris quelques mots, ou supprime-le.') && $m['note'] === 7 && $m['texte'] === 'Belle fin, vraiment.'
-    && str_contains($html, '<details class="avis-modifier" open>') && str_contains($html, 'name="note" value="10" checked'), 'saison : avis vidé, refusé sans rien changer ; volet rouvert, étoiles saisies rendues');
+    && str_contains($html, '<details class="avis-modifier" data-fenetre-titre="Modifier ton avis" open>') && str_contains($html, 'name="note" value="10" checked'), 'saison : avis vidé, refusé sans rien changer ; volet rouvert, étoiles saisies rendues');
 foreach (['11', '0', '3.5', 'x'] as $faux) {
     $post($saisonLea + ['note' => $faux, 'texte' => 'x']);
     [, $e] = $appeler([A::class, 'ecrire']);
@@ -522,6 +523,65 @@ $ok(str_contains($html, 'Ta note moyenne par genre') && str_contains($html, '<sp
 $ok(str_contains($html, '<span class="sr">Note de </span>4,5</span>') && str_contains($html, '<span class="sr"> : </span>1<span class="sr"> titre</span>') && !str_contains($html, 'avis.css') && str_contains($html, 'Sur 3 titres notés'), 'stats : histogramme des notes, chaque colonne écrite (note et nombre de titres) ; styles dans stats.css, sans avis.css');
 $ok(str_contains($html, 'class="stats-duos stats-duos--seul"') && !str_contains($html, '<table') && preg_match('/Tu mets [0-9]+(,[0-9])? points? de (plus|moins) en moyenne\.|Vous notez pareil\./', $html) === 1
     && str_contains($html, 'href="/@lea/vs/"'), 'stats : une carte par ami (pas de tableau qui déborde), écart écrit en clair, lien vers la comparaison');
+
+// ---------------------------------------------------------------- avis publics (décision du 2026-12-08)
+$ok(Publics::actif() && Avis::mien($alex, 'film', 500, 0)['visibilite'] === 'amis' && Avis::mien($lea, 'film', 500, 0)['visibilite'] === 'amis', 'avis publics : migration 530 appliquée, les avis déjà écrits restent entre amis');
+MembreAuth::deconnexion();
+$ok($fiche('film', 500) === '', 'visiteur : aucun avis public, rien de plus sur la fiche (ni section ni feuille)');
+$connecter('lea');
+$html = $fiche('film', 501);
+$ok(str_contains($html, '<legend>Qui le lit ?</legend>') && str_contains($html, 'name="visibilite" value="amis" checked') && !str_contains($html, 'value="public" checked') && str_contains($html, 'href="/mentions/#publier"'),
+    'formulaire : choix « Mes amis » ou « Public », « Mes amis » coché pour un nouvel avis, conditions de publication liées');
+$ok(preg_match('~<details class="avis-ecrire" data-fenetre-titre="Écrire ton avis">\s*<summary>Écrire ton avis</summary>\s*<form class="avis-form"~', $html) === 1
+    && substr_count($html, '<dialog class="fenetre fenetre--formulaire" id="fenetre-avis" aria-labelledby="fenetre-avis-titre" data-avis-fenetre>') === 1 && str_contains($html, 'avis-fenetre.js'),
+    'fenêtre : le volet « Écrire ton avis » porte tout le formulaire (ouvert en fenêtre avec JavaScript, déplié sans lui), une seule fenêtre nommée par son titre');
+$suivre($zoe, 'film', 500, 7, 1);
+$ok(Avis::ecrire($zoe, 'film', 500, 0, 'Public <i>et</i> sans spoiler.', false, 'public')['message'] === 'Avis publié pour tous.' && Avis::mien($zoe, 'film', 500, 0)['visibilite'] === 'public', 'avis public : publié, choix enregistré');
+$avisZoe = Avis::mien($zoe, 'film', 500, 0)['id'];
+MembreAuth::deconnexion();
+$html = $fiche('film', 500);
+$ok(str_contains($html, 'Avis des membres') && str_contains($html, 'Public &lt;i&gt;et&lt;/i&gt; sans spoiler.') && str_contains($html, '<strong class="avis__pseudo">zoe</strong>') && str_contains($html, '3,5')
+    && str_contains($html, 'avis-publics.css') && str_contains($html, 'avis.css'), 'visiteur : avis public lu, texte échappé, pseudo sans lien (profils réservés aux comptes), note de l\'auteur, feuilles demandées');
+$ok(!str_contains($html, 'meurt') && !str_contains($html, 'gras') && !str_contains($html, 'Avis de tom') && !str_contains($html, 'action="/suivi/') && !str_contains($html, 'fenetre-avis'), 'visiteur : aucun avis « Mes amis », aucun formulaire ni fenêtre');
+$ok(str_contains($html, 'href="mailto:') && str_contains($html, 'par e-mail</span></a>') && str_contains($html, 'href="/compte/inscription/?retour=%2Ffilm%2F500%2F&amp;geste=avis"'), 'visiteur : « Signaler par e-mail » et « Écrire un avis » vers la création du compte, qui garde le geste');
+$ok($connecter('tom'), 'compte tom connecté');
+$html = $fiche('film', 500);
+$publicTom = preg_match('~<section class="p10-bloc avis-bloc avis-publics".*?</section>~s', $html, $mm) === 1 ? $mm[0] : '';
+$ok(str_contains($publicTom, 'href="/@zoe/"') && str_contains($publicTom, 'action="/suivi/avis/jaime/"') && str_contains($publicTom, 'name="sorte" value="avis"') && str_contains($publicTom, 'id="signaler-avis-' . $avisZoe . '"')
+    && !str_contains($publicTom, 'action="/suivi/avis/repondre/"'), 'membre : avis public d\'une inconnue, lien vers son profil public, « J\'aime » et « Signaler », pas de « Répondre »');
+$ok(!str_contains($html, 'meurt') && !str_contains($html, 'gras'), 'membre : un avis « Mes amis » ne se lit jamais d\'un inconnu');
+$ok(Avis::lisible($tom, $avisAlex) === null && Avis::aimer($tom, $avisAlex, true)['etat'] === 'introuvable', 'avis « Mes amis » : ni lu ni aimé d\'un inconnu');
+$ok(Avis::aimer($tom, $avisZoe, true)['etat'] === 'ok' && Publics::pour(0, 'film', 500, 0, [], 'aimes')[0]['jaime'] === 1, 'avis public : aimé par un membre connecté, nombre lu de tous');
+$ok(Avis::repondre($tom, $avisZoe, 'Coucou')['etat'] === 'introuvable', 'avis public : les réponses restent entre amis');
+Amis::bloquer($zoe, $tom);
+$ok(Publics::pour($tom, 'film', 500, 0, [], 'aimes') === [] && Avis::aimer($tom, $avisZoe, true)['etat'] === 'introuvable' && Publics::pour(0, 'film', 500, 0, [], 'aimes')[0]['jaime'] === 0,
+    'blocage : l\'avis public n\'est plus lu du bloqué, ni aimé ; son « j\'aime » ne compte plus');
+Amis::debloquer($zoe, $tom);
+// Sans doublon : une amie lit l'avis public de zoe dans « Notes et avis de tes amis », pas une deuxième fois dessous.
+$amis($zoe, 'lea', $lea);
+$connecter('lea');
+$html = $fiche('film', 500);
+$ok(substr_count($html, 'id="avis-' . $avisZoe . '"') === 1 && !str_contains($html, 'id="avis-membres"') && str_contains($html, 'id="signaler-avis-' . $avisZoe . '"'),
+    'sans doublon : l\'avis public d\'une amie dans la section des amis seulement, avec « Signaler »');
+$ok(Avis::repondre($lea, $avisZoe, 'Bien dit')['etat'] === 'ok', 'avis public d\'une amie : elle peut y répondre');
+// Repassé entre amis : le « j'aime » de tom (pas un ami de zoe) part, le visiteur ne le lit plus.
+$ok(Avis::ecrire($zoe, 'film', 500, 0, 'Public <i>et</i> sans spoiler.', false, 'amis')['message'] === 'Avis modifié : il n\'est plus public.' && Publics::pour(0, 'film', 500, 0, [], 'aimes') === []
+    && (int) Db::run('SELECT COUNT(*) FROM avis_jaime WHERE avis_id = ? AND membre_id = ?', [$avisZoe, $tom])->fetchColumn() === 0, 'repassé en « Mes amis » : plus public, « j\'aime » des non-amis retirés');
+$ok(Avis::ecrire($zoe, 'film', 500, 0, 'Public <i>et</i> sans spoiler.', false)['message'] === 'Avis modifié.' && Avis::mien($zoe, 'film', 500, 0)['visibilite'] === 'amis', 'sans choix posté : la visibilité ne change pas');
+$post(['media' => 'film', 'id' => '501', 'saison' => '0', 'texte' => 'Drôle.', 'visibilite' => 'tous', 'retour' => '/film/501/']);
+[, $e] = $appeler([A::class, 'ecrire']);
+$ok($e !== null && $e->status === 400 && Avis::mien($lea, 'film', 501, 0) === null, 'formulaire : visibilité inconnue, 400 sans écriture');
+$post(['media' => 'film', 'id' => '501', 'saison' => '0', 'texte' => 'Drôle.', 'visibilite' => 'public', 'retour' => '/film/501/']);
+[, $e] = $appeler([A::class, 'ecrire']);
+$html = $fiche('film', 501);
+$ok($e !== null && $e->status === 303 && Avis::mien($lea, 'film', 501, 0)['visibilite'] === 'public' && str_contains($html, 'Avis publié pour tous.') && str_contains($html, 'Public : tout visiteur de la fiche le lit')
+    && str_contains($html, '<summary>Modifier ou supprimer mon avis</summary>') && str_contains($html, 'name="visibilite" value="public" checked'), 'formulaire : avis public, confirmation visible, portée écrite, choix modifiable ensuite');
+$export = Avis::exporter($lea);
+$ok(in_array('public', array_column($export['avis'], 'visibilite'), true) && in_array('amis', array_column($export['avis'], 'visibilite'), true), 'export : le choix « Mes amis » ou « Public » de chaque avis');
+Avis::ecrire($zoe, 'film', 500, 0, 'Encore public.', false, 'public');
+Db::run('DELETE FROM membres WHERE id = ?', [$zoe]);
+$ok(Avis::mien($zoe, 'film', 500, 0) === null && Publics::pour(0, 'film', 500, 0, [], 'aimes') === [], 'suppression du compte : ses avis publics partent avec lui');
+$connecter('alex');
 
 // ---------------------------------------------------------------- limite de débit
 Db::run('DELETE FROM rate_limits');

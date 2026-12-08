@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Communaute;
 
+use App\Avis\Publics;
 use App\Core\Db;
 use App\Oeuvres\Catalogue;
 
@@ -12,7 +13,8 @@ use App\Oeuvres\Catalogue;
  * signalements. Chaque sorte s'enregistre ici avec ce qu'elle sait faire :
  *   decrire(int $id, int $lecteur): ?array  ce que $lecteur peut en voir (null : rien, même réponse qu'un objet inconnu)
  *   masquer(int $id, string $raison): bool, retablir(int $id): bool, masques(): list<int>  (contenu public seulement)
- * Sortes connues : film et serie (œuvres de TMDB, favoris seulement), liste (ListesPerso). Les défis (F24) s'ajoutent par
+ * Sortes connues : film et serie (œuvres de TMDB, favoris seulement), liste (ListesPerso), avis (avis publics des fiches,
+ * App\Avis\Publics : signalements et modération seulement, migration 530). Les défis (F24) s'ajoutent par
  * Objets::enregistrer('defi', [...]) dans leurs routes, sans rien changer ici.
  * Description : sorte, id, nom, adresse, type (film, serie, anime, liste…), auteur (id du membre, null pour une œuvre),
  * public (contenu public d'un membre : votes et signalements permis), masque, raison (du masquage), texte (description).
@@ -22,9 +24,11 @@ final class Objets
     /** Sortes qu'un membre peut mettre en favori, voter ou signaler (listes blanches des contraintes CHECK). */
     public const FAVORIS = ['film', 'serie', 'liste', 'defi'];
     public const PUBLICS = ['liste', 'defi'];
+    /** Sortes qui se signalent et se modèrent : le contenu public, et les avis publics des fiches (sans vote ni favori). */
+    public const SIGNALABLES = ['liste', 'defi', 'avis'];
     public const ID = '/^[1-9][0-9]{0,9}$/';
     /** Libellé d'une sorte, au singulier et dans une phrase (« ta liste »). */
-    public const LIBELLES = ['film' => 'film', 'serie' => 'série', 'anime' => 'anime', 'liste' => 'liste', 'defi' => 'défi'];
+    public const LIBELLES = ['film' => 'film', 'serie' => 'série', 'anime' => 'anime', 'liste' => 'liste', 'defi' => 'défi', 'avis' => 'avis'];
 
     /** @var array<string, array<string, callable>> */
     private static array $sortes = [];
@@ -109,6 +113,12 @@ final class Objets
             'masquer' => static fn (int $id, string $raison): bool => ListesPerso::masquer($id, $raison),
             'retablir' => static fn (int $id): bool => ListesPerso::retablir($id),
             'masques' => static fn (): array => ListesPerso::masquees(),
+        ];
+        self::$sortes['avis'] ??= [
+            'decrire' => static fn (int $id, int $lecteur): ?array => Publics::decrire($id, $lecteur),
+            'masquer' => static fn (int $id, string $raison): bool => Publics::masquer($id, $raison),
+            'retablir' => static fn (int $id): bool => Publics::retablir($id),
+            'masques' => static fn (): array => Publics::masques(),
         ];
     }
 

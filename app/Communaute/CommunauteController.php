@@ -154,13 +154,14 @@ final class CommunauteController
     public static function signaler(): void
     {
         $m = Acces::membrePost();
-        [$sorte, $id] = self::objet(Objets::PUBLICS);
+        [$sorte, $id] = self::objet(Objets::SIGNALABLES);
         $r = Moderation::signaler((int) $m['id'], $sorte, $id, $_POST['motif'] ?? null, $_POST['precision'] ?? null);
         if ($r['etat'] === 'introuvable') {
             throw HttpException::notFound($r['message']);
         }
         Blocs::poser($r['message'], $r['etat'] === 'ok' || $r['etat'] === 'deja' ? 'succes' : 'erreur', 'signaler-' . $sorte . '-' . $id);
-        throw HttpException::redirect(Acces::retour() . '#signaler');
+        // Un avis : plusieurs volets « Signaler » sur la fiche, chacun son ancre.
+        throw HttpException::redirect(Acces::retour() . '#signaler' . ($sorte === 'avis' ? '-avis-' . $id : ''));
     }
 
     /** @param list<string> $sortes @return array{0: string, 1: int} */

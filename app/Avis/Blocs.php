@@ -23,18 +23,27 @@ final class Blocs
     /** @var array{message: string, type: string, zone: string, cible: string}|null|false false : pas encore lu */
     private static array|null|false $message = false;
 
-    /** Section « Notes et avis » d'une fiche (saison 0) ou d'une saison. @param array<string, mixed> $oeuvre */
+    /**
+     * Section « Notes et avis » d'une fiche (saison 0) ou d'une saison, pour un membre, puis « Avis des membres » (avis
+     * publics, Publics) pour tous, visiteur compris. Aucun avis public : rien de plus, ni section ni feuille de style.
+     * @param array<string, mixed> $oeuvre
+     */
     public static function fiche(array $oeuvre, int $saison, string $retour): string
     {
         $m = MembreAuth::current();
-        if ($m === null) {
-            return '';
-        }
-        $moi = (int) $m['id'];
         $media = (string) $oeuvre['media'];
         $tmdb = (int) $oeuvre['tmdb_id'];
+        $tri = ($_GET['avis'] ?? null) === 'recents' ? 'recents' : 'aimes';
+        if ($m === null) {
+            $publics = Publics::pour(0, $media, $tmdb, $saison, [], $tri);
+            return $publics === [] ? '' : self::style() . self::publics($oeuvre, $saison, $retour, $publics, $tri, null, false);
+        }
+        $moi = (int) $m['id'];
         $ligne = Suivi::ligne($moi, $media, $tmdb);
         $amis = Avis::desAmis($moi, $media, $tmdb, $saison);
+        $lisibles = Avis::amisLisibles($moi);
+        $publics = Publics::pour($moi, $media, $tmdb, $saison, array_keys($lisibles), $tri);
+        $signaler = self::signaleur($moi, $retour);
         $mien = Avis::mien($moi, $media, $tmdb, $saison);
         $auteurs = [];
         foreach ($amis as $a) {
@@ -47,6 +56,7 @@ final class Blocs
         }
         $type = (string) $oeuvre['type'];
         $listes = $saison === 0 && $ligne !== null ? Top::listesPour($type) : [];
+        $message = self::message('fiche');
         return self::style() . View::capture('avis/fiche', [
             'oeuvre' => $oeuvre,
             'saison' => $saison,
@@ -56,16 +66,64 @@ final class Blocs
             'noteTitre' => $ligne['note'] ?? null,
             'mien' => $mien,
             'amis' => $amis,
-            'nbAmis' => count(Avis::amisLisibles($moi)),
+            'nbAmis' => count($lisibles),
             'reactions' => Avis::reactions($moi, $auteurs),
+            'choix' => Publics::actif(),
+            'signaler' => $signaler,
+            'ancresPubliques' => array_map(static fn (array $p): string => 'avis-' . $p['id'], $publics),
             'toutVu' => Avis::aToutVu($moi, $media, $tmdb, $saison),
             'kinzo' => $saison > 0 ? Avis::kinzoSaison($tmdb, $saison) : null,
             'listes' => $listes,
             'positions' => $listes !== [] ? Top::positions($moi, $media, $tmdb) : [],
             'comptes' => $listes !== [] ? Top::comptes($moi) : [],
-            'message' => self::message('fiche'),
+            'message' => $message,
             'saisieAvis' => AvisController::saisies('avis')[AvisController::cleCible($media, $tmdb, $saison)] ?? null,
             'saisiesReponses' => AvisController::saisies('reponse'),
+        ]) . ($publics !== [] ? self::publics($oeuvre, $saison, $retour, $publics, $tri, $message, true, $signaler) : '')
+            // Fenêtre des formulaires d'avis (écrire, modifier, signaler), hors des zones relues.
+            . View::capture('avis/fenetre');
+    }
+
+    /**
+     * « Avis des membres » : avis publics d'une cible, les PREMIERS d'abord (« Tout afficher » : ?tous-avis=1), triés par
+     * ?avis=recents ou par « j'aime ». Feuille avis-publics.css demandée ici, seulement quand la section existe.
+     * @param array<string, mixed> $oeuvre @param list<array<string, mixed>> $publics @param ?array{message: string, type: string, zone: string, cible: string} $message
+     * @param ?callable(int, string): string $signaler volet « Signaler » d'un avis (membre), null pour un visiteur
+     */
+    private static function publics(array $oeuvre, int $saison, string $retour, array $publics, string $tri, ?array $message, bool $membre, ?callable $signaler = null): string
+    {
+        $tous = ($_GET['tous-avis'] ?? null) === '1';
+        $entrees = \App\Oeuvres\OeuvresController::entrees($retour);
+        return '<link rel="stylesheet" href="' . e(asset('/assets/css/avis-publics.css')) . '">' . PHP_EOL . View::capture('avis/publics', [
+            'oeuvre' => $oeuvre,
+            'saison' => $saison,
+            'retour' => $retour,
+            'publics' => $tous ? $publics : array_slice($publics, 0, Publics::PREMIERS),
+            'total' => count($publics),
+            'tous' => $tous,
+            'tri' => $tri,
+            'membre' => $membre,
+            'message' => $message,
+            'signaler' => $signaler,
+            // « Écrire un avis » d'un visiteur : la création de compte garde le geste (App\Suivi\GesteAttente, décision H).
+            'inscription' => $entrees['gestes']['avis'] ?? $entrees['inscription'],
+            'connexion' => $entrees['connexion'],
+            'toutVu' => $membre && ($m = MembreAuth::current()) !== null && Avis::aToutVu((int) $m['id'], (string) $oeuvre['media'], (int) $oeuvre['tmdb_id'], $saison),
+            'contact' => (string) config('legal.email', ''),
+            'base' => (string) (\App\Membre\MembreMails::urlPublique() ?? ''),
+        ]);
+    }
+
+    /** @return ?callable(int, string): string volet « Signaler » d'un avis public lu par $membre (null sans la modération) */
+    private static function signaleur(int $membre, string $retour): ?callable
+    {
+        if (!Publics::actif() || !\App\Communaute\Blocs::actif()) {
+            return null;
+        }
+        return static fn (int $avis, string $nom): string => View::capture('communaute/signaler', [
+            'sorte' => 'avis', 'id' => $avis, 'nom' => $nom, 'retour' => $retour,
+            'deja' => \App\Communaute\Moderation::dejaSignale($membre, 'avis', $avis),
+            'message' => \App\Communaute\Blocs::message('signaler-avis-' . $avis),
         ]);
     }
 
