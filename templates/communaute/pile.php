@@ -6,7 +6,9 @@
  * le vide) ; liste vide : une affiche en pointillé avec « + ». Décor (aria-hidden) : le nom de la liste dit le reste.
  * @var list<array<string, mixed>> $apercu @var string $sizes
  * Facultatif : bool $differee (image posée à l'approche, défaut vrai ; sinon loading="lazy"), string $classe, bool $fond
- * (image de fond pour une ou deux affiches, défaut vrai).
+ * (image de fond pour une ou deux affiches, défaut vrai), int $fondMax (nombre d'affiches jusqu'auquel l'image de fond
+ * remplit la bande, défaut 2 ; 3 au podium d'Explorer, dont les affiches partent de la gauche : la bande garde la
+ * longueur de ses voisines).
  */
 use App\Core\View;
 use App\Oeuvres\Affiches;
@@ -15,7 +17,7 @@ $apercu = array_slice($apercu, 0, 4);
 $n = count($apercu);
 $differee = $differee ?? true;
 $imageFond = null;
-if (($fond ?? true) && $n >= 1 && $n <= 2) {
+if (($fond ?? true) && $n >= 1 && $n <= (int) ($fondMax ?? 2)) {
     foreach ($apercu as $o) {
         if (($o['fond'] ?? null) !== null) {
             $imageFond = Affiches::attributs('oeuvre', (int) $o['id'], ['f480', 'f780', 'f1280'], (string) $o['fond'], '(min-width: 48rem) 34rem, 92vw');

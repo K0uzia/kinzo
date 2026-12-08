@@ -409,6 +409,16 @@ $get('/@tom/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'tom');
 $ok($html !== '' && !str_contains($html, '/recap/'), 'profil sans visionnage : aucun lien de récap');
 Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$alex]);
+// Finitions : au podium, une liste de trois titres garde la bande de quatre (image de fond) ; ailleurs, trois affiches
+// centrées comme avant ; score sur la rangée de l'auteur, jamais seul sur sa ligne.
+$troisTitres = array_map(static fn (int $i): array => ['id' => $i, 'type' => 'film', 'affiche' => '/a' . $i . '.jpg', 'fond' => '/f' . $i . '.jpg'], [1, 2, 3]);
+$listeEssai = ['id' => 7, 'nom' => 'Essai', 'pseudo' => 'lea', 'slug' => 'essai', 'avatar' => 'popcorn', 'visibilite' => 'public', 'masquee_le' => null, 'sur_profil' => 1];
+$podium = App\Core\View::capture('communaute/carte-liste', ['liste' => $listeEssai, 'nombre' => 3, 'apercu' => $troisTitres, 'score' => 3, 'auteur' => true, 'podium' => true, 'rang' => 2, 'progression' => ['vus' => 1, 'total' => 3]]);
+$grille = App\Core\View::capture('communaute/carte-liste', ['liste' => $listeEssai, 'nombre' => 3, 'apercu' => $troisTitres, 'score' => 3, 'auteur' => true]);
+$ok(str_contains($podium, 'pile pile--n3 pile--fond') && str_contains($podium, 'class="pile__fond"'), 'Explorer, podium : trois titres sur l\'image de fond, bande de la longueur des voisines');
+$ok(str_contains($grille, 'pile pile--n3"') && !str_contains($grille, 'pile__fond'), 'carte de liste hors podium : trois affiches sans image de fond, comme avant');
+$ok(preg_match('#<span class="liste-perso__ligne">\s*<span class="liste-perso__auteur">.*?</span></span>\s*<span class="liste-carte__meta">.*?liste-perso__score#s', $podium) === 1,
+    'carte de liste : auteur et score dans la même rangée');
 
 // ---------------------------------------------------------------- export, suppression du compte
 $export = MembreAuth::exporter($alex);

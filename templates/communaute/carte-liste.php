@@ -65,7 +65,7 @@ $prioritaire = !empty($prioritaire);
 <?php if ($rang !== null): ?>
     <span class="liste-perso__rang"><?= $rang ?></span>
 <?php endif ?>
-<?= View::capture('communaute/pile', ['apercu' => $apercu, 'sizes' => $sizes, 'differee' => !($grande && $prioritaire), 'fond' => !$grande && !$top && !$dense]) ?>
+<?= View::capture('communaute/pile', ['apercu' => $apercu, 'sizes' => $sizes, 'differee' => !($grande && $prioritaire), 'fond' => !$grande && !$top && !$dense, 'fondMax' => $podium ? 3 : 2]) ?>
   </span>
   <span class="liste-carte__texte liste-perso__texte">
 <?php if (isset($sur) && is_string($sur) && $sur !== ''): ?>
@@ -75,10 +75,14 @@ $prioritaire = !empty($prioritaire);
     <span class="sr">Numéro <?= $rang ?> du classement :</span>
 <?php endif ?>
     <<?= $niveau ?> class="liste-carte__nom"><?= e((string) $liste['nom']) ?></<?= $niveau ?>>
-<?php if (!empty($auteur)): ?>
+<?php if (!empty($auteur)): // Auteur, nombre et score sur une même rangée : la pastille n'est jamais seule sur sa ligne. ?>
+    <span class="liste-perso__ligne">
     <span class="liste-perso__auteur"><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $liste['avatar']]) ?></span><span><?= $moi ? 'par toi' : 'par @' . e((string) $liste['pseudo']) ?></span></span>
 <?php endif ?>
     <span class="liste-carte__meta"><?php if ($progression === null): ?><span><?= $nombre > 0 ? $nombre . ($nombre > 1 ? ' titres' : ' titre') : 'Aucun titre pour l\'instant' ?></span><?php endif ?><?php if ($score !== null): ?><span class="liste-perso__score<?= $score === 0 ? ' liste-perso__score--neutre' : '' ?>"><span class="sr">Score : </span><?= $score !== 0 ? View::capture('communaute/icone', ['nom' => $score > 0 ? 'haut' : 'bas', 'plein' => true]) : '' ?><?= e(Votes::texte($score)) ?><?= $score === 0 ? ' vote' : '' ?></span><?php endif ?></span>
+<?php if (!empty($auteur)): ?>
+    </span>
+<?php endif ?>
 <?php if ($gestion): ?>
     <span class="liste-perso__visibilite<?= $liste['masquee_le'] !== null ? ' liste-perso__visibilite--masquee' : '' ?>"><?php if ($liste['masquee_le'] !== null): ?>Masquée par la modération<?php else: ?><?= View::capture('communaute/visibilite', ['visibilite' => (string) $liste['visibilite'], 'suite' => $liste['sur_profil'] ? '' : ', pas sur ton profil']) ?><?php endif ?></span>
 <?php endif ?>

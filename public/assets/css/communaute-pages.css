@@ -52,6 +52,9 @@
 .liste-perso .liste-carte__meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
 .liste-perso__score { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0.125rem var(--space-2); border-radius: var(--radius-pill); font: 700 var(--step-0)/1.2 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); background: var(--color-marque-soft); }
 .liste-perso__score .ico { width: 0.9em; height: 0.9em; }
+/* Thème clair : l'ambre pâle se perdait sur la carte blanche ; pastille pleine, texte foncé (charte : texte sur marque). */
+:root[data-theme="light"] .liste-perso__score:not(.liste-perso__score--neutre) { color: var(--color-marque-texte); background: var(--color-marque); }
+.liste-perso__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
 .liste-perso__case-vide { display: grid; place-items: center; border: 1px dashed var(--color-line-strong); color: var(--color-text-muted); background: transparent; }
 .liste-perso__case-vide .ico { width: 1.75rem; height: 1.75rem; }
 .liste-perso__visibilite { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--space-1); font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
