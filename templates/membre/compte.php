@@ -86,7 +86,7 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
           <?php $erreurVisibilite = $err($profil, 'visibilite'); $visibiliteCochee = $val($profil, 'visibilite', $membre['visibilite']); ?>
           <fieldset class="mbr-choix" aria-describedby="p-visibilite-aide<?= $erreurVisibilite !== null ? ' p-visibilite-erreur' : '' ?>">
             <legend class="mbr-choix__titre">Qui voit ton profil</legend>
-            <p class="champ-aide" id="p-visibilite-aide">Les pages de profil arrivent avec les amis : ton choix s'appliquera dès leur ouverture.</p>
+            <p class="champ-aide" id="p-visibilite-aide">Ton profil regroupe tes derniers titres, tes stats, ton top 10, tes récaps et la comparaison avec toi. Ton choix s'applique tout de suite.</p>
             <?php if ($erreurVisibilite !== null): ?><p class="champ-erreur" id="p-visibilite-erreur"><?= $alerte ?><?= e($erreurVisibilite) ?></p><?php endif ?>
             <?php foreach ($visibilites as $valeur => [$libelle, $phrase]): ?>
             <div class="mbr-case mbr-case--radio">

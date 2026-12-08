@@ -68,19 +68,19 @@
     },
     "05-pv-recette-v1": {
       "titre": "Procès-verbal de recette de la V1",
-      "version": 2,
+      "version": 3,
       "date": "2026-12-08",
-      "empreinte": "fb48dcfdd568ae7c",
-      "empreinteSource": "7a634e0f592e3e5d",
+      "empreinte": "8ba6e3ccca71de27",
+      "empreinteSource": "dbc8322d24c23ed4",
       "calculSource": 2,
       "statut": "brouillon"
     },
     "05-pv-recette-v2": {
       "titre": "Procès-verbal de recette de la V2",
-      "version": 1,
+      "version": 2,
       "date": "2026-12-08",
-      "empreinte": "bbc08a6f3ec1b7ce",
-      "empreinteSource": "b714dc1988e62d7c",
+      "empreinte": "3fa8701fc5804382",
+      "empreinteSource": "e22314e0ede5fc91",
       "calculSource": 2,
       "statut": "brouillon"
     }

@@ -4,7 +4,7 @@ La recette de la V2 de Kinzo (les anime) a été jouée le 8 décembre 2026, sur
 
 L'import marche dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur. Le découpage est juste sur tous les cas essayés : une saison de MyAnimeList coupée en deux parties retombe dans la même saison TMDB, deux saisons de MyAnimeList dans deux saisons TMDB, un épisode en trop chez MyAnimeList est signalé au lieu d'être inventé.
 
-La condition de passage de la V2, « anime bien découpés pour les testeurs », est tenue sur le poste de recette, avec un export réel et un export construit ; il n'y a pas encore de testeurs. Un défaut gênant est relevé sur la fiche d'un anime, commun aux fiches des films et des séries et déjà noté dans le procès-verbal de la V1 : avec le texte agrandi à 200 %, elle défile de côté sur ordinateur. Ce procès-verbal est un brouillon : il attend la décision sur ce défaut, puis la validation.
+La condition de passage de la V2, « anime bien découpés pour les testeurs », est tenue sur le poste de recette, avec un export réel et un export construit ; il n'y a pas encore de testeurs. Un défaut gênant est relevé sur la fiche d'un anime, commun aux fiches des films et des séries et déjà noté dans le procès-verbal de la V1 : avec le texte agrandi à 200 %, elle défile de côté sur ordinateur. Il a été corrigé le 8 décembre, puis remesuré. Ce procès-verbal est un brouillon : il attend la validation.
 
 # Comment la recette a été faite
 
@@ -66,11 +66,11 @@ Dans les trois moteurs, l'export construit donne le même bilan : 138 lignes imp
 
 | Écart | Gravité | Où | Suite |
 |-------|---------|----|-------|
-| Fiche d'un anime, texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 200 px (rangée de la distribution, choix des saisons) ; même défaut sur les fiches des films et des séries | gênant | Fiches | à corriger, suivi avec la V1 |
+| Fiche d'un anime, texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 200 px (rangée de la distribution, choix des saisons) ; même défaut sur les fiches des films et des séries | gênant | Fiches | corrigé le 8 décembre avec la V1 (cause : le bloc « À propos » posé à côté de la bande-annonce), remesuré : aucune fiche ne défile de côté à 320, 390 et 1280 px, texte normal ou agrandi à 200 % |
 
 # Réserves et points non vérifiés
 
-Réserve proposée : le défaut des fiches avec le texte agrandi, s'il n'est pas corrigé avant la validation.
+Réserve proposée : aucune. Le défaut des fiches avec le texte agrandi est corrigé (8 décembre).
 
 Non vérifié, avec la raison :
 

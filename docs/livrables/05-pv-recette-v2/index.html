@@ -16,17 +16,17 @@
   <p class="client">Kinzo, projet personnel publié sous la marque Kouzia</p>
   <p class="chapo">Ce qui a été vérifié sur la V2 (anime : correspondance avec TMDB, import de MyAnimeList, découpage en saisons), ce qui reste à trancher et ce qui n'a pas pu l'être.</p>
   <dl class="meta">
-    <div><dt>Version</dt><dd>1</dd></div>
+    <div><dt>Version</dt><dd>2</dd></div>
     <div><dt>Date</dt><dd>8 décembre 2026</dd></div>
     <div><dt>Statut</dt><dd>brouillon</dd></div>
   </dl>
 </header>
-<aside class="avertissement" role="note"><h2>À compléter avant validation</h2><ul><li>Brouillon : un défaut gênant relevé sur les fiches (texte agrandi), déjà noté pour la V1 ; deux anime de l'export réel n'ont pu être que reliés à leur fiche, faute d'accès à TMDB sur le poste de recette.</li></ul></aside>
+<aside class="avertissement" role="note"><h2>À compléter avant validation</h2><ul><li>Brouillon : le défaut gênant relevé sur les fiches (texte agrandi), commun avec la V1, a été corrigé le 8 décembre et remesuré ; deux anime de l'export réel n'ont pu être que reliés à leur fiche, faute d'accès à TMDB sur le poste de recette.</li></ul></aside>
 <main>
 <h2>Synthèse</h2>
 <p>La recette de la V2 de Kinzo (les anime) a été jouée le 8 décembre 2026, sur une copie de la base et du code au dernier enregistrement, sans envoyer aucun e-mail réel. La V2 tient en une fonction, F17 : relier chaque anime de MyAnimeList à sa fiche TMDB, puis importer l'historique de MyAnimeList en cochant les bons épisodes des bonnes saisons. Depuis la décision du 7 décembre, AniList n'est plus utilisé (ses conditions interdisent les services de suivi) : la correspondance passe par la table libre AnimeAPI, et les fiches des anime restent celles de TMDB.</p>
 <p>L'import marche dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur. Le découpage est juste sur tous les cas essayés : une saison de MyAnimeList coupée en deux parties retombe dans la même saison TMDB, deux saisons de MyAnimeList dans deux saisons TMDB, un épisode en trop chez MyAnimeList est signalé au lieu d'être inventé.</p>
-<p>La condition de passage de la V2, « anime bien découpés pour les testeurs », est tenue sur le poste de recette, avec un export réel et un export construit ; il n'y a pas encore de testeurs. Un défaut gênant est relevé sur la fiche d'un anime, commun aux fiches des films et des séries et déjà noté dans le procès-verbal de la V1 : avec le texte agrandi à 200 %, elle défile de côté sur ordinateur. Ce procès-verbal est un brouillon : il attend la décision sur ce défaut, puis la validation.</p>
+<p>La condition de passage de la V2, « anime bien découpés pour les testeurs », est tenue sur le poste de recette, avec un export réel et un export construit ; il n'y a pas encore de testeurs. Un défaut gênant est relevé sur la fiche d'un anime, commun aux fiches des films et des séries et déjà noté dans le procès-verbal de la V1 : avec le texte agrandi à 200 %, elle défile de côté sur ordinateur. Il a été corrigé le 8 décembre, puis remesuré. Ce procès-verbal est un brouillon : il attend la validation.</p>
 <h2>Comment la recette a été faite</h2>
 <p>Le site a tourné sur un poste de travail, sur une copie de la base de données et une copie du code telle qu'enregistrée le 8 décembre. Chaque essai a commencé par un compte neuf, créé par le vrai formulaire d'inscription et confirmé par le lien reçu dans une boîte de test locale. L'import a été joué dans un vrai navigateur piloté : dans Chromium avec JavaScript à 1280 px, dans WebKit sans JavaScript à 390 px, dans Firefox avec JavaScript à 1280 px.</p>
 <p>La table AnimeAPI a été téléchargée par le site lui-même au premier import (7 437 anime reliés). Le poste de recette n'avait pas de clé d'accès à TMDB : les saisons et épisodes des anime essayés venaient de fiches TMDB déjà relues le 7 décembre et gardées sur le poste. Deux entrées de l'export réel n'avaient pas leurs épisodes dans ces fiches : elles ont été retirées de l'envoi pour cet essai (voir les points non vérifiés).</p>
@@ -43,9 +43,9 @@
 <h2>Sécurité</h2>
 <table><thead><tr><th scope="col">Contrôle</th><th scope="col">Résultat</th></tr></thead><tbody><tr><td>Export XML qui contient une déclaration interdite (lecture d'un fichier du serveur)</td><td>refusé avec un message, aucun import créé</td></tr><tr><td>Table AnimeAPI</td><td>téléchargée par le serveur seul, aucune donnée du membre envoyée ; échec de téléchargement : l'import attend et le dit, sans rien perdre</td></tr></tbody></table>
 <h2>Écarts relevés</h2>
-<table><thead><tr><th scope="col">Écart</th><th scope="col">Gravité</th><th scope="col">Où</th><th scope="col">Suite</th></tr></thead><tbody><tr><td>Fiche d'un anime, texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 200 px (rangée de la distribution, choix des saisons) ; même défaut sur les fiches des films et des séries</td><td>gênant</td><td>Fiches</td><td>à corriger, suivi avec la V1</td></tr></tbody></table>
+<table><thead><tr><th scope="col">Écart</th><th scope="col">Gravité</th><th scope="col">Où</th><th scope="col">Suite</th></tr></thead><tbody><tr><td>Fiche d'un anime, texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 200 px (rangée de la distribution, choix des saisons) ; même défaut sur les fiches des films et des séries</td><td>gênant</td><td>Fiches</td><td>corrigé le 8 décembre avec la V1 (cause : le bloc « À propos » posé à côté de la bande-annonce), remesuré : aucune fiche ne défile de côté à 320, 390 et 1280 px, texte normal ou agrandi à 200 %</td></tr></tbody></table>
 <h2>Réserves et points non vérifiés</h2>
-<p>Réserve proposée : le défaut des fiches avec le texte agrandi, s'il n'est pas corrigé avant la validation.</p>
+<p>Réserve proposée : aucune. Le défaut des fiches avec le texte agrandi est corrigé (8 décembre).</p>
 <p>Non vérifié, avec la raison :</p>
 <ul><li>Deux anime de l'export réel (Kaguya-sama saison 3 et Les Carnets de l'apothicaire) : leurs épisodes n'étaient pas dans les fiches gardées sur le poste de recette, sans clé TMDB ; ils n'ont été que reliés à leur fiche, pas importés. Sans TMDB, l'import attend et le dit (« l'import reprendra tout seul »).</li><li>Exports volumineux (plusieurs milliers d'anime) : non essayés.</li><li>Testeurs : la condition « anime bien découpés pour les testeurs » est vérifiée sur deux exports ; aucun testeur n'a encore importé le sien.</li><li>Safari sur un vrai iPhone ou Mac, lecteur d'écran : non essayés.</li></ul>
 <section class="cloture"><h2>Validation</h2>
@@ -59,6 +59,6 @@
 <div><dt>Nom et qualité</dt><dd></dd></div><div><dt>Date</dt><dd></dd></div><div><dt>Signature</dt><dd class="signature"></dd></div>
 </dl></div></div></section></section>
 </main>
-<footer class="pied">Kouzia · Procès-verbal de recette de la V2 · Kinzo, projet personnel publié sous la marque Kouzia · version 1 du 8 décembre 2026</footer>
+<footer class="pied">Kouzia · Procès-verbal de recette de la V2 · Kinzo, projet personnel publié sous la marque Kouzia · version 2 du 8 décembre 2026</footer>
 </body>
 </html>

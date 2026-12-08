@@ -402,7 +402,9 @@ $amisHtml = substr($html, (int) strpos($html, 't-amis'));
 $ok(str_contains($html, '<h2 id="t-amis">Entre amis</h2>') && str_contains($amisHtml, 'href="/@lea/"') && str_contains($amisHtml, 'href="/@noe/"') && str_contains($amisHtml, '(toi)')
     && !str_contains($amisHtml, '@sam') && !str_contains($amisHtml, '@tom') && !str_contains($amisHtml, '@zoe') && !str_contains($amisHtml, '@max'),
     'F15 : page d\'une liste, section « Entre amis » avec les profils des amis, sans les comptes exclus');
-$ok(str_contains($amisHtml, 'liste-amis__ligne liste-amis__ligne--podium liste-amis__ligne--premier') && str_contains($amisHtml, '<td>5 / ' . count(Listes::titres('horreur', false)) . '</td>'), 'F15 : premier du classement mis en avant, titres vus sur le total de la liste');
+$ok(str_contains($amisHtml, 'liste-amis__ligne liste-amis__ligne--podium liste-amis__ligne--premier') && str_contains($amisHtml, '<td class="liste-amis__vus">5 / ' . count(Listes::titres('horreur', false)) . '</td>'), 'F15 : premier du classement mis en avant, titres vus sur le total de la liste');
+$ok(str_contains($amisHtml, '<tbody data-listes-amis>') && preg_match('/liste-amis__moi" data-vus="\d+" data-pseudo="[^"]+"/', $amisHtml) === 1,
+    'F15 : « Entre amis » porte les nombres et pseudos que listes.js relit après une coche sans rechargement');
 MembreAuth::connexion('lea@exemple.org', $mdp);
 $ok(array_column(Listes::classement('horreur', $lea), 'pseudo') === ['lea', 'alex'], 'F15 : vu par lea, son seul ami alex');
 Db::run('UPDATE membres SET visibilite = ? WHERE id = ?', ['prive', $alex]);

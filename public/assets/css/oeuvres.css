@@ -184,6 +184,12 @@
 .rangee--courte .carte-affiche:hover { border-color: var(--color-text); }
 .rangee--courte .affiche { grid-row: 1 / 3; }
 .rangee--courte .carte-affiche__nom { align-self: end; font: 700 var(--step-1)/1.15 var(--font-titres); overflow-wrap: anywhere; }
+/* Carte très étroite (texte agrandi sur téléphone) : affiche au-dessus du texte, l'année n'est plus coupée. */
+.rangee--courte > li { container: carte-courte / inline-size; }
+@container carte-courte (max-width: 12rem) {
+  .rangee--courte .carte-affiche { grid-template-columns: minmax(0, 1fr); }
+  .rangee--courte .affiche { grid-row: auto; width: 5rem; }
+}
 .rangee--personnes { --carte: 7.5rem; }
 .personne { display: grid; align-content: start; justify-items: center; gap: var(--space-1); text-align: center; }
 .personne__photo {
@@ -472,8 +478,12 @@
   .fiche-heros__suite { display: block; }
   .fiche-heros__resume--long:target + .fiche-heros__suite { display: none; }
 }
-@media (min-width: 64rem) {
+/* Largeur mesurée en rem de la page (texte agrandi : une colonne), pas en rem du navigateur comme une media query. */
+.fiche-apropos { container: apropos / inline-size; }
+@container apropos (min-width: 64rem) {
   .fiche-apropos__grille--video { grid-template-columns: minmax(0, 36rem) minmax(0, 1fr); }
+}
+@media (min-width: 64rem) {
   .fiche-distribution__corps--equipe { grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); align-items: start; }
   .fiche-distribution__corps--equipe .equipe { grid-template-columns: minmax(0, 1fr); }
 }

@@ -2,7 +2,7 @@
 
 La recette de la V1 de Kinzo a été jouée le 8 décembre 2026, sur une copie de la base et du code au dernier enregistrement, sans envoyer aucun e-mail réel. Les fonctions de la V1 marchent dans les trois moteurs essayés (Chromium, Firefox et WebKit, celui de Safari), avec et sans JavaScript, sur téléphone comme sur ordinateur. Les cinq parcours de la V1 (P3, P4, P5, P8, P10) se font sans aide.
 
-Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, et il est sous l'objectif de 100 Ko sur les 24 pages mesurées. Aucun défaut bloquant. Un défaut gênant : avec le texte agrandi à 200 %, les fiches défilent de côté sur ordinateur. S'y ajoutent quatre finitions et deux questions à trancher. La condition de passage à la version suivante, « 20 comptes actifs », ne peut pas être vérifiée : le site n'est pas encore en ligne.
+Sur les sept critères de réception, six sont tenus ; le poids reste à mesurer en ligne, et il est sous l'objectif de 100 Ko sur les 24 pages mesurées. Aucun défaut bloquant. Un défaut gênant : avec le texte agrandi à 200 %, les fiches défilent de côté sur ordinateur. S'y ajoutent quatre finitions et deux questions à trancher. Le défaut gênant et trois des finitions ont été corrigés le 8 décembre, puis remesurés ; la quatrième, le glisser du top 10, est l'une des deux questions. La condition de passage à la version suivante, « 20 comptes actifs », ne peut pas être vérifiée : le site n'est pas encore en ligne.
 
 Ce procès-verbal est un brouillon : il attend la décision sur les réserves, puis la validation.
 
@@ -69,7 +69,7 @@ Récap du calendrier : pour une inscription faite le jour même, il part le lund
 
 # Accessibilité et sécurité
 
-L'analyse automatique (axe-core, WCAG 2.2 A et AA) a couvert 24 pages dans les deux thèmes, à 390 et 1280 px, avec et sans JavaScript : aucune erreur sur 144 analyses. À 320 px, aucune page ne défile de côté ; avec le texte agrandi à 200 %, seules les fiches défilent à 1280 px. Au clavier, dans Chromium, 495 arrêts sur huit pages, tous avec un contour de focus visible.
+L'analyse automatique (axe-core, WCAG 2.2 A et AA) a couvert 24 pages dans les deux thèmes, à 390 et 1280 px, avec et sans JavaScript : aucune erreur sur 144 analyses. À 320 px, aucune page ne défile de côté ; avec le texte agrandi à 200 %, seules les fiches défilaient à 1280 px (corrigé le 8 décembre, voir les écarts). Au clavier, dans Chromium, 495 arrêts sur huit pages, tous avec un contour de focus visible.
 
 Refusés, rien en base : demande d'ami sans jeton ou depuis un autre site (403) ; « j'aime » ou réponse sur l'avis d'un non-ami ; réponse supprimée par un tiers ; « vu avec » et « On lance » avec un non-ami ; fichier XML piégé à l'import. Comparaison, top ou profil d'un non-ami ou d'un membre bloqué : même page introuvable qu'un pseudo inconnu. Inscriptions et confirmations répétées depuis une même adresse : freinées.
 
@@ -77,10 +77,10 @@ Refusés, rien en base : demande d'ami sans jeton ou depuis un autre site (403) 
 
 | Écart | Gravité | Où | Suite |
 |-------|---------|----|-------|
-| Texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 230 px (rangée de la distribution, choix des saisons) ; la V0 avait supprimé ce défilement | gênant | Fiches, où se lisent notes et avis | à corriger |
-| Texte agrandi à 200 % : « Vu une fois chacun » coupé (Comparaison, 1280 px), durée coupée (Ce soir, 320 px) | finition | Comparaison, Ce soir | à corriger |
-| Avec JavaScript, après une coche, le tableau « Entre amis » garde l'ancien nombre jusqu'au rechargement | finition | Incontournables | à corriger |
-| Phrase périmée sous « Qui voit ton profil » : « Les pages de profil arrivent avec les amis » | finition | Réglages | à corriger |
+| Texte agrandi à 200 % à 1280 px : la page défile de côté de 170 à 230 px (rangée de la distribution, choix des saisons) ; la V0 avait supprimé ce défilement | gênant | Fiches, où se lisent notes et avis | corrigé le 8 décembre (cause : le bloc « À propos » posé à côté de la bande-annonce), remesuré : aucune page ne défile de côté à 320, 390 et 1280 px, texte normal ou agrandi à 200 % (14 pages, dont 7 fiches) |
+| Texte agrandi à 200 % : « Vu une fois chacun » coupé (Comparaison, 1280 px), durée coupée (Ce soir, 320 px) | finition | Comparaison, Ce soir | corrigé le 8 décembre, remesuré : le texte passe à la ligne, plus aucun texte coupé à 320, 390 et 1280 px |
+| Avec JavaScript, après une coche, le tableau « Entre amis » garde l'ancien nombre jusqu'au rechargement | finition | Incontournables | corrigé le 8 décembre, remesuré : nombre, rang et ordre suivent la coche sans recharger, identiques à la page rechargée |
+| Phrase périmée sous « Qui voit ton profil » : « Les pages de profil arrivent avec les amis » | finition | Réglages | corrigé le 8 décembre : la phrase dit ce que montre le profil et que le choix s'applique tout de suite |
 | À la souris, la page ne défile pas pendant le glisser ; à 1280 × 800, un titre ne se glisse que vers une place visible | finition | Mon top 10 | à corriger ou accepter : clavier et boutons restent possibles |
 
 # Réserves et points non vérifiés

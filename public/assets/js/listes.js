@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Liste d'un genre (F14) : après une coche sans rechargement (suivi.js met à jour [data-suivi-libelle]), l'affiche passe
-   « Vu » et la progression avance : chiffre, barre, paliers, phrase du prochain palier, nombres des filtres.
+   « Vu » et la progression avance : chiffre, barre, paliers, phrase du prochain palier, nombres des filtres, « Entre amis ».
    Chaque titre ne compte qu'une fois (un revisionnage ne change rien). Textes seulement, jamais de HTML.
    Sans JavaScript ou après une action qui recharge la page, le serveur affiche le même état. */
 (() => {
@@ -29,6 +29,30 @@
     ecrire('[data-listes-phrase]', prochain === undefined
       ? 'Liste complétée. Bravo !'
       : `Prochain palier : ${prochain} %, encore ${reste} ${reste > 1 ? 'titres' : 'titre'}.`);
+    classement(vus);
+  }
+
+  /* « Entre amis » : ma ligne prend le nouveau nombre, puis rangs et ordre comme au serveur (vus, puis pseudo ; ex aequo
+     au même rang). */
+  function classement(vus) {
+    const corps = page.querySelector('[data-listes-amis]');
+    const moi = corps && corps.querySelector('.liste-amis__moi');
+    if (!moi) return;
+    moi.dataset.vus = String(vus);
+    const cellule = moi.querySelector('.liste-amis__vus');
+    if (cellule) cellule.textContent = `${vus} / ${total}`;
+    const avant = [...corps.rows];
+    const lignes = [...avant].sort((a, b) => (Number(b.dataset.vus) - Number(a.dataset.vus))
+      || (a.dataset.pseudo < b.dataset.pseudo ? -1 : a.dataset.pseudo > b.dataset.pseudo ? 1 : 0));
+    let rang = 0;
+    lignes.forEach((l, i) => {
+      if (i === 0 || l.dataset.vus !== lignes[i - 1].dataset.vus) rang = i + 1;
+      const r = l.querySelector('.liste-amis__rang');
+      if (r) r.textContent = String(rang);
+      l.classList.toggle('liste-amis__ligne--podium', rang <= 3);
+      l.classList.toggle('liste-amis__ligne--premier', rang === 1);
+    });
+    if (lignes.some((l, i) => l !== avant[i])) lignes.forEach((l) => corps.appendChild(l));
   }
 
   function marquer(libelle) {

@@ -42,6 +42,8 @@
 .vs-rien__liens { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }
 .vs-bloc__aide, .vs-bloc__nombre { margin: 0; }
 .vs-calcul p { max-width: var(--measure); margin: 0; }
+/* Sous l'affiche, le nombre de visionnages de chacun : une information, jamais coupée (passe à la ligne). */
+.vs .profil-titre__date { white-space: normal; overflow-wrap: anywhere; }
 
 /* Duel par genre : mes barres (ambre) poussent vers la gauche, les siennes (couleur du texte) vers la droite, le
    genre au milieu ; nombres toujours écrits. */
@@ -173,5 +175,12 @@
 /* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */
 .ce-soir__liste .ce-soir__titre { display: -webkit-box; -webkit-box-orient: vertical; min-height: 2lh; overflow-wrap: anywhere; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .ce-soir__liste .ce-soir__texte { grid-template-rows: auto auto minmax(0, 1fr); align-self: stretch; }
-.ce-soir__liste .ce-soir__duree-texte { flex-wrap: nowrap; max-width: 100%; white-space: nowrap; overflow: hidden; }
+/* Type et durée : une information, jamais coupée ; passent à la ligne quand la carte est trop étroite (texte agrandi). */
+.ce-soir__liste .ce-soir__duree-texte { max-width: 100%; }
+/* Liste très étroite (texte agrandi sur téléphone) : affiche au-dessus du texte, qui garde toute la largeur. */
+.ce-soir__liste { container: idees / inline-size; }
+@container idees (max-width: 16rem) {
+  .ce-soir__idee { grid-template-columns: minmax(0, 1fr); }
+  .ce-soir__affiche { width: 5rem; }
+}
 .ce-soir__liste .ce-soir__lancer { align-self: end; }

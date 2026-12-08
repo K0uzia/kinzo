@@ -4,8 +4,8 @@
  * Liste d'un genre (F14, P3 ; maquette docs/maquettes/listes-fiche.md) : résumé et progression (« 34 / 100 vus », paliers
  * à 25, 50 et 100 %), filtres en vrais liens (Tous, Pas vus, Vus), affiches numérotées dans l'ordre de la liste.
  * Chaque affiche est le bouton d'un vrai formulaire POST /suivi/vu/ (film vu, ou série cochée en entier) ; avec
- * JavaScript la coche part sans rechargement (suivi.js) et listes.js met la progression à jour. Une affiche vue porte une
- * coche et le mot « Vu » (jamais la couleur seule) ; la recocher demande « Tu l'as revu ? » (F29).
+ * JavaScript la coche part sans rechargement (suivi.js) et listes.js met la progression et « Entre amis » à jour. Une
+ * affiche vue porte une coche et le mot « Vu » (jamais la couleur seule) ; la recocher demande « Tu l'as revu ? » (F29).
  * Le nom de chaque titre mène à sa fiche. Classement des amis (F15) : le membre et ses amis au profil visible, chaque
  * pseudo mène à son profil ; section masquée sans ami ($classement vide).
  * @var array<string, mixed> $liste @var list<array<string, mixed>> $titres titres montrés @var int $nombre titres du filtre
@@ -108,12 +108,12 @@ $phrasePalier = static fn (array $p): string => $p['prochain'] === null
     <table class="liste-amis">
       <caption class="sr">Titres de cette liste vus par tes amis et toi</caption>
       <thead><tr><th scope="col">Rang</th><th scope="col">Pseudo</th><th scope="col">Vus</th></tr></thead>
-      <tbody>
+      <tbody data-listes-amis>
 <?php foreach ($classement as $c): ?>
-        <tr class="liste-amis__ligne<?= (int) $c['rang'] <= 3 ? ' liste-amis__ligne--podium' : '' ?><?= (int) $c['rang'] === 1 ? ' liste-amis__ligne--premier' : '' ?><?= !empty($c['moi']) ? ' liste-amis__moi' : '' ?>">
+        <tr class="liste-amis__ligne<?= (int) $c['rang'] <= 3 ? ' liste-amis__ligne--podium' : '' ?><?= (int) $c['rang'] === 1 ? ' liste-amis__ligne--premier' : '' ?><?= !empty($c['moi']) ? ' liste-amis__moi' : '' ?>" data-vus="<?= (int) $c['vus'] ?>" data-pseudo="<?= e((string) $c['pseudo']) ?>">
           <td class="liste-amis__rang"><?= (int) $c['rang'] ?></td>
           <th scope="row"><a class="liste-amis__qui" href="/@<?= e(rawurlencode((string) $c['pseudo'])) ?>/"><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $c['avatar']]) ?></span><span class="liste-amis__pseudo"><?= e((string) $c['pseudo']) ?></span><?= !empty($c['moi']) ? ' <span class="p10-sous">(toi)</span>' : '' ?></a></th>
-          <td><?= (int) $c['vus'] ?> / <?= $total ?></td>
+          <td class="liste-amis__vus"><?= (int) $c['vus'] ?> / <?= $total ?></td>
         </tr>
 <?php endforeach ?>
       </tbody>
