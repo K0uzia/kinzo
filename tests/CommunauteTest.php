@@ -355,6 +355,8 @@ $ok($connecter('lea'), 'compte lea connecté');
 $get('/explorer/');
 [$html] = $appeler([C::class, 'explorer']);
 $ok(str_contains($html, 'class="pile pile--n') && str_contains($html, 'liste-perso__rang') && str_contains($html, 'Numéro 1 du classement'), 'Explorer : piles d\'affiches et place au classement (lue par un lecteur d\'écran)');
+$ok(str_contains($html, 'class="explorer__rangee') && str_contains($html, 'liste-perso--top') && !str_contains($html, 'N° ') && !str_contains($html, 'class="listes-barre"'),
+    'Explorer : la suite en rangée de grandes affiches, la place en chiffre (plus de « N° »), petite jauge au lieu de la barre en largeur');
 $get('/explorer/', ['tri' => 'recentes']);
 [$html] = $appeler([C::class, 'explorer']);
 $ok(str_contains($html, 'class="pile pile--n') && !str_contains($html, 'liste-perso__rang'), 'Explorer, les plus récentes : pas de place au classement');

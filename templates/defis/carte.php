@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Carte d'un défi (Mes défis, défis des membres, profil) : toute la carte est un lien vers le défi. Bande de quatre
- * affiches (titres comptés, puis idées), sur-titre (défi de Kinzo, ou auteur avec son avatar), nom, objectif, temps ;
- * rejoint et commencé : « 2 / 6 films », barre, rang parmi les amis ; à venir : pastille « Bientôt » et premier jour ;
- * défi public : score (même pastille que les cartes de listes, neutre à « 0 vote ») et nombre de participants.
+ * affiches (titres comptés, puis idées), nom, puis l'auteur avec son avatar (ou défi de Kinzo), comme les cartes de
+ * listes ; objectif, temps ; rejoint et commencé : « 2 / 6 films », barre, rang parmi les amis ; à venir : pastille
+ * « Bientôt » et premier jour ; défi public : score (même pastille que les cartes de listes, seulement s'il n'est pas
+ * nul) et nombre de participants.
  * @var array<string, mixed> $defi Facultatif : ?array<string, mixed> $resume (DefisController::resume), ?int $score,
  * ?int $participants, int $lecteur (« Ton défi »), list<array<string, mixed>> $apercu (Defis::apercu)
  */
@@ -23,8 +24,8 @@ $apercu = isset($apercu) && is_array($apercu) ? $apercu : null;
 <?php if ($apercu !== null): ?>
 <?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $defi['type'], 'classe' => 'defi-carte__mosaique', 'sizes' => '(min-width: 75rem) 7rem, (min-width: 48rem) 6rem, 22vw']) ?>
 <?php endif ?>
-  <span class="defi-carte__sur"><?php if ($defi['origine'] === 'membre'): ?><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $defi['avatar']]) ?></span><?php else: ?><span class="defi-carte__kinzo" aria-hidden="true"><?php partial('icone', ['nom' => 'coche']) ?></span><?php endif ?><span><?= e($auteur) ?></span><?php if ($etat === 'a_venir'): ?><span class="defi-carte__bientot">Bientôt</span><?php endif ?></span>
   <span class="defi-carte__nom"><?= e((string) $defi['nom']) ?></span>
+  <span class="defi-carte__sur"><?php if ($defi['origine'] === 'membre'): ?><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $defi['avatar']]) ?></span><?php else: ?><span class="defi-carte__kinzo" aria-hidden="true"><?php partial('icone', ['nom' => 'coche']) ?></span><?php endif ?><span><?= e($auteur) ?></span><?php if ($etat === 'a_venir'): ?><span class="defi-carte__bientot">Bientôt</span><?php endif ?></span>
   <span class="defi-carte__meta"><span><?= e(Defis::objectifTexte($defi)) ?></span><span><?= e($etat === 'a_venir' ? 'Commence le ' . Defis::jour((string) $defi['debut']) : Defis::temps($defi)) ?></span></span>
 <?php if ($p !== null): ?>
   <span class="defi-carte__compte"><span class="defi-carte__chiffre"><?= $defi['mesure'] === 'heures' ? $p['valeur'] . "\u{00A0}h" : $p['valeur'] ?></span> / <?= e(Defis::objectifTexte($defi)) ?></span>
@@ -39,6 +40,6 @@ $apercu = isset($apercu) && is_array($apercu) ? $apercu : null;
   <span class="p10-sous defi-carte__pied">Tu en fais partie.</span>
 <?php endif ?>
 <?php if (isset($score) && is_int($score)): ?>
-  <span class="defi-carte__public defi-carte__pied"><span class="liste-perso__score<?= $score === 0 ? ' liste-perso__score--neutre' : '' ?>"><span class="sr">Score : </span><?= $score !== 0 ? View::capture('communaute/icone', ['nom' => $score > 0 ? 'haut' : 'bas', 'plein' => true]) : '' ?><?= e(Votes::texte($score)) ?><?= $score === 0 ? ' vote' : '' ?></span><?php if (isset($participants) && is_int($participants)): ?><span class="p10-sous"><?= $participants ?> <?= $participants > 1 ? 'participants' : 'participant' ?></span><?php endif ?></span>
+  <span class="defi-carte__public defi-carte__pied"><?php if ($score !== 0): ?><span class="liste-perso__score"><span class="sr">Score : </span><?= View::capture('communaute/icone', ['nom' => $score > 0 ? 'haut' : 'bas', 'plein' => true]) ?><?= e(Votes::texte($score)) ?></span><?php endif ?><?php if (isset($participants) && is_int($participants)): ?><span class="p10-sous"><?= $participants ?> <?= $participants > 1 ? 'participants' : 'participant' ?></span><?php endif ?></span>
 <?php endif ?>
 </a>

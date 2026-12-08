@@ -3,9 +3,10 @@
 /**
  * Explorer /explorer/ (maquette docs/maquettes/explorer.md) : listes publiques des membres, classées par score ou par
  * date (deux onglets en vrais liens), 24 par page, « Listes suivantes » et « Listes précédentes » en vrais liens.
- * Page 1 : la première liste en vedette (sur son image de fond), les deux suivantes en grand (podium), le reste en grille
- * de cartes à deux colonnes (la dernière en largeur si leur nombre est impair) ; pages suivantes : la même grille. La place au classement en grand chiffre sur le podium (et sur la
- * vedette quand elle a un score positif), en sur-titre (« N° 4 ») dans la grille. Vide : état centré.
+ * Page 1 : la première liste en vedette (sur son image de fond), les deux suivantes en grand (podium), sept listes en
+ * rangée d'affiches (places 4 à 10) ; puis, à toute page, la suite en rangées serrées sur colonnes.
+ * La place au classement en chiffre, de plus en plus petit (vedette avec un score positif, podium, rangée, suite).
+ * Vide : état centré.
  * Page 1, après le classement des listes (avant les numéros de page) : « Défis publics » (Defis::publics, les mieux votés d'abord), cartes de templates/defis/carte.php.
  * @var list<array<string, mixed>> $defis @var array<int, int> $participants @var array<int, list<array<string, mixed>>> $apercusDefis
  * @var list<array<string, mixed>> $listes @var string $pseudo @var int $total @var string $tri @var int $page @var int $pages @var int $moi
@@ -62,27 +63,33 @@ $sectionDefis = static function () use ($defis, $participants, $apercusDefis, $m
 <?php endforeach ?>
     </ul>
   </nav>
-  <p class="explorer__synthese"><?= $total ?> <?= $total > 1 ? 'listes publiques' : 'liste publique' ?><?= $pages > 1 ? ', page ' . $page . ' sur ' . $pages : '' ?>.<?php if ($defis !== []): ?> <a class="lien" href="#defis-publics"><?= count($defis) ?> <?= count($defis) > 1 ? 'défis publics' : 'défi public' ?> après le classement</a><?php endif ?></p>
+  <p class="explorer__synthese"><?= $total ?> <?= $total > 1 ? 'listes publiques' : 'liste publique' ?><?= $pages > 1 ? ', page ' . $page . ' sur ' . $pages : '' ?>.<?php if ($defis !== []): ?> <a class="lien" href="#defis-publics"><?= count($defis) ?> <?= count($defis) > 1 ? 'défis publics' : 'défi public' ?> après <?= $tri === 'recentes' ? 'les listes' : 'le classement' ?></a><?php endif ?></p>
 <?php
 $carte = static function (array $l, int $i, string $forme) use ($apercus, $progressions, $tri, $moi, $decalage): string {
     $place = $decalage + $i + 1;
-    $grand = $tri === 'mieux' && ($forme === 'podium' || ($forme === 'vedette' && (int) $l['score'] > 0));
+    // La place en chiffre au classement, partout sauf sur une vedette sans vote (un classement à 0 vote ne classe rien).
+    $chiffre = $tri === 'mieux' && ($forme !== 'vedette' || (int) $l['score'] > 0);
     $sur = match (true) {
         $forme === 'vedette' => $tri === 'recentes' ? 'La plus récente' : 'En tête du classement',
         $tri === 'recentes' => 'Publiée le ' . Format::date(substr((string) $l['cree_le'], 0, 10)),
-        $grand => '',
-        default => 'N° ' . $place,
+        default => '',
     };
     return View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => (int) $l['nb'], 'apercu' => $apercus[$l['id']] ?? [], 'progression' => $progressions[$l['id']] ?? null,
         'sur' => $sur, 'score' => (int) $l['score'], 'auteur' => true, 'moi' => $l['membre_id'] === $moi, 'gestion' => false,
-        'grande' => $forme === 'vedette', 'podium' => $forme === 'podium', 'compacte' => $forme === 'compacte', 'legere' => $forme === 'grille', 'surDiscret' => $tri === 'recentes' && $forme !== 'vedette',
+        'grande' => $forme === 'vedette', 'podium' => $forme === 'podium', 'top' => $forme === 'top', 'dense' => $forme === 'dense', 'jauge' => true, 'surDiscret' => $tri === 'recentes' && $forme !== 'vedette',
         'titre' => $forme === 'vedette' ? 'h2' : 'h3', 'prioritaire' => $forme === 'vedette',
-        'rang' => $grand ? $place : null]);
+        'rang' => $chiffre ? $place : null]);
 };
 // Page 1 : vedette, puis deux listes en grand quand il en reste au moins quatre (jamais une carte seule sur sa rangée).
+// Ensuite : une rangée de sept affiches (places 4 à 10, page 1), puis la suite en rangées serrées.
 $vedette = $page === 1 ? array_slice($listes, 0, 1) : [];
 $podium = $page === 1 && $n >= 4 ? array_slice($listes, 1, 2, true) : [];
 $reste = array_slice($listes, count($vedette) + count($podium), null, true);
+// Pages suivantes : les rangées serrées seules (la taille des chiffres suit le rang d'une page à l'autre).
+$top = $page === 1 ? array_slice($reste, 0, 7, true) : [];
+$suite = array_slice($reste, count($top), null, true);
+$premiere = $decalage + count($vedette) + count($podium) + 1;
+$places = static fn (int $de, int $a): string => $tri === 'mieux' ? '<span class="explorer__places">' . ($de === $a ? 'place ' . $de : $de . ' à ' . $a) . '</span>' : '';
 ?>
 <?php if ($vedette !== []): ?>
   <div class="listes-perso__une listes-perso__vedette" data-apparition>
@@ -101,17 +108,30 @@ $reste = array_slice($listes, count($vedette) + count($podium), null, true);
     </ul>
   </section>
 <?php endif ?>
-<?php if ($reste !== []): ?>
-  <section class="listes-perso__section" aria-labelledby="t-reste">
-    <h2 id="t-reste"><?= $tri === 'recentes' ? 'Les précédentes' : 'La suite du classement' ?><?php if ($tri === 'mieux'): ?><span class="explorer__places"><?= $decalage + count($vedette) + count($podium) + 1 ?> à <?= $decalage + $n ?></span><?php endif ?></h2>
-<?php // Même carte pour toute la suite, à toute page (la taille suit le rang) ; nombre impair : la dernière passe en largeur, en ligne (aucune rangée à moitié vide). ?>
-    <ul class="listes-perso__grille listes-perso__grille--suite<?= count($reste) === 1 ? ' listes-perso__grille--n1' : '' ?>">
-<?php foreach ($reste as $i => $l): ?>
+<?php if ($top !== []): ?>
+  <section class="listes-perso__section explorer__top" aria-labelledby="t-top">
+    <h2 id="t-top"><?= $tri === 'recentes' ? 'Les précédentes' : ($podium !== [] && $page === 1 ? 'Le reste du top 10' : 'La suite du classement') ?><?= $places($premiere, $premiere + count($top) - 1) ?></h2>
+<?php // Une rangée de grandes affiches, la place en chiffre à côté ; colonne étroite : une rangée par liste. ?>
+    <ol class="explorer__rangee explorer__rangee--n<?= count($top) ?>" start="<?= $premiere ?>">
+<?php foreach ($top as $i => $l): ?>
       <li data-apparition>
-<?= $carte($l, $i, 'grille') ?>
+<?= $carte($l, $i, 'top') ?>
       </li>
 <?php endforeach ?>
-    </ul>
+    </ol>
+  </section>
+<?php endif ?>
+<?php if ($suite !== []): ?>
+  <section class="listes-perso__section explorer__suite" aria-labelledby="t-suite">
+    <h2 id="t-suite"><?= $tri === 'recentes' ? 'Plus anciennes' : 'La suite du classement' ?><?= $places($premiere + count($top), $decalage + $n) ?></h2>
+<?php // Rangées serrées en colonnes de journal (lues de haut en bas, aucune rangée à moitié vide). ?>
+    <ol class="explorer__colonnes<?= count($suite) < 9 ? ' explorer__colonnes--peu' : '' ?>" data-apparition start="<?= $premiere + count($top) ?>">
+<?php foreach ($suite as $i => $l): ?>
+      <li>
+<?= $carte($l, $i, 'dense') ?>
+      </li>
+<?php endforeach ?>
+    </ol>
   </section>
 <?php endif ?>
 <?php $sectionDefis() ?>

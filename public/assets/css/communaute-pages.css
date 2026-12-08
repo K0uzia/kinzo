@@ -494,9 +494,6 @@
   .listes-perso:has(.listes-perso__une, .listes-perso__grille) > .listes-perso__tete { grid-column: 1; }
   .listes-perso:has(.listes-perso__une, .listes-perso__grille) > .liste-nouvelle:not([open]) { grid-column: 2; grid-row: 1; align-self: end; width: auto; }
 }
-/* Explorer : la suite du classement en grille plus serrée (trois colonnes) après les deux grandes cartes du podium. */
-.listes-perso__grille--dense { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
-.listes-perso__grille--dense .liste-carte__nom { font-size: var(--step-0); }
 /* Page d'une liste : un seul titre, carte posée sur son image de fond (jamais une carte à moitié vide) ; barres
    d'actions et d'outils compactes sur téléphone. */
 @media (max-width: 47.99rem) {
@@ -601,11 +598,9 @@
   .liste-perso-page .listes-grille--en-avant .liste-titre__formulaire { grid-row: auto; width: min(100%, 12rem); }
   .liste-perso-page .listes-grille--en-avant :is(.liste-titre__ligne, .liste-titre__meta, .liste-titre__resume, .liste-titre__fiche) { grid-column: 1; }
 }
-/* Septième passage. Explorer : la suite en cartes légères (sans cadre, affiches entières, progression en petit) ; le
-   podium en trois grandes affiches, la place au-dessus ; un compteur à 0 en gris (l'ambre reste au classement). */
+/* Septième passage. Explorer : le podium en trois grandes affiches, la place au-dessus ; un compteur à 0 en gris (l'ambre
+   reste au classement). */
 .liste-perso__chiffre--zero { color: var(--color-text-muted); }
-.liste-perso--legere { --carte-pad: 0px; padding: 0; border: 0; background: none; }
-.liste-perso--legere .liste-perso__chiffre { font-size: var(--step-0); }
 .liste-perso--podium .liste-perso__scene { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .liste-perso--podium .pile__affiche:nth-child(n + 4) { display: none; }
 .liste-perso--podium .pile, .liste-perso--podium.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 2 * var(--space-1)) / 3); width: calc(3 * var(--pile-l) + 2 * var(--space-1)); }
@@ -627,4 +622,93 @@
 @media (max-width: 29.99rem) {
   .liste-perso-page .listes-grille:not(.listes-grille--en-avant) .liste-titre__ligne { flex-direction: column; gap: 0; }
   .liste-perso-page .listes-grille:not(.listes-grille--en-avant) .liste-titre__meta { padding-left: 0; }
+}
+
+/* Huitième passage. Explorer : un seul conteneur pour toutes les cartes (sans cadre), hors la vedette qui est une scène.
+   Vedette : texte et affiches à gauche, l'image de fond libre à droite (aucune affiche sur le personnage), la place à
+   côté du texte ; colonne moyenne ou étroite : l'image entière en haut, les affiches dessous, puis le texte. */
+.explorer .liste-perso--grande { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "rang texte" "pile pile"; align-content: center; align-items: start; gap: var(--space-4); padding-right: calc(38% + var(--carte-pad)); }
+.explorer .liste-perso--grande:not(.liste-perso--rang) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texte" "pile"; }
+.explorer .liste-perso--grande .liste-perso__scene { display: contents; }
+.explorer .liste-perso--grande .liste-perso__rang { grid-area: rang; width: auto; font-size: calc(var(--step-3) * 2.4); line-height: 0.8; }
+.explorer .liste-perso--grande .liste-perso__texte { grid-area: texte; max-width: none; }
+.explorer .liste-perso--grande .pile { --pile-l: calc((62cqi - 2 * var(--carte-pad) - 3 * var(--space-1)) / 4); grid-area: pile; justify-self: start; width: auto; }
+.explorer .liste-perso--grande .liste-perso__fond { inset: 0 0 0 auto; width: 56%; }
+.explorer .liste-perso--grande .liste-perso__fond::after { background: linear-gradient(90deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 75%, transparent) 25%, transparent 55%), linear-gradient(0deg, color-mix(in srgb, var(--color-surface) 50%, transparent), transparent 40%); }
+/* Colonne moyenne ou étroite : l'image entière en bandeau 16:9 en haut, rien posé dessus ; les affiches dessous. */
+@container (max-width: 64rem) {
+  .explorer .liste-perso--grande { --carte-pad: var(--space-4); grid-template-areas: "pile pile" "rang texte"; gap: var(--space-4) var(--space-3); padding-right: var(--carte-pad); }
+  .explorer .liste-perso--grande:not(.liste-perso--rang) { grid-template-areas: "pile" "texte"; }
+  .explorer .liste-perso--grande.liste-perso--fond { padding-top: calc(100cqi * 9 / 16 + var(--space-3)); }
+  .explorer .liste-perso--grande .liste-perso__rang { font-size: calc(var(--step-3) * 1.8); }
+  .explorer .liste-perso--grande .pile { --pile-l: min(10rem, calc((100cqi - 2 * var(--carte-pad) - 3 * var(--space-1)) / 4)); }
+  .explorer .liste-perso--grande .liste-perso__fond { inset: 0 0 auto; width: auto; height: calc(100cqi * 9 / 16); }
+  .explorer .liste-perso--grande .liste-perso__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, transparent 30%); }
+}
+@container (max-width: 40rem) {
+  .explorer .liste-perso--grande { --carte-pad: var(--space-3); }
+  .explorer .liste-perso--grande .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2 * var(--space-1)) / 3); }
+  .explorer .liste-perso--grande .pile__affiche:nth-child(n + 4) { display: none; }
+}
+/* Podium : quatre affiches comme la vedette, jamais plus grandes que les siennes. */
+.explorer .liste-perso--podium .pile__affiche:nth-child(n + 4) { display: block; }
+.explorer .liste-perso--podium .pile { --pile-l: calc((100cqi - 2px - 3 * var(--space-1)) / 4); justify-content: flex-start; width: calc(4 * var(--pile-l) + 3 * var(--space-1)); }
+/* Les grandes sections du classement espacées de --space-6 (web-design, « De l'air »). */
+.explorer > :is(.listes-perso__une, .listes-perso__section) + .listes-perso__section { margin-top: calc(var(--space-6) - var(--space-5)); }
+/* Défis publics sur une bande teintée : la quatrième section de suite change de fond (web-design, « Rythme ») ; les
+   cartes sans cadre s'y posent directement (un seul retrait). */
+.explorer > .explorer__defis { padding: var(--space-5) var(--space-4); border-radius: var(--radius-grand); background: var(--color-surface-2); }
+@media (max-width: 47.99rem) {
+  .explorer > .explorer__defis { padding: var(--space-4) var(--space-3); }
+}
+/* Podium, rangée et suite sans cadre, comme les défis de la page ; ligne « vus par toi » avec sa petite jauge. */
+.explorer :is(.liste-perso--podium, .defi-carte) { --carte-pad: 0px; padding: 0; border: 0; background: none; }
+.liste-perso__jauge { display: inline-block; vertical-align: middle; width: 3.5rem; height: 0.375rem; margin-left: var(--space-2); border-radius: var(--radius-pill); overflow: hidden; }
+.liste-perso--grande .liste-perso__jauge { width: 6rem; }
+/* Places 4 à 10 : une rangée de sept affiches, la place en chiffre à côté de chacune (comme un top 10) ; en
+   colonne étroite, une rangée par liste, sur deux colonnes de journal dès que la largeur le permet. */
+.explorer :is(.explorer__top, .explorer__suite) { container-type: inline-size; }
+.explorer__rangee, .explorer__colonnes { list-style: none; margin: 0; padding: 0; }
+.explorer__rangee { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) { --carte-pad: 0px; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: 0; border: 0; background: none; }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .liste-perso__scene { align-items: center; gap: 0; }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .pile { width: auto; }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .liste-perso__texte { gap: var(--space-1); }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .liste-carte__nom { font-size: var(--step-1); }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .liste-perso__auteur .avatar { width: 1.5rem; height: 1.5rem; }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .liste-perso__progres { font-size: var(--step--1); }
+.liste-perso:is(.liste-perso--top, .liste-perso--dense) .liste-perso__chiffre { font-size: var(--step-0); }
+.liste-perso--top .pile { --pile-l: 4.5rem; }
+/* La place à côté de l'affiche, sans jamais la couvrir, dans une colonne de même largeur pour toutes (deux chiffres compris). */
+.liste-perso--top .liste-perso__rang { width: 2.75rem; min-width: 0; margin-right: var(--space-2); font-size: calc(var(--step-3) * 1.4); line-height: 0.8; text-align: right; }
+/* Colonne très étroite (texte agrandi) : l'affiche au-dessus du texte. */
+@container (max-width: 20rem) {
+  .liste-perso.liste-perso--top, .liste-perso.liste-perso--dense { grid-template-columns: minmax(0, 1fr); }
+}
+@container (min-width: 36rem) {
+  .explorer__rangee { display: block; columns: 2; column-gap: var(--space-5); }
+  .explorer__rangee > li { margin-bottom: var(--space-3); break-inside: avoid; }
+}
+@container (min-width: 60rem) {
+  .explorer__rangee { display: grid; grid-auto-columns: minmax(0, calc((100% - 6 * var(--space-3)) / 7)); grid-auto-flow: column; justify-content: center; gap: var(--space-3); columns: auto; }
+  .explorer__rangee > li { margin: 0; }
+  .liste-perso.liste-perso--top { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; }
+  .liste-perso.liste-perso--top .liste-perso__scene { align-items: flex-end; }
+  .liste-perso.liste-perso--top .pile { flex: 1 1 0; min-width: 0; }
+  .liste-perso.liste-perso--top .pile__affiche { flex: 1 1 0; width: auto; max-width: 7.5rem; }
+  .liste-perso.liste-perso--top .liste-perso__rang { flex: none; width: 3rem; margin-right: var(--space-1); font-size: calc(var(--step-3) * 1.1); }
+  .liste-perso.liste-perso--top .liste-carte__nom { font-size: var(--step-0); }
+  .liste-perso.liste-perso--top .liste-perso__auteur .avatar, .liste-perso--top .liste-perso__progres > span[aria-hidden] { display: none; }
+}
+/* La suite : rangées serrées (place, une affiche, nom, auteur, vus) en colonnes de journal, lues de haut en bas. */
+.explorer__colonnes { column-gap: var(--space-5); }
+.explorer__colonnes > li { padding-block: var(--space-2); border-bottom: 1px solid var(--color-line); break-inside: avoid; }
+.liste-perso--dense .pile { --pile-l: 3.75rem; }
+.liste-perso--dense .liste-perso__rang { width: auto; min-width: 2.25rem; margin-right: var(--space-2); font-size: var(--step-2); line-height: 1; text-align: right; }
+.liste-perso--dense .liste-carte__nom { font-size: var(--step-0); }
+@container (min-width: 36rem) {
+  .explorer__colonnes { columns: 2; }
+}
+@container (min-width: 60rem) {
+  .explorer__colonnes:not(.explorer__colonnes--peu) { columns: 3; }
 }

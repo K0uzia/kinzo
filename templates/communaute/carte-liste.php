@@ -13,8 +13,10 @@
  * bool $auteur (montrer « par pseudo », « par toi » pour sa propre liste), bool $grande, string $sur, string $titre (h2, h3),
  * bool $gestion (chez son auteur, sur ses pages de listes : visibilité écrite ; ailleurs, même gabarit pour toutes les cartes),
  * ?int $rang (place au classement d'Explorer, en grand chiffre à côté de la pile), bool $podium (grande carte en colonne),
- * bool $compacte (carte sans cadre ni barre, pour une longue suite), bool $legere (carte sans cadre, affiches entières :
- * la suite d'Explorer), bool $surDiscret (sur-titre en gris : une date),
+ * bool $compacte (carte sans cadre ni barre, pour une longue suite),
+ * bool $top (Explorer, places 4 à 10 : une grande affiche, la place en chiffre), bool $dense (Explorer, la suite : une
+ * rangée, une affiche), bool $jauge (Explorer : petite jauge dans la ligne « vus par toi » au lieu de la barre en
+ * largeur), bool $surDiscret (sur-titre en gris : une date),
  * bool $prioritaire (image de fond de la
  * vedette chargée tout de suite : haut de page)
  */
@@ -44,10 +46,17 @@ if ($grande) {
 }
 $podium = !$grande && !empty($podium);
 $compacte = !$grande && !$podium && !empty($compacte);
-$legere = !$grande && !$podium && !$compacte && !empty($legere);
+$top = !$grande && !$podium && !$compacte && !empty($top);
+$dense = !$grande && !$podium && !$compacte && !$top && !empty($dense);
+// Rangée du classement (top, suite) : la première affiche seule, à sa taille (le nom dit le reste).
+if ($top || $dense) {
+    $apercu = array_slice($apercu, 0, 1);
+    $sizes = $top ? '(min-width: 64rem) 7rem, 5rem' : '4rem';
+}
+$jauge = !empty($jauge);
 $prioritaire = !empty($prioritaire);
 ?>
-<a class="liste-carte liste-perso<?= $grande ? ' liste-perso--grande' : '' ?><?= $fond !== null ? ' liste-perso--fond' : '' ?><?= $rang !== null ? ' liste-perso--rang' : '' ?><?= $podium ? ' liste-perso--podium' : '' ?><?= $compacte ? ' liste-perso--compacte' : '' ?><?= $legere ? ' liste-perso--legere' : '' ?>" href="<?= e(ListesPerso::adresse((string) $liste['pseudo'], (string) $liste['slug'])) ?>">
+<a class="liste-carte liste-perso<?= $grande ? ' liste-perso--grande' : '' ?><?= $fond !== null ? ' liste-perso--fond' : '' ?><?= $rang !== null ? ' liste-perso--rang' : '' ?><?= $podium ? ' liste-perso--podium' : '' ?><?= $compacte ? ' liste-perso--compacte' : '' ?><?= $top ? ' liste-perso--top' : '' ?><?= $dense ? ' liste-perso--dense' : '' ?>" href="<?= e(ListesPerso::adresse((string) $liste['pseudo'], (string) $liste['slug'])) ?>">
 <?php if ($fond !== null): ?>
   <span class="liste-perso__fond" aria-hidden="true"><?php $img = '<img ' . $fond . ' alt="" width="1280" height="720" decoding="async"' . ($prioritaire ? ' fetchpriority="high"' : '') . '>'; ?><?= $prioritaire ? $img : Affiches::differee($img) ?></span>
 <?php endif ?>
@@ -55,7 +64,7 @@ $prioritaire = !empty($prioritaire);
 <?php if ($rang !== null): ?>
     <span class="liste-perso__rang"><?= $rang ?></span>
 <?php endif ?>
-<?= View::capture('communaute/pile', ['apercu' => $apercu, 'sizes' => $sizes, 'differee' => !($grande && $prioritaire), 'fond' => !$grande]) ?>
+<?= View::capture('communaute/pile', ['apercu' => $apercu, 'sizes' => $sizes, 'differee' => !($grande && $prioritaire), 'fond' => !$grande && !$top && !$dense]) ?>
   </span>
   <span class="liste-carte__texte liste-perso__texte">
 <?php if (isset($sur) && is_string($sur) && $sur !== ''): ?>
@@ -73,8 +82,8 @@ $prioritaire = !empty($prioritaire);
     <span class="liste-perso__visibilite<?= $liste['masquee_le'] !== null ? ' liste-perso__visibilite--masquee' : '' ?>"><?php if ($liste['masquee_le'] !== null): ?>Masquée par la modération<?php else: ?><?= View::capture('communaute/visibilite', ['visibilite' => (string) $liste['visibilite'], 'suite' => $liste['sur_profil'] ? '' : ', pas sur ton profil']) ?><?php endif ?></span>
 <?php endif ?>
 <?php if ($progression !== null): ?>
-    <span class="liste-perso__progres"><?= $gestion ? '' : '<span class="sr">Tu en as vu </span>' ?><span class="liste-perso__chiffre<?= $progression['vus'] === 0 ? ' liste-perso__chiffre--zero' : '' ?>"><?= (int) $progression['vus'] ?></span> / <?= (int) $progression['total'] ?> <?= $progression['total'] > 1 ? 'vus' : 'vu' ?><?= $gestion ? '' : '<span aria-hidden="true"> par toi</span>' ?></span>
-<?php if (!$compacte): ?>
+    <span class="liste-perso__progres"><?= $gestion ? '' : '<span class="sr">Tu en as vu </span>' ?><span class="liste-perso__chiffre<?= $progression['vus'] === 0 ? ' liste-perso__chiffre--zero' : '' ?>"><?= (int) $progression['vus'] ?></span> / <?= (int) $progression['total'] ?> <?= $progression['total'] > 1 ? 'vus' : 'vu' ?><?= $gestion ? '' : '<span aria-hidden="true"> par toi</span>' ?><?php if ($jauge): ?><svg class="liste-perso__jauge" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="listes-barre__fond" width="100" height="1"/><rect class="listes-barre__part" width="<?= $progression['vus'] > 0 ? min(100, max(4, (int) round(100 * $progression['vus'] / $progression['total']))) : 0 ?>" height="1"/></svg><?php endif ?></span>
+<?php if (!$compacte && !$jauge): ?>
 <?= View::capture('listes/barre', ['vus' => (int) $progression['vus'], 'total' => (int) $progression['total']]) ?>
 <?php endif ?>
 <?php endif ?>
