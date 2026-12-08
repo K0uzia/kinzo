@@ -70,16 +70,24 @@
 /* ---------------------------------------------------------------- Ce soir */
 .ce-soir { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
 .ce-soir--envoye { gap: var(--space-4); }
-/* Formulaire seul centré, ses libellés alignés à gauche. */
-.ce-soir__tete { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+/* Formulaire seul centré, ses libellés alignés à gauche. Colonne à la largeur de la page (minmax(0, 1fr)) : sinon la
+   largeur minimale des cases d'amis (12,5 rem, texte agrandi) élargissait la colonne au-delà de l'écran. */
+.ce-soir__tete { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); text-align: center; }
 .ce-soir__intro { max-width: 46ch; margin: 0; }
-.ce-soir__formulaire { display: grid; justify-items: start; gap: var(--space-4); width: min(100%, 42rem); margin-top: var(--space-2); text-align: left; }
-.ce-soir__groupe { display: grid; gap: var(--space-2); width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ce-soir__formulaire { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); width: min(100%, 42rem); margin-top: var(--space-2); text-align: left; }
+.ce-soir__groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
 .ce-soir__groupe legend { margin-bottom: var(--space-2); padding: 0; font: 700 var(--step-1)/1.2 var(--font-titres); }
 .ce-soir__aide { margin: 0; }
-.ce-soir__amis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
-/* Pseudo jamais coupé au milieu du mot : avatar plus petit, retour à la ligne seulement s'il ne tient pas seul. */
-.ce-soir__amis label { overflow-wrap: break-word; }
+.ce-soir__amis { container-type: inline-size; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+/* Pseudo jamais coupé au milieu du mot : avatar plus petit, retour à la ligne seulement s'il ne tient pas seul (sa
+   colonne peut rétrécir : sinon le mot entier élargissait la case au-delà de l'écran, texte agrandi). */
+.ce-soir__amis label { display: grid; grid-template-columns: auto minmax(0, 1fr); overflow-wrap: break-word; }
+/* Liste étroite en rem (texte agrandi sur téléphone ; jamais à taille normale) : avatar au-dessus du pseudo, marges
+   intérieures réduites, le pseudo garde presque toute la largeur de la case. */
+@container (max-width: 14rem) {
+  .ce-soir__amis li { gap: var(--space-2); padding-inline: var(--space-2); }
+  .ce-soir__amis label { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-1); padding-block: var(--space-1); }
+}
 .ce-soir__amis .avatar { width: 2.25rem; height: 2.25rem; }
 /* Durées : boutons radio redessinés en squircles, cible de 44 px ; choix courant en contour ambre dans les deux thèmes
    (le seul aplat ambre reste « Trouver »). 4 sur une ligne, 2 x 2 sur téléphone. */
@@ -94,12 +102,17 @@
 /* Choix courant : coche en plus de la couleur (WCAG 1.4.1). */
 .ce-soir__duree input:checked + label .ce-soir__coche { display: inline-flex; }
 .ce-soir__duree input:focus-visible + label { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.ce-soir__trouver { justify-self: center; min-width: 10rem; }
+.ce-soir__trouver { justify-self: center; min-width: min(10rem, 100%); }
 
 /* Après l'envoi : le formulaire replié en une ligne de résumé, « Modifier » le rouvre (details, sans script). */
-.ce-soir__reglage { display: grid; justify-items: center; width: min(100%, 42rem); }
+.ce-soir__reglage { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: min(100%, 42rem); }
 .ce-soir__reglage summary { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-3); min-height: var(--target); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); cursor: pointer; }
 .ce-soir__reglage summary::-webkit-details-marker { display: none; }
+/* Résumé dans une colonne étroite en rem (texte agrandi sur téléphone ; jamais à taille normale) : marges intérieures
+   réduites, « Modifier » tient dans la largeur de l'écran. */
+@container (max-width: 16rem) {
+  .ce-soir__reglage summary { padding-inline: var(--space-2); }
+}
 .ce-soir__reglage summary:hover { border-color: var(--color-accent); }
 .ce-soir__resume-choix { font-weight: 700; }
 .ce-soir__modifier { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-marque-sur-fond); }
