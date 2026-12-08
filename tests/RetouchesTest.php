@@ -245,7 +245,43 @@ $_SERVER['REQUEST_URI'] = '/recherche/?q=comedie&type=film&genre=comedie&tri=not
 $ok(str_contains($html, '<option value="comedie" selected>Comédie</option>') && str_contains($html, '<option value="note" selected>Note</option>') && str_contains($html, 'data-type="film" aria-current="page"'), 'page : filtres de l\'adresse repris dans le formulaire');
 $ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=serie&amp;genre=comedie&amp;tri=note"') && str_contains($html, 'data-recherche-appliquer'), 'page : liens de type qui gardent les autres filtres, « Appliquer » sans JavaScript');
 $ok(str_contains($html, 'href="/film/10/"') && !str_contains($html, 'href="/serie/12/"'), 'page : résultats filtrés comme le JSON');
-$ok(substr_count($html, '<select') === 2 && count(Catalogue::genresFiltre()) > 7, 'page : plus de 7 genres, liste déroulante');
+$ok(substr_count($html, '<select') === 3 && count(Catalogue::genresFiltre()) > 7 && str_contains($html, 'name="de" type="number"') && str_contains($html, 'name="a" type="number"'), 'page : genre, tri et initiale en listes déroulantes (plus de 7 choix), années en deux champs');
+
+// ---------------------------------------------------------------- filtres du 2026-12-08 : années, A à Z, initiale, pages, affichage
+$d = $json(['q' => 'comedie', 'de' => '2010', 'a' => '2020']);
+$ok(array_column($d['resultats'], 'id') === [11, 12] && str_contains((string) $d['statut'], 'sur cette page') && str_contains((string) $d['aide'], 'page affichée'), 'texte : années appliquées à la page reçue de TMDB, et la page le dit');
+$d = $json(['q' => 'comedie', 'de' => '2020', 'a' => '2010']);
+$e = $json(['q' => 'comedie', 'de' => '1200', 'a' => 'abcd']);
+$ok($d['de'] === 2010 && $d['a'] === 2020 && $e['de'] === null && $e['a'] === null, 'années : inversées remises dans l\'ordre, hors bornes ignorées');
+$d = $json(['q' => 'comedie', 'tri' => 'az']);
+$e = $json(['q' => 'comedie', 'tri' => 'za']);
+$ok(array_column($d['resultats'], 'id') === [12, 10, 11] && array_column($e['resultats'], 'id') === [11, 10, 12], 'texte : ordre alphabétique sur la page (titre affiché, sans accents)');
+$d = $json(['q' => 'comedie', 'lettre' => 'd']);
+$ok(array_column($d['resultats'], 'id') === [11] && $d['lettre'] === 'd', 'texte : initiale D sur la page reçue');
+$ok(Catalogue::initiale('L\'Odyssée') === 'l' && Catalogue::initiale('« Élise »') === 'e' && Catalogue::initiale('2001') === 'autre' && Catalogue::initiale('東京') === 'autre'
+    && strcmp(Catalogue::cleTitre('Star Wars : Andor'), Catalogue::cleTitre('Star Wars, épisode I')) < 0, 'initiale : signes et accents ignorés, chiffres et autres écritures à part ; titres rangés par leurs mots');
+$source->decouvertes = [];
+$d = $json(['type' => 'film', 'tri' => 'az', 'de' => '1990', 'a' => '1999']);
+$f = $source->decouvertes[0][1] ?? [];
+$ok(($f['sort_by'] ?? '') === 'title.asc' && isset($f['vote_count.gte']) && ($f['primary_release_date.gte'] ?? '') === '1990-01-01' && ($f['primary_release_date.lte'] ?? '') === '1999-12-31'
+    && str_starts_with((string) $d['statut'], 'De A à Z, sortis de 1990 à 1999'), 'découverte : années et ordre alphabétique demandés à TMDB, titres assez votés');
+$source->decouvertes = [];
+$json(['type' => 'serie', 'tri' => 'za', 'de' => '2000']);
+$f = $source->decouvertes[0][1] ?? [];
+$ok(($f['sort_by'] ?? '') === 'name.desc' && ($f['first_air_date.gte'] ?? '') === '2000-01-01' && !isset($f['first_air_date.lte']), 'découverte : séries de Z à A depuis 2000');
+$d = $json(['tri' => 'pertinence']);
+$e = $json(['type' => 'film', 'lettre' => 'x']);
+$ok($d['tri'] === 'popularite' && $e['resultats'] === [] && str_contains((string) $e['statut'], 'Aucun titre de cette page') && str_contains((string) $e['aide'], 'première lettre'), 'découverte : popularité par défaut, initiale sur la page reçue (TMDB ne cherche pas par lettre)');
+$_GET = ['type' => 'film', 'page' => '3', 'vue' => 'affiches', 'par' => '4'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=film&page=3&vue=affiches&par=4';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'data-page="1"') && str_contains($html, 'data-page="3" aria-current="page"') && !str_contains($html, 'data-page="4"')
+    && str_contains($html, 'href="/recherche/?type=film&amp;page=2&amp;vue=affiches&amp;par=4" rel="prev"'), 'pages : numéros du bloc en vrais liens, page courante marquée, précédente qui garde filtres et affichage');
+$ok(str_contains($html, 'resultats resultats--affiches resultats--par-4') && str_contains($html, 'data-vue="affiches" aria-current="true"') && str_contains($html, 'data-par="4" aria-current="true"'), 'affichage : vue et titres par ligne de l\'adresse, sans JavaScript');
+$_GET = ['type' => 'film', 'vue' => 'nimporte', 'par' => '9'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=film&vue=nimporte&par=9';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'resultats resultats--cartes resultats--par-2'), 'affichage : valeurs inconnues ignorées, cartes par défaut');
 
 // ---------------------------------------------------------------- finitions du 2026-12-05 : seuil de votes, lang, sans résultat
 $trier = new ReflectionMethod(Catalogue::class, 'trier');

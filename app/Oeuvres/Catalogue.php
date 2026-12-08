@@ -17,8 +17,14 @@ final class Catalogue
 {
     public const ANIMATION = 16;
     public const TYPES = ['tout', 'film', 'serie', 'anime'];
-    /** Tris de la recherche : pertinence (ordre de TMDB), popularité, note, année (la plus récente d'abord). */
-    public const TRIS = ['pertinence', 'popularite', 'note', 'annee'];
+    /** Tris de la recherche : pertinence (ordre de TMDB), popularité, note, année (la plus récente d'abord), titre de A à Z, de Z à A. */
+    public const TRIS = ['pertinence', 'popularite', 'note', 'annee', 'az', 'za'];
+    /** Initiales du filtre de la recherche ; « autre » : chiffre, signe ou écriture non latine. */
+    public const LETTRES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', 'autre'];
+    /** Lettres accentuées ramenées à leur base pour classer et filtrer par initiale (sans l'extension intl). */
+    private const SANS_ACCENT = ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'á' => 'a', 'ã' => 'a', 'å' => 'a', 'ç' => 'c', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+        'î' => 'i', 'ï' => 'i', 'í' => 'i', 'ì' => 'i', 'ñ' => 'n', 'ô' => 'o', 'ö' => 'o', 'ó' => 'o', 'ò' => 'o', 'õ' => 'o', 'ø' => 'o',
+        'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'ú' => 'u', 'ý' => 'y', 'ÿ' => 'y', 'œ' => 'oe', 'æ' => 'ae', 'ß' => 'ss'];
     /** Personnes de la distribution montrées avec leur photo, en tête de la fiche. */
     public const DISTRIBUTION_PHOTOS = 12;
     /** Distribution complète gardée dans la fiche (« Voir toute la distribution »). */
@@ -97,17 +103,20 @@ final class Catalogue
     /**
      * Recherche de la page et de la fenêtre (F4) : texte tapé (TMDB /search), sinon découverte (TMDB /discover),
      * filtrée par type et par genre, triée. Réponse gardée tmdb.recherche_minutes (table recherches) : la même demande ne
-     * rappelle pas TMDB. Paramètres déjà validés par l'appelant (TYPES, genresFiltre, TRIS).
+     * rappelle pas TMDB. Paramètres déjà validés par l'appelant (TYPES, genresFiltre, TRIS, LETTRES, années).
+     * Années de sortie ($de, $a, bornes comprises) : demandées à TMDB en découverte ; avec un texte, TMDB n'en filtre
+     * qu'une à la fois et pas en recherche multiple, elles s'appliquent donc à la page reçue, comme le genre. Initiale
+     * ($lettre) : TMDB ne cherche jamais par première lettre, elle s'applique toujours à la page reçue.
      * @return array{resultats: list<array<string, mixed>>, page: int, pages: int, total: int}
      */
-    public static function chercher(string $texte, string $type, ?string $genre, string $tri, int $page): array
+    public static function chercher(string $texte, string $type, ?string $genre, string $tri, int $page, ?int $de = null, ?int $a = null, ?string $lettre = null): array
     {
-        $cle = self::cleRecherche($texte, $type, $genre, $tri, $page);
+        $cle = self::cleRecherche($texte, $type, $genre, $tri, $page, $de, $a, $lettre);
         $gardee = self::rechercheGardee($cle);
         if ($gardee !== null) {
             return $gardee;
         }
-        $r = $texte !== '' ? self::rechercheFiltree($texte, $type, $genre, $tri, $page) : self::decouverte($type, $genre, $tri, $page);
+        $r = $texte !== '' ? self::rechercheFiltree($texte, $type, $genre, $tri, $page, $de, $a, $lettre) : self::decouverte($type, $genre, $tri, $page, $de, $a, $lettre);
         $ids = array_map(static fn (array $o): int => (int) $o['id'], $r['resultats']);
         $reponse = json_encode(['ids' => $ids, 'page' => $r['page'], 'pages' => $r['pages'], 'total' => $r['total']], JSON_THROW_ON_ERROR);
         Db::transaction(static function () use ($cle, $reponse): void {
@@ -118,14 +127,51 @@ final class Catalogue
     }
 
     /** Vrai si cette demande a une réponse gardée : aucun appel à TMDB à faire. */
-    public static function rechercheEnCache(string $texte, string $type, ?string $genre, string $tri, int $page): bool
+    public static function rechercheEnCache(string $texte, string $type, ?string $genre, string $tri, int $page, ?int $de = null, ?int $a = null, ?string $lettre = null): bool
     {
-        return self::rechercheGardee(self::cleRecherche($texte, $type, $genre, $tri, $page)) !== null;
+        return self::rechercheGardee(self::cleRecherche($texte, $type, $genre, $tri, $page, $de, $a, $lettre)) !== null;
     }
 
-    private static function cleRecherche(string $texte, string $type, ?string $genre, string $tri, int $page): string
+    private static function cleRecherche(string $texte, string $type, ?string $genre, string $tri, int $page, ?int $de, ?int $a, ?string $lettre): string
     {
-        return hash('sha256', json_encode([mb_strtolower($texte), $type, $genre, $tri, $page], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        // Sans année ni initiale : même clé qu'avant ces filtres (réponses déjà gardées toujours valables).
+        $extras = $de !== null || $a !== null || $lettre !== null ? [$de, $a, $lettre] : [];
+        return hash('sha256', json_encode([mb_strtolower($texte), $type, $genre, $tri, $page, ...$extras], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * Clé de classement d'un titre : minuscules sans accents, signes ramenés à une espace (« Star Wars, épisode I » et
+     * « Star Wars : Andor » rangés par leurs mots), signes de tête retirés (« ...Et » sous E).
+     */
+    public static function cleTitre(string $titre): string
+    {
+        return trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', strtr(mb_strtolower($titre), self::SANS_ACCENT)));
+    }
+
+    /** Initiale d'un titre parmi LETTRES : a à z, sinon « autre » (chiffre, écriture non latine). */
+    public static function initiale(string $titre): string
+    {
+        $c = substr(self::cleTitre($titre), 0, 1);
+        return $c !== '' && $c >= 'a' && $c <= 'z' ? $c : 'autre';
+    }
+
+    /**
+     * Lignes légères gardées si elles passent les années (bornes comprises, titre sans année écarté dès qu'une borne est
+     * posée) et l'initiale, puis classées par titre affiché si le tri est alphabétique (tri stable).
+     * @param list<array<string, mixed>> $lignes @return list<array<string, mixed>>
+     */
+    private static function filtrerPage(array $lignes, string $tri, ?int $de, ?int $a, ?string $lettre): array
+    {
+        $lignes = array_values(array_filter($lignes, static fn (array $l): bool => ($de === null || ($l['annee'] !== null && $l['annee'] >= $de))
+            && ($a === null || ($l['annee'] !== null && $l['annee'] <= $a))
+            && ($lettre === null || self::initiale((string) $l['titre']) === $lettre)));
+        if ($tri === 'az' || $tri === 'za') {
+            $rangs = array_keys($lignes);
+            $cles = array_map(static fn (array $l): string => self::cleTitre((string) $l['titre']), $lignes);
+            usort($rangs, static fn (int $x, int $y): int => ($tri === 'za' ? strcmp($cles[$y], $cles[$x]) : strcmp($cles[$x], $cles[$y])) ?: $x <=> $y);
+            $lignes = array_map(static fn (int $i): array => $lignes[$i], $rangs);
+        }
+        return $lignes;
     }
 
     /** @return ?array{resultats: list<array<string, mixed>>, page: int, pages: int, total: int} */
@@ -150,10 +196,11 @@ final class Catalogue
     }
 
     /**
-     * Texte tapé : une page de TMDB, filtrée par type et par genre, triée sur la page (TMDB ne trie ni ne filtre /search).
+     * Texte tapé : une page de TMDB, filtrée par type, genre, années et initiale, triée sur la page (TMDB ne trie ni ne
+     * filtre /search).
      * @return array{resultats: list<array<string, mixed>>, page: int, pages: int, total: int}
      */
-    private static function rechercheFiltree(string $texte, string $type, ?string $genre, string $tri, int $page): array
+    private static function rechercheFiltree(string $texte, string $type, ?string $genre, string $tri, int $page, ?int $de, ?int $a, ?string $lettre): array
     {
         $brut = self::source()->recherche($texte, match ($type) {
             'film' => 'film',
@@ -168,20 +215,25 @@ final class Catalogue
             }
             $lignes[] = $l;
         }
+        $lignes = self::filtrerPage($lignes, $tri, $de, $a, $lettre);
+        $surPage = $genre !== null || $type !== 'tout' || $de !== null || $a !== null || $lettre !== null;
         return [
             'resultats' => self::poserLegeres($lignes),
             'page' => max(1, (int) ($brut['page'] ?? 1)),
             'pages' => min(500, max(0, (int) ($brut['total_pages'] ?? 0))),
-            'total' => $genre === null && $type === 'tout' ? max(count($lignes), (int) ($brut['total_results'] ?? 0)) : count($lignes),
+            'total' => $surPage ? count($lignes) : max(count($lignes), (int) ($brut['total_results'] ?? 0)),
         ];
     }
 
     /**
      * Sans texte : découverte par type et genre (TMDB /discover), films et séries en alternance pour « Tout ».
      * Anime : séries d'animation en japonais. Un genre sans équivalent chez les films ou chez les séries écarte ce média.
+     * Années : dates de sortie bornées chez TMDB (exact sur toutes les pages). A à Z : tri par titre de TMDB, titres assez
+     * votés seulement (sinon des milliers de titres obscurs ouvrent la liste), puis chaque page classée par le titre affiché.
+     * Initiale : appliquée à la page reçue.
      * @return array{resultats: list<array<string, mixed>>, page: int, pages: int, total: int}
      */
-    private static function decouverte(string $type, ?string $genre, string $tri, int $page): array
+    private static function decouverte(string $type, ?string $genre, string $tri, int $page, ?int $de, ?int $a, ?string $lettre): array
     {
         $listes = [];
         $pages = 0;
@@ -191,16 +243,27 @@ final class Catalogue
             if ($genre !== null && $ids === []) {
                 continue;
             }
+            $date = $media === 'film' ? 'primary_release_date' : 'first_air_date';
+            $nom = $media === 'film' ? 'title' : 'name';
             $filtres = ['page' => $page, 'sort_by' => match ($tri) {
                 'note' => 'vote_average.desc',
-                'annee' => $media === 'film' ? 'primary_release_date.desc' : 'first_air_date.desc',
+                'annee' => $date . '.desc',
+                'az' => $nom . '.asc',
+                'za' => $nom . '.desc',
                 default => 'popularity.desc',
             }];
-            if ($tri === 'note') {
+            if (in_array($tri, ['note', 'az', 'za'], true)) {
                 $filtres['vote_count.gte'] = self::votesMin($media);
             }
+            if ($de !== null) {
+                $filtres[$date . '.gte'] = $de . '-01-01';
+            }
+            $fin = $a !== null ? $a . '-12-31' : null;
             if ($tri === 'annee') {
-                $filtres[$media === 'film' ? 'primary_release_date.lte' : 'first_air_date.lte'] = date('Y-m-d');
+                $fin = min($fin ?? date('Y-m-d'), date('Y-m-d'));
+            }
+            if ($fin !== null) {
+                $filtres[$date . '.lte'] = $fin;
             }
             if ($type === 'anime') {
                 $filtres['with_original_language'] = 'ja';
@@ -229,7 +292,9 @@ final class Catalogue
                 }
             }
         }
-        return ['resultats' => self::poserLegeres($melees), 'page' => $page, 'pages' => $pages, 'total' => $total];
+        // Années déjà bornées chez TMDB : seuls l'initiale et le classement par titre restent à faire sur la page.
+        $melees = self::filtrerPage($melees, $tri, null, null, $lettre);
+        return ['resultats' => self::poserLegeres($melees), 'page' => $page, 'pages' => $pages, 'total' => $lettre !== null ? count($melees) : $total];
     }
 
     /**

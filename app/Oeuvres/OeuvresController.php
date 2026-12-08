@@ -26,6 +26,12 @@ final class OeuvresController
     private const SAISON = '/^(0|[1-9][0-9]{0,2})$/';
     private const MAX_TEXTE = 100;
     private const MAX_PAGE = 50;
+    /** Années proposées au filtre de la recherche : de la première projection à cinq ans devant. */
+    public const ANNEE_MIN = 1874;
+    /** Affichages des résultats : cartes (affiche, texte, boutons), affiches seules, liste (une ligne par titre). */
+    public const VUES = ['cartes', 'affiches', 'liste'];
+    /** Nombre de titres par ligne proposé sur grand écran (au plus : la largeur minimale d'une carte l'emporte). */
+    public const PAR_LIGNE = [2, 3, 4, 5];
     /** Identifiant de suivi d'un visiteur : aucun membre ne le porte, son état de suivi est toujours vide. */
     private const VISITEUR = 0;
 
@@ -36,7 +42,7 @@ final class OeuvresController
         $donnees = $d + [
             'resultats' => [], 'pages' => 0, 'total' => 0, 'erreur' => false, 'limite' => false, 'suivis' => [],
             'retour' => SuiviController::retourCourant(), 'genres' => Catalogue::genresFiltre(),
-            'scripts' => ['/assets/js/recherche.js'],
+            'scripts' => ['/assets/js/recherche.js'], 'anneeMax' => self::anneeMax(),
         ];
         try {
             $r = self::resultatsLimites($d);
@@ -54,7 +60,51 @@ final class OeuvresController
             http_response_code(503);
             $donnees['erreur'] = true;
         }
+        $donnees += self::textesRecherche($d, count($donnees['resultats']), (int) $donnees['pages'], $donnees['erreur'], $donnees['limite']);
         self::page('oeuvres/recherche', $d['texte'] !== '' ? 'Recherche : ' . $d['texte'] : 'Recherche', $donnees);
+    }
+
+    /**
+     * Titre de la zone des résultats, phrase d'état et aide sur ce que TMDB filtre ou non (page et JSON : une seule source).
+     * @param array{texte: string, type: string, genre: ?string, tri: string, page: int, de: ?int, a: ?int, lettre: ?string} $d
+     * @return array{titre: string, statut: string, aide: string}
+     */
+    private static function textesRecherche(array $d, int $nb, int $pages, bool $erreur, bool $limite): array
+    {
+        ['texte' => $texte, 'tri' => $tri, 'page' => $page, 'de' => $de, 'a' => $a, 'lettre' => $lettre] = $d;
+        $vide = $nb === 0 && !$erreur && !$limite;
+        $titre = $texte !== '' ? ($vide ? 'Rien trouvé pour « ' : 'Résultats pour « ') . $texte . ' »' : ($vide ? 'À découvrir : rien avec ces filtres' : 'À découvrir');
+        $annees = match (true) {
+            $de !== null && $de === $a => 'sortis en ' . $de,
+            $de !== null && $a !== null => 'sortis de ' . $de . ' à ' . $a,
+            $de !== null => 'sortis depuis ' . $de,
+            $a !== null => 'sortis jusqu\'en ' . $a,
+            default => '',
+        };
+        $initiale = $lettre === null ? '' : 'commençant par ' . ($lettre === 'autre' ? 'un chiffre ou un autre signe' : strtoupper($lettre));
+        $surPage = $de !== null || $a !== null || $lettre !== null;
+        $suite = $page < $pages;
+        $statut = match (true) {
+            $erreur => 'La recherche passe par TMDB, qui ne répond pas pour le moment. Réessaie dans une minute.',
+            $limite => 'Beaucoup de recherches d\'un coup : attends une minute avant de recommencer.',
+            $nb === 0 && $texte !== '' => $surPage && $suite ? 'Rien sur cette page avec ces filtres. Essaie la page suivante ou enlève un filtre.' : 'Rien trouvé. Vérifie l\'orthographe, tape un seul mot du titre ou essaie son titre original.',
+            $nb === 0 => $lettre !== null && $suite ? 'Aucun titre de cette page ne commence par cette lettre. Essaie la page suivante ou une autre lettre.' : 'Rien à proposer avec ces filtres. Change de type, de genre ou d\'années.',
+            $texte !== '' && $surPage => $nb . ($nb > 1 ? ' titres retenus' : ' titre retenu') . ' sur cette page' . ($pages > 1 ? ' (page ' . $page . ' sur ' . $pages . ')' : ''),
+            $texte !== '' => $pages > 1 ? 'Page ' . $page . ' sur ' . $pages : ($nb > 1 ? $nb . ' titres trouvés' : '1 titre trouvé'),
+            default => match ($tri) { 'note' => 'Les mieux notés', 'annee' => 'Les plus récents', 'az' => 'De A à Z', 'za' => 'De Z à A', default => 'Les plus populaires du moment' }
+                . ($annees !== '' ? ', ' . $annees : '') . ($initiale !== '' ? ', ' . $initiale . ' sur cette page' : '') . ($pages > 1 ? ', page ' . $page . ' sur ' . $pages : ''),
+        };
+        $aide = match (true) {
+            $texte !== '' && ($surPage || in_array($tri, ['az', 'za'], true)) => 'Avec un titre tapé, TMDB ne filtre ni par année ni par initiale et ne classe pas par titre : ces choix s\'appliquent aux 20 titres de la page affichée.',
+            $texte === '' && $lettre !== null => 'TMDB ne cherche pas par première lettre : l\'initiale s\'applique aux titres de la page affichée.',
+            default => '',
+        };
+        return ['titre' => $titre, 'statut' => $statut, 'aide' => $aide];
+    }
+
+    private static function anneeMax(): int
+    {
+        return (int) date('Y') + 5;
     }
 
     /**
@@ -80,6 +130,7 @@ final class OeuvresController
                 }
                 $suivis = $membre !== null ? Suivi::lignes((int) $membre['id'], $r['resultats']) : [];
                 $sortie = array_merge($sortie, ['page' => $r['page'], 'pages' => min($r['pages'], self::MAX_PAGE), 'total' => $r['total']]);
+                $sortie += self::textesRecherche($d, count($r['resultats']), $sortie['pages'], false, false);
                 $sortie['resultats'] = array_map(static fn (array $o): array => self::resultatJson($o, $membre !== null ? ($suivis[$o['media'] . ':' . (int) $o['tmdb_id']] ?? false) : null), $r['resultats']);
             } catch (SourceIndisponible $e) {
                 error_log('Recherche TMDB : ' . $e->getMessage());
@@ -131,36 +182,53 @@ final class OeuvresController
     }
 
     /**
-     * Paramètres de la recherche lus dans l'adresse, chacun validé (liste blanche ou entier borné).
-     * @return array{texte: string, type: string, genre: ?string, tri: string, page: int}
+     * Paramètres de la recherche lus dans l'adresse, chacun validé (liste blanche ou entier borné). Tri par défaut :
+     * pertinence avec un texte, popularité sans texte (« pertinence » n'a pas de sens en découverte). Années hors bornes
+     * ignorées, inversées si « de » passe après « à ». Affichage (vue, par) : réglage de présentation, hors de la recherche.
+     * @return array{texte: string, type: string, genre: ?string, tri: string, page: int, de: ?int, a: ?int, lettre: ?string, vue: ?string, par: ?int}
      */
     private static function demandeRecherche(): array
     {
-        $texte = trim((string) preg_replace('/[[:cntrl:]]+/u', ' ', is_string($_GET['q'] ?? null) ? $_GET['q'] : ''));
+        $texte = mb_substr(trim((string) preg_replace('/[[:cntrl:]]+/u', ' ', is_string($_GET['q'] ?? null) ? $_GET['q'] : '')), 0, self::MAX_TEXTE);
         $genre = is_string($_GET['genre'] ?? null) ? $_GET['genre'] : '';
         $tri = is_string($_GET['tri'] ?? null) ? $_GET['tri'] : '';
+        $annee = static function (string $nom): ?int {
+            $v = $_GET[$nom] ?? null;
+            return is_string($v) && preg_match('/^[0-9]{4}$/', $v) === 1 && (int) $v >= self::ANNEE_MIN && (int) $v <= self::anneeMax() ? (int) $v : null;
+        };
+        [$de, $a] = [$annee('de'), $annee('a')];
+        if ($de !== null && $a !== null && $de > $a) {
+            [$de, $a] = [$a, $de];
+        }
+        $choix = static fn (string $nom, array $liste): ?string => is_string($_GET[$nom] ?? null) && in_array($_GET[$nom], $liste, true) ? $_GET[$nom] : null;
         return [
-            'texte' => mb_substr($texte, 0, self::MAX_TEXTE),
-            'type' => is_string($_GET['type'] ?? null) && in_array($_GET['type'], Catalogue::TYPES, true) ? $_GET['type'] : 'tout',
+            'texte' => $texte,
+            'type' => $choix('type', Catalogue::TYPES) ?? 'tout',
             'genre' => array_key_exists($genre, Catalogue::genresFiltre()) ? $genre : null,
-            'tri' => in_array($tri, Catalogue::TRIS, true) ? $tri : 'pertinence',
+            'tri' => in_array($tri, Catalogue::TRIS, true) && ($tri !== 'pertinence' || $texte !== '') ? $tri : ($texte !== '' ? 'pertinence' : 'popularite'),
             'page' => is_string($_GET['page'] ?? null) && preg_match('/^[1-9][0-9]{0,2}$/', $_GET['page']) === 1 ? min((int) $_GET['page'], self::MAX_PAGE) : 1,
+            'de' => $de,
+            'a' => $a,
+            'lettre' => $choix('lettre', Catalogue::LETTRES),
+            'vue' => $choix('vue', self::VUES),
+            'par' => is_string($_GET['par'] ?? null) && in_array((int) $_GET['par'], self::PAR_LIGNE, true) && preg_match('/^[2-5]$/', $_GET['par']) === 1 ? (int) $_GET['par'] : null,
         ];
     }
 
     /**
      * Résultats de Catalogue::chercher, ou null si la limite de débit de cette adresse IP est atteinte. Une réponse déjà
      * gardée ne compte pas : seules les demandes qui appellent TMDB sont limitées (lecons-securite).
-     * @param array{texte: string, type: string, genre: ?string, tri: string, page: int} $d
+     * @param array{texte: string, type: string, genre: ?string, tri: string, page: int, de: ?int, a: ?int, lettre: ?string} $d
      * @return ?array{resultats: list<array<string, mixed>>, page: int, pages: int, total: int}
      */
     private static function resultatsLimites(array $d): ?array
     {
-        if (!Catalogue::rechercheEnCache($d['texte'], $d['type'], $d['genre'], $d['tri'], $d['page'])
+        $demande = [$d['texte'], $d['type'], $d['genre'], $d['tri'], $d['page'], $d['de'], $d['a'], $d['lettre']];
+        if (!Catalogue::rechercheEnCache(...$demande)
             && FormGuard::rateLimited('recherche', (int) config('tmdb.recherche_limite', 120), (int) config('tmdb.recherche_limite_minutes', 10))) {
             return null;
         }
-        return Catalogue::chercher($d['texte'], $d['type'], $d['genre'], $d['tri'], $d['page']);
+        return Catalogue::chercher(...$demande);
     }
 
     public static function film(string $id): void

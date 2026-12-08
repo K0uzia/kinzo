@@ -115,7 +115,7 @@ final class Tmdb implements Source, SourceGroupee
         $params = ['include_adult' => 'false'];
         foreach ($filtres as $cle => $valeur) {
             // Paramètres de /discover connus seulement, valeurs déjà validées par Catalogue::decouverte.
-            if (in_array($cle, ['sort_by', 'with_genres', 'without_genres', 'with_original_language', 'vote_count.gte', 'primary_release_date.lte', 'first_air_date.lte', 'page'], true)) {
+            if (in_array($cle, ['sort_by', 'with_genres', 'without_genres', 'with_original_language', 'vote_count.gte', 'primary_release_date.gte', 'primary_release_date.lte', 'first_air_date.gte', 'first_air_date.lte', 'page'], true)) {
                 $params[$cle] = (string) $valeur;
             }
         }
