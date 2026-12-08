@@ -14,7 +14,8 @@
 
   const ZONE = '[data-zone]';
   const hautes = (racine) => [...racine.querySelectorAll(ZONE)].filter((z) => !z.parentElement.closest(ZONE));
-  const IGNORES = ['_csrf', 'cle', 'retour', 'le', 'back', 'token'];
+  // etat, aime : valeur qui bascule à chaque envoi (cœur, « J'aime » d'un avis) ; le bouton relu reste l'équivalent.
+  const IGNORES = ['_csrf', 'cle', 'retour', 'le', 'back', 'token', 'etat', 'aime'];
   let tour = 0;
 
   /** Clé d'un formulaire : adresse et champs cachés stables ; l'épisode suivant garde sa place quand l'épisode change. */
@@ -48,6 +49,18 @@
       if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
     }
     return document.scrollingElement || document.documentElement;
+  }
+
+  /**
+   * Hauteur à l'écran d'un élément dans la mise en page, sans ses propres transformations (appui, rebond : scale centré ;
+   * survol : translation) : le bouton relu, qui ne les a pas encore, se compare à l'ancien sans écart de quelques pixels.
+   */
+  function hautDe(el) {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    const ty = (s.transform && s.transform !== 'none' && window.DOMMatrixReadOnly ? new DOMMatrixReadOnly(s.transform).f : 0)
+      + (s.translate && s.translate !== 'none' ? parseFloat(s.translate.split(' ')[1] || '0') || 0 : 0);
+    return r.top - ty + (r.height - (el.offsetHeight || r.height)) / 2;
   }
 
   /** Clé d'un volet ou d'un champ : identifiant, sinon ancêtre repéré (id, épisode) et rang parmi ses semblables. */
@@ -169,7 +182,23 @@
     const actif = brut && form && brut !== form && brut.contains(form) ? document.body : brut;
     const focus = repere(actif && actif !== document.body ? actif : (form && form.querySelector('[type="submit"]')));
     const ancre = actif && actif !== document.body && actif.isConnected ? actif : (form && form.isConnected ? form : null);
-    const haut = typeof options.haut === 'number' ? options.haut : (ancre ? ancre.getBoundingClientRect().top : null);
+    // Hauteur gardée : celle de l'élément qu'on retrouvera dans la page relue. Celle du bouton utilisé (mesurée avant
+    // l'envoi) tant qu'il a le focus ; sinon celle de l'élément qui l'a reçu depuis (« Dans Ma liste », suivi.js).
+    const ailleurs = actif && actif !== document.body && form && !form.contains(actif);
+    const haut = typeof options.haut === 'number' && !ailleurs ? options.haut : (ancre ? hautDe(ancre) : null);
+    // Repère de secours, si le bouton n'a plus d'équivalent visible (avis publié : son formulaire passe dans un volet
+    // fermé) : le bloc identifié qui porte le formulaire (carte « Ton avis ») garde sa place à l'écran ; formulaire hors
+    // des zones (encore dans la fenêtre qui se ferme, avis-fenetre.js) : celui de l'élément qui a repris le focus.
+    const base = form && form.isConnected && form.parentElement && form.closest(ZONE) ? form.parentElement : ancre;
+    const porteur = base && base.closest ? base.closest(`${ZONE} [id]`) : null;
+    const secours = porteur ? { id: porteur.id, haut: hautDe(porteur) } : null;
+    // « Annuler » : le bouton du geste défait (formulaire de suivi juste avant la phrase) garde sa place à l'écran, quel que
+    // soit l'élément qui reçoit le focus ensuite (la phrase « Annulé. »).
+    let defait = null;
+    for (let f = form && form.matches('[data-geste]') ? form.previousElementSibling : null; f && !defait; f = f.previousElementSibling) {
+      const envoi = f.matches('form[data-suivi]') && !f.hidden ? f.querySelector('[type="submit"]') : null;
+      if (envoi && envoi.getClientRects().length) defait = { cle: cleForm(f), haut: hautDe(envoi) };
+    }
     // Ligne d'une liste repérée (id, dans une zone) qui porte le formulaire : si elle disparaît (titre coché qui quitte
     // « À cocher » d'un défi), la phrase du geste prend sa place, dans une ligne à elle.
     const ligne = form && form.isConnected ? form.closest('li') : null;
@@ -194,7 +223,7 @@
     if (n !== tour) return true;
     if (!hautes(doc).length) return null;
     let resultat = null;
-    const poser = () => {
+    const poser = async () => {
       const geste = options.geste || null;
       if (geste) geste.remove();
       const dehors = [...doc.querySelectorAll('[data-geste]')].find((g) => !g.closest(ZONE));
@@ -228,23 +257,35 @@
           h1.after(phrase);
         }
       }
+      // Mesures après les observateurs de la page (site.js : positions au repos du haut de fiche reposées sur la zone
+      // relue, data-ancre) : mesuré avant eux, le bouton paraîtrait ailleurs et la page sauterait de l'écart.
+      await null;
       const erreur = document.querySelector(`${ZONE} [aria-invalid="true"]`);
-      const equivalent = retrouver(focus);
+      // Équivalent caché (volet fermé, display: none) : ni repère ni focus.
+      const trouve = retrouver(focus);
+      const equivalent = trouve && trouve.getClientRects().length ? trouve : null;
       let cible = erreur || equivalent;
       if (!cible && phrase && phrase.isConnected) {
         cible = phrase.querySelector('button') || phrase;
         if (cible === phrase) phrase.tabIndex = -1;
       }
+      // Place gardée à l'écran : le bouton du geste défait (Annuler), l'élément retrouvé, sinon le bloc de secours ; arrondi
+      // au pixel (aucun reste d'un demi).
+      const refait = defait && [...document.forms].find((f) => !f.hidden && f.matches('form[data-suivi]') && cleForm(f) === defait.cle);
+      const envoi = refait && refait.querySelector('[type="submit"]');
+      const porte = secours && document.getElementById(secours.id);
+      const garde = envoi && envoi.getClientRects().length ? [envoi, defait.haut]
+        : cible && haut !== null && (cible === equivalent || (repli && repli.contains(cible))) ? [cible, haut]
+          : (porte && porte.getClientRects().length ? [porte, secours.haut] : null);
+      if (garde) {
+        const boite = defileur(garde[0]);
+        const ecart = hautDe(garde[0]) - garde[1];
+        if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: Math.round(boite.scrollTop + ecart), behavior: 'instant' });
+      }
       if (cible) {
         cible.focus({ preventScroll: true });
-        if (haut !== null && (cible === equivalent || (repli && repli.contains(cible)))) {
-          const boite = defileur(cible);
-          const ecart = cible.getBoundingClientRect().top - haut;
-          if (ecart) boite.scrollTo({ top: boite.scrollTop + ecart, behavior: 'instant' });
-        } else {
-          // Autre élément (phrase posée ailleurs) : amené à l'écran s'il en sort, au plus près.
-          cible.scrollIntoView({ block: 'nearest' });
-        }
+        // Champ en erreur, ou rien de gardé (phrase posée ailleurs) : amené à l'écran s'il en sort, au plus près.
+        if (!garde || cible === erreur) cible.scrollIntoView({ block: 'nearest' });
       }
       resultat = phrase && phrase.isConnected ? phrase : (cible || document.body);
       // Retour du geste (site.css, moins de 300 ms) sur le bouton relu qui remplace celui qu'on vient d'utiliser (cœur,
@@ -259,11 +300,41 @@
     // Transition de vue (fondu du socle, 200 ms) quand le navigateur la connaît et que le mouvement n'est pas réduit ;
     // les clics restent reçus par la page pendant le fondu.
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      await document.startViewTransition(poser).updateCallbackDone.catch(() => { if (resultat === null) poser(); });
+      await document.startViewTransition(poser).updateCallbackDone.catch(() => (resultat === null ? poser() : null));
     } else {
-      poser();
+      await poser();
     }
     return resultat;
+  }
+
+  /**
+   * Page sans zones (recherche) : « Annuler » remet la ligne du titre (li qui porte les boutons de suivi) telle que la
+   * page rendue après la redirection la donne, sans recharger ; le bouton qui revient garde sa place à l'écran. Résout
+   * la phrase du serveur (« Annulé. »), sinon ce bouton ; null si la ligne n'est pas retrouvée.
+   */
+  function remettre(geste, doc) {
+    const ligne = geste.closest('li');
+    const vieux = ligne ? [...ligne.querySelectorAll('form[data-suivi]')] : [];
+    const cles = new Set(vieux.map(cleForm));
+    const neuve = [...doc.querySelectorAll('form[data-suivi]')].filter((f) => cles.has(cleForm(f))).map((f) => f.closest('li')).find(Boolean);
+    if (!neuve) return null;
+    const repere = vieux.find((f) => !f.hidden && f.getClientRects().length);
+    const cle = repere ? cleForm(repere) : null;
+    const haut = repere ? hautDe(repere) : null;
+    const copie = document.importNode(neuve, true);
+    preparer(copie, ligne, geste);
+    ligne.replaceWith(copie);
+    const equivalent = cle ? [...copie.querySelectorAll('form[data-suivi]')].find((f) => !f.hidden && cleForm(f) === cle) : null;
+    if (equivalent && haut !== null) {
+      const boite = defileur(equivalent);
+      const ecart = hautDe(equivalent) - haut;
+      if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: Math.round(boite.scrollTop + ecart), behavior: 'instant' });
+    }
+    const phrase = copie.querySelector('[data-geste]');
+    const cible = phrase || (equivalent && equivalent.querySelector('[type="submit"]'));
+    if (phrase) phrase.tabIndex = -1;
+    if (cible) cible.focus({ preventScroll: true });
+    return cible || copie;
   }
 
   window.kinzoZones = {
@@ -308,13 +379,25 @@
         // sans exécuter de script. lint-ok : page du même site.
         const doc = new DOMParser().parseFromString(html, 'text/html');
         form.removeAttribute('aria-busy');
+        if (!hautes(document).length) {
+          // « Annuler » sur une page sans zones (recherche) : la ligne du titre remise en place, sans rechargement.
+          const remis = remettre(form, doc);
+          if (!remis) { location.assign(location.href); return null; }
+          const annonce = document.querySelector('[data-suivi-annonce]');
+          // Phrase qui a reçu le focus : déjà lue, pas annoncée une seconde fois.
+          if (annonce && remis.matches('[data-geste]') && !remis.contains(document.activeElement)) { annonce.textContent = ''; setTimeout(() => { annonce.textContent = remis.textContent.trim(); }, 50); }
+          return null;
+        }
         const ancien = new Set([...document.querySelectorAll(`${ZONE} .message`)].map((m) => m.textContent));
         return rafraichir({ form }, doc).then((fait) => {
           if (!fait) { location.assign(location.href); return; }
           const message = [...document.querySelectorAll(`${ZONE} .message`)].find((m) => !ancien.has(m.textContent));
-          // Phrase data-sans-focus (vote) : annoncée seulement, le focus reste sur le bouton utilisé.
-          if (message && !message.hasAttribute('data-sans-focus') && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
-          // Phrase focalisée hors de l'écran (sous les boutons, sur téléphone) : amenée au plus près, sans saut.
+          // Bouton utilisé retrouvé dans la page relue (il a gardé sa place à l'écran et le focus) ou phrase data-sans-focus
+          // (vote) : la phrase est annoncée seulement ; le focus qui partirait vers elle ferait défiler la page.
+          const actif = document.activeElement;
+          const garde = actif && actif !== document.body && actif.matches('button, [type="submit"]') && !actif.closest('[data-geste]');
+          if (message && !garde && !message.hasAttribute('data-sans-focus') && !document.querySelector(`${ZONE} [aria-invalid="true"]`)) { message.tabIndex = -1; message.focus({ preventScroll: true }); }
+          // Focus perdu (bouton disparu), phrase focalisée hors de l'écran : amenée au plus près.
           if (message && document.activeElement === message) message.scrollIntoView({ block: 'nearest' });
           const annonce = document.querySelector('[data-suivi-annonce]');
           const texte = message || (fait.matches && fait.matches('[data-geste]') ? fait : null);

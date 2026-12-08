@@ -42,7 +42,8 @@ final class OeuvresController
         $donnees = $d + [
             'resultats' => [], 'pages' => 0, 'total' => 0, 'erreur' => false, 'limite' => false, 'suivis' => [],
             'retour' => SuiviController::retourCourant(), 'genres' => Catalogue::genresFiltre(),
-            'scripts' => ['/assets/js/recherche.js'], 'anneeMax' => self::anneeMax(),
+            // zones.js (membre) : « Annuler » d'un geste remet la ligne du titre sans recharger la page.
+            'scripts' => ['/assets/js/recherche.js', ...($membre !== null ? ['/assets/js/zones.js'] : [])], 'anneeMax' => self::anneeMax(),
         ];
         try {
             $r = self::resultatsLimites($d);

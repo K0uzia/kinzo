@@ -122,6 +122,36 @@
     window.setTimeout(() => { region.textContent = message; }, 50);
   }
 
+  /** Hauteur à l'écran d'un bouton dans la mise en page, sans ses propres transformations (appui, rebond, survol). */
+  function hautDe(el) {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    const ty = (s.transform && s.transform !== 'none' && window.DOMMatrixReadOnly ? new DOMMatrixReadOnly(s.transform).f : 0)
+      + (s.translate && s.translate !== 'none' ? parseFloat(s.translate.split(' ')[1] || '0') || 0 : 0);
+    return r.top - ty + (r.height - (el.offsetHeight || r.height)) / 2;
+  }
+
+  /** Conteneur qui défile autour de l'élément (la page, ou .defile sur téléphone). */
+  function defileur(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+
+  /**
+   * Phrase posée, « Dans Ma liste » montré : la page défile de l'écart pour que l'élément (bouton utilisé, ou celui qui
+   * le remplace) reste à la hauteur mesurée avant l'envoi, même dans un bloc calé en bas (haut de l'accueil).
+   */
+  function garder(el, haut) {
+    if (!el || typeof haut !== 'number' || !el.getClientRects().length) return;
+    const ecart = hautDe(el) - haut;
+    if (Math.abs(ecart) < 0.5) return;
+    const boite = defileur(el);
+    boite.scrollTo({ top: Math.round(boite.scrollTop + ecart), behavior: 'instant' });
+  }
+
   /** Retire la phrase du geste précédent (action suivante sur la page). */
   function oublierGestes() {
     tous('[data-geste]').forEach((el) => el.remove());
@@ -269,6 +299,7 @@
     }
     if (!reponse.ok) {
       poserGeste(form, reponse.message || 'Ça n\'a pas marché. Recharge la page.', null, '');
+      garder(bouton && bouton.isConnected ? bouton : form, haut);
       return;
     }
     const zones = window.kinzoZones;
@@ -307,9 +338,11 @@
       // La phrase vient après « Dans Ma liste » quand l'action venait d'un autre bouton du même bloc.
       if (f !== form && f.parentElement === geste.parentElement) f.after(geste);
     });
+    // Bouton utilisé, ou « Dans Ma liste » qui prend sa place, gardé à sa hauteur ; puis le focus, sans défilement.
+    garder(form.hidden ? relais : (bouton && bouton.isConnected ? bouton : form), haut);
     if (perdu) {
       if (!relais) geste.tabIndex = -1;
-      (relais || geste).focus();
+      (relais || geste).focus({ preventScroll: true });
     }
     // Série vue en entier par cette coche : moment fort, comme un badge, une fois la page relue (jamais pendant la
     // relecture) : une médaille (décor) devant la phrase du geste (« … : vue en entier. ») frappe ; sur la fiche, le
@@ -361,9 +394,11 @@
     e.preventDefault();
     if (form.dataset.suiviEnvoi) return;
     const bouton = e.submitter instanceof HTMLButtonElement ? e.submitter : null;
+    // Hauteur à l'écran du bouton utilisé, mesurée avant de retirer la phrase du geste précédent (au-dessus, elle ferait
+    // remonter le bouton) : gardée tout de suite, puis par la page relue (zones.js).
+    const haut = hautDe(bouton || form);
     oublierGestes();
-    // Hauteur à l'écran du bouton utilisé : la page relue la garde (zones.js).
-    const haut = (bouton || form).getBoundingClientRect().top;
+    garder(bouton || form, haut);
     const question = form.dataset.suiviConfirmer;
     if (question) {
       const ok = await demander(question, 'Tous les épisodes pas encore cochés le seront. Tu pourras annuler.', 'Oui, tout cocher');
