@@ -479,6 +479,16 @@ $galerie = View::capture('oeuvres/morceaux/details', ['oeuvre' => Catalogue::fil
 $ok(preg_match('#<ul class="rangee rangee--images" id="rangee-images" data-galerie="/assets/(min/)?js/galerie\.js\?v=\d+" data-galerie-style="/assets/(min/)?css/galerie\.css\?v=\d+">#', $galerie) === 1
     && str_contains($galerie, 'href="/images/image/5/f1920.webp?v=') && !str_contains($galerie, 'download') && !str_contains($galerie, 'galerie.js" defer'),
     'images d\'une fiche : liens vers l\'image seule (sans JavaScript), galerie demandée au clic, jamais avec la page, aucun téléchargement');
+$_SERVER['REQUEST_URI'] = '/serie/95396/?saison=0';
+$_GET = ['saison' => '0'];
+[$html] = $appeler(static fn () => O::serie('95396'));
+$ok(str_contains($html, 'data-fiche-saisons="Épisodes spéciaux, ') && preg_match('#href="/serie/95396/saison/0/" data-saison="0" data-sans-prechargement aria-current="true"#', $html) === 1
+    && str_contains($html, 'href="/serie/95396/saison/1/" data-saison="1" data-sans-prechargement>'),
+    'fiche série, ?saison=0 : saison choisie ouverte sur la fiche (zone des épisodes relue par saisons.js), pastilles toujours en liens vers la page de la saison, jamais préchargées');
+$_GET = ['saison' => '9'];
+[$html] = $appeler(static fn () => O::serie('95396'));
+$ok(!str_contains($html, 'data-fiche-saisons="Épisodes spéciaux') && !str_contains($html, 'data-saison="9"') && str_contains($html, 'aria-current="true"'), 'fiche série, saison inconnue demandée : la saison ouverte d\'habitude');
+$_GET = [];
 $_SERVER['REQUEST_URI'] = '/serie/95396/';
 [, $e] = $appeler(static fn () => O::anime('95396'));
 $ok($e !== null && $e->status === 301 && $e->location === '/serie/95396/', 'série demandée en anime : redirection vers /serie/');

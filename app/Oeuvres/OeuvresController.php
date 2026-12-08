@@ -368,14 +368,22 @@ final class OeuvresController
         // cochée, sinon la première) ; mauvaise supposition, un second appel comme avant.
         $vue = $membre !== null && preg_match(self::ID, $id) === 1 ? \App\Core\Db::run('SELECT MAX(saison) FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND saison > 0',
             [(int) $membre['id'], 'serie', (int) $id])->fetchColumn() : null;
-        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::serie($n, null, is_numeric($vue) ? (int) $vue : 1), $id);
+        // Saison choisie sur la fiche (?saison=n : pastilles des saisons avec JavaScript, fiche.js ne relit que la zone des
+        // épisodes) ; sans JavaScript, les pastilles mènent à la page de la saison.
+        $demandee = is_string($_GET['saison'] ?? null) && preg_match(self::SAISON, $_GET['saison']) === 1 ? (int) $_GET['saison'] : null;
+        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::serie($n, null, $demandee ?? (is_numeric($vue) ? (int) $vue : 1)), $id);
         if ($oeuvre['type'] !== $voulu) {
             throw HttpException::redirect(Catalogue::lien((string) $oeuvre['type'], (int) $oeuvre['tmdb_id']), 301);
         }
         $oeuvre['saisons'] = self::ordreSaisons($oeuvre['saisons']);
         $suivi = Suivi::etatSerie((int) ($membre['id'] ?? self::VISITEUR), $oeuvre);
-        // Saison ouverte : celle de l'épisode suivant, sinon la première saison numérotée (épisodes spéciaux en dernier).
-        $ouverte = $suivi['suivant']['saison'] ?? (isset($oeuvre['saisons'][0]) ? (int) $oeuvre['saisons'][0]['numero'] : null);
+        // Saison ouverte : la saison choisie si la série l'a, sinon celle de l'épisode suivant, sinon la première saison
+        // numérotée (épisodes spéciaux en dernier).
+        $choisie = null;
+        foreach ($oeuvre['saisons'] as $s) {
+            $choisie = $demandee === (int) $s['numero'] ? $s : $choisie;
+        }
+        $ouverte = $choisie !== null ? $demandee : ($suivi['suivant']['saison'] ?? (isset($oeuvre['saisons'][0]) ? (int) $oeuvre['saisons'][0]['numero'] : null));
         $saison = null;
         $erreurEpisodes = false;
         if ($ouverte !== null) {
@@ -389,7 +397,7 @@ final class OeuvresController
         $retour = SuiviController::retourCourant();
         self::page('oeuvres/serie', (string) $oeuvre['titre'], [
             'oeuvre' => $oeuvre, 'saison' => $saison, 'erreurEpisodes' => $erreurEpisodes, 'suivi' => $suivi, 'retour' => $retour,
-            'riche' => self::riche($oeuvre), 'heros' => true,
+            'riche' => self::riche($oeuvre), 'heros' => true, 'choisie' => $choisie,
             'prochain' => $membre !== null && $suivi['suivant'] !== null ? ['oeuvre' => $oeuvre, 'etat' => $suivi, 'retour' => $retour] : null,
         ]);
     }

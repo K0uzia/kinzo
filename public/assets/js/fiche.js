@@ -96,4 +96,28 @@
     const vers = () => location.assign(lien.href);
     import(lien.closest('[data-galerie]').dataset.galerie).then((m) => m.ouvrir(lien)).then((ok) => ok || vers(), vers);
   });
+
+  // Choix d'une saison sur la fiche ([data-fiche-saisons], serie.php) : la fiche reste ouverte, seule la zone des
+  // épisodes est relue (saisons.js, module demandé au premier choix, jamais avec la page) ; l'adresse suit (?saison=n,
+  // retour arrière : la saison d'avant). Clic modifié, module ou relecture en échec : le lien mène à la page de la saison.
+  const saisons = document.querySelector('[data-fiche-saisons][data-saisons-module]');
+  if (!saisons || !window.fetch || !window.DOMParser || !history.pushState) return;
+  const module = () => import(saisons.dataset.saisonsModule);
+  document.addEventListener('click', (e) => {
+    const lien = e.target instanceof Element ? e.target.closest('[data-fiche-saisons] a[data-saison]') : null;
+    if (!lien || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (lien.getAttribute('aria-current') === 'true') {
+      lien.closest('details')?.removeAttribute('open');
+      return;
+    }
+    const vers = () => location.assign(lien.href);
+    module().then((m) => m.montrer(lien.dataset.saison, lien, true)).then((ok) => ok || vers(), vers);
+  });
+  history.replaceState({ ...(history.state || {}), saison: new URL(location.href).searchParams.get('saison') }, '');
+  window.addEventListener('popstate', (e) => {
+    if (!e.state || !('saison' in e.state)) return;
+    const recharger = () => location.reload();
+    module().then((m) => m.montrer(e.state.saison, null, false)).then((ok) => ok || recharger(), recharger);
+  });
 })();

@@ -35,7 +35,11 @@ $cleOeuvre = $media . ':' . $tmdb;
 $fond = is_string($oeuvre['fond']) ? $oeuvre['fond'] : null;
 $affiche = is_string($oeuvre['affiche']) ? $oeuvre['affiche'] : null;
 $paysage = Affiches::attributs('oeuvre', (int) $oeuvre['id'], Affiches::FOND, $fond, '100vw');
-$portrait = Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE_GRANDE, $affiche, '100vw');
+// Saison choisie sur la fiche (?saison=n, facultatif : $saisonAffiche, ligne de la saison) : son affiche remplace celle
+// de l'œuvre en portrait ; en paysage, le fond de l'œuvre reste (TMDB n'a pas d'image de saison en paysage).
+$portrait = isset($saisonAffiche) && is_array($saisonAffiche)
+    ? Affiches::sources('saison', (int) $saisonAffiche['id'], Affiches::AFFICHE_GRANDE, (string) $saisonAffiche['affiche'], '100vw')
+    : Affiches::sources('oeuvre', (int) $oeuvre['id'], Affiches::AFFICHE_GRANDE, $affiche, '100vw');
 $resume = is_string($oeuvre['resume']) ? $oeuvre['resume'] : '';
 $libelle = (string) $suivi['libelle'];
 $video = is_array($oeuvre['details']['video'] ?? null) ? $oeuvre['details']['video'] : null;

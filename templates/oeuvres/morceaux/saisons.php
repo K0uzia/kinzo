@@ -4,7 +4,9 @@
  * Choix de la saison (docs/maquettes/fiches.md, point 3) : pastilles en liens réels vers la page de chaque saison, la
  * saison affichée marquée (aria-current), avec la progression du membre sous le nom (« 4 / 10 ») et une barre fine ;
  * saison finie : coche. Jusqu'à 7 saisons, une rangée de pastilles ; au-delà, un sélecteur repliable (details) qui ouvre
- * la grille des mêmes pastilles (règle « choix nombreux »), sans JavaScript.
+ * la grille des mêmes pastilles (règle « choix nombreux »), sans JavaScript. Sur la fiche, avec JavaScript, une pastille
+ * (data-saison) relit la zone des épisodes sans quitter la fiche (fiche.js) ; facultatif : bool $fiche (pastilles de la
+ * fiche, jamais préchargées : avec JavaScript, elles ne mènent pas à la page de la saison).
  * @var array<string, mixed> $oeuvre saisons déjà dans l'ordre (OeuvresController::ordreSaisons) @var ?int $ouverte
  * @var array<string, mixed> $suivi état de Suivi::etatSerie() @var bool $visiteur
  */
@@ -28,14 +30,15 @@ partial('icone', ['nom' => 'chevron']);
 $chevron = (string) ob_get_clean();
 $nombre = count($saisons);
 $numerotees = count(array_filter($saisons, static fn (array $s): bool => (int) $s['numero'] > 0));
-$pastilles = static function () use ($saisons, $vus, $visiteur, $ouverte, $id, $coche): void {
+$surFiche = !empty($fiche);
+$pastilles = static function () use ($saisons, $vus, $visiteur, $ouverte, $id, $coche, $surFiche): void {
     foreach ($saisons as $s):
         $n = (int) $s['numero'];
         $nb = $s['nb_episodes'] !== null ? (int) $s['nb_episodes'] : 0;
         $v = min($vus[$n] ?? 0, $nb);
         $fini = !$visiteur && $nb > 0 && $v >= $nb;
 ?>
-          <li><a class="saison-pastille<?= $fini ? ' saison-pastille--finie' : '' ?>" href="/serie/<?= $id ?>/saison/<?= $n ?>/"<?= $n === $ouverte ? ' aria-current="true"' : '' ?>><span class="saison-pastille__nom"><?= e(OeuvresController::nomSaison($n)) ?><?php if ($fini): ?><?= $coche ?><span class="sr">, vue</span><?php endif ?></span><?php if (!$visiteur && $nb > 0): ?><span class="saison-pastille__compte"><?php if ($n === $ouverte): ?><span data-saison-vus="serie:<?= $id ?>:<?= $n ?>"><?= $v ?></span><?php else: ?><?= $v ?><?php endif ?> / <?= $nb ?><span class="sr"> vus</span></span><svg class="saison-pastille__barre" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100" height="1"/><rect class="saison-pastille__part" width="<?= (int) round(100 * $v / $nb) ?>" height="1"<?= $n === $ouverte ? ' data-saison-barre="serie:' . $id . ':' . $n . '" data-total="' . $nb . '"' : '' ?>/></svg><?php elseif ($nb > 0): ?><span class="saison-pastille__compte"><?= $nb ?> épisode<?= $nb > 1 ? 's' : '' ?></span><?php endif ?></a></li>
+          <li><a class="saison-pastille<?= $fini ? ' saison-pastille--finie' : '' ?>" href="/serie/<?= $id ?>/saison/<?= $n ?>/" data-saison="<?= $n ?>"<?= $surFiche ? ' data-sans-prechargement' : '' ?><?= $n === $ouverte ? ' aria-current="true"' : '' ?>><span class="saison-pastille__nom"><?= e(OeuvresController::nomSaison($n)) ?><?php if ($fini): ?><?= $coche ?><span class="sr">, vue</span><?php endif ?></span><?php if (!$visiteur && $nb > 0): ?><span class="saison-pastille__compte"><?php if ($n === $ouverte): ?><span data-saison-vus="serie:<?= $id ?>:<?= $n ?>"><?= $v ?></span><?php else: ?><?= $v ?><?php endif ?> / <?= $nb ?><span class="sr"> vus</span></span><svg class="saison-pastille__barre" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100" height="1"/><rect class="saison-pastille__part" width="<?= (int) round(100 * $v / $nb) ?>" height="1"<?= $n === $ouverte ? ' data-saison-barre="serie:' . $id . ':' . $n . '" data-total="' . $nb . '"' : '' ?>/></svg><?php elseif ($nb > 0): ?><span class="saison-pastille__compte"><?= $nb ?> épisode<?= $nb > 1 ? 's' : '' ?></span><?php endif ?></a></li>
 <?php
     endforeach;
 };

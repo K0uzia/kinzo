@@ -9,6 +9,9 @@
  * sur la page de la saison (lien « Voir les N épisodes »).
  * Zones (data-zone, zones.js) : haut de fiche et « Ton suivi », épisodes, notes et avis ; relues après une action sans
  * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action »).
+ * Choix d'une saison (data-fiche-saisons, fiche.js puis saisons.js) : avec JavaScript, la fiche reste ouverte, seule la zone des épisodes
+ * est relue (?saison=n, adresse suivie dans l'historique) et l'affiche de la saison passe en haut de fiche en portrait ;
+ * sans JavaScript, les pastilles mènent à la page de la saison. Facultatif : ?array $choisie (saison demandée par ?saison=n).
  * @var array<string, mixed> $oeuvre @var ?array<string, mixed> $saison @var bool $erreurEpisodes @var array<string, mixed> $riche
  * @var array<string, mixed> $suivi état de Suivi::etatSerie() @var string $retour
  * @var bool $visiteur visiteur sans compte (suivi vide, cases en liens vers la création de compte) @var array{inscription: string, connexion: string} $entrees
@@ -47,10 +50,11 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 ?>
 <div data-zone="haut">
 <?php partial('oeuvres/une', ['oeuvre' => $oeuvre, 'meta' => $meta, 'suivi' => $suivi, 'retour' => $retour, 'visiteur' => $visiteur, 'entrees' => $entrees,
+    'saisonAffiche' => isset($choisie) && is_array($choisie) && is_string($choisie['affiche']) && $choisie['affiche'] !== '' ? $choisie : null,
     'etapes' => [['/', 'Accueil'], ...($visiteur ? [] : [['/liste/', 'Ma liste']]), [current_path(), (string) $oeuvre['titre']]]]) ?>
 </div>
 <?php if ($oeuvre['saisons'] !== []): ?>
-<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes">
+<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes" data-fiche-saisons="<?= $saison !== null ? e(OeuvresController::nomSaison((int) $saison['numero']) . ', ' . ($total === 0 ? 'pas encore d\'épisode' : $total . ($total > 1 ? ' épisodes' : ' épisode'))) : '' ?>" data-saisons-module="<?= e(asset('/assets/js/saisons.js')) ?>">
   <div class="conteneur">
     <div class="fiche-tete" data-apparition>
       <h2 id="t-episodes">Épisodes</h2>
@@ -58,7 +62,7 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
       <p class="fiche-tete__compte"><?= e(OeuvresController::nomSaison((int) $saison['numero'])) ?>, épisodes <?= (int) $episodes[0]['numero'] ?> à <?= (int) $episodes[count($episodes) - 1]['numero'] ?> sur <?= $total ?></p>
 <?php endif ?>
     </div>
-<?= View::capture('oeuvres/morceaux/saisons', ['oeuvre' => $oeuvre, 'ouverte' => $ouverte, 'suivi' => $suivi, 'visiteur' => $visiteur]) ?>
+<?= View::capture('oeuvres/morceaux/saisons', ['oeuvre' => $oeuvre, 'ouverte' => $ouverte, 'suivi' => $suivi, 'visiteur' => $visiteur, 'fiche' => true]) ?>
 <?php if ($saison !== null): ?>
 <?= View::capture('oeuvres/morceaux/progression', ['oeuvre' => $oeuvre, 'saison' => $saison, 'suivi' => $suivi, 'visiteur' => $visiteur, 'dureeDefaut' => $dureeDefaut]) ?>
 <?php if ($episodes !== []): ?>
@@ -82,6 +86,9 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 <?php endif ?>
   </div>
 </section>
+<?php if ($visiteur): ?>
+<p class="sr" role="status" data-suivi-annonce></p>
+<?php endif ?>
 <?php endif ?>
 <?= App\Avis\Blocs::fiche($oeuvre, 0, $retour) ?>
 <?= View::capture('oeuvres/morceaux/details', ['oeuvre' => $oeuvre, 'riche' => $riche]) ?>
