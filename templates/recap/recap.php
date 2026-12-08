@@ -2,8 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Récap annuel (F19 ; maquette docs/maquettes/recap.md). Sans JavaScript : les écrans les uns sous les autres, en cartes
- * portrait. Avec JavaScript (recap.js) : un écran à la fois, barres de progression, toucher à gauche ou à droite,
- * flèches du clavier, boutons Précédent et Suivant ; aucun défilement automatique (rien à mettre en pause).
+ * portrait. Avec JavaScript (recap.js) : un écran à la fois qui défile seul (durée de l'écran : data-duree, calculée par
+ * Recap::duree), barre de progression qui se remplit, bouton Pause et Lecture, toucher à gauche ou à droite, flèches du
+ * clavier, boutons Précédent et Suivant ; mouvement réduit : écrans manuels, sans bouton Pause. Les chiffres marqués
+ * data-recap-compte comptent jusqu'à leur valeur, les enfants d'un data-recap-cascade arrivent l'un après l'autre.
+ * Dernier écran : partage de l'image (API Web Share du navigateur), sinon téléchargement et texte à copier ; aucun lien
+ * vers le récap (réservé aux comptes), aucun script ni bouton tiers.
  * Chaque écran a sa composition (App\Recap\Recap::MISE) : le sur-titre est son titre (h1 pour l'ouverture, h2 ensuite),
  * le grand chiffre et la phrase se lisent dans cet ordre ; tout visuel est décoratif (aria-hidden), les proportions
  * sont dessinées en SVG (aucun style en ligne : CSP). Images : affiches et fonds servis par Kinzo
@@ -34,6 +38,8 @@ $insec = static fn (string $t): string => (string) preg_replace('/(\S+-\S+)/u', 
 /** Classe de taille du grand chiffre : court (« 2026 », « 108 h »), moyen (« 22 fois »), long (un nom). */
 [$joursNombre, $joursUnite] = $fin !== null ? explode("\u{00A0}", (string) $fin['jours'], 2) + [1 => ''] : ['', ''];
 $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strlen((string) ($e['grand'] ?? '')) <= 5 ? 'court' : 'moyen');
+/** Grand chiffre qui compte jusqu'à sa valeur : un nombre, jamais une année (ouverture, année de sortie) ni un nom. */
+$compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'], ['ouverture', 'annee'], true) && preg_match('/\d/', (string) ($e['grand'] ?? '')) === 1;
 ?>
 <?php partial('ariane', ['etapes' => $ariane]) ?>
 <?php if ($ecrans === []): ?>
@@ -51,22 +57,29 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
 <div class="recap" data-recap data-annee="<?= $annee ?>">
 <div class="recap__cadre">
   <div class="recap__scene" data-recap-scene>
-    <ol class="recap__progres" aria-hidden="true" hidden data-recap-progres>
+    <div class="recap__haut" hidden data-recap-haut>
+      <ol class="recap__progres" aria-hidden="true">
 <?php foreach ($ecrans as $e): ?>
-      <li class="recap__barre"></li>
+        <li class="recap__barre"><span class="recap__remplie"></span></li>
 <?php endforeach ?>
-      <li class="recap__barre"></li>
-    </ol>
+        <li class="recap__barre"><span class="recap__remplie"></span></li>
+      </ol>
+      <button class="recap__lecture" type="button" hidden data-recap-lecture>
+        <svg class="ico recap__lecture-pause" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 5 V19 M15.5 5 V19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        <svg class="ico recap__lecture-joue" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5 L19 12 L8 19 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span class="sr" data-recap-lecture-nom>Mettre en pause</span>
+      </button>
+    </div>
 <?php foreach ($ecrans as $i => $e):
     $t = $i === 0 ? 'h1' : 'h2';
     $c = (string) $e['compo'];
     $id = (string) $e['id'];
-    $grand = '<p class="recap__grand recap__grand--' . $taille($e) . '">' . e((string) ($e['grand'] ?? ''))
+    $grand = '<p class="recap__grand recap__grand--' . $taille($e) . '"' . ($compte($e) ? ' data-recap-compte' : '') . '>' . e((string) ($e['grand'] ?? ''))
         . (isset($e['unite']) ? '<span class="recap__unite"> ' . e((string) $e['unite']) . '</span>' : '') . '</p>';
     $phrase = '<p class="recap__phrase">' . $insec((string) $e['phrase']) . '</p>';
     $sur = '<' . $t . ' class="recap__sur" id="t-' . e($id) . '">' . e((string) $e['sur']) . '</' . $t . '>';
 ?>
-    <section class="recap__ecran recap__ecran--<?= e((string) $e['ton']) ?> recap-c-<?= e($c) ?>" id="ecran-<?= e($id) ?>" aria-labelledby="t-<?= e($id) ?>" data-ecran>
+    <section class="recap__ecran recap__ecran--<?= e((string) $e['ton']) ?> recap-c-<?= e($c) ?>" id="ecran-<?= e($id) ?>" aria-labelledby="t-<?= e($id) ?>" data-ecran data-duree="<?= (int) $e['duree'] ?>">
 <?php if ($c === 'plein'):
     // Image plein cadre sous un dégradé sombre (décision du 2026-12-04) : l'image de fond (sans texte incrusté) du titre
     // le plus regardé à l'ouverture, de la série terminée ensuite ; son affiche à défaut.
@@ -83,7 +96,8 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $phrase ?>
 
 <?php if ($i === 0): ?>
-      <p class="recap__aide" hidden data-recap-aide>Touche à droite, ou appuie sur la flèche, pour la suite.</p>
+      <p class="recap__aide" hidden data-recap-aide="auto">Ça défile tout seul. Touche à gauche ou à droite pour naviguer, garde le doigt posé pour une pause.</p>
+      <p class="recap__aide" hidden data-recap-aide="manuel">Touche à droite, ou appuie sur la flèche, pour la suite.</p>
 <?php endif ?>
 <?php elseif ($c === 'geant'): ?>
       <?= $sur ?>
@@ -91,7 +105,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $grand ?>
 
 <?php if (!empty($e['cases'])): $n = count($e['cases']); ?>
-      <svg class="recap-cases" viewBox="0 0 <?= min(10, $n) * 12 - 2 ?> <?= (int) ceil($n / 10) * 12 - 2 ?>" focusable="false" aria-hidden="true"><?php foreach ($e['cases'] as $k => $part): $x = ($k % 10) * 12; $y = intdiv($k, 10) * 12; ?><rect class="recap-cases__fond" x="<?= $x ?>" y="<?= $y ?>" width="10" height="10" rx="2"/><rect class="recap-cases__plein" x="<?= $x ?>" y="<?= $y ?>" width="<?= round(10 * $part, 2) ?>" height="10" rx="2"/><?php endforeach ?></svg>
+      <svg class="recap-cases" data-recap-cascade viewBox="0 0 <?= min(10, $n) * 12 - 2 ?> <?= (int) ceil($n / 10) * 12 - 2 ?>" focusable="false" aria-hidden="true"><?php foreach ($e['cases'] as $k => $part): $x = ($k % 10) * 12; $y = intdiv($k, 10) * 12; ?><rect class="recap-cases__fond" x="<?= $x ?>" y="<?= $y ?>" width="10" height="10" rx="2"/><rect class="recap-cases__plein" x="<?= $x ?>" y="<?= $y ?>" width="<?= round(10 * $part, 2) ?>" height="10" rx="2"/><?php endforeach ?></svg>
 <?php endif ?>
       <?= $phrase ?>
 
@@ -99,7 +113,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $sur ?>
 
 <?php if ($n > 0): ?>
-      <span class="recap-mur recap-mur--<?= $n ?>" aria-hidden="true">
+      <span class="recap-mur recap-mur--<?= $n ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
         <?= $affiche($o, 'recap-mur__affiche', '(min-width: 52rem) 8rem, 30vw') ?>
 
@@ -115,7 +129,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $phrase ?>
 
 <?php if (!empty($e['classement'])): ?>
-      <ol class="recap-classement">
+      <ol class="recap-classement" data-recap-cascade>
 <?php foreach ($e['classement'] as $l): ?>
         <li><span class="recap-classement__titre"><?= e((string) $l['titre']) ?></span> <span class="recap-classement__nombre"><?= (int) $l['episodes'] ?>&nbsp;<?= $l['episodes'] > 1 ? 'épisodes' : 'épisode' ?></span><svg class="recap-classement__barre" viewBox="0 0 100 4" preserveAspectRatio="none" focusable="false" aria-hidden="true"><rect width="100" height="4" rx="2" class="recap-classement__rail"/><rect width="<?= max(2, (int) $l['part']) ?>" height="4" rx="2"/></svg></li>
 <?php endforeach ?>
@@ -129,7 +143,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $phrase ?>
 
       <span class="recap-mois" aria-hidden="true">
-        <svg class="recap-mois__barres" viewBox="0 0 <?= $nb * 10 ?> 100" preserveAspectRatio="none" focusable="false"><?php foreach ($e['barres'] as $k => $b): $h = $b['part'] > 0 ? max(2, $b['part'] * 0.96) : 0.8; ?><rect class="<?= $b['haut'] ? 'recap-mois__haut' : '' ?>" x="<?= $k * 10 + 1 ?>" y="<?= round(100 - $h, 2) ?>" width="8" height="<?= round($h, 2) ?>" rx="1"/><?php endforeach ?></svg>
+        <svg class="recap-mois__barres" data-recap-cascade viewBox="0 0 <?= $nb * 10 ?> 100" preserveAspectRatio="none" focusable="false"><?php foreach ($e['barres'] as $k => $b): $h = $b['part'] > 0 ? max(2, $b['part'] * 0.96) : 0.8; ?><rect class="<?= $b['haut'] ? 'recap-mois__haut' : '' ?>" x="<?= $k * 10 + 1 ?>" y="<?= round(100 - $h, 2) ?>" width="8" height="<?= round($h, 2) ?>" rx="1"/><?php endforeach ?></svg>
         <span class="recap-mois__noms"><?php foreach ($e['barres'] as $b): ?><span<?= $b['haut'] ? ' class="recap-mois__nom-haut"' : '' ?>><?= e(mb_substr((string) $b['court'], 0, 1)) ?></span><?php endforeach ?></span>
       </span>
 <?php elseif ($c === 'anneau'): ?>
@@ -151,7 +165,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $phrase ?>
 
 <?php if (!empty($e['affiches'])): ?>
-      <span class="recap-bande recap-bande--<?= count($e['affiches']) ?>" aria-hidden="true">
+      <span class="recap-bande recap-bande--<?= count($e['affiches']) ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
         <?= $affiche($o, 'recap-bande__affiche', '(min-width: 52rem) 6rem, 22vw') ?>
 
@@ -165,14 +179,14 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
 
       <?= $grand ?>
 
-      <p class="recap-niveau__part"><?= (int) $e['part'] ?>&nbsp;%</p>
+      <p class="recap-niveau__part" data-recap-compte><?= (int) $e['part'] ?>&nbsp;%</p>
       <?= $phrase ?>
 
 <?php elseif ($c === 'eventail'): $n = count($e['affiches']); ?>
       <?= $sur ?>
 
 <?php if ($n > 0): ?>
-      <span class="recap-eventail recap-eventail--<?= $n ?>" aria-hidden="true">
+      <span class="recap-eventail recap-eventail--<?= $n ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
         <?= $affiche($o, 'recap-eventail__affiche', '(min-width: 52rem) 10rem, 40vw') ?>
 
@@ -206,15 +220,21 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $phrase ?>
 
 <?php elseif ($c === 'livres'):
-    // Un livre par lecture (au plus 40), sinon un seul livre rempli à la part lue.
+    // Un livre par lecture, sinon un seul livre rempli à la part lue ; au-delà de 40 lectures, un livre pour plusieurs
+    // lectures (40 livres au plus), écrit sous les livres.
     $r = (float) $e['ratio'];
-    $nb = $r >= 0.95 ? (int) round($r) : 1; ?>
+    $lectures = $r >= 0.95 ? (int) round($r) : 1;
+    $par = (int) ceil($lectures / 40);
+    $nb = (int) ceil($lectures / $par); ?>
       <?= $sur ?>
 
       <?= $grand ?>
 
-<?php if ($nb <= 40): $col = min(10, $nb); $lignes = (int) ceil($nb / 10); ?>
-      <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" viewBox="0 0 <?= $col * 9 - 2 ?> <?= $lignes * 26 - 2 ?>" focusable="false" aria-hidden="true"><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 10) * 9; $y = intdiv($k, 10) * 26; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="24" rx="1"/><rect x="<?= $x ?>" y="<?= $r < 0.95 ? round($y + 24 * (1 - $r), 2) : $y ?>" width="7" height="<?= $r < 0.95 ? round(24 * $r, 2) : 24 ?>" rx="1"/><?php endfor ?></svg>
+<?php if ($nb >= 1): $col = min(10, $nb); $lignes = (int) ceil($nb / 10); ?>
+      <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" data-recap-cascade viewBox="0 0 <?= $col * 9 - 2 ?> <?= $lignes * 26 - 2 ?>" focusable="false" aria-hidden="true"><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 10) * 9; $y = intdiv($k, 10) * 26; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="24" rx="1"/><rect x="<?= $x ?>" y="<?= $r < 0.95 ? round($y + 24 * (1 - $r), 2) : $y ?>" width="7" height="<?= $r < 0.95 ? round(24 * $r, 2) : 24 ?>" rx="1"/><?php endfor ?></svg>
+<?php if ($par > 1): ?>
+      <p class="recap-livres__echelle" aria-hidden="true">Un livre pour <?= $par ?> lectures</p>
+<?php endif ?>
 <?php endif ?>
       <?= $phrase ?>
 
@@ -248,7 +268,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
 
       <?= $grand ?>
 
-      <ul class="recap-tombes recap-tombes--<?= count($e['tombes']) ?>">
+      <ul class="recap-tombes recap-tombes--<?= count($e['tombes']) ?>" data-recap-cascade>
 <?php foreach ($e['tombes'] as $l): ?>
         <li class="recap-tombe">
           <?= $l['affiche'] !== null ? $affiche($l['affiche'], 'recap-tombe__affiche', '(min-width: 52rem) 8rem, 30vw') : '' ?>
@@ -266,7 +286,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
       <?= $sur ?>
 
 <?php if ($n > 0): ?>
-      <span class="recap-pile recap-pile--<?= $n ?>" aria-hidden="true">
+      <span class="recap-pile recap-pile--<?= $n ?>" aria-hidden="true" data-recap-cascade>
 <?php foreach ($e['affiches'] as $o): ?>
         <?= $affiche($o, 'recap-pile__affiche', '(min-width: 52rem) 9rem, 36vw') ?>
 
@@ -281,14 +301,14 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
     </section>
 <?php endforeach ?>
     <section class="recap__ecran recap__ecran--fin recap-fin" id="ecran-fin" aria-labelledby="t-fin" data-ecran data-recap-fin
-      data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
+      data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
       data-titre="<?= e((string) ($fin['tete']['titre'] ?? '')) ?>"<?php if (($fin['tete']['oeuvre_id'] ?? null) !== null && ($u = Affiches::url('oeuvre', (int) $fin['tete']['oeuvre_id'], 'a500', $fin['tete']['affiche'])) !== null): ?> data-affiche="<?= e($u) ?>"<?php endif ?>>
       <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="<?= e(asset('/assets/kinzo-mark.svg')) ?>" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
       <div class="recap-fin__corps">
 <?= $affiche($fin['tete'], 'recap-fin__affiche', '(min-width: 52rem) 12rem, 45vw') ?>
-        <dl class="recap-fin__chiffres">
-          <div><dt><?= $fin['films'] > 1 ? 'films' : 'film' ?></dt><dd><?= (int) $fin['films'] ?></dd></div>
-          <div><dt><?= $fin['episodes'] > 1 ? 'épisodes' : 'épisode' ?></dt><dd><?= (int) $fin['episodes'] ?></dd></div>
+        <dl class="recap-fin__chiffres" data-recap-cascade>
+          <div><dt><?= $fin['films'] > 1 ? 'films' : 'film' ?></dt><dd data-recap-compte><?= (int) $fin['films'] ?></dd></div>
+          <div><dt><?= $fin['episodes'] > 1 ? 'épisodes' : 'épisode' ?></dt><dd data-recap-compte><?= (int) $fin['episodes'] ?></dd></div>
 <?php if ($fin['genre'] !== null): ?>
           <div class="recap-fin__genre"><dt>genre n°&nbsp;1</dt><dd><?= e((string) $fin['genre']) ?></dd></div>
 <?php endif ?>
@@ -304,10 +324,10 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
         </div>
 <?php endif ?>
       </div>
-      <p class="recap-fin__billet"><span class="recap-fin__temps"><span class="recap-fin__heures"><?= e((string) $fin['heures']) ?></span> <span class="recap-fin__legende">devant l'écran</span></span> <span class="recap-fin__talon"><span class="recap-fin__legende">soit</span> <span class="recap-fin__jours"><?= e($joursNombre) ?></span> <span class="recap-fin__legende"><?= e($joursUnite) ?></span></span></p>
-      <div class="recap__actions">
-        <button class="bouton" type="button" hidden data-recap-image>Télécharger l'image</button>
-        <p class="recap__note" data-recap-sans-js>L'image à télécharger demande JavaScript : sans lui, une capture d'écran fera l'affaire.</p>
+      <p class="recap-fin__billet"><span class="recap-fin__temps"><span class="recap-fin__heures" data-recap-compte><?= e((string) $fin['heures']) ?></span> <span class="recap-fin__legende">devant l'écran</span></span> <span class="recap-fin__talon"><span class="recap-fin__legende">soit</span> <span class="recap-fin__jours" data-recap-compte><?= e($joursNombre) ?></span> <span class="recap-fin__legende"><?= e($joursUnite) ?></span></span></p>
+      <div class="recap__actions" data-recap-actions>
+        <button class="bouton" type="button" hidden aria-haspopup="dialog" data-recap-ouvrir>Partager l'image</button>
+        <p class="recap__note" data-recap-sans-js>Partager ou télécharger l'image demande JavaScript : sans lui, une capture d'écran fera l'affaire.</p>
         <p class="recap__liens"><a class="lien" href="#ecran-ouverture" hidden data-recap-debut>Revoir depuis le début</a> <a class="lien" href="<?= e($retour) ?>"><?= e($retourNom) ?></a></p>
       </div>
     </section>
@@ -315,6 +335,25 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
   <button class="recap__fleche recap__fleche--prec" type="button" hidden data-recap-prec><?php partial('icone', ['nom' => 'chevron']) ?><span>Précédent</span></button>
   <button class="recap__fleche recap__fleche--suiv" type="button" hidden data-recap-suiv><span>Suivant</span><?php partial('icone', ['nom' => 'chevron']) ?></button>
   <p class="sr" aria-live="polite" data-recap-annonce></p>
+  <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-recap-partage>
+    <div class="recap-partage__haut">
+      <h2 class="fenetre__titre" id="rp-titre"><?= $moi ? 'Partager ton récap' : 'Partager le récap de ' . e($pseudo) ?></h2>
+      <button class="icone-bouton" type="button" data-fenetre-fermer aria-label="Fermer"><?php partial('icone', ['nom' => 'fermer']) ?></button>
+    </div>
+    <p class="fenetre__intro">Une image, sans lien : le récap reste réservé aux comptes. Elle se prépare dans ton navigateur, rien ne part sans toi.</p>
+    <fieldset class="recap-format">
+      <legend class="recap-format__titre">Format de l'image</legend>
+      <label class="recap-format__choix"><input type="radio" name="recap-format" value="story" checked> Story <span class="recap-format__taille">1080 × 1920</span></label>
+      <label class="recap-format__choix"><input type="radio" name="recap-format" value="carre"> Carré <span class="recap-format__taille">1080 × 1080</span></label>
+    </fieldset>
+    <div class="recap-partage__apercu" data-recap-apercu-cadre><img class="recap-partage__image" alt="" hidden data-recap-apercu></div>
+    <p class="recap__boutons">
+      <button class="bouton" type="button" hidden data-recap-partager>Partager l'image</button>
+      <button class="bouton" type="button" data-recap-image>Télécharger l'image</button>
+      <button class="bouton-secondaire" type="button" hidden data-recap-copier>Copier le texte</button>
+    </p>
+    <p class="recap__statut" role="status" data-recap-statut></p>
+  </dialog>
 </div>
 </div>
 <?php endif ?>

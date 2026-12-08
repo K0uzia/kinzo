@@ -88,6 +88,8 @@
 
 /* ------------------------------------------------------------ geant : le compteur et ses jours en cases */
 .recap-c-geant > .recap__grand { margin-top: auto; font-size: clamp(4rem, 0.5rem + 34cqi, 14rem); }
+/* Durée longue (« 70 h 32 ») : plus petite, elle reste entre les perforations. */
+.recap-c-geant > .recap__grand--moyen { font-size: clamp(3.25rem, 0.5rem + 23cqi, 10rem); }
 .recap-c-geant > .recap__phrase { margin-top: auto; }
 .recap-cases { display: block; width: min(100%, 20rem); height: auto; }
 .recap-cases__fond { fill: var(--e-doux); }
@@ -193,6 +195,7 @@
 .recap-livres--un { width: min(30%, 6rem); }
 .recap-livres rect { fill: var(--r-accent); }
 .recap-livres .recap-livres__fond { fill: var(--e-doux); }
+.recap-livres__echelle { margin-top: calc(-1 * var(--space-2)); font-size: var(--step--1); font-weight: 700; }
 
 /* ------------------------------------------------------------ trajet : Paris-Huelgoat à pied */
 .recap-trajet { display: grid; grid-template-rows: auto minmax(4rem, 1fr) auto; flex: 1 1 auto; font: 700 var(--step-1)/1 var(--font-titres); text-transform: uppercase; }
@@ -281,9 +284,43 @@
 .recap__note { max-width: 30ch; margin: 0; font-size: var(--step--1); color: color-mix(in srgb, var(--e-texte) 82%, var(--e-fond)); }
 .recap__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); margin: 0; font-size: var(--step--1); }
 .recap__liens a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--e-texte); }
-.recap__actions .bouton[data-recap-occupe] { opacity: 0.7; cursor: progress; }
 /* Sans JavaScript, le bouton garde hidden : .bouton (display: inline-flex) l'emporterait sinon. */
-.recap__actions .bouton[hidden] { display: none; }
+.recap__actions [hidden] { display: none; }
+
+/* ------------------------------------------------------------ fenêtre de partage (recap.js) : format, aperçu, actions */
+.recap-partage { width: min(100% - 2rem, 28rem); }
+.recap-partage[open] { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); }
+.recap-partage .bouton, .recap-partage .bouton-secondaire { max-width: 100%; }
+.recap-partage__haut { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); width: 100%; }
+.recap-partage .fenetre__intro { max-width: 36ch; margin: 0; text-align: center; }
+.recap-format { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.recap-format__titre { width: 100%; margin-bottom: var(--space-1); padding: 0; font-weight: 700; text-align: center; }
+.recap-format__choix {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: var(--target);
+  padding: 0.375rem 1rem 0.375rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  transition: border-color var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.recap-format__choix:hover { border-color: var(--color-accent); }
+.recap-format__choix:has(:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.recap-format__choix input { grid-row: span 2; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--color-accent); }
+.recap-format__taille { grid-column: 2; font-size: var(--step--1); font-weight: 400; line-height: 1.2; color: var(--color-text-muted); }
+/* Aperçu : la place de l'image est réservée à son format (rien ne saute quand elle arrive). */
+.recap-partage__apercu { display: grid; place-items: center; width: auto; height: min(15rem, 28dvh); aspect-ratio: 9 / 16; border-radius: var(--radius); background: var(--color-bg); overflow: hidden; }
+.recap-partage__apercu[data-format="carre"] { aspect-ratio: 1; }
+.recap-partage__image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.recap__boutons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); margin: 0; }
+.recap__boutons [data-recap-occupe] { opacity: 0.7; cursor: progress; }
+.recap__boutons [hidden] { display: none; }
+/* Message réservé d'une ligne : il ne fait rien sauter en arrivant. */
+.recap__statut { min-height: 1.5em; max-width: 36ch; margin: 0; text-align: center; }
 
 /* ------------------------------------------------------------ sans JavaScript : cartes portrait les unes sous les autres */
 .recap:not(.recap--story) .recap__ecran--salle { --e-fond: var(--r-surface); }
@@ -306,13 +343,40 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 /* Téléphone : boutons dans la place réservée en bas de l'écran (inset), jamais sur le texte. */
 .recap--story .recap__ecran { position: absolute; inset: 0 0 4.5rem; min-height: 0; padding: 3.5rem 2.5rem var(--space-5); overflow-x: hidden; overflow-y: auto; }
 .recap--story .recap__ecran[hidden] { display: none; }
-.recap--story .recap__ecran::before, .recap--story .recap__ecran::after { top: 3rem; }
-/* Progression : une pastille sombre en haut de l'écran, segments remplis en ambre jusqu'à l'écran courant. */
-.recap__progres { position: absolute; top: 0.625rem; right: 0.75rem; left: 0.75rem; display: flex; gap: 0.25rem; list-style: none; margin: 0; padding: 0.4375rem 0.625rem; border-radius: var(--radius-pill); color: var(--r-texte); background: color-mix(in srgb, var(--r-fond) 65%, transparent); z-index: 3; }
-.recap__progres[hidden] { display: none; }
+.recap--story .recap__scene { -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
+.recap--story .recap__ecran::before, .recap--story .recap__ecran::after { top: 3.5rem; }
+/* Haut de l'écran : la progression (une pastille sombre, segments remplis en ambre : passés pleins, courant qui se
+   remplit pendant la durée de l'écran) et le bouton Pause et Lecture, toujours visible. */
+.recap__haut { position: absolute; top: 0.5rem; right: 0.5rem; left: 0.75rem; display: flex; align-items: center; gap: 0.5rem; z-index: 3; }
+.recap__haut[hidden] { display: none; }
+.recap__progres { display: flex; flex: 1 1 auto; gap: 0.25rem; list-style: none; margin: 0; padding: 0.4375rem 0.625rem; border-radius: var(--radius-pill); color: var(--r-texte); background: color-mix(in srgb, var(--r-fond) 65%, transparent); }
 .recap__barre { position: relative; flex: 1 1 0; height: 0.3125rem; border-radius: var(--radius-pill); background: color-mix(in srgb, currentColor 30%, transparent); overflow: hidden; }
-.recap__barre::after { position: absolute; inset: 0; content: ""; border-radius: inherit; background: var(--r-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--duration-base) var(--ease); }
-.recap__barre--faite::after { transform: scaleX(1); }
+.recap__remplie { position: absolute; inset: 0; border-radius: inherit; background: var(--r-accent); transform: scaleX(0); transform-origin: left; transition: transform var(--duration-base) var(--ease); }
+.recap__barre--faite .recap__remplie { transform: scaleX(1); }
+@keyframes recap-barre { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.recap__barre--courante .recap__remplie { animation: recap-barre var(--duree, 7s) linear both; transition: none; }
+.recap--arret .recap__barre--courante .recap__remplie { animation-play-state: paused; }
+.recap__lecture {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--r-texte) 35%, transparent);
+  border-radius: 50%;
+  color: var(--r-texte);
+  background: color-mix(in srgb, var(--r-fond) 72%, transparent);
+  transition: transform var(--duration-fast) var(--ease-ressort), border-color var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.recap__lecture[hidden] { display: none; }
+.recap__lecture:hover { border-color: var(--r-accent); transform: scale(1.06); }
+.recap__lecture:active { transform: scale(0.94); }
+/* Anneau de focus à l'intérieur du bouton : la scène (overflow: hidden) ne le coupe jamais. */
+.recap__lecture:focus-visible { outline: var(--filet-fort) solid var(--r-accent); outline-offset: -0.25rem; }
+.recap__lecture .ico { grid-area: 1 / 1; }
+.recap__lecture[data-etat="lecture"] .recap__lecture-joue, .recap__lecture[data-etat="pause"] .recap__lecture-pause { display: none; }
 .recap__fleche {
   position: absolute;
   bottom: var(--space-3);
@@ -338,20 +402,54 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap__fleche--prec { left: var(--space-4); }
 .recap__fleche--prec .ico { transform: scaleX(-1); }
 .recap__fleche--suiv { right: var(--space-4); }
+/* Chiffre qui compte (recap.js) : le vrai texte et sa copie qui compte dans la même case ; pendant le compte, le vrai
+   texte est effacé à la vue (il reste lu par les lecteurs d'écran) et la case garde sa largeur finale. */
+.recap__compte { display: inline-grid; }
+.recap__compte > * { grid-area: 1 / 1; }
+.recap__compte-vu { display: none; }
+.recap__compte--en-cours .recap__compte-vrai { opacity: 0; }
+.recap__compte--en-cours .recap__compte-vu { display: inline; }
+
+/* Entrées propres à chaque écran (opacity et transform seulement ; tout est lisible dès l'arrivée, rien n'attend) :
+   le texte glisse, le grand chiffre monte, les affiches arrivent, barres, cases et livres poussent l'un après l'autre
+   (--retard, posé par recap.js), l'anneau tourne jusqu'à sa part, l'image de fond se pose. Le premier écran au
+   chargement n'est pas animé (image principale de la page). */
 @keyframes recap-entree { from { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes recap-retour { from { opacity: 0; transform: translateX(-1.5rem); } }
 @keyframes recap-monte { from { opacity: 0; transform: translateY(2rem) scale(0.92); } }
 @keyframes recap-pousse { from { transform: scaleY(0); } }
+@keyframes recap-allonge { from { transform: scaleX(0); } }
 @keyframes recap-pose { from { opacity: 0; transform: translateY(-3rem); } }
+@keyframes recap-arrive { from { opacity: 0; transform: translateY(2.5rem) scale(0.9); } }
+@keyframes recap-surgit { from { opacity: 0; transform: scale(0.3); } }
+@keyframes recap-tourne { from { opacity: 0; transform: rotate(-160deg); } }
+@keyframes recap-recule { from { transform: scale(1.12); } }
+@keyframes recap-gauche { from { opacity: 0; transform: translateX(-45%); } }
+@keyframes recap-droite { from { opacity: 0; transform: translateX(45%); } }
+@keyframes recap-leve { from { opacity: 0; transform: translateY(1.25rem) scaleY(0.6); } }
 .recap--anime .recap__ecran:not([hidden]) > :not(.recap__fond, .recap-niveau) { animation: recap-entree var(--duration-base) var(--ease) both; }
 .recap--anime.recap--arriere .recap__ecran:not([hidden]) > :not(.recap__fond, .recap-niveau) { animation-name: recap-retour; }
 .recap--anime .recap__ecran:not([hidden]) > .recap__grand { animation: recap-monte 450ms var(--ease-ressort) 60ms both; }
 .recap--anime .recap__ecran:not([hidden]) > .recap__phrase { animation-delay: 160ms; }
-.recap--anime .recap__ecran:not([hidden]) .recap-mois__barres rect, .recap--anime .recap__ecran:not([hidden]) .recap-niveau rect { animation: recap-pousse 500ms var(--ease) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche { animation: recap-pose var(--duration-base) var(--ease-ressort) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche:nth-child(2) { animation-delay: 70ms; }
-.recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche:nth-child(3) { animation-delay: 140ms; }
-.recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche:nth-child(4) { animation-delay: 210ms; }
+.recap--anime .recap__ecran:not([hidden]) .recap__fond img { animation: recap-recule 6s var(--ease) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-cases__plein { transform-box: fill-box; transform-origin: center; animation: recap-surgit 320ms var(--ease-ressort) calc(150ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) :is(.recap-mur, .recap-bande, .recap-eventail) > * { animation: recap-arrive 450ms var(--ease-ressort) calc(80ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-classement li { animation: recap-entree var(--duration-base) var(--ease) calc(200ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-classement__barre rect:not(.recap-classement__rail) { transform-origin: left; animation: recap-allonge 700ms var(--ease) 350ms both; }
+.recap--anime .recap__ecran:not([hidden]) :is(.recap-mois__barres, .recap-livres) rect { transform-box: fill-box; transform-origin: bottom; animation: recap-pousse 500ms var(--ease) calc(150ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-livres .recap-livres__fond { animation: none; }
+.recap--anime .recap__ecran:not([hidden]) .recap-niveau rect:not(.recap-niveau__rail) { animation: recap-pousse 900ms var(--ease) 150ms both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-anneau__part { transform-box: fill-box; transform-origin: center; animation: recap-tourne 900ms var(--ease) 100ms both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-portrait img { animation: recap-recule 1.2s var(--ease) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-note__affiche { animation: recap-arrive 500ms var(--ease-ressort) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-note .recap__grand { animation: recap-surgit 450ms var(--ease-ressort) 350ms both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-trajet__fait { animation: recap-entree 900ms var(--ease) 250ms both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-duo__membre:first-child { animation: recap-gauche 500ms var(--ease-ressort) 100ms both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-duo__membre + .recap-duo__membre { animation: recap-droite 500ms var(--ease-ressort) 100ms both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-tombe { transform-origin: bottom; animation: recap-leve 600ms var(--ease) calc(100ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche { animation: recap-pose var(--duration-base) var(--ease-ressort) calc(80ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-fin__chiffres > * { animation: recap-arrive 400ms var(--ease-ressort) calc(150ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran:not([hidden]) .recap-fin__affiche { animation: recap-arrive 500ms var(--ease-ressort) both; }
 
 @media (min-width: 40rem) {
   .recap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
@@ -384,8 +482,4 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap-vide { display: grid; justify-items: center; gap: var(--space-3); padding-block: var(--space-6); text-align: center; }
 .recap-vide__phrase { max-width: 40ch; margin: 0; font-size: var(--step-1); color: var(--color-text-muted); }
 
-@media (prefers-reduced-motion: reduce) {
-  .recap--anime .recap__ecran:not([hidden]) > *, .recap--anime .recap__ecran:not([hidden]) .recap-mois__barres rect,
-  .recap--anime .recap__ecran:not([hidden]) .recap-niveau rect, .recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche { animation: none; }
-  .recap__barre::after, .recap__fleche, .recap--story .recap__cadre { transition: none; }
-}
+/* Mouvement réduit : recap.js ne lance ni défilement automatique ni animation, et le socle coupe toute animation. */

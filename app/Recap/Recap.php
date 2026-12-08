@@ -291,6 +291,7 @@ final class Recap
         }
         foreach ($ecrans as &$e) {
             $e['compo'] ??= self::MISE[$e['id']][0] ?? 'geant';
+            $e['duree'] = self::duree($e);
         }
         unset($e);
         $ecrans = self::tons($ecrans);
@@ -298,6 +299,22 @@ final class Recap
             'genre' => $genres !== [] ? (string) array_key_first($genres) : null, 'tete' => $tete,
             'podium' => array_column(self::titres(array_keys($tous), 3), 'titre')];
         return ['ecrans' => $ecrans, 'fin' => $fin, 'minutes' => $minutes];
+    }
+
+    /** Compositions qui se regardent avant de se lire (affiches, photo) : une seconde de plus à l'écran. */
+    private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'pile', 'mot'];
+
+    /**
+     * Durée d'un écran en lecture automatique (recap.js), en millisecondes : le temps de lire son texte (60 ms par
+     * caractère, environ 200 mots par minute), une seconde de plus pour un écran d'affiches et 900 ms par ligne d'un
+     * classement ou par tombe, entre 5 et 12 secondes, arrondi au dixième de seconde. @param array<string, mixed> $e
+     */
+    public static function duree(array $e): int
+    {
+        $texte = mb_strlen(implode(' ', [(string) ($e['sur'] ?? ''), (string) ($e['grand'] ?? ''), (string) ($e['unite'] ?? ''), (string) ($e['phrase'] ?? '')]));
+        $lignes = count((array) ($e['classement'] ?? [])) + count((array) ($e['tombes'] ?? []));
+        $ms = 2500 + 60 * $texte + 900 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 1000 : 0);
+        return max(5000, min(12000, (int) round($ms / 100) * 100));
     }
 
     /**

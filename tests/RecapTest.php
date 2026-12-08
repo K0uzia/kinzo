@@ -148,6 +148,14 @@ $ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['g
 $ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'attendra son'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
 $ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
 
+// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 5 et 12 secondes.
+$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 5000 && $e['duree'] <= 12000)) === count($r['ecrans']), 'durée : chaque écran entre 5 et 12 secondes');
+$court = ['id' => 'x', 'compo' => 'geant', 'sur' => 'Le compteur', 'grand' => '2', 'phrase' => 'films.'];
+$long = ['phrase' => str_repeat('Une phrase longue à lire. ', 3)] + $court;
+$ok(Recap::duree($court) === 5000 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 12000, 'durée : 5 s au moins, plus longue pour plus de texte, 12 s au plus');
+$ok(Recap::duree(['compo' => 'liste', 'classement' => array_fill(0, 4, [])] + $long) > Recap::duree(['compo' => 'geant'] + $long)
+    && Recap::duree(['compo' => 'grille'] + $long) > Recap::duree(['compo' => 'geant'] + $long), 'durée : plus longue pour un classement ou des affiches à regarder');
+
 // Une image ne revient jamais d'un écran à l'autre : fond de l'ouverture (titre le plus regardé, aussi l'affiche de fin),
 // écrans à un titre montrés en image, rangées, tombes.
 $images = [(int) $ecrans['ouverture']['fond']['oeuvre_id']];
@@ -195,6 +203,24 @@ $_SERVER['REQUEST_URI'] = '/stats/recap/2026/';
 [$html, $e] = $appeler(static fn () => R::moi('2026'));
 $ok($e === null && str_contains($html, 'data-recap') && str_contains($html, 'Télécharger l\'image') && str_contains($html, 'noindex'), 'page : récap 2026 d\'alex, écrans et bouton d\'image');
 $ok(!str_contains($html, 'binôme') && (!str_contains($html, 'recap-duo') || str_contains($html, 'Ton âme sœur de l')), 'page : écran de l\'ami le plus compatible titré « Ton âme sœur de l\'année », aucun « binôme »');
+
+// Story animée : sans JavaScript, ni barre, ni bouton Pause, ni partage (hidden, montrés par recap.js) ; une durée par
+// écran ; les années ne comptent pas ; partage par une fenêtre du site, sans script ni lien tiers, sans lien vers le récap.
+$ok(preg_match('/<div class="recap__haut" hidden data-recap-haut>/', $html) === 1 && preg_match('/<button class="recap__lecture" type="button" hidden data-recap-lecture>/', $html) === 1,
+    'story : barre de progression et bouton Pause cachés sans JavaScript');
+$ok(str_contains($html, '>Mettre en pause<') && substr_count($html, 'class="recap__remplie"') === substr_count($html, ' data-ecran'), 'story : bouton Pause nommé, une barre par écran');
+preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
+$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 5000 && (int) $m[1] <= 12000);
+$ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');
+$ok(preg_match('/id="ecran-ouverture".*?<p class="recap__grand[^"]*">2026/s', $html) === 1 && preg_match('/<p class="recap__grand[^"]*" data-recap-compte>/', $html) === 1,
+    'story : les chiffres comptent, l\'année de l\'ouverture non');
+$ok(preg_match('/data-recap-aide="auto"/', $html) === 1 && preg_match('/hidden data-recap-aide="manuel"/', $html) === 1 && str_contains($html, 'data-recap-sans-js'), 'story : aides lecture automatique et manuelle cachées, phrase sans JavaScript');
+$ok(preg_match('/<button class="bouton" type="button" hidden aria-haspopup="dialog" data-recap-ouvrir>Partager l\'image<\/button>/', $html) === 1
+    && preg_match('/<dialog class="fenetre recap-partage"[^>]*data-recap-partage>/', $html) === 1 && !preg_match('/<dialog[^>]*\bopen\b/', $html),
+    'partage : bouton caché sans JavaScript, fenêtre fermée');
+$ok(str_contains($html, 'value="story" checked') && str_contains($html, 'value="carre"') && str_contains($html, 'data-recap-partager') && str_contains($html, 'data-recap-copier'), 'partage : formats story et carré, partager, télécharger, copier');
+$ok(preg_match('/<script[^>]+src="(https?:)?\/\//', $html) !== 1 && preg_match('/<iframe|share(r|Article)|twitter\.com|facebook\.com|intent\/tweet/i', $html) !== 1, 'partage : aucun script ni bouton tiers');
+$ok(str_contains($html, 'data-site="' . parse_url((string) config('legal.url'), PHP_URL_HOST) . '"') && !str_contains($html, 'data-site="http'),'partage : seule l\'adresse du site accompagne l\'image (jamais celle du récap)');
 foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));
     $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');
