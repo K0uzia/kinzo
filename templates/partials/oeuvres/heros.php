@@ -5,7 +5,7 @@
  * automatique (brique sections/carrousel de la boîte à outils, variante héros adaptée à Kinzo).
  * Sans JavaScript : piste de vrais liens qui défile au doigt ou à la barre (scroll-snap) ; carrousel.js ajoute
  * « Précédent », « Suivant » (en boucle : de la dernière à la première) et « 2 sur 5 », annoncé après chaque clic. Les commandes sont posées sur la bande de pellicule de la charte
- * (composant Cover : perforations en squircle), fine et dessinée en filet clair sur l'image, dans un photogramme sombre ;
+ * (composant Cover : perforations en squircle), en filigrane sur l'image, dans leur pastille sombre (lisible sur toute image) ;
  * à droite sur grand écran, en bas sur téléphone.
  * Image : fond de l'œuvre en paysage, affiche en portrait (téléphone) ; la première en fetchpriority="high" (élément LCP) ;
  * les suivantes dans un template, posées par carrousel.js à l'approche (rien de lourd hors de la première vue), en

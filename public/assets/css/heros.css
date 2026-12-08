@@ -114,12 +114,11 @@
 }
 
 /* Bande de pellicule (charte, composant Cover ; refaite le 2026-12-07, puis le 2026-12-08 : décision « pellicule de
-   l'accueil ») : fine, dessinée en filet clair sur l'image (deux filets, perforations en squircle), sur un voile léger ;
-   aucun aplat, plus de photogramme noir au milieu : la bande court derrière les commandes, chacune sur son propre fond
-   sombre (bouton, numéro), qui garde son contraste quelle que soit l'image. Centrée sous le menu du compte (2,75 rem,
-   calé sur le bord du conteneur : 0,375 rem de plus à droite). Le jaune plein reste au seul bouton principal de l'écran. */
+   l'accueil », puis allégée : « trop visible ») : décor en filigrane, deux filets et de petites perforations en squircle
+   à peine plus clairs que l'image, sans voile ; l'œil va au texte et aux commandes, pas à la bande. Centrée sous le
+   menu du compte (2,75 rem, calée sur le bord du conteneur : 0,375 rem de plus à droite). */
 .heros__pellicule {
-  --h-filet: color-mix(in srgb, var(--h-texte) 42%, transparent);
+  --h-filet: color-mix(in srgb, var(--h-texte) 18%, transparent);
   position: absolute;
   top: var(--h-entete);
   right: calc(var(--h-bord) - 0.375rem);
@@ -129,43 +128,62 @@
   width: var(--h-pellicule);
   border-inline: 1px solid var(--h-filet);
   color: var(--h-texte);
-  background: color-mix(in srgb, var(--h-fond) 26%, transparent);
   z-index: 3;
 }
 .heros__pellicule::before {
   position: absolute;
   inset: 0;
   content: "";
-  mask: url("/assets/img/perforations-v.svg") 50% 0 / var(--h-pellicule) 1.5rem no-repeat round;
-  background: color-mix(in srgb, var(--h-texte) 58%, transparent);
+  mask: url("/assets/img/perforations-fines-v.svg") 50% 0 / var(--h-pellicule) 1.5rem no-repeat round;
+  background: color-mix(in srgb, var(--h-texte) 24%, transparent);
 }
-.heros__pellicule :focus-visible { outline-color: var(--h-texte); outline-offset: 0.125rem; }
-.heros__commandes, .heros__nombre { position: relative; }
-.heros__commandes { display: grid; justify-items: center; gap: 0.5rem; width: 100%; padding-block: 0.375rem; }
+/* Commandes : une pastille sombre à elles, qui couvre la bande à leur hauteur (verre dépoli : flou de l'image dessous,
+   presque opaque ; sans flou, plus opaque encore). Le texte et les boutons ne touchent jamais l'image : contraste mesuré
+   sur les cinq images et sur des images d'essai blanche, noire et bruitée (« 1 sur 5 » 4,5:1, boutons et contours 3:1).
+   Contour clair de la pastille et ombre portée : elle se détache d'une image noire comme d'une image blanche. */
+.heros__commandes, .heros__nombre {
+  --h-verre: color-mix(in srgb, var(--h-fond) 94%, transparent);
+  position: relative;
+  padding: 0.3125rem;
+  border: 1px solid color-mix(in srgb, var(--h-texte) 40%, var(--h-fond));
+  border-radius: calc(var(--radius) + 0.3125rem);
+  background: var(--h-verre);
+  box-shadow: 0 0.5rem 1.5rem -0.25rem color-mix(in srgb, var(--h-fond) 85%, transparent);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .heros__commandes, .heros__nombre { --h-verre: color-mix(in srgb, var(--h-fond) 84%, transparent); -webkit-backdrop-filter: blur(0.75rem); backdrop-filter: blur(0.75rem); }
+}
+.heros__commandes { display: grid; justify-items: center; gap: 0.375rem; }
 .heros__commandes[hidden], .carrousel--js .heros__nombre { display: none; }
+.heros__pellicule :focus-visible { outline-color: var(--h-texte); outline-offset: 0.0625rem; }
 .heros__bouton {
   display: grid;
   place-items: center;
   width: var(--target);
   height: var(--target);
   padding: 0;
-  border: 2px solid currentColor;
+  border: 2px solid color-mix(in srgb, currentColor 80%, var(--h-fond));
   border-radius: var(--radius);
   color: inherit;
-  background: color-mix(in srgb, var(--h-fond) 78%, transparent);
-  transition: background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
   cursor: pointer;
 }
-.heros__bouton:hover { background: color-mix(in srgb, var(--h-texte) 22%, var(--h-fond)); }
+.heros__bouton:hover { border-color: currentColor; background: color-mix(in srgb, var(--h-texte) 18%, transparent); }
 .heros__bouton:active { transform: scale(0.94); }
 .heros__bouton--precedent .ico { transform: scaleX(-1); }
-.heros__position, .heros__nombre { display: grid; justify-items: center; padding: 0.25rem 0.375rem; border-radius: var(--radius-small); font: 700 var(--step--1)/1.1 var(--font-titres); text-align: center; background: color-mix(in srgb, var(--h-fond) 78%, transparent); }
+.heros__position, .heros__nombre { display: grid; justify-items: center; font: 700 var(--step--1)/1.1 var(--font-titres); text-align: center; }
+.heros__position { padding-block: 0.125rem; }
 .heros__position span { font-size: var(--step-2); line-height: 1; }
+.heros__nombre { padding: 0.5rem 0.625rem; }
 
-/* La pellicule court sur toute la hauteur de l'accueil (décision du 2026-12-08), fil conducteur : décor latéral de main
-   (filets et perforations, mêmes couleurs que sur l'image), dans la marge réservée à droite du contenu (jamais sur un
-   contenu), même place que celle du haut ; le haut plein cadre passe au-dessus. Décor : rien à lire, rien ne bouge. */
-main:has(.heros__pellicule) { position: relative; }
+/* La pellicule court sur toute la hauteur de l'accueil (décision du 2026-12-08), fil conducteur en filigrane : décor
+   latéral de main (filets et petites perforations, plus pâles encore que sur l'image), dans la marge réservée à droite
+   du contenu (jamais sur un contenu), même place que celle du haut ; le haut plein cadre passe au-dessus. Décor : rien
+   à lire, rien ne bouge. Elle descend jusqu'au filet du pied de page, sans y entrer : l'écart au-dessus du pied (5 rem,
+   site.css) passe de la marge du pied au bas de main, même espace à l'écran, quelle que soit la hauteur de la page. */
+main:has(.heros__pellicule) { position: relative; padding-bottom: 5rem; }
+main:has(.heros__pellicule) + .pied { margin-top: 0; }
 main:has(.heros__pellicule) > .heros { z-index: 1; }
 main:has(.heros__pellicule)::after {
   position: absolute;
@@ -177,8 +195,8 @@ main:has(.heros__pellicule)::after {
   mask:
     linear-gradient(currentColor 0 0) 0 0 / 1px 100% no-repeat,
     linear-gradient(currentColor 0 0) 100% 0 / 1px 100% no-repeat,
-    url("/assets/img/perforations-v.svg") 50% 0 / 3.5rem 1.5rem no-repeat round;
-  background: color-mix(in srgb, var(--color-text) 30%, transparent);
+    url("/assets/img/perforations-fines-v.svg") 50% 0 / 3.5rem 1.5rem no-repeat round;
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
   pointer-events: none;
 }
 @media (min-width: 48rem) {
@@ -241,7 +259,7 @@ main:has(.heros__pellicule)::after {
     border-inline: 0;
     border-block: 1px solid var(--h-filet);
   }
-  .heros__pellicule::before { mask: url("/assets/img/perforations-h.svg") 0 50% / 1.5rem var(--h-pellicule-bas) round no-repeat; }
+  .heros__pellicule::before { mask: url("/assets/img/perforations-fines-h.svg") 0 50% / 1.5rem var(--h-pellicule-bas) round no-repeat; }
   /* Téléphone : sous le haut, la pellicule court dans la gouttière droite (1 rem), fine, perforations en tirets. */
   main:has(.heros__pellicule)::after {
     right: 0.125rem;
@@ -251,8 +269,7 @@ main:has(.heros__pellicule)::after {
       linear-gradient(currentColor 0 0) 100% 0 / 1px 100% no-repeat,
       repeating-linear-gradient(transparent 0 0.25rem, currentColor 0.25rem 0.625rem, transparent 0.625rem 0.75rem) 50% 0 / 0.25rem 100% no-repeat;
   }
-  .heros__commandes, .heros__nombre { border-block: 0; border-inline: 1px solid var(--h-filet); }
-  .heros__commandes { grid-auto-flow: column; align-items: center; gap: 1rem; width: auto; padding: 0.375rem 0.75rem; }
+  .heros__commandes { grid-auto-flow: column; align-items: center; gap: 0.75rem; }
   .heros__position { grid-auto-flow: column; align-items: baseline; gap: 0.25rem; font-size: var(--step-0); }
   .heros__position span { font-size: var(--step-1); }
   .heros__nombre { width: auto; padding: 0.5rem 1rem; }
