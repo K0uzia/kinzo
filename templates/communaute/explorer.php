@@ -1,7 +1,8 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Explorer /explorer/ (maquette docs/maquettes/explorer.md) : listes publiques des membres, classées par score ou par
+ * Listes des membres /explorer/ (ancien nom « Explorer » ; maquettes docs/maquettes/explorer.md et
+ * refonte-parcours/decouvrir.md, onglet de Découvrir) : listes publiques des membres, classées par score ou par
  * date (deux onglets en vrais liens), 24 par page, « Listes suivantes » et « Listes précédentes » en vrais liens.
  * Page 1 : la première liste en vedette (sur son image de fond), les deux suivantes en grand (podium), sept listes en
  * rangée d'affiches (places 4 à 10) ; puis, à toute page, la suite en rangées serrées sur colonnes.
@@ -41,11 +42,11 @@ $sectionDefis = static function () use ($defis, $participants, $apercusDefis, $m
 <?php
 };
 ?>
-<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/explorer/', 'Explorer']]]) ?>
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/explorer/', App\Navigation\Navigation::LISTES_MEMBRES]]]) ?>
 <?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/explorer/']) ?>
 <div class="conteneur explorer">
   <header class="listes-perso__tete">
-    <h1>Explorer</h1>
+    <h1><?= e(App\Navigation\Navigation::LISTES_MEMBRES) ?></h1>
     <p class="listes-perso__resume">Les listes<?= $defis !== [] ? ' et les défis publics' : ' publiques' ?> des membres de Kinzo. Vote pour <?= $defis !== [] ? 'ce qui te plaît' : 'celles qui te plaisent' ?>, signale ce qui n'a rien à faire ici.</p>
     <p class="explorer__conditions"><a class="lien" href="/mentions/#publier">Conditions de publication</a></p>
   </header>
@@ -137,7 +138,7 @@ $places = static fn (int $de, int $a): string => $tri === 'mieux' ? '<span class
 <?php endif ?>
 <?php $sectionDefis() ?>
 <?php if ($pages > 1): ?>
-  <nav class="explorer__pages" aria-label="Pages d'Explorer">
+  <nav class="explorer__pages" aria-label="Pages des listes des membres">
 <?php if ($page > 1): ?>
     <a class="bouton-secondaire" href="<?= e(C::adresse($tri, $page - 1)) ?>" rel="prev">Listes précédentes</a>
 <?php endif ?>

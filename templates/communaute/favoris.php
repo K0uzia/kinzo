@@ -65,7 +65,7 @@ $adresse = static fn (string $t, bool $tout = false): string => $profilAdresse .
     <span class="favoris__vide-coeur" aria-hidden="true"><?= $coeur ?></span>
     <h2 id="t-vide">Rien de côté pour l'instant</h2>
     <p>Touche le cœur d'une fiche ou d'une liste pour la garder ici.</p>
-    <p class="favoris__vide-actions"><a class="bouton" href="/recherche/">Chercher un titre</a><a class="lien-fleche" href="/explorer/">Explorer les listes<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
+    <p class="favoris__vide-actions"><a class="bouton" href="/recherche/">Chercher un titre</a><a class="lien-fleche" href="/explorer/">Voir les listes des membres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
   </section>
 <?php else: ?>
 <?php if (count($filtres) > 2): ?>

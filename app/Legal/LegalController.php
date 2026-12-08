@@ -66,10 +66,16 @@ final class LegalController
         $profil = '/@' . rawurlencode((string) $compte['pseudo']) . '/';
         $communaute = class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
         $recaps = array_map(static fn (int $a): array => ['/stats/recap/' . $a . '/', 'Mon récap ' . $a], \App\Recap\Recap::annees($id));
+        // Les quatre espaces de la navigation (App\Navigation\Navigation), puis le compte et les pages légales.
+        $decouvrir = [['/recherche/', 'Recherche']];
+        foreach (\App\Navigation\Navigation::sousNavigations()['decouvrir']['liens'] as $href => $libelle) {
+            $decouvrir[] = [$href, $libelle];
+        }
         $groupes = [
-            ['Ton suivi', [['/', 'Accueil'], ['/liste/', 'Ma liste'], ['/ce-soir/', 'Ce soir'], ['/calendrier/', 'Calendrier'], ['/stats/', 'Mes stats'], ...$recaps]],
-            ['Découvrir', [['/recherche/', 'Recherche'], ['/incontournables/', 'Incontournables'], ...($communaute ? [['/explorer/', 'Explorer']] : []), ...(\App\Defis\Defis::actif() ? [['/defis/', 'Défis']] : [])]],
-            ['Toi et tes amis', [['/amis/', 'Amis'], [$profil, 'Mon profil'], [$profil . 'top/', 'Mon top'], ...($communaute ? [[$profil . 'listes/', 'Mes listes'], [$profil . 'favoris/', 'Mes favoris']] : [])]],
+            ['Mon suivi', [['/', 'Accueil'], ['/liste/', 'Ma liste'], ['/calendrier/', 'Calendrier'], ['/ce-soir/', 'Ce soir']]],
+            ['Découvrir', $decouvrir],
+            ['Amis', [['/amis/', 'Mes amis']]],
+            ['Moi', [[$profil, 'Mon profil'], ['/stats/', 'Mes stats'], [$profil . 'top/', 'Mon top 10'], ...($communaute ? [[$profil . 'listes/', 'Mes listes'], [$profil . 'favoris/', 'Mes favoris']] : []), ...$recaps]],
             ['Ton compte', [
                 [\App\Membre\MembreMails::page(), 'Réglages'], [\App\Import\ImportController::page(), 'Importer mon historique'], ['/bienvenue/', 'Choisir mes premiers titres'],
                 ...($communaute && \App\Communaute\Moderation::estAdmin($id) ? [['/admin/signalements/', 'Signalements']] : []),

@@ -109,7 +109,7 @@ $compactes = count($grille) > 6 ? array_slice($grille, 4) : [];
   <p class="listes-perso__tout"><a class="bouton-secondaire" href="<?= e($adresse . 'listes/?' . http_build_query(array_filter(['tri' => $tri !== 'recentes' ? $tri : null, 'tout' => '1']))) ?>">Tout afficher (<?= $n ?> listes)</a></p>
 <?php endif ?>
 <?php if ($moi): ?>
-  <p class="listes-perso__tout"><a class="lien-fleche" href="/explorer/">Explorer les listes des autres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
+  <p class="listes-perso__tout"><a class="lien-fleche" href="/explorer/">Voir les listes des membres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
 <?php endif ?>
 <?php endif ?>
 </div>

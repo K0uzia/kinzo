@@ -93,7 +93,7 @@ final class CommunauteController
         $ids = array_column($r['listes'], 'id');
         // Défis publics (F24) : page 1 seulement, les mieux votés d'abord, mêmes exclusions que les listes (Defis::publics).
         $defis = $page === 1 && Defis::actif() ? Defis::publics($id, (int) config('defis.publics_montres', 12)) : [];
-        Acces::page('communaute/explorer', 'Explorer', [
+        Acces::page('communaute/explorer', \App\Navigation\Navigation::LISTES_MEMBRES, [
             'defis' => $defis,
             'participants' => DefisController::nombres($defis),
             'apercusDefis' => array_map(static fn (array $d): array => Defis::apercu($d, $id), $defis),

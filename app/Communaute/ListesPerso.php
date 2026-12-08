@@ -27,7 +27,7 @@ final class ListesPerso
     public const VISIBILITES = [
         'prive' => ['Toi seul', 'Personne d\'autre ne la voit.'],
         'amis' => ['Tes amis', 'Tes amis la voient.'],
-        'public' => ['Tous les membres', 'Tout membre connecté la voit, et elle entre dans Explorer.'],
+        'public' => ['Tous les membres', 'Tout membre connecté la voit, et elle entre dans les listes des membres.'],
     ];
     /** Libellé de la visibilité vu par un autre que l'auteur. */
     public const VISIBILITES_LECTEUR = ['prive' => 'Liste privée', 'amis' => 'Liste entre amis', 'public' => 'Liste publique'];

@@ -128,6 +128,14 @@ foreach ([['/incontournables/', [ListesController::class, 'index'], 'Incontourna
 }
 $ok(!str_contains($entre($html, '<nav class="menu"', '</nav>'), '/defis/'), 'en-tête : « Défis » n\'y est plus (rangé sous Découvrir)');
 
+// ---------------------------------------------------------------- I : nom de la page /explorer/
+[$html] = $page('/explorer/', [CommunauteController::class, 'explorer']);
+$ok(str_contains($html, '<title>Listes des membres · Kinzo</title>') && str_contains($html, '<h1>Listes des membres</h1>') && !preg_match('#>\s*Explorer\s*<#', $html),
+    '/explorer/ : « Listes des membres » (titre, h1, fil d\'Ariane), plus aucun « Explorer » à l\'écran');
+[$html] = $page('/plan-du-site/', [LegalController::class, 'plan']);
+$ok(str_contains($html, 'href="/explorer/">Listes des membres</a>') && str_contains($html, '>Mon suivi</h2>') && str_contains($html, 'href="/@alex/favoris/">Mes favoris</a>'),
+    'plan du site d\'un membre : les quatre espaces, « Listes des membres », favoris du profil');
+
 // ---------------------------------------------------------------- F : favoris d'un profil
 $id = static fn (string $p): int => (int) Db::run('SELECT id FROM membres WHERE pseudo = ?', [$p])->fetchColumn();
 [, $e] = $page('/favoris/', [CommunauteController::class, 'favoris'], ['type' => 'film']);

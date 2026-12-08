@@ -58,3 +58,13 @@ Chaque étape : maquette validée, intégration, contrôles (`make verify`, poid
 - **I.** Renommer « Explorer » en « Listes des membres » ?
 
 Limites : recherche et fiches non mises en cache hors service sur le banc (TMDB injoignable) ; références (Letterboxd, Serializd, AniList, Trakt) non rouvertes, refusées depuis le poste, à regarder par toi.
+
+## Réponses (2026-12-08) et intégration
+
+Réponses de l'humain : A ok, avec un lien direct vers la recherche ; B ranger sous Découvrir ; C ok ; D ok ; E plan du site ; F ok ; G oui ; H oui ; I d'après movix.ninja. Intégré le jour même, un commit par lot : A et D, B, C, E, F, G, H, I (détails à la fin de `navigation.md` et `decouvrir.md`).
+- C : ligne « Reprendre » sous le h1 du haut plein cadre (petite affiche, épisode suivant, temps restant, bouton plein « Vu », « Annuler » à côté) ; la série n'est plus répétée dans « À cocher » ; l'image reste en grand.
+- F : `/@pseudo/favoris/` (tête et onglets du profil, onglet Favoris chez soi comme chez un ami, même 404 qu'un profil fermé) ; `/favoris/` en 301.
+- G : « En ce moment » montre les séries en cours à qui voit le profil.
+- H : geste gardé pendant l'inscription (`App\Suivi\GesteAttente`), fait à la confirmation.
+- I : « Listes des membres », adresse `/explorer/` gardée ; movix.ninja pas consulté (accès refusé), nom à confirmer.
+- Pas repris : premiers pas du nouveau membre (accueil et profil vides), carte « Ajoute un ami » de l'accueil, « Comparer » plein et anneau dans le haut du profil d'un ami : hors des réponses A à I, à demander.

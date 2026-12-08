@@ -11,5 +11,12 @@ Références : Letterboxd (« Lists » et « Members » regroupés sous une mêm
 6. Fiches (une liste, un défi) : fil d'Ariane « Accueil › Découvrir › Incontournables › 100 classiques de l'horreur » et « Accueil › Découvrir › Défis › Marathon Ghibli » ; une liste perso garde le fil de son auteur (« Accueil › lea › Listes › … », navigation.md point 9).
 
 Note : une autre session ajoute en ce moment « Défis » à l'en-tête ; cette proposition le range sous « Découvrir » (question B du README).
+
+## Intégré le 2026-12-08 (réponses B et I)
+
+- « Défis » est sous Découvrir ; la sous-navigation est posée entre le fil d'Ariane et le h1 (l'espace d'abord, puis la page et ses propres filtres : « Les mieux notées », « Les plus récentes »), centrée comme les titres de ces trois pages.
+- Fils d'Ariane : « Découvrir » n'y figure pas. C'est un groupe du menu, pas une page : l'étape mènerait à `/incontournables/`, doublon de l'étape suivante. Fil gardé : « Accueil › Incontournables › 100 classiques de l'horreur », « Accueil › Défis › Marathon Ghibli » ; une liste perso sans auteur visible : « Accueil › Listes des membres › … ».
+- Nom de la page `/explorer/` : **« Listes des membres »**. Raison : la page ne montre que des listes faites par des membres (et leurs défis publics, qui ont aussi leur onglet) ; « Explorer » ne dit pas ce qu'on y trouve et se confond avec « Découvrir », son espace ; « Listes des membres » se distingue de « Ma liste » (son suivi), de « Mes listes » (ses listes perso) et d'« Incontournables » (listes de Kinzo par genre), qui sont ses voisines. Adresse gardée (`/explorer/`, aucune redirection) : elle ne se lit nulle part à l'écran et ne change pas les liens déjà partagés.
+- Limite : la référence demandée, movix.ninja, n'a pas pu être ouverte depuis le poste (accès refusé à l'outil de navigation). Le nom est celui de cette maquette, à confirmer par l'humain après un coup d'œil à la façon dont movix.ninja nomme ses listes de membres ; s'il en retient un autre, une seule constante le porte (`App\Navigation\Navigation::LISTES_MEMBRES`).
 Masqué faute de donnée : onglet Listes des membres et Défis seulement une fois la migration de la communauté appliquée (inchangé).
 Liens entrants : en-tête, barre du bas, accueil (« Et aussi »), profil (badges)  ·  liens sortants : listes, défis, fiches.

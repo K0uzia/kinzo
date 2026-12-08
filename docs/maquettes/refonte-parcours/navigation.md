@@ -41,4 +41,13 @@ Chaque page appartient à un seul espace ; l'entrée de l'espace est marquée co
 | N'importe quelle rubrique à 800 px | 2 (volet) | 1 (barre du bas) |
 
 Masqué faute de donnée : « Appli et notifications » sans clés de notification ; « Signalements » hors administrateur.
+
+## Intégré le 2026-12-08 (réponses A, D, E)
+
+- En-tête d'un membre : « Accueil · Ma liste · Ce soir · Découvrir · Amis », puis « Recherche » (lien direct vers la page de recherche, demandé en plus de la loupe, qui ouvre la fenêtre) ; l'entrée de l'espace reste soulignée sur toutes ses pages (`aria-current="true"`, `"page"` sur la page même). Seule source : `App\Navigation\Navigation`.
+- Barre du bas « Accueil · Ma liste · Découvrir · Amis · Moi » sous 56 rem (mesuré dans Chromium : le menu de six liens laisse 246 px à 1 024 px, il tiendrait dès 50 rem environ ; marge pour Firefox, Safari et les polices de repli) : téléphone et tablette (800 px compris), jamais une largeur sans l'un ni l'autre. « Moi » porte l'avatar dessiné. Texte agrandi à 200 % sur 320 px : les cinq onglets gardent leur icône, leur nom est lu sans être affiché (aucun ne disparaît).
+- Le bouton « Menu » (volet de 14 entrées) est retiré. Menu du compte gardé tel que validé (Mon profil, Réglages, Se déconnecter ; Signalements pour l'administrateur) : Mes stats, Mes listes et Mes favoris sont des onglets du profil (« Moi » en un clic sur téléphone, deux sur ordinateur).
+- Visiteur : « Se connecter » et « Créer un compte » (bouton secondaire) quand la ligne a la place (40 fois la taille du texte), sinon « Se connecter » seul.
+- Ma liste et Calendrier : sous-navigation entre le fil d'Ariane et le titre, alignée à gauche comme leurs titres ; fil du calendrier « Accueil › Ma liste › Calendrier ».
+- Pied de page (E) : « Plan du site » à la suite de la phrase de Kinzo ; sur la ligne du copyright, il envoyait le crédit à la ligne vers 800 px. Mesuré : 269 px à 800 px (342 avant), 498 px à 390 px (499), 240 px à 1 280 px (241).
 Liens entrants : toutes les pages  ·  liens sortants : toutes les rubriques.

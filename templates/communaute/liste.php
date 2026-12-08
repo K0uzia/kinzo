@@ -36,7 +36,7 @@ $phrasePalier = $palier['prochain'] === null
     : 'Prochain palier : ' . $palier['prochain'] . "\u{00A0}%, encore " . $palier['reste'] . ($palier['reste'] > 1 ? ' titres.' : ' titre.');
 $etapes = $auteurVisible
     ? [['/', 'Accueil'], ['/@' . $p . '/', $p], [$adresseListes, 'Listes'], [$adresse, (string) $liste['nom']]]
-    : [['/', 'Accueil'], ['/explorer/', 'Explorer'], [$adresse, (string) $liste['nom']]];
+    : [['/', 'Accueil'], ['/explorer/', App\Navigation\Navigation::LISTES_MEMBRES], [$adresse, (string) $liste['nom']]];
 $masquee = $liste['masquee_le'] !== null;
 $erreurs = is_array($saisie['erreurs'] ?? null) ? $saisie['erreurs'] : [];
 $valeurs = is_array($saisie['valeurs'] ?? null) ? $saisie['valeurs'] : ['nom' => $liste['nom'], 'description' => $liste['description'] ?? '', 'visibilite' => $liste['visibilite'], 'sur_profil' => $liste['sur_profil'] ? '1' : '0'];
@@ -79,7 +79,7 @@ if ($candidats !== []) {
   <div class="liste-perso-page__masquee" role="note">
     <p><strong>Masquée par la modération le <?= e(Format::date(substr((string) $liste['masquee_le'], 0, 10))) ?>.</strong> Raison : <?= e((string) $liste['masquee_raison']) ?></p>
 <?php if ($moi): ?>
-    <p>Les autres membres ne la voient plus, ni dans Explorer, ni sur ton profil. Tu peux la modifier ou la supprimer ; si tu n'es pas d'accord, la décision sera revue.</p>
+    <p>Les autres membres ne la voient plus, ni dans les listes des membres, ni sur ton profil. Tu peux la modifier ou la supprimer ; si tu n'es pas d'accord, la décision sera revue.</p>
     <p class="liste-perso-page__masquee-actions"><a class="bouton-secondaire" href="mailto:<?= e((string) config('legal.email', '')) ?>?subject=<?= e(rawurlencode('Contestation : ' . (string) $liste['nom'])) ?>">Contester la décision</a></p>
 <?php endif ?>
   </div>
