@@ -411,22 +411,47 @@ final class MembreAuth
         if (!$m || !password_verify($mdp, (string) $m['password_hash'])) {
             return ['password' => 'Mot de passe incorrect.'];
         }
+        $raison = self::blocage($id);
+        if ($raison !== null) {
+            return ['_' => $raison];
+        }
+        self::effacer($id);
+        MembreMails::suppression((string) $m['email']);
+        self::deconnexion();
+        return [];
+    }
+
+    /** Première raison d'un autre module d'empêcher la suppression du compte, sinon null. */
+    public static function blocage(int $id): ?string
+    {
         foreach (self::$blocages as $blocage) {
             $raison = $blocage($id);
             if (is_string($raison) && $raison !== '') {
-                return ['_' => $raison];
+                return $raison;
             }
         }
-        Db::transaction(static function () use ($id): void {
+        return null;
+    }
+
+    /**
+     * Effacement du compte et de tout ce qui lui appartient : seul chemin, pour la suppression demandée par le membre
+     * comme pour celle d'un compte sans connexion (Inactifs). Nettoyage des autres modules, liens et compte dans une
+     * seule transaction ; le reste part par les clés étrangères (cascade). Ni blocage relu, ni e-mail, ni session.
+     * @param (callable(): bool)|null $encore relu en premier dans la transaction : faux, rien n'est effacé
+     * @return bool vrai si le compte est effacé
+     */
+    public static function effacer(int $id, ?callable $encore = null): bool
+    {
+        return Db::transaction(static function () use ($id, $encore): bool {
+            if ($encore !== null && !$encore()) {
+                return false;
+            }
             foreach (self::$avantSuppression as $nettoyage) {
                 $nettoyage($id);
             }
             Db::run('DELETE FROM membre_jetons WHERE membre_id = ?', [$id]);
-            Db::run('DELETE FROM membres WHERE id = ?', [$id]);
+            return Db::run('DELETE FROM membres WHERE id = ?', [$id])->rowCount() === 1;
         });
-        MembreMails::suppression((string) $m['email']);
-        self::deconnexion();
-        return [];
     }
 
     /** Tâche planifiée : liens périmés, comptes jamais confirmés. @return int lignes supprimées */
@@ -455,6 +480,7 @@ final class MembreAuth
         Csrf::rotate();
         $_SESSION['membre'] = ['id' => $id, 'depuis' => time(), 'vu' => time(), 'empreinte' => self::empreinte($hachage)];
         Db::run('UPDATE membres SET echecs = 0, bloque_jusqua = NULL, derniere_connexion = ? WHERE id = ?', [now(), $id]);
+        Inactifs::reprise($id);
         FormGuard::clear('membre-connexion');
     }
 

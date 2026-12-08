@@ -84,6 +84,45 @@ final class MembreMails
             . "Merci d'avoir utilisé Kinzo. Bons films.\n");
     }
 
+    /**
+     * Compte sans connexion depuis bientôt membres.inactifs_mois (Inactifs) : date de la suppression, comment la
+     * éviter (une connexion suffit) et rappel de l'export.
+     * @param string $suppression date AAAA-MM-JJ à partir de laquelle le compte est supprimé
+     */
+    public static function inactif(string $email, string $pseudo, string $suppression): void
+    {
+        $ans = intdiv(max(12, (int) config('membres.inactifs_mois', 36)), 12);
+        $jour = self::jour($suppression);
+        self::envoyer($email, 'Ton compte sera supprimé le ' . $jour, self::salut($pseudo)
+            . 'Personne ne s\'est connecté à ton compte sur ' . self::site() . " depuis presque $ans ans. Sans connexion de ta part, ton compte et tout ton historique (films, séries et anime cochés, notes, avis, listes, amis, défis) seront supprimés le $jour.\n\n"
+            . 'Tu veux garder ton compte ? Connecte-toi une fois avant cette date, ça suffit : ' . self::url('connexion/') . "\n"
+            . 'Mot de passe oublié : ' . self::url('mot-de-passe-oublie/') . "\n\n"
+            . 'Tu veux garder une copie de ton journal ? Une fois connecté, télécharge tes données dans Réglages, rubrique « Mes données » : '
+            . (self::urlPublique() ?? '') . self::page() . "#donnees\n\n"
+            . "Tu n'as plus besoin de Kinzo ? Ne fais rien : tout partira à cette date.\n");
+    }
+
+    /** Compte supprimé après membres.inactifs_mois sans connexion, l'avertissement envoyé. */
+    public static function suppressionInactif(string $email): void
+    {
+        $ans = intdiv(max(12, (int) config('membres.inactifs_mois', 36)), 12);
+        self::envoyer($email, 'Ton compte est supprimé', self::salut('')
+            . 'Ton compte sur ' . self::site() . " et tout ton historique sont supprimés : personne ne s'y était connecté depuis $ans ans, comme annoncé dans l'e-mail d'avertissement.\n\n"
+            . 'Tu as envie de revenir ? Un nouveau compte se crée en une minute : ' . self::url('inscription/') . "\n\n"
+            . "Merci d'avoir utilisé Kinzo. Bons films.\n");
+    }
+
+    /** « 7 janvier 2030 » depuis AAAA-MM-JJ. */
+    private static function jour(string $date): string
+    {
+        $mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $date, $m) !== 1) {
+            return $date;
+        }
+        $j = (int) $m[3];
+        return ($j === 1 ? '1er' : (string) $j) . ' ' . $mois[(int) $m[2] - 1] . ' ' . $m[1];
+    }
+
     /** Adresse d'une page de l'espace membre, chemin local : MembreMails::chemin('connexion/') donne /compte/connexion/. */
     public static function chemin(string $page = ''): string
     {

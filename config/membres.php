@@ -29,6 +29,11 @@ return [
     // Comptes jamais confirmés supprimés par la tâche planifiée après ce nombre de jours.
     'non_confirmes_jours' => 7,
 
+    // Comptes sans connexion (décision du 2026-12-03, promise sur /confidentialite/) : supprimés avec tout leur historique
+    // après ce nombre de mois sans connexion (36 : 3 ans), avec un e-mail d'avertissement ce nombre de jours avant.
+    'inactifs_mois' => 36,
+    'inactifs_preavis_jours' => 30,
+
     // Session : fermée après ce délai d'inactivité, et dans tous les cas après la durée absolue (secondes).
     'inactivite' => 7200,
     'duree_absolue' => 86400,

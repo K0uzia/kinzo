@@ -22,6 +22,10 @@ if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
     exit(0);
 }
 
+// Routes chargées pour ce qu'elles branchent hors des pages : nettoyage des modules avant la suppression d'un compte
+// (MembreAuth::$avantSuppression), même chemin que la suppression demandée par le membre.
+require ROOT . '/app/routes.php';
+
 /** @var array<string, callable(): string> $tasks nom => tâche, qui renvoie un compte rendu court */
 $tasks = [
     // Une sauvegarde chiffrée par jour (gardée 30 jours), au premier passage après l'heure réglée : la trace est la
@@ -51,6 +55,9 @@ $tasks = [
     'calendrier et récap' => static fn (): string => App\Calendrier\Calendrier::tache(),
     // Notifications de nouveaux épisodes : après le calendrier (dates fraîches), une par jour et par membre au plus.
     'notifications de nouveaux épisodes' => static fn (): string => App\Notifications\Episodes::tache(),
+    // Comptes sans connexion (décision du 2026-12-03) : avertis 30 jours avant les 3 ans, supprimés à 3 ans. Avant
+    // l'envoi ci-dessous, pour que leurs e-mails partent au même passage.
+    'comptes sans connexion' => static fn (): string => App\Membre\Inactifs::tache(),
     'e-mails différés' => static fn (): string => App\Core\Outbox::flush() . ' envoyé(s)',
     'comptes et liens membres' => static fn (): string => App\Membre\MembreAuth::purger() . ' purgé(s)',
     'limites de débit' => static fn (): string => App\Core\FormGuard::purge() . ' trace(s) purgée(s)',
@@ -67,13 +74,19 @@ $tasks = [
     'signalements traités' => static fn (): string => App\Communaute\Blocs::actif() ? App\Communaute\Moderation::purger() . ' ligne(s) purgée(s)' : 'migration 490 à appliquer',
     'tendances TMDB' => static fn (): string => (count(App\Oeuvres\Catalogue::tendances('film')) + count(App\Oeuvres\Catalogue::tendances('serie'))) . ' affiche(s) prête(s)',
     'journal PHP' => static function (): string {
-        // Journal d'erreurs gardé sous 5 Mo : l'ancien est renommé (une seule génération conservée).
+        // Journal d'erreurs gardé sous 5 Mo (l'ancien est renommé, une seule génération conservée) et 6 mois au plus
+        // (« Journaux techniques » de /confidentialite/) : entrées plus anciennes effacées, dans les deux fichiers.
         $log = ROOT . '/data/php-errors.log';
+        $compte = [];
         if (is_file($log) && filesize($log) > 5 * 1024 * 1024) {
             rename($log, $log . '.1');
-            return 'archivé';
+            $compte[] = 'archivé';
         }
-        return 'rien à faire';
+        $effacees = App\Core\Journaux::purger($log) + App\Core\Journaux::purger($log . '.1');
+        if ($effacees > 0) {
+            $compte[] = $effacees . ' ligne(s) de plus de ' . App\Core\Journaux::MOIS . ' mois effacée(s)';
+        }
+        return $compte === [] ? 'rien à faire' : implode(', ', $compte);
     },
 ];
 
