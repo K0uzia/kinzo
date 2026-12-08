@@ -475,8 +475,8 @@ $ok(Episodes::purger() >= 0 && (int) Db::run('SELECT COUNT(*) FROM notifications
 // ---------------------------------------------------------------- déconnexion (dernier cas : la redirection arrête le script)
 $site = (string) file_get_contents(ROOT . '/public/assets/js/site.js');
 $ok(str_contains($site, 'meta[name="kinzo-appli"][content="retirer"]') && str_contains($site, 'reg.unregister()') && str_contains($site, 'caches.delete(') && str_contains($site, 'abonnement.unsubscribe()')
-    && str_contains($site, "document.querySelector('form[data-deconnexion]')") && !str_contains($site, 'e.preventDefault();' . "\n" . '      form.dataset.deconnexionPrete')
-    && !str_contains($site, 'localStorage'), 'site.js : adresse de push jointe au chargement (envoi de la déconnexion jamais retenu), puis désabonnement, service worker désinscrit, Cache Storage vidé, stockage local gardé');
+    && !str_contains($site, 'deconnexionPrete') && str_contains((string) file_get_contents(ROOT . '/public/assets/js/notifications.js'), "document.querySelector('form[data-deconnexion]')")
+    && !str_contains($site, 'localStorage'), 'adresse de push jointe au chargement par notifications.js (envoi de la déconnexion jamais retenu), puis désabonnement, service worker désinscrit, Cache Storage vidé, stockage local gardé');
 $ok(str_contains($reglages(), 'data-deconnexion>') && str_contains((string) file_get_contents(ROOT . '/templates/layout.php'), '<meta name="kinzo-appli" content="retirer">'), 'bouton de déconnexion joint son adresse de push ; marque de la page qui suit dans le gabarit');
 Abonnements::enregistrer($alex, $abo('https://updates.push.services.mozilla.com/wpush/v2/alex-autre'), 'Firefox');
 Appli::$entetes = [];

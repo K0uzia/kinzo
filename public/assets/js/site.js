@@ -336,8 +336,8 @@
   // Service worker (/sw.js, portée : tout le site) : page « Pas de réseau » et notifications de nouveaux épisodes.
   // Enregistré une fois la page chargée (le navigateur l'attend lui-même pour une page rendue d'avance) ; le site marche
   // de la même façon sans lui.
-  // Déconnexion (rule lecons-securite, « Service worker ») : le bouton joint l'adresse d'envoi de cet appareil (le serveur
-  // retire son abonnement) ; la page qui suit (meta kinzo-appli, posée une fois par le serveur) désabonne le navigateur,
+  // Déconnexion (rule lecons-securite, « Service worker ») : le bouton joint l'adresse d'envoi de cet appareil, posée par
+  // notifications.js (le serveur retire son abonnement) ; la page qui suit (meta kinzo-appli, posée une fois par le serveur) désabonne le navigateur,
   // désinscrit le service worker et vide Cache Storage. Le stockage local (thème, raccourcis) reste.
   if ('serviceWorker' in navigator && window.isSecureContext) {
     if (document.querySelector('meta[name="kinzo-appli"][content="retirer"]')) {
@@ -355,15 +355,6 @@
       const enregistrer = () => { navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'all' }).catch(() => {}); };
       if (document.readyState === 'complete') enregistrer();
       else window.addEventListener('load', enregistrer, { once: true });
-    }
-    // Adresse d'envoi jointe dès le chargement, jamais au clic : l'envoi du formulaire reste celui du navigateur (le
-    // WebKit de test rechargeait la page sans déconnecter quand l'envoi attendait le service worker).
-    const deconnexion = document.querySelector('form[data-deconnexion]');
-    if (deconnexion && deconnexion.elements.endpoint) {
-      navigator.serviceWorker.getRegistration('/')
-        .then((reg) => (reg && reg.pushManager ? reg.pushManager.getSubscription() : null))
-        .then((abonnement) => { if (abonnement) deconnexion.elements.endpoint.value = abonnement.endpoint; })
-        .catch(() => {});
     }
   }
 
