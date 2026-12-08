@@ -122,7 +122,7 @@
   }
 
   /** Phrase du geste et « Annuler » posés juste après le formulaire utilisé : vrai formulaire POST (rechargement). */
-  function poserGeste(form, message, annuler, jetonCsrf) {
+  function poserGeste(form, message, annuler, jetonCsrf, noter) {
     oublierGestes();
     const bloc = document.createElement(annuler ? 'form' : 'p');
     bloc.className = annuler ? 'geste' : 'geste geste--erreur';
@@ -132,6 +132,18 @@
     phrase.id = 'geste-texte';
     phrase.textContent = message;
     bloc.append(phrase);
+    if (noter) {
+      // P10 : « Noter » vers la note de la fiche (App\Suivi\Geste, même lien sans JavaScript).
+      const lien = document.createElement('a');
+      lien.className = 'geste__lien';
+      lien.href = noter.href;
+      lien.textContent = noter.texte;
+      const detail = document.createElement('span');
+      detail.className = 'sr';
+      detail.textContent = noter.detail;
+      lien.append(detail);
+      bloc.append(' ', lien);
+    }
     if (annuler) {
       bloc.method = 'post';
       bloc.action = annuler.url;
@@ -262,7 +274,7 @@
       return;
     }
     const complet = appliquer(reponse.etat, !!(zones && zones.aRelire(true))) && !reponse.relire;
-    const geste = poserGeste(form, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '');
+    const geste = poserGeste(form, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter);
     // Titre maintenant dans la liste : « Ajouter » (recherche) n'a plus lieu d'être ; le focus passe à la phrase.
     const absents = reponse.etat.libelle ? formsDe('form[data-suivi-si-absent]', reponse.etat.oeuvre) : [];
     const perdu = absents.some((f) => f.contains(document.activeElement));
@@ -274,6 +286,21 @@
       geste.focus();
     }
   }
+
+  // P10 : « Noter » ou « Écrire ton avis » vers cette même page : défilement et focus sur le premier champ (étoile,
+  // avis déplié) plutôt qu'un simple saut d'ancre. Autre page : le lien suit son cours.
+  document.addEventListener('click', (e) => {
+    const lien = e.target instanceof Element ? e.target.closest('a.geste__lien') : null;
+    const cible = lien && lien.pathname === location.pathname && lien.hash ? document.getElementById(lien.hash.slice(1)) : null;
+    if (!cible) return;
+    const replie = cible.querySelector('details:not([open])');
+    if (replie) replie.open = true;
+    const champ = cible.querySelector('input:not([type="hidden"]), textarea');
+    if (!champ) return;
+    e.preventDefault();
+    cible.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    champ.focus({ preventScroll: true });
+  });
 
   document.addEventListener('submit', async (e) => {
     const form = e.target instanceof HTMLFormElement && e.target.matches('form[data-suivi]') ? e.target : null;

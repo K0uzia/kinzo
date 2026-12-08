@@ -28,8 +28,18 @@
   background: none;
   cursor: pointer;
 }
-.geste__annuler:hover { text-decoration-thickness: 0.15rem; }
-.geste__annuler:focus-visible, .geste:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+/* P10 : « Noter » (film vu) ou « Écrire ton avis » (film noté), même allure que « Annuler ». */
+.geste__lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-small);
+  font-weight: 700;
+  text-underline-offset: 0.2rem;
+}
+.geste__annuler:hover, .geste__lien:hover { text-decoration-thickness: 0.15rem; }
+.geste__annuler:focus-visible, .geste__lien:focus-visible, .geste:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 .geste--erreur { color: var(--color-danger); }
 /* Dans la ligne de l'épisode : sous son titre (order), juste après la case dans l'ordre du clavier. */
 .episodes--suivi .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }

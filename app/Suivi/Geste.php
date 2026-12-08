@@ -23,7 +23,7 @@ final class Geste
     private const CIBLE = '/^(film|serie):[1-9][0-9]{0,9}\|(vu:(film|serie|saison:[0-9]{1,4}|episode:[0-9]{1,4}:[0-9]{1,4})|statut|revoir|note)\|[01]\|[a-z]{0,12}$/';
 
     private static bool $lu = false;
-    /** @var ?array{message: string, cible: string, jeton: ?string, retour: string} */
+    /** @var ?array{message: string, cible: string, jeton: ?string, retour: string, lien: ?array{href: string, texte: string, detail: string}} */
     private static ?array $courant = null;
     /** @var list<array{poids: int, focus: bool}> */
     private static array $marques = [];
@@ -51,14 +51,18 @@ final class Geste
         return preg_match(self::CIBLE, $cible) === 1 ? $cible : null;
     }
 
-    /** Retient le geste pour la page suivante ; remplace le précédent. $jeton null : simple confirmation (« Annulé. »). */
-    public static function retenir(string $cible, string $message, ?string $jeton, string $retour): void
+    /**
+     * Retient le geste pour la page suivante ; remplace le précédent. $jeton null : simple confirmation (« Annulé. »).
+     * $lien : suite proposée dans la phrase (P10 : « Noter » après un film vu, « Écrire ton avis » après la note).
+     * @param ?array{href: string, texte: string, detail: string} $lien
+     */
+    public static function retenir(string $cible, string $message, ?string $jeton, string $retour, ?array $lien = null): void
     {
         if (preg_match(self::CIBLE, $cible) !== 1) {
             return;
         }
         Session::start();
-        $_SESSION['geste'] = ['message' => $message, 'cible' => $cible, 'jeton' => $jeton, 'retour' => $retour];
+        $_SESSION['geste'] = ['message' => $message, 'cible' => $cible, 'jeton' => $jeton, 'retour' => $retour, 'lien' => $lien];
     }
 
     /** Cible postée par « Annuler » (champ caché), ou null. */
@@ -69,7 +73,7 @@ final class Geste
 
     /**
      * Geste à montrer sur cette page : lu une fois, effacé de la session aussitôt (il ne survit pas au changement de page).
-     * @return ?array{message: string, cible: string, jeton: ?string, retour: string}
+     * @return ?array{message: string, cible: string, jeton: ?string, retour: string, lien: ?array{href: string, texte: string, detail: string}}
      */
     public static function courant(): ?array
     {
@@ -79,8 +83,22 @@ final class Geste
             $g = $_SESSION['geste'] ?? null;
             unset($_SESSION['geste']);
             self::$courant = is_array($g) && is_string($g['message'] ?? null) && is_string($g['cible'] ?? null) ? $g : null;
+            $l = self::$courant['lien'] ?? null;
+            if (self::$courant !== null && !(is_array($l) && is_string($l['href'] ?? null) && is_local_path($l['href']) && is_string($l['texte'] ?? null) && is_string($l['detail'] ?? null))) {
+                self::$courant['lien'] = null;
+            }
         }
         return self::$courant;
+    }
+
+    /**
+     * Marque juste avant le formulaire de la note d'un titre ($oeuvre « film:500 ») : sans JavaScript, le film coché qui
+     * propose « Noter » y pose sa phrase (poids 4), au-dessus des étoiles ; Tab mène de « Annuler » à la note (P10).
+     */
+    public static function avantNote(string $oeuvre): string
+    {
+        $g = self::courant();
+        return $g !== null && ($g['lien'] ?? null) !== null && $g['jeton'] !== null && str_starts_with($g['cible'], $oeuvre . '|') ? self::marque(4, true) : '';
     }
 
     /** Marque après un formulaire de suivi : vide si le geste ne le concerne pas. */
@@ -164,20 +182,22 @@ final class Geste
     /**
      * Phrase du geste et bouton « Annuler » (vrai formulaire POST). Le focus passe à « Annuler » au chargement : le bouton
      * utilisé a été rechargé, le focus n'est jamais perdu en haut de page.
-     * @param array{message: string, cible: string, jeton: ?string, retour: string} $g
+     * @param array{message: string, cible: string, jeton: ?string, retour: string, lien?: ?array{href: string, texte: string, detail: string}} $g
      */
     private static function html(array $g, bool $focus): string
     {
         $af = $focus ? ' autofocus' : '';
+        $l = $g['lien'] ?? null;
+        $lien = $l !== null ? ' <a class="geste__lien" href="' . e($l['href']) . '">' . e($l['texte']) . '<span class="sr">' . e($l['detail']) . '</span></a>' : '';
         if ($g['jeton'] === null) {
-            return '<p class="geste" data-geste tabindex="-1"' . $af . '>' . e($g['message']) . '</p>';
+            return '<p class="geste" data-geste tabindex="-1"' . $af . '>' . e($g['message']) . $lien . '</p>';
         }
         return '<form class="geste" method="post" action="/suivi/annuler/" data-geste>'
             . Csrf::field()
             . '<input type="hidden" name="token" value="' . e($g['jeton']) . '">'
             . '<input type="hidden" name="back" value="' . e($g['retour']) . '">'
             . '<input type="hidden" name="cible" value="' . e($g['cible']) . '">'
-            . '<span class="geste__texte" id="geste-texte">' . e($g['message']) . '</span> '
+            . '<span class="geste__texte" id="geste-texte">' . e($g['message']) . '</span>' . $lien . ' '
             . '<button class="geste__annuler" type="submit" aria-describedby="geste-texte"' . $af . '>Annuler</button>'
             . '</form>';
     }

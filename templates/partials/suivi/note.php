@@ -5,6 +5,7 @@
  * demi-points (même composant que la note d'une saison, avis/etoiles : dix boutons radio et « Sans note ») et bouton
  * « Noter » (aucun envoi au simple choix, WCAG 3.2.2). Seulement pour un titre de la liste. « Sans note » efface la note.
  * Visible de ses amis (F38), sauf profil privé. Styles des étoiles : avis.css (posé avec le bloc des avis, compte connecté).
+ * P10 : un film qu'on vient de cocher sans JavaScript pose sa phrase (« Tu lui mets combien ? », « Annuler ») juste avant.
  * @var string $media film ou serie @var int $tmdb @var ?int $note demi-points (1 à 10) @var string $retour @var string $titre
  */
 use App\Core\Csrf;
@@ -13,6 +14,7 @@ use App\Suivi\Geste;
 use App\Suivi\Suivi;
 
 ?>
+<?= Geste::avantNote($media . ':' . $tmdb) ?>
 <form class="suivi-statut suivi-note" method="post" action="/suivi/note/" data-suivi>
 <?= Csrf::field() ?>
 <input type="hidden" name="cle" value="<?= e(Suivi::cle()) ?>">

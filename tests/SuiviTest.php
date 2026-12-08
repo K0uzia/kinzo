@@ -7,7 +7,8 @@ declare(strict_types=1);
  * php tests/SuiviTest.php (code de sortie 1 si un cas échoue).
  * Couvre : statuts, coche d'un épisode, d'une saison, d'une série ; revisionnage avec et sans confirmation ;
  * annulation ; annulation d'un autre membre refusée (403) ; double envoi ; temps restant ; CSRF manquant refusé ;
- * chemin de retour piégé ramené à un chemin local ; anti-spoiler ; accueil connecté ; état dans la recherche.
+ * chemin de retour piégé ramené à un chemin local ; anti-spoiler ; accueil connecté ; état dans la recherche ;
+ * P10 (film vu : « Noter » proposé, puis « Écrire ton avis »).
  */
 
 ob_start(); // session et en-têtes en ligne de commande
@@ -317,6 +318,41 @@ $_POST = ['_csrf' => Csrf::token(), 'token' => (string) $r['jeton'], 'back' => '
 [, $e] = $appeler([S::class, 'annuler']);
 $ok($e !== null && $e->status === 403 && $nbVus($alex) === $avant, 'annulation : la coche d\'un autre membre est refusée (403), rien n\'est défait');
 $ok(Suivi::ligne($lea, 'serie', 100) === null && Suivi::etatSerie($lea, $serie())['vus'] === 0, 'accès : le suivi d\'alex n\'apparaît jamais chez lea');
+
+// ---------------------------------------------------------------- P10 : film vu, Kinzo propose de le noter puis d'écrire un avis
+$film = static function () use ($appeler): string {
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $_SERVER['REQUEST_URI'] = '/film/500/';
+    [$html] = $appeler(static fn () => O::film('500'));
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    return $html;
+};
+[, $e] = $poster(['media' => 'film', 'id' => '500', 'portee' => 'film', 'retour' => '/film/500/'], [S::class, 'vu']);
+$g = $_SESSION['geste'] ?? [];
+$ok($e !== null && $e->location === '/film/500/' && $g['message'] === 'Le Film : vu. Tu lui mets combien ?' && ($g['lien']['href'] ?? '') === '/film/500/#note-500', 'P10 sans JavaScript : film vu, la phrase demande la note et propose « Noter » vers la note de la fiche');
+$html = $film();
+$ok(preg_match('#<form class="geste" method="post" action="/suivi/annuler/" data-geste>.*?Le Film : vu\. Tu lui mets combien \?</span> <a class="geste__lien" href="/film/500/\#note-500">Noter<span class="sr"> Le Film</span></a> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button></form>\s*<form class="suivi-statut suivi-note"#s', $html) === 1 && substr_count($html, 'data-geste') === 1,
+    'P10 sans JavaScript : la fiche arrive sur la note, phrase et « Annuler » (focus) juste avant les étoiles, une seule fois');
+$ok(str_contains($html, '<fieldset class="etoiles-saisie" id="note-500">'), 'P10 : l\'ancre du lien « Noter » existe sur la fiche');
+$ok(S::noter($lea, 500) === ['href' => '/film/500/#note-500', 'texte' => 'Noter', 'detail' => ' Le Film'], 'P10 : même lien « Noter » dans la réponse JSON, d\'où qu\'on coche (recherche, Ma liste, accueil)');
+[, $e] = $poster(['media' => 'film', 'id' => '500', 'note' => '7', 'retour' => '/film/500/'], [S::class, 'note']);
+$g = $_SESSION['geste'] ?? [];
+$ok($g['message'] === 'Noté 3,5 sur 5.' && ($g['lien']['href'] ?? '') === '/film/500/#avis-moi' && $g['jeton'] === null, 'P10 : film noté sans avis, « Écrire ton avis » proposé');
+$html = $film();
+$ok(str_contains($html, '<p class="geste" data-geste tabindex="-1" autofocus>Noté 3,5 sur 5. <a class="geste__lien" href="/film/500/#avis-moi">Écrire ton avis<span class="sr"> sur ce film</span></a></p>') && str_contains($html, 'id="avis-moi"'), 'P10 : phrase de la note avec « Écrire ton avis » vers la carte de l\'avis');
+$_SESSION['geste'] = null;
+$poster(['media' => 'film', 'id' => '500', 'portee' => 'film', 'revu' => '1', 'retour' => '/film/500/'], [S::class, 'vu']);
+$g = $_SESSION['geste'] ?? [];
+$ok($g['message'] === 'Le Film : vu 2 fois.' && $g['lien'] === null && S::noter($lea, 500) === null, 'P10 : film déjà noté, revu sans proposer de note');
+Db::run("UPDATE suivis SET note = NULL WHERE membre_id = ? AND media = 'film' AND tmdb_id = 500", [$lea]);
+$poster(['media' => 'film', 'id' => '500', 'statut' => 'abandon', 'retour' => '/film/500/'], [S::class, 'statut']);
+$ok($_SESSION['geste']['lien'] === null && !str_contains((string) $_SESSION['geste']['message'], 'combien'), 'P10 : un statut autre que Vu ne propose pas de note');
+$poster(['media' => 'serie', 'id' => '300', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/300/'], [S::class, 'vu']);
+$ok($_SESSION['geste']['lien'] === null && $_SESSION['geste']['message'] === 'S01 É01 coché.', 'P10 : rien pour un épisode de série');
+$_SESSION['geste'] = null;
+foreach (['visionnages', 'suivis', 'suivi_actions'] as $table) {
+    Db::run("DELETE FROM $table WHERE membre_id = ?", [$lea]);
+}
 
 // ---------------------------------------------------------------- pages : fiche, accueil, recherche
 $_SERVER['REQUEST_METHOD'] = 'GET';

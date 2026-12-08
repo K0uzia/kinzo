@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Suivi;
 
+use App\Avis\Avis;
 use App\Core\Csrf;
 use App\Core\HttpException;
 use App\Core\Session;
@@ -91,7 +92,10 @@ final class SuiviController
             json_response(['ok' => false, 'message' => $r['message']], 422);
         }
         // Phrase posée à côté du formulaire de la note (le focus y revient), sans « Annuler » : la note se change.
-        Geste::retenir((string) Geste::cible('/suivi/note/', $_POST), $r['message'], null, $retour);
+        // P10 : film noté sans avis écrit, « Écrire ton avis » mène à sa carte, juste après dans la fiche.
+        $avis = $r['etat'] === 'ok' && $media === 'film' && $note !== '' && (Avis::mien($membre, 'film', (int) $id, 0)['texte'] ?? null) === null
+            ? ['href' => Catalogue::lien('film', (int) $id) . '#avis-moi', 'texte' => 'Écrire ton avis', 'detail' => ' sur ce film'] : null;
+        Geste::retenir((string) Geste::cible('/suivi/note/', $_POST), $r['message'], null, $retour, $avis);
         if (wants_json()) {
             json_response(['ok' => true, 'recharger' => true]);
         }
@@ -283,14 +287,16 @@ final class SuiviController
                 throw HttpException::redirect($retour);
         }
         $cible = Geste::cible($action, $_POST, self::champ($_POST, 'suivant') === '1', self::champ($_POST, 'lieu'));
+        $noter = $d !== null && $d['media'] === 'film' ? self::noter($membre, $d['tmdb']) : null;
+        $message = (string) $r['message'] . ($noter !== null ? ' Tu lui mets combien ?' : '');
         if ($json && $d !== null) {
             // Sans rechargement : suivi.js pose la phrase et « Annuler » à côté du bouton ; rien n'est gardé pour la page suivante.
             // relire : l'état renvoyé ne suffit pas à une page à zones (statut changé), qui relit ses zones (zones.js).
             $annuler = ['url' => self::ANNULER, 'token' => (string) $r['jeton'], 'back' => $retour, 'cible' => $cible ?? ''];
-            json_response(['ok' => true, 'message' => $r['message'], 'annuler' => $annuler, 'etat' => self::etat($membre, $d), 'relire' => !empty($r['recharger'])]);
+            json_response(['ok' => true, 'message' => $message, 'annuler' => $annuler, 'noter' => $noter, 'etat' => self::etat($membre, $d), 'relire' => !empty($r['recharger'])]);
         }
         if ($cible !== null) {
-            Geste::retenir($cible, (string) $r['message'], (string) $r['jeton'], $retour);
+            Geste::retenir($cible, $message, (string) $r['jeton'], $retour, $noter);
         } else {
             Session::flash((string) $r['message'], 'succes');
         }
@@ -298,6 +304,21 @@ final class SuiviController
             json_response(['ok' => true, 'recharger' => true]);
         }
         throw HttpException::redirect($retour);
+    }
+
+    /**
+     * P10 : film vu et pas encore noté, « Noter » proposé dans la phrase du geste ; il mène au formulaire de la note de sa
+     * fiche (#note-<id>, l'avis est juste après), d'où qu'on l'ait coché. Sinon null.
+     * @return ?array{href: string, texte: string, detail: string}
+     */
+    public static function noter(int $membre, int $tmdb): ?array
+    {
+        $l = Suivi::ligne($membre, 'film', $tmdb);
+        if ($l === null || $l['statut'] !== 'vu' || $l['note'] !== null) {
+            return null;
+        }
+        $film = Catalogue::film($tmdb);
+        return ['href' => Catalogue::lien('film', $tmdb) . '#note-' . $tmdb, 'texte' => 'Noter', 'detail' => ' ' . (string) ($film['titre'] ?? 'ce film')];
     }
 
     /**
