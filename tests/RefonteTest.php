@@ -158,6 +158,12 @@ Db::run("UPDATE membres SET visibilite = 'prive' WHERE pseudo = 'lea'");
 $ok($e !== null && $e->status === 404, '/@lea/favoris/ : profil devenu privé, 404 même pour un ami');
 Db::run("UPDATE membres SET visibilite = 'amis' WHERE pseudo = 'lea'");
 
+// ---------------------------------------------------------------- G : confidentialité à jour
+$amis = (string) (array_values(array_filter((array) config('legal.traitements'), static fn (array $t): bool => $t['nom'] === 'Tes amis'))[0]['finalite'] ?? '');
+$listesTexte = (string) (array_values(array_filter((array) config('legal.traitements'), static fn (array $t): bool => $t['nom'] === 'Tes listes, favoris et votes'))[0]['finalite'] ?? '');
+$ok(str_contains($amis, 'ce que tu regardes en ce moment (tes séries et anime en cours') && str_contains($listesTexte, 'page Listes des membres') && !str_contains($listesTexte, 'Explorer'),
+    'confidentialité : séries en cours montrées selon la visibilité du profil, page Listes des membres nommée');
+
 // ---------------------------------------------------------------- H : geste gardé pendant l'inscription
 $ok(GesteAttente::depuis('vu', '/film/500/') === ['geste' => 'vu', 'media' => 'film', 'tmdb' => 500, 'retour' => '/film/500/']
     && GesteAttente::depuis('vu', '/serie/100/')['geste'] === 'ajout' && GesteAttente::depuis('ajout', '/anime/100/')['media'] === 'serie',
