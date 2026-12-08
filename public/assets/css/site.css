@@ -121,11 +121,18 @@ small { font-size: 0.45em; font-weight: 600; }
 .entete[data-defile] { box-shadow: var(--shadow-entete); }
 /* flex-wrap : la ligne tient à toutes les largeurs ; seul un texte agrandi à 200 % envoie les actions à la ligne (WCAG 1.4.4). */
 .entete__ligne { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1rem, 4vw - 1rem, 2rem); min-height: 4.5rem; }
+/* Centrage optique des textes de l'en-tête et de son pied (logo) : leurs capitales sur l'axe des icônes et de l'avatar.
+   Une boîte de ligne centrée ne centre pas les capitales : mesuré (Chromium et Firefox, mêmes valeurs), celles d'Oswald
+   tombent 0,045 em sous son centre, celles de Source Sans 3 0,02 em au-dessus (0,6 px à 17 px, ligne de base arrondie
+   au pixel) ; la police de l'appareil (réglage « Police plus lisible ») 0,065 em dessous. */
+:root { --optique-titres: -0.045em; --optique-ui: 0.03em; }
+:root[data-pref-police="lisible"] { --optique-titres: -0.065em; --optique-ui: -0.065em; }
 .logo { display: inline-flex; align-items: center; gap: 0.5rem; font: 800 var(--step-1)/1 var(--font-titres); text-decoration: none; }
 .logo img { width: 2.5rem; height: 2.5rem; }
+.logo span { translate: 0 var(--optique-titres); }
 .menu { flex: 1; }
 .menu ul { display: flex; gap: clamp(0.75rem, 3vw - 0.75rem, 1.5rem); }
-.menu a { position: relative; display: block; padding: 0.5rem 0; font-weight: 600; text-decoration: none; text-underline-offset: 0.4em; white-space: nowrap; }
+.menu a { position: relative; display: block; padding: 0.5rem 0; font-weight: 600; text-decoration: none; text-underline-offset: 0.4em; white-space: nowrap; translate: 0 var(--optique-ui); }
 /* Page courante : .trait, qui glisse d'un lien à l'autre pendant une transition entre pages. */
 /* Survol : trait qui se déploie depuis le centre (même place que celui de la page courante). */
 .menu a:not([aria-current])::after { position: absolute; right: 0; bottom: 0.0625rem; left: 0; content: ""; height: var(--filet-fort); border-radius: var(--radius-pill); background: var(--color-marque-sur-fond); transform: scaleX(0); transition: transform var(--duration-fast) var(--ease); }
@@ -143,23 +150,21 @@ small { font-size: 0.45em; font-weight: 600; }
 }
 /* flex-wrap : avec le texte à 200 % sur téléphone, « Se connecter » passe sous les icônes au lieu de sortir de l'écran. */
 .entete__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 1rem; margin-left: auto; }
-/* Bouton icône (loupe, thème, menu) : jamais marqué comme page courante, ni filet ni soulignement (règle « Menu sobre » :
-   seuls les liens texte du menu reçoivent le trait de la page courante). */
+/* Bouton icône (loupe, réglages d'affichage, menu) : jamais marqué comme page courante, ni filet ni soulignement (règle
+   « Menu sobre » : seuls les liens texte du menu reçoivent le trait de la page courante). */
 .icone-bouton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-small); text-decoration: none; }
 button.icone-bouton { padding: 0; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .icone-bouton[hidden] { display: none; }
-/* Bouton du thème : là dès la première image avec JavaScript (classe js, theme.js), sans attendre que theme.js retire
-   hidden à la fin de la lecture de la page (les icônes voisines bougeaient). Sans JavaScript : masqué. */
-.js .icone-bouton[data-theme-bascule] { display: grid; }
 .icone-bouton:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .icone-bouton .ico { transition: transform var(--duration-fast) var(--ease-ressort); }
 .icone-bouton:hover .ico { transform: scale(1.12); }
-.lien-connexion { font-weight: 700; text-underline-offset: 0.25rem; }
+.lien-connexion { font-weight: 700; text-underline-offset: 0.25rem; translate: 0 var(--optique-ui); }
 .lien-connexion__court { display: none; }
 /* Visiteur : « Créer un compte » seulement quand la ligne a la place (sinon la fenêtre du compte le propose). */
 .entete .entete__inscription { display: none; }
 @container entete (min-width: 40em) {
-  .entete .entete__inscription { display: inline-flex; min-height: 2.75rem; padding-block: 0.5rem; }
+  /* Texte du bouton plus petit (15 px), ligne de base arrondie plus haut : décalé de deux fois l'écart (mesuré). */
+  .entete .entete__inscription { display: inline-flex; min-height: 2.75rem; padding-block: calc(0.5rem + 2 * var(--optique-ui)) calc(0.5rem - 2 * var(--optique-ui)); }
 }
 .avatar {
   display: grid;
@@ -447,8 +452,9 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   }
   .onglets a { display: grid; justify-items: center; gap: 0.125rem; min-height: 4rem; padding-top: 0.625rem; font-size: var(--step--2); text-align: center; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; color: var(--color-text-muted); }
   .onglets a > span { justify-self: stretch; min-width: 0; line-height: 1.15; }
-  /* « Moi » : l'avatar dessiné à la place d'une icône, à la taille des icônes voisines. */
-  .onglets a > .onglets__avatar { justify-self: center; width: 1.5em; height: 1.5em; margin-block: -0.125em; border-radius: 0.375em; }
+  /* « Moi » : l'avatar dessiné à la place d'une icône, à la taille des icônes voisines, sur le même axe (em de l'onglet :
+     la police propre de .avatar le grandissait de 5 px et descendait son libellé de 2 px). */
+  .onglets a > .onglets__avatar { justify-self: center; width: 1.5em; height: 1.5em; margin-block: -0.125em; border-radius: 0.375em; font-size: inherit; }
   /* Texte très agrandi (barre de moins de 18 fois la taille du texte : jamais à taille normale, 18,8 dès 320 px) : les
      cinq onglets gardent leur icône et leur nom (lu, masqué à l'écran) ; aucun ne disparaît, la navigation reste entière. */
   .onglets { container: onglets / inline-size; }
@@ -518,19 +524,11 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 }
 
 /* Réglages d'affichage (brique composants/panneau-accessibilite ; panneau : affichage.css et affichage.js, chargés au
-   premier clic). Bouton à côté du thème, avec JavaScript seulement. Effets posés en data-pref-* sur html avant le
-   premier affichage (layout.php pour un membre, sinon theme.js) : un confort, jamais une condition de lecture. Aucune
-   couleur en dur : quelques tokens recalculés depuis ceux du thème actif, sombre ou clair. */
+   premier clic). Seul bouton du thème de l'en-tête, avec JavaScript seulement. Effets posés en data-pref-* sur html
+   avant le premier affichage (layout.php pour un membre, sinon theme.js) : un confort, jamais une condition de lecture.
+   Aucune couleur en dur : quelques tokens recalculés depuis ceux du thème actif, sombre ou clair. */
 .affichage { display: none; }
 .js .affichage { display: block; }
-/* Ligne étroite (téléphone, texte agrandi) : le bouton du thème laisse sa place, le thème se choisit dans le panneau ; la
-   ligne reste une. Seuils mesurés à taille normale : 22,5 em avec l'avatar (360 px), 25,5 em avec « Se connecter ». */
-@container entete (max-width: 22.49em) {
-  .js .entete__actions > .icone-bouton[data-theme-bascule] { display: none; }
-}
-@container entete (max-width: 25.49em) {
-  .js .entete__actions:has(> .lien-connexion) > .icone-bouton[data-theme-bascule] { display: none; }
-}
 /* Taille du texte : tout est en rem, tout suit (WCAG 1.4.4). */
 :root[data-pref-texte="115"] { font-size: 115%; }
 :root[data-pref-texte="130"] { font-size: 130%; }
@@ -563,6 +561,12 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 /* Texte agrandi, espacé ou dans une police plus large : un titre fait d'un seul long mot se coupe au lieu de déborder de
    sa colonne (overflow-wrap: anywhere compte aussi dans la largeur minimale d'une grille). */
 :root:is([data-pref-texte], [data-pref-espacement], [data-pref-police]) :is(h1, h2, h3) { overflow-wrap: anywhere; hyphens: auto; }
+/* Texte espacé ou police de l'appareil (plus large que celles de la charte) : le texte courant aussi, et les champs
+   restent dans leur colonne. Mesuré à 320 px, texte à 200 % : titres des raccourcis de l'accueil, rangées « en binôme » de
+   Mes stats, lien du haut du profil, faits, distribution et date de visionnage des fiches débordaient de 2 à 63 px. Les
+   liens de la ligne du haut et des onglets gardent leurs règles (texte masqué ou réduit, pas de coupure). */
+:root:is([data-pref-espacement], [data-pref-police]) main :is(p, li, dt, dd, summary, label, a, span) { overflow-wrap: anywhere; }
+:root:is([data-pref-espacement], [data-pref-police]) main :is(input, select, textarea) { max-width: 100%; }
 /* Mouvement réduit, même si l'appareil ne le demande pas : comme la règle du réglage de l'appareil plus haut, transitions
    entre pages comprises ; les scripts le lisent par matchMedia (theme.js). */
 :root[data-pref-mouvement="reduit"] *,

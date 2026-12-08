@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Panneau « Réglages d'affichage » de l'en-tête (brique composants/panneau-accessibilite, adaptée à Kinzo) : thème, taille
-   du texte, contraste renforcé, liens soulignés, espacement du texte, mouvement réduit, police plus lisible.
+/* Fenêtre « Réglages d'affichage » de l'en-tête (brique composants/panneau-accessibilite, adaptée à Kinzo) : thème, taille
+   du texte, police plus lisible, contraste renforcé, liens soulignés, espacement du texte, mouvement réduit, en quatre
+   groupes (Thème, Texte, Lecture, Mouvement). Seule commande du thème de l'en-tête.
    Chargé par theme.js au premier clic sur [data-affichage-ouvrir] (ou quand un membre change de thème) ; charge sa
-   feuille (data-feuille du bouton) puis dessine le panneau, une seule fois, en DOM construit (aucun innerHTML).
+   feuille (data-feuille du bouton) puis dessine la fenêtre, une seule fois, en DOM construit (aucun innerHTML) : dialog
+   natif ouvert par showModal (focus gardé dedans, Échap et clic sur le fond la ferment, focus rendu au bouton).
    Réglages posés en data-pref-* sur html tout de suite, sans recharger ; gardés dans ce navigateur (clé kinzo-affichage,
    lue par theme.js avant le premier affichage) et, pour un membre (data-url du bouton), enregistrés avec son compte
    (POST avec le jeton CSRF ; App\Membre\MembreController::affichage), posés ensuite par le serveur sur chaque appareil.
@@ -19,12 +21,14 @@
   const THEMES = [['dark', 'Sombre'], ['light', 'Clair']];
   // Même liste que App\Membre\Preferences::OPTIONS : nom => [valeur sur html, libellé, aide].
   const OPTIONS = {
-    contraste: ['renforce', 'Contraste renforcé', 'Texte secondaire, filets et contours plus marqués.'],
-    liens: ['souligne', 'Souligner les liens', 'Chaque lien souligné, pas seulement dans le texte.'],
-    espacement: ['large', 'Espacer le texte', 'Plus d’air entre les lignes, les mots et les lettres.'],
-    mouvement: ['reduit', 'Réduire les animations', 'Ni mouvement ni effet animé, même si ton appareil ne le demande pas.'],
-    police: ['lisible', 'Police plus lisible', 'Police de ton appareil, aux lettres plus ouvertes, titres compris.'],
+    contraste: ['renforce', 'Contraste renforcé', 'Textes discrets, filets et contours plus nets.'],
+    liens: ['souligne', 'Souligner les liens', 'Tous les liens, pas seulement ceux du texte.'],
+    espacement: ['large', 'Espacer le texte', 'Plus d’air entre lignes, mots et lettres.'],
+    mouvement: ['reduit', 'Réduire les animations', 'Aucun effet animé, quel que soit ton appareil.'],
+    police: ['lisible', 'Police plus lisible', 'Celle de ton appareil, aux lettres plus ouvertes.'],
   };
+  // Groupes de la fenêtre : légende => interrupteurs (la taille du texte ouvre le groupe Texte).
+  const GROUPES = [['Texte', ['police']], ['Lecture', ['contraste', 'liens', 'espacement']], ['Mouvement', ['mouvement']]];
   const membre = Boolean(bouton.dataset.url && bouton.dataset.jeton);
   const media = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let panneau = null;
@@ -81,6 +85,9 @@
   };
 
   const changer = (nom, valeur) => {
+    // La phrase d'un geste précédent (Réinitialiser, refus) ne reste pas sous un autre réglage.
+    const phrase = panneau && panneau.querySelector('[data-affichage-annonce]');
+    if (phrase) phrase.textContent = '';
     if (nom === 'theme') {
       // theme.js pose le thème, met ses commandes à jour et enregistre (kinzo:theme ramène ce panneau à jour).
       if (window.KinzoTheme) window.KinzoTheme.poser(valeur);
@@ -100,32 +107,80 @@
     enfants.forEach((x) => e.append(x));
     return e;
   };
-  const segments = (nom, legende, choix) => el('fieldset', { class: 'affichage__groupe' },
-    el('legend', { class: 'affichage__legende' }, legende),
-    el('div', { class: 'affichage__segments' }, ...choix.map(([valeur, libelle]) => el('label', { class: 'affichage__segment' },
+  // Icône de la croix (tracé de partials/icone.php, « fermer »), décorative : le nom est porté par le bouton.
+  const croix = () => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    const trace = document.createElementNS(ns, 'path');
+    Object.entries({ class: 'ico', width: '1.25em', height: '1.25em', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }).forEach(([k, v]) => svg.setAttribute(k, v));
+    Object.entries({ d: 'M6 6 L18 18 M18 6 L6 18', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }).forEach(([k, v]) => trace.setAttribute(k, v));
+    svg.append(trace);
+    return svg;
+  };
+  // Commande segmentée (radios natifs : flèches du clavier) ; la taille du texte montre chaque choix à sa taille.
+  const rail = (nom, choix) => el('div', { class: 'affichage__segments' + (nom === 'texte' ? ' affichage__segments--tailles' : '') },
+    ...choix.map(([valeur, libelle]) => el('label', { class: 'affichage__segment' },
       el('input', { type: 'radio', name: 'affichage-' + nom, value: valeur, 'data-affichage': nom }),
-      el('span', {}, libelle)))));
+      nom === 'texte'
+        ? el('span', { class: 'affichage__choix' }, el('span', { class: 'affichage__exemple', 'aria-hidden': 'true' }, 'Aa'), el('span', {}, libelle))
+        : el('span', { class: 'affichage__choix' }, libelle))));
+  // Interrupteur : toute la ligne est son libellé (un clic n'importe où la bascule) ; nom court, aide en description.
+  const interrupteur = (nom) => {
+    const [, libelle, aide] = OPTIONS[nom];
+    return el('li', {}, el('label', { class: 'affichage__option' },
+      el('span', { class: 'affichage__texte' },
+        el('span', { class: 'affichage__libelle', id: 'affichage-' + nom + '-nom' }, libelle),
+        el('span', { class: 'affichage__aide', id: 'affichage-' + nom + '-aide' }, aide)),
+      el('input', { class: 'affichage__interrupteur', type: 'checkbox', role: 'switch', 'data-affichage': nom, 'aria-labelledby': 'affichage-' + nom + '-nom', 'aria-describedby': 'affichage-' + nom + '-aide' })));
+  };
+  const groupe = (legende, ...contenu) => el('fieldset', { class: 'affichage__groupe' }, el('legend', { class: 'affichage__legende' }, legende), ...contenu);
   const construire = () => {
-    const options = el('ul', { class: 'affichage__options' }, ...Object.entries(OPTIONS).map(([nom, [, libelle, aide]]) => el('li', { class: 'affichage__option' },
-      el('label', { class: 'affichage__libelle', for: 'affichage-' + nom }, libelle),
-      el('input', { class: 'affichage__interrupteur', type: 'checkbox', role: 'switch', id: 'affichage-' + nom, 'data-affichage': nom, 'aria-describedby': 'affichage-' + nom + '-aide' }),
-      el('p', { class: 'affichage__aide', id: 'affichage-' + nom + '-aide' }, aide))));
-    const p = el('div', { class: 'affichage__panneau', id: 'affichage-panneau', role: 'group', 'aria-labelledby': 'affichage-titre', hidden: true },
-      el('p', { class: 'affichage__titre', id: 'affichage-titre' }, 'Réglages d’affichage'),
-      el('p', { class: 'affichage__intro' }, membre ? 'Enregistrés avec ton compte, sur tous tes appareils.' : 'Gardés dans ce navigateur, sans cookie.'),
-      segments('theme', 'Thème', THEMES),
-      segments('texte', 'Taille du texte', TAILLES),
-      options,
+    const [texte, lecture, mouvement] = GROUPES.map(([, noms]) => el('ul', { class: 'affichage__options' }, ...noms.map(interrupteur)));
+    const p = el('dialog', { class: 'fenetre fenetre--affichage', id: 'affichage-panneau', 'aria-labelledby': 'affichage-titre', 'aria-describedby': 'affichage-intro' },
+      el('div', { class: 'affichage__tete' },
+        el('h2', { class: 'affichage__titre', id: 'affichage-titre' }, 'Réglages d’affichage'),
+        el('button', { class: 'icone-bouton affichage__fermer', type: 'button', 'aria-label': 'Fermer', title: 'Fermer', 'data-affichage-fermer': true }, croix())),
+      el('div', { class: 'affichage__corps' },
+        groupe('Thème', rail('theme', THEMES)),
+        groupe(GROUPES[0][0], el('fieldset', { class: 'affichage__sous-groupe' }, el('legend', { class: 'sr' }, 'Taille du texte'), rail('texte', TAILLES)), texte),
+        groupe(GROUPES[1][0], lecture),
+        groupe(GROUPES[2][0], mouvement)),
       el('div', { class: 'affichage__pied' },
+        el('p', { class: 'affichage__intro', id: 'affichage-intro' }, membre ? 'Enregistrés avec ton compte, sur tous tes appareils.' : 'Gardés dans ce navigateur, sans cookie.'),
         el('button', { class: 'bouton-secondaire', type: 'button', 'data-affichage-reinitialiser': true }, 'Réinitialiser'),
-        el('button', { class: 'bouton-secondaire', type: 'button', 'data-affichage-fermer': true }, 'Fermer')),
-      el('p', { class: 'sr', role: 'status', 'data-affichage-annonce': true }));
-    bouton.after(p);
+        // Résultat de Réinitialiser ou d'un enregistrement refusé : une phrase dans la fenêtre, lue aussi (status).
+        el('p', { class: 'affichage__annonce', role: 'status', 'data-affichage-annonce': true })));
+    document.body.append(p);
     bouton.setAttribute('aria-controls', p.id);
+    // Fermé (Échap, croix, clic sur le fond) : focus rendu au bouton de l'en-tête.
+    p.addEventListener('close', () => {
+      bouton.setAttribute('aria-expanded', 'false');
+      bouton.focus();
+    });
+    // Comme les autres fenêtres (site.js) : Tab boucle dans la fenêtre ; fond touché (appui commencé dessus) : fermée.
+    p.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const f = [...p.querySelectorAll('button, input')].filter((x) => !x.disabled && x.getClientRects().length > 0 && (x.type !== 'radio' || x.checked));
+      if (f.length === 0) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    const surFond = (e) => {
+      if (e.target !== p) return false;
+      const r = p.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let appuiFond = false;
+    p.addEventListener('pointerdown', (e) => { appuiFond = surFond(e); });
     p.addEventListener('click', (e) => {
       const cible = e.target instanceof Element ? e.target : null;
       if (!cible) return;
-      if (cible.closest('[data-affichage-fermer]')) { basculer(false); bouton.focus(); return; }
+      if (cible === p) {
+        if (appuiFond && surFond(e)) basculer(false);
+        appuiFond = false;
+        return;
+      }
+      if (cible.closest('[data-affichage-fermer]')) { basculer(false); return; }
       if (cible.closest('[data-affichage-reinitialiser]')) {
         const depart = { ...lire(), texte: '100' };
         Object.keys(OPTIONS).forEach((nom) => { depart[nom] = false; });
@@ -133,7 +188,7 @@
         garder(depart);
         synchroniser();
         enregistrer();
-        annoncer('Réglages d’affichage remis comme au départ ; le thème ne change pas.');
+        annoncer('Remis comme au départ. Le thème ne change pas.');
       }
     });
     return p;
@@ -169,12 +224,12 @@
     return feuille;
   };
 
-  /* ------------------------------------------------------------ ouvrir et fermer (Échap, clic à côté, focus qui part) */
+  /* ------------------------------------------------------------ ouvrir et fermer (fenêtre modale : Échap natif, croix,
+     clic sur le fond ; l'événement close rend le focus au bouton) */
   const basculer = (ouvert) => {
-    const ouvrir = typeof ouvert === 'boolean' ? ouvert : bouton.getAttribute('aria-expanded') !== 'true';
+    const ouvrir = typeof ouvert === 'boolean' ? ouvert : !(panneau && panneau.open);
     if (!ouvrir) {
-      if (panneau) panneau.hidden = true;
-      bouton.setAttribute('aria-expanded', 'false');
+      if (panneau && panneau.open) panneau.close();
       return Promise.resolve();
     }
     bouton.setAttribute('aria-busy', 'true');
@@ -182,28 +237,18 @@
       bouton.removeAttribute('aria-busy');
       panneau = panneau || construire();
       synchroniser();
-      panneau.hidden = false;
+      if (!panneau.open) panneau.showModal();
       bouton.setAttribute('aria-expanded', 'true');
     });
   };
   bouton.addEventListener('click', () => { if (bouton.getAttribute('aria-busy') !== 'true') basculer(); });
-  document.addEventListener('click', (e) => {
-    if (!panneau || panneau.hidden || !(e.target instanceof Node)) return;
-    if (!panneau.contains(e.target) && !bouton.contains(e.target)) basculer(false);
-  });
-  // Échap : arrêté ici (capture) pour ne fermer que le panneau, jamais une fenêtre ouverte derrière (rule lecons-securite).
+  // Échap : la fenêtre se ferme seule (dialog natif) ; arrêté ici (capture) pour ne fermer rien d'autre derrière, menu du
+  // compte compris (rule lecons-securite).
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !panneau || panneau.hidden) return;
-    e.stopPropagation();
-    basculer(false);
-    bouton.focus();
+    if (e.key === 'Escape' && panneau && panneau.open) e.stopPropagation();
   }, true);
-  document.addEventListener('focusout', (e) => {
-    if (!panneau || panneau.hidden || !e.relatedTarget || !(e.target instanceof Node) || !panneau.contains(e.target)) return;
-    if (!panneau.contains(e.relatedTarget) && e.relatedTarget !== bouton) basculer(false);
-  });
 
-  // Thème changé ailleurs (bouton de l'en-tête, Réglages) ; autre onglet de ce navigateur.
+  // Thème changé ailleurs (Réglages) ; autre onglet de ce navigateur.
   document.addEventListener('kinzo:theme', synchroniser);
   window.addEventListener('storage', (e) => {
     if (e.key !== CLE || racine.getAttribute('data-preferences') === 'compte') return;

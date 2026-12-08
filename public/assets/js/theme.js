@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Thème : sombre par défaut. Le choix du thème clair reste dans ce navigateur (préférence légère, aucun cookie).
    Chargé dans le head sans defer, pour poser le thème avant le premier affichage.
-   Deux commandes, même état : le bouton de l'en-tête (aria-pressed) et le choix « Thème » des Réglages (F36, radios
-   [data-theme-choix]) ; sans JavaScript, ni l'un ni l'autre n'apparaît.
+   Deux commandes, même état : le choix « Thème » de la fenêtre des réglages d'affichage (bouton de l'en-tête,
+   affichage.js) et celui des Réglages (F36, radios [data-theme-choix]) ; sans JavaScript, ni l'un ni l'autre n'apparaît.
    Aussi, parce qu'il faut les poser avant le premier affichage : images qui arrivent et transitions entre pages. */
 (function () {
   var racine = document.documentElement;
@@ -57,12 +57,10 @@
   document.addEventListener('DOMContentLoaded', function () {
     if (racine.dataset.themePret) return;
     racine.dataset.themePret = '1';
-    var bouton = document.querySelector('[data-theme-bascule]');
     var choix = document.querySelector('[data-theme-choix]');
     var actuel = function () { return racine.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; };
     var afficher = function () {
       var theme = actuel();
-      if (bouton) bouton.setAttribute('aria-pressed', String(theme === 'light'));
       if (choix) {
         choix.querySelectorAll('input[name="theme"]').forEach(function (radio) { radio.checked = radio.value === theme; });
       }
@@ -75,7 +73,7 @@
       document.dispatchEvent(new CustomEvent('kinzo:theme'));
       if (racine.hasAttribute('data-preferences')) charger().then(function () { window.Affichage.enregistrer(); }, function () {});
     };
-    // Troisième commande du thème : le panneau des réglages d'affichage (affichage.js).
+    // Commande du thème de la fenêtre des réglages d'affichage (affichage.js).
     window.KinzoTheme = { poser: poser, actuel: actuel };
     /* Réglages d'affichage : script du panneau chargé au premier clic sur son bouton (adresse versionnée posée par
        layout.php ; affichage.js charge ensuite sa feuille et dessine le panneau), ou quand un membre change de thème. */
@@ -100,10 +98,6 @@
       });
     }
     afficher();
-    if (bouton) {
-      bouton.hidden = false;
-      bouton.addEventListener('click', function () { poser(actuel() === 'light' ? 'dark' : 'light'); });
-    }
     if (choix) {
       choix.hidden = false;
       choix.addEventListener('change', function (e) {

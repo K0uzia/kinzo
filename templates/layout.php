@@ -189,10 +189,9 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
     </nav>
 <?php endif ?>
     <div class="entete__actions">
-      <button class="icone-bouton" type="button" data-theme-bascule aria-pressed="false" aria-label="Thème clair" title="Thème clair" hidden><?php partial('icone', ['nom' => 'theme']) ?></button>
-<?php // Réglages d'affichage : panneau, sa feuille et son script chargés au premier clic (theme.js) ; avec JavaScript seulement (site.css). Membre : enregistrés avec le compte. ?>
+<?php // Réglages d'affichage, thème compris (seule commande du thème de l'en-tête) : fenêtre, sa feuille et son script chargés au premier clic (theme.js) ; avec JavaScript seulement (site.css). Membre : enregistrés avec le compte. ?>
       <div class="affichage">
-        <button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d'affichage" title="Réglages d'affichage" data-script="<?= e(asset('/assets/js/affichage.js')) ?>" data-feuille="<?= e(asset('/assets/css/affichage.css')) ?>"<?php if (isset($racine['data-preferences'])): ?> data-url="<?= e(\App\Membre\MembreMails::chemin('affichage/')) ?>" data-jeton="<?= e(\App\Core\Csrf::token()) ?>"<?php endif ?>><?php partial('icone', ['nom' => 'affichage']) ?></button>
+        <button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d'affichage" aria-haspopup="dialog" title="Réglages d'affichage" data-script="<?= e(asset('/assets/js/affichage.js')) ?>" data-feuille="<?= e(asset('/assets/css/affichage.css')) ?>"<?php if (isset($racine['data-preferences'])): ?> data-url="<?= e(\App\Membre\MembreMails::chemin('affichage/')) ?>" data-jeton="<?= e(\App\Core\Csrf::token()) ?>"<?php endif ?>><?php partial('icone', ['nom' => 'affichage']) ?></button>
       </div>
       <a class="icone-bouton" href="/recherche/" aria-label="Rechercher" data-recherche-ouvrir<?= str_starts_with($chemin, '/recherche/') ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'recherche']) ?></a>
 <?php if ($compte): ?>
