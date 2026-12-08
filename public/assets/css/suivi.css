@@ -157,8 +157,10 @@
   }
   body:has(> .prochain-barre) .p10-panneau .bouton-vu--grand:hover { border-color: var(--color-accent); }
   .resultats__ligne { grid-template-columns: minmax(0, 1fr); margin-inline: -0.75rem; }
-  .resultat__actions { flex-direction: row; padding: 0 0.75rem; }
+  /* Texte agrandi : « Vu » et « Ajouter » passent l'un sous l'autre quand ils ne tiennent plus côte à côte. */
+  .resultat__actions { flex-flow: row wrap; padding: 0 0.75rem; }
   .resultat__actions form { flex: 1; }
+  .resultat__actions > .bouton-secondaire { flex: 1 1 6rem; width: auto; }
 }
 
 /* Statut écrit en toutes lettres avec sa couleur (un point devant le mot, jamais la couleur seule). */

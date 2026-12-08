@@ -33,14 +33,18 @@
 }
 .fiche-heros__image, .fiche-heros__image img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .fiche-heros__image img { object-fit: cover; object-position: center 20%; }
+/* Dégradé latéral calé sur la colonne de texte (40 rem depuis le bord du conteneur), plus en pourcentage de l'écran :
+   encore 85 % d'opacité au bout de la plus longue ligne, puis l'image revient. Mesuré sur une image toute blanche (pire
+   cas) : 4,5:1 au moins pour le texte courant, 3:1 pour le titre, de 1024 à 2560 px. */
 .fiche-heros__scene::after {
+  --h-texte-fin: calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2 + 40rem);
   position: absolute;
   inset: 0;
   content: "";
   background:
     linear-gradient(to top, var(--h-fond) 0%, color-mix(in srgb, var(--h-fond) 80%, transparent) 30%, transparent 65%),
     linear-gradient(to bottom, color-mix(in srgb, var(--h-fond) 75%, transparent) 0%, transparent 30%),
-    linear-gradient(to right, color-mix(in srgb, var(--h-fond) 94%, transparent) 0%, color-mix(in srgb, var(--h-fond) 65%, transparent) 45%, transparent 75%);
+    linear-gradient(to right, color-mix(in srgb, var(--h-fond) 94%, transparent) 0%, color-mix(in srgb, var(--h-fond) 85%, transparent) var(--h-texte-fin), transparent calc(var(--h-texte-fin) + 20rem));
 }
 .fiche-heros__scene > .ariane, .fiche-heros__texte { position: relative; z-index: 1; }
 .fiche-heros .ariane ol { color: var(--h-texte); }
@@ -345,7 +349,8 @@
 .fiche-episodes .episodes--fiche .episode--suivant { border-color: color-mix(in srgb, var(--color-marque-sur-fond) 55%, transparent); background: color-mix(in srgb, var(--color-marque) 10%, transparent); }
 .fiche-episodes .episodes--fiche .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
 .fiche-episodes .episodes--fiche .episode__num { font: 700 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.fiche-episodes .episodes--fiche .episode--vu .episode__num { color: color-mix(in srgb, var(--color-text-muted) 55%, transparent); }
+/* Numéro d'un épisode vu : plus discret, 3:1 au moins sur la ligne dans les deux thèmes (grand texte). */
+.fiche-episodes .episodes--fiche .episode--vu .episode__num { color: color-mix(in srgb, var(--color-text-muted) 80%, transparent); }
 .fiche-episodes .episodes--fiche .episode--suivant .episode__num { color: var(--color-marque-sur-fond); }
 .episode__corps { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
 .episode__corps > details[open] { flex-basis: 100%; }
@@ -375,6 +380,17 @@
 .fiche-episodes .episodes--fiche .case--faite .ico { scale: 1; }
 .fiche-episodes .episodes--fiche .episode--suivant .case:not(.case--faite) { border-color: var(--color-marque-sur-fond); }
 .fiche-episodes .episodes--fiche .episode--suivant :focus-visible { outline-color: color-mix(in srgb, var(--color-focus) 85%, var(--color-text)); }
+/* Grand écran : épisodes sur deux colonnes (trois au-delà de 96 rem), lus de gauche à droite (01 02, 03 04), dans
+   l'ordre du clavier ; une ligne pleine largeur laissait un grand vide entre le titre et la durée. Une rangée prend la
+   hauteur de son plus haut épisode (résumé ouvert) : rien ne change de colonne. Texte agrandi : la largeur en rem
+   baisse, une seule colonne. */
+.fiche-episodes > .conteneur { container: fiche-episodes / inline-size; }
+@container fiche-episodes (min-width: 60rem) {
+  .fiche-episodes .episodes--fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-4); }
+}
+@container fiche-episodes (min-width: 96rem) {
+  .fiche-episodes .episodes--fiche { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .fiche-episodes__pied { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
 .oeuvre-saison { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: var(--space-4); }
 .oeuvre-saison__affiche { padding: 0; }

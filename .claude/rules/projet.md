@@ -184,7 +184,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 6 | Recette de la V0 | PV de recette | validation 4 | validé le 2026-12-06 (v3) |
 | 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | reportée (2026-12-06), procédure prête |
 | 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | reporté avec l'étape 7 |
-| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 livrée en local (2026-12-07) ; V3 en cours (2026-12-07) |
+| 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 livrée en local (2026-12-07) ; V3 intégrée en local (commits du 2026-12-08), à montrer à l'humain |
 
 ## À fournir
 

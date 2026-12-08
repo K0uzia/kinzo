@@ -26,7 +26,7 @@
 :root:has(.fenetre:modal) { scrollbar-gutter: stable; overflow: hidden; }
 .fenetre :focus-visible { outline-color: var(--color-focus); }
 /* Compte : la croix reste en haut, seul le corps défile (inscription sur téléphone) ; la croix ne couvre jamais un champ. */
-.fenetre.fenetre--compte { padding: 0; overflow: hidden; }
+.fenetre.fenetre--compte { container-type: inline-size; padding: 0; overflow: hidden; }
 .fenetre--compte[open] { display: flex; flex-direction: column; }
 .fenetre__fermer { flex: none; align-self: flex-end; margin: var(--space-2) var(--space-2) 0; }
 .fenetre__corps { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow: auto; scroll-padding-block: var(--space-3); }
@@ -47,7 +47,8 @@
   margin: calc(var(--entete-h, 4.5rem) + 0.75rem) auto auto;
   padding: var(--space-3);
 }
-.fenetre-recherche { display: grid; gap: var(--space-2); }
+/* Colonne bornée : le champ de recherche (largeur propre d'un input) n'élargit pas la fenêtre, la croix reste visible. */
+.fenetre-recherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .fenetre-recherche__libelle { padding-inline: var(--space-2); font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
 .fenetre-recherche__ligne {
   display: flex;
@@ -97,6 +98,12 @@
   .fenetre { padding: var(--space-5) var(--space-3) var(--space-3); }
   .fenetre__corps { padding: 0 var(--space-3) var(--space-3); }
   .fenetre--recherche { width: calc(100% - 1rem); margin-top: calc(var(--entete-h, 4rem) + 0.5rem); padding: var(--space-2); }
+}
+/* Fenêtre du compte très étroite en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale) : marges
+   intérieures réduites, le bouton tient dans la fenêtre. */
+@container (max-width: 9rem) {
+  .fenetre__corps { padding-inline: var(--space-2); }
+  .fenetre--compte .bouton { padding-inline: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fenetre, .fenetre::backdrop, .fenetre-recherche__resultat { transition: none; }

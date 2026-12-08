@@ -8,7 +8,7 @@
 
 /* Recherche : un champ sur toute la largeur, filtres en rangée, résultats en lignes cliquables. */
 .recherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: 3rem; }
-.recherche__formulaire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.recherche__formulaire { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 .recherche__formulaire label { font-weight: 600; }
 .recherche__ligne { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .recherche__ligne input { flex: 1 1 16rem; min-width: 0; min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius); font: 400 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); background: var(--color-surface); }
@@ -43,7 +43,7 @@
   background: var(--color-surface);
 }
 .recherche__appliquer[hidden], .resultats[hidden], .recherche__pages[hidden], .recherche__pages a[hidden] { display: none; }
-.recherche__resultats { display: grid; gap: var(--space-3); }
+.recherche__resultats { container-type: inline-size; display: grid; gap: var(--space-3); }
 .recherche__resultats h2 { font-size: var(--step-1); }
 .recherche__resultats[aria-busy="true"] .resultats { opacity: 0.6; transition: opacity var(--duration-fast) var(--ease); }
 
@@ -53,6 +53,14 @@
   .recherche__choix, .recherche__choix .champ { width: 100%; }
   /* Texte agrandi : la liste et son champ suivent la largeur de l'écran, pas leur plus longue option. */
   .recherche__choix .champ { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+}
+/* Formulaire et résultats très étroits en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale) :
+   « Chercher » sans sa loupe décorative et moins rembourré, il tient dans la largeur de l'écran. */
+@container (max-width: 12rem) {
+  .recherche__ligne .bouton { padding-inline: 1rem; }
+  .recherche__ligne .bouton .ico { display: none; }
+  /* L'année passe sous le type au lieu d'être coupée par la ligne fixe des cartes. */
+  .recherche .resultat__meta { flex-wrap: wrap; white-space: normal; }
 }
 
 /* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */

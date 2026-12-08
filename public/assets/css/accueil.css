@@ -6,9 +6,10 @@
 /* minmax(0, 1fr) : le champ et « Chercher » rétrécissent à 320 px au lieu d'élargir la page. */
 .tendances__recherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; max-width: 40rem; margin-block: 1rem 0.5rem; }
 .tendances__recherche label { font-weight: 600; }
-.tendances__ligne { display: flex; gap: 0.75rem; }
+/* Rangée qui passe à la ligne : texte agrandi à 200 % sur 320 px, « Chercher » descend sous le champ. */
+.tendances__ligne { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .tendances__ligne input {
-  flex: 1;
+  flex: 1 1 9rem;
   min-width: 0;
   min-height: var(--target);
   padding: 0.5rem 1rem;
@@ -38,7 +39,7 @@
 .etapes-p10 p { max-width: 30rem; color: var(--color-text-muted); }
 
 /* Ce que Kinzo te promet : bande rouge fauteuil, titre et lien à gauche, promesses en deux colonnes. */
-.promesses { padding-block: var(--space-5); }
+.promesses { container-type: inline-size; padding-block: var(--space-5); }
 .promesses__bande {
   display: grid;
   grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
@@ -60,9 +61,17 @@
 @media (max-width: 63.99rem) {
   .tendances__affiches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .etapes-p10 { grid-template-columns: 1fr; }
-  .promesses__bande { grid-template-columns: 1fr; }
+  .promesses__bande { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 47.99rem) {
   .tendances__affiches { gap: 0.75rem; }
-  .promesses__liste { grid-template-columns: 1fr; }
+  .promesses__liste { grid-template-columns: minmax(0, 1fr); }
+}
+/* Bande très étroite en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale, 18 rem dès 320 px) : marge
+   intérieure réduite et coche au-dessus de sa promesse, le texte garde toute la largeur de la bande. */
+@container (max-width: 12rem) {
+  .promesses__bande { padding: 1rem; }
+  .promesses__tete .p10-vs__lien { padding-inline: 0.5rem; }
+  .promesses__liste li { grid-template-columns: minmax(0, 1fr); }
+  .promesses__ico { grid-row: auto; }
 }

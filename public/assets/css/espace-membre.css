@@ -203,6 +203,13 @@
   box-shadow: var(--shadow);
 }
 .mbr-carte > * { margin: 0; }
+/* Page très étroite en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale) : marges intérieures réduites,
+   le formulaire et son bouton tiennent dans l'écran. */
+.mbr--auth { container-type: inline-size; }
+@container (max-width: 9rem) {
+  .mbr-carte { padding: var(--space-3); }
+  .mbr-carte .bouton { padding-inline: 0.5rem; }
+}
 .mbr-carte__surtitre {
   margin: 0;
   font-size: var(--step--1);
