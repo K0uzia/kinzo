@@ -262,7 +262,10 @@ $_GET = [];
 $_SERVER['REQUEST_URI'] = '/incontournables/';
 [$html] = $appeler(static fn () => L::index());
 $ok(str_contains($html, '<meta name="robots" content="noindex">') && str_contains($html, '<h1>Incontournables</h1>'), 'page Incontournables : noindex, un seul titre');
-$commencees = substr($html, (int) strpos($html, 't-commencees'), (int) strpos($html, 't-toutes') - (int) strpos($html, 't-commencees'));
+// Section « Mes listes commencées » : jusqu'à « Les autres listes », ou jusqu'à la fin du contenu quand toutes sont
+// commencées (sans section suivante, la longueur négative coupait la page selon la taille du pied de page).
+$debutCommencees = (int) strpos($html, 't-commencees');
+$commencees = substr($html, $debutCommencees, (int) (strpos($html, 't-toutes') ?: strpos($html, '</main>')) - $debutCommencees);
 $ok(strpos($commencees, '/incontournables/anime/') < strpos($commencees, '/incontournables/horreur/') && str_contains($commencees, '2</span> / 21 vus'), 'page Listes : listes commencées, la plus avancée d\'abord (1 sur 3 avant 2 sur 21)');
 $ap = Listes::apercus();
 $ok(count($ap['horreur']) === 4 && count($ap['anime']) === 2 && array_intersect(array_column($ap['horreur'], 'id'), array_column($ap['anime'], 'id')) === [], 'mosaïque : quatre affiches au plus par liste (titres sans affiche écartés), jamais reprises d\'une liste voisine');

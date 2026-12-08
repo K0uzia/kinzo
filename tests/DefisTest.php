@@ -417,8 +417,10 @@ $favorisBen = static function (array $query = []) use ($get, $appeler): string {
 $html = $favorisBen();
 $ok(str_contains($html, 'Défis en favori') && str_contains($html, 'href="' . $public['adresse'] . '"') && str_contains($html, '1 défi') && str_contains($html, 'defis.css'), 'Mes favoris : le défi en carte, compté dans la phrase, feuille des défis posée');
 $ok(str_contains($favorisBen(['type' => 'defi']), 'href="' . $public['adresse'] . '"'), 'Mes favoris : filtre ?type=defi');
-$blocProfil = App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben);
-$ok(str_contains($blocProfil, 'Défis en favori') && str_contains($blocProfil, 'href="' . $public['adresse'] . '"'), 'profil : le défi en favori montré');
+// Profil de ben lu par son amie ana : ses favoris y sont ; chez lui, ils ont leur onglet (refonte des parcours, 2026-12-08).
+$blocProfil = App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ana);
+$ok(str_contains($blocProfil, 'Défis en favori') && str_contains($blocProfil, 'href="' . $public['adresse'] . '"')
+    && !str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), 'Défis en favori'), 'profil : le défi en favori montré à un ami, onglet Mes favoris chez soi');
 Defis::modifier($ana, $public['id'], ['nom' => 'Frissons', 'visibilite' => 'prive', 'sur_profil' => '1']);
 $html = $favorisBen();
 $ok(str_contains($html, '<h1>Mes favoris</h1>') && !str_contains($html, $public['adresse']) &&!str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), $public['adresse']) && Favoris::est($ben, 'defi', $public['id']),

@@ -33,20 +33,21 @@
    (comme la comparaison et le binôme de canapé), onglets qui sont de vrais liens, tête compacte des sous-pages, rail
    d'affiches commun à toutes les galeries, top 10 en vitrine, stats en bref, avis en liste sans cadre. */
 
-/* Bandeau : avatar crème en grand, pseudo en très grand, chiffres en une ligne, lien avec le lecteur à droite. */
-.profil-scene { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4) clamp(1.5rem, 3vw, 3rem); margin-top: var(--space-2); padding: clamp(1.5rem, 1rem + 2vw, 3rem) clamp(1.5rem, 1rem + 3vw, 3.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+/* Haut compact (refonte des parcours, 2026-12-08, maquette refonte-parcours/@pseudo.md) : avatar crème, pseudo, lien avec
+   le lecteur, chiffres sur une ligne (lien vers les stats), lien avec le lecteur à droite ; onglets dans le premier écran. */
+.profil-scene { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) clamp(1rem, 2.5vw, 2.5rem); margin-top: var(--space-2); padding: clamp(1rem, 0.75rem + 1vw, 1.75rem) clamp(1rem, 0.5rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
 .profil-scene :focus-visible { outline-color: var(--color-marque-2-texte); }
-.profil-scene__avatar { width: clamp(6.5rem, 4rem + 6vw, 11rem); height: clamp(6.5rem, 4rem + 6vw, 11rem); border-radius: var(--radius-grand); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
-.profil-scene__texte { display: grid; justify-items: start; gap: var(--space-2); min-width: 0; }
-.profil-scene h1 { font-size: clamp(2.5rem, 1.5rem + 4vw, 4rem); line-height: 0.95; overflow-wrap: anywhere; }
-.profil-scene__visibilite { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; padding: 0.125rem 0.75rem; border: 1px solid var(--color-marque-2-texte); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; }
-.profil-scene__lien, .profil-scene__commun { margin: 0; font-weight: 600; }
+.profil-scene__avatar { width: 5rem; height: 5rem; border-radius: var(--radius-grand); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.profil-scene__texte { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-scene h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); line-height: 1; overflow-wrap: anywhere; }
+.profil-scene__lien { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; font-weight: 600; }
+.profil-scene__visibilite { display: inline-flex; align-items: center; gap: var(--space-1); }
+.profil-scene__commun { margin: 0; font-weight: 600; }
 .profil-scene .message { color: inherit; }
-.profil-scene__chiffres { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-2) 0 0; }
-.profil-scene__chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.125rem; }
-.profil-scene__chiffres dt { font-size: var(--step--1); font-weight: 600; }
-.profil-scene__chiffres dd { margin: 0; font: 700 clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
-.profil-scene__relation { position: relative; display: grid; justify-items: center; gap: var(--space-3); }
+.profil-scene__chiffres { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); min-height: var(--target); font-weight: 600; text-decoration: none; color: inherit; }
+.profil-scene__chiffres strong { font: 700 var(--step-1)/1.3 var(--font-titres); font-variant-numeric: tabular-nums; }
+.profil-scene__chiffres:hover > span:not(.sr) { text-decoration: underline; text-underline-offset: 0.25em; }
+.profil-scene__relation { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3); }
 .profil-scene__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); }
 .profil-scene__actions form { margin: 0; }
 /* Boutons sur l'aplat rouge : le principal en crème, le secondaire en contour crème. */
@@ -59,10 +60,11 @@
 .profil-scene__menu .ami-menu__panneau { color: var(--color-text); }
 .profil-scene__etat { margin: 0; padding: 0.5rem 1rem; border: 1px dashed currentColor; border-radius: var(--radius); font-weight: 700; }
 /* Anneau de la page Amis, redessiné en crème sur le rouge. */
-.anneau--scene .anneau__rond { width: 6.5rem; height: 6.5rem; }
+.anneau--scene { grid-auto-flow: column; align-items: center; gap: var(--space-2); text-align: left; }
+.anneau--scene .anneau__rond { width: 5rem; height: 5rem; }
 .anneau--scene .anneau__fond { stroke: color-mix(in srgb, var(--color-marque-2-texte) 30%, transparent); }
 .anneau--scene .anneau__part { stroke: var(--color-marque-2-texte); }
-.anneau--scene .anneau__chiffre { font-size: var(--step-2); color: inherit; }
+.anneau--scene .anneau__chiffre { font-size: var(--step-1); color: inherit; }
 .anneau--scene .anneau__libelle { font-size: var(--step--1); color: inherit; }
 
 /* Onglets du profil : profil-onglets.css, chargée juste après celle-ci. */
@@ -242,17 +244,16 @@
   .profil-scene__relation { display: flex; flex-wrap: wrap; grid-column: 1 / -1; justify-self: start; justify-content: flex-start; align-items: center; gap: var(--space-3) var(--space-4); }
 }
 @media (max-width: 47.99rem) {
-  .profil-scene { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
-  .profil-scene__texte { justify-items: center; }
-  .profil-scene__chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); width: 100%; }
-  .profil-scene__relation { justify-self: center; justify-content: center; }
-  .profil-scene { gap: var(--space-3); padding: var(--space-4) var(--space-3); }
-  .profil-scene__actions { flex-wrap: nowrap; }
-  .profil-scene__avatar { width: 4rem; height: 4rem; }
-  .profil-scene__chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-  .profil-scene__chiffres dt { font-size: var(--step--2); line-height: 1.2; }
-  .profil-scene__chiffres dd { font-size: var(--step-2); }
-  .anneau--scene { grid-auto-flow: column; align-items: center; gap: var(--space-2); text-align: left; }
+  /* Téléphone : avatar à gauche du pseudo et du lien avec le lecteur ; chiffres, récap et actions dessous, sur toute la
+     largeur (le bloc de texte s'efface : ses lignes se rangent dans la grille du haut). */
+  .profil-scene { gap: var(--space-2) var(--space-3); padding: var(--space-3); }
+  .profil-scene__texte { display: contents; }
+  .profil-scene__avatar { grid-row: span 2; width: 4rem; height: 4rem; }
+  .profil-scene :is(h1, .profil-scene__lien) { grid-column: 2; }
+  .profil-scene :is(.profil-scene__chiffres, .profil-scene__recap) { grid-column: 1 / -1; }
+  .profil-scene__relation { min-width: 0; }
+  .anneau--scene { flex: 0 1 auto; min-width: 0; }
+  .profil-scene__chiffres { font-size: var(--step--1); }
   .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
   .anneau--scene .anneau__chiffre { font-size: var(--step-0); }
   .anneau--scene .anneau__libelle { max-width: 6rem; line-height: 1.2; }
@@ -261,9 +262,6 @@
   .profil-entete { grid-template-columns: auto minmax(0, 1fr); padding: var(--space-3) var(--space-4); }
   .profil-entete__action { grid-column: 1 / -1; }
   .profil-top__titre--premier .profil-top__lien { align-items: center; }
-}
-@media (max-width: 22rem) {
-  .profil-scene__chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Colonne étroite (texte agrandi à 200 % sur téléphone) : deux affiches par rangée, barres sous leur genre. */
 .profil-section, .profil-stats { container-type: inline-size; }
@@ -306,6 +304,16 @@
 .profil-scene__recap .lien-fleche { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .profil-scene__recap .lien-fleche:hover, .profil-scene__annee:hover { text-decoration-thickness: var(--filet-fort); }
 .profil-scene__annee { display: inline-flex; align-items: center; font-weight: 600; text-underline-offset: 0.25em; }
-@media (max-width: 47.99rem) {
-  .profil-scene__recap { justify-content: center; }
+
+/* Vous deux (profil d'un ami) : la phrase à gauche, les affiches à droite sur grand écran (une ou deux affiches ne
+   laissent pas une ligne aux deux tiers vide) ; l'une sous l'autre sur téléphone. */
+.profil-vous__corps { display: grid; gap: var(--space-3) var(--space-5); }
+.profil-vous__phrase { max-width: 65ch; margin: 0; font: 700 var(--step-1)/1.3 var(--font-titres); }
+.profil-vous__titre { margin-bottom: var(--space-2); font-size: var(--step-1); }
+@media (min-width: 48rem) {
+  .profil-vous__corps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; }
+  .profil-vous__titres .profil-rail { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
 }
+.profil-titre__code { white-space: nowrap; }
+/* « En cours » et le dernier épisode vu : à la ligne plutôt que coupé (étroit, texte agrandi). */
+.profil-titre .profil-titre__encours { font-weight: 700; white-space: normal; color: var(--color-text); }

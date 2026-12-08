@@ -81,13 +81,17 @@ final class SocialController
         $lecteur = (int) $membre['id'];
         $p = self::profilVisible($lecteur, $pseudo);
         $relation = Profils::relation($lecteur, $p['id']);
-        $derniers = Profils::derniersVus($p['id']);
+        // « En ce moment » chez soi : ses séries en cours d'abord, puis ses derniers titres vus (sans les doubler).
+        $enCours = $relation === 'moi' ? Profils::enCours($p['id']) : [];
+        $derniers = Profils::derniersVus($p['id'], Profils::GALERIE + count($enCours));
         $lien = $relation === 'amis' ? Amis::lien($lecteur, $p['id']) : null;
         self::page('social/profil', $p['pseudo'], [
             'profil' => $p,
             'relation' => $relation,
             'stats' => Stats::calculer($p['id'], 'tout'),
             'derniers' => $derniers,
+            'enCours' => $enCours,
+            'vousDeux' => $relation === 'amis' ? self::vousDeux($lecteur, $p['id']) : null,
             // Notes : seulement pour qui peut déjà les lire sur les fiches (lui-même, un ami, profil non privé).
             'notes' => \App\Avis\Avis::peutLire($lecteur, $p['id'], $p['visibilite']) ? Profils::notes($p['id'], $derniers) : [],
             'compatibilite' => $relation === 'moi' ? null : Amis::compatibilite($lecteur, $p['id']),
@@ -238,6 +242,35 @@ final class SocialController
     }
 
     // ---------------------------------------------------------------- outils
+
+    /**
+     * « Vous deux » du profil d'un ami (maquette refonte-parcours/@pseudo.md, point 7) : titres en commun, le genre que
+     * vous partagez le plus (au moins 2 titres chacun), et trois titres À voir chez vous deux (à défaut, trois vus par
+     * les deux). Les mêmes données que /@pseudo/vs/. Null quand il n'y a rien à dire.
+     * @return ?array{communs: int, genre: ?string, sorte: string, titres: list<array<string, mixed>>}
+     */
+    private static function vousDeux(int $moi, int $ami): ?array
+    {
+        $chiffres = \App\Comparaison\Comparaison::chiffres($moi, $ami);
+        $titres = \App\Comparaison\Comparaison::aRegarder($moi, $ami, 3)['titres'];
+        $sorte = 'a_regarder';
+        if ($titres === [] && $chiffres['communs'] > 0) {
+            $titres = \App\Comparaison\Comparaison::vusEnsemble($moi, $ami, 3);
+            $sorte = 'vus';
+        }
+        if ($chiffres['communs'] === 0 && $titres === []) {
+            return null;
+        }
+        $genre = null;
+        $meilleur = 1;
+        foreach (\App\Comparaison\Comparaison::genres($moi, $ami) as $g) {
+            if (min($g['toi'], $g['lui']) > $meilleur) {
+                $meilleur = min($g['toi'], $g['lui']);
+                $genre = $g['genre'];
+            }
+        }
+        return ['communs' => $chiffres['communs'], 'genre' => $genre, 'sorte' => $sorte, 'titres' => $titres];
+    }
 
     private static function repondre(bool $accepter): void
     {

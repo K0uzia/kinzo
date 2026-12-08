@@ -22,7 +22,7 @@ $nombreFavoris = array_sum(array_map('count', $favoris));
 <?php if ($listes !== [] || $moi): ?>
 <section class="conteneur profil-section" aria-labelledby="t-listes-perso">
   <div class="titre-ligne" data-apparition>
-    <h2 id="t-listes-perso"><?= $moi ? 'Mes listes' : 'Ses listes' ?></h2>
+    <h2 id="t-listes-perso"><?= $moi ? 'Tes listes' : 'Ses listes' ?></h2>
 <?php if ($listes !== []): ?>
     <a class="lien-fleche" href="/@<?= e(rawurlencode($p)) ?>/listes/"><?= $nombreListes > count($listes) ? 'Toutes (' . $nombreListes . ')' : ($moi ? 'Gérer mes listes' : 'Voir ses listes') ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
 <?php endif ?>
@@ -41,7 +41,8 @@ $nombreFavoris = array_sum(array_map('count', $favoris));
 <?php endif ?>
 </section>
 <?php endif ?>
-<?php if ($nombreFavoris > 0): ?>
+<?php // Chez soi, les favoris ont leur onglet (social/profil-onglets, vers /favoris/) : la vue d'ensemble ne les répète pas. ?>
+<?php if ($nombreFavoris > 0 && !$moi): ?>
 <section class="conteneur profil-section" aria-labelledby="t-favoris">
   <div class="titre-ligne" data-apparition>
     <h2 id="t-favoris"><?= $moi ? 'Mes favoris' : 'Ses favoris' ?></h2>

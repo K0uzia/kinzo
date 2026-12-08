@@ -79,6 +79,37 @@ final class Profils
     }
 
     /**
+     * Séries et anime en cours (statut « en cours »), du dernier épisode coché au plus ancien, avec ce dernier épisode
+     * (saison, épisode : null si rien n'est coché). Montrés à leur propriétaire seul (section « En ce moment » du profil) :
+     * aux autres, seulement quand l'humain l'aura décidé (question G de la refonte des parcours).
+     * @return list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, saison: ?int, episode: ?int}>
+     */
+    public static function enCours(int $membre, int $nombre = self::GALERIE): array
+    {
+        $lignes = Db::run('SELECT s.media, s.tmdb_id, o.id, o.type, o.titre, o.affiche, o.annee,'
+            . ' COALESCE((SELECT MAX(v.vu_le) FROM visionnages v WHERE v.membre_id = s.membre_id AND v.media = s.media AND v.tmdb_id = s.tmdb_id), s.maj_le) AS activite'
+            . ' FROM suivis s JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id'
+            . ' WHERE s.membre_id = ? AND s.statut = ? ORDER BY activite DESC, s.id DESC LIMIT ' . (int) $nombre, [$membre, 'en_cours'])->fetchAll();
+        $sortie = [];
+        foreach ($lignes as $l) {
+            $ep = Db::run('SELECT saison, episode FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND saison IS NOT NULL AND episode IS NOT NULL'
+                . ' ORDER BY vu_le DESC, saison DESC, episode DESC LIMIT 1', [$membre, $l['media'], (int) $l['tmdb_id']])->fetch();
+            $sortie[] = [
+                'id' => (int) $l['id'],
+                'media' => (string) $l['media'],
+                'tmdb_id' => (int) $l['tmdb_id'],
+                'type' => (string) $l['type'],
+                'titre' => (string) $l['titre'],
+                'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
+                'annee' => $l['annee'] !== null ? (int) $l['annee'] : null,
+                'saison' => $ep ? (int) $ep['saison'] : null,
+                'episode' => $ep ? (int) $ep['episode'] : null,
+            ];
+        }
+        return $sortie;
+    }
+
+    /**
      * Notes (1 à 10, demi-points) du membre sur ces titres. À n'appeler que si le lecteur peut lire ses notes
      * (App\Avis\Avis::peutLire : lui-même, ou un ami et profil non privé).
      * @param list<array{media: string, tmdb_id: int}> $titres @return array<string, int> « media:tmdb_id » => note

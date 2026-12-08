@@ -337,23 +337,36 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .ariane li + li::before { content: "›"; margin-right: 0.5rem; }
 
 /* Pied de page : plus calme que le contenu */
-.pied { container-type: inline-size; margin-top: 5rem; padding-block: 3rem 2rem; border-top: 1px solid var(--color-line); font-size: var(--step--1); color: var(--color-text-muted); background: var(--color-bg); }
-.pied__colonnes { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.6fr; gap: 2.5rem; }
+/* Pied court (maquette refonte-parcours/pied-de-page.md) : Kinzo, Légal en ligne, Données des œuvres, puis la ligne de crédit. */
+.pied { container-type: inline-size; margin-top: 5rem; padding-block: 2rem 1.5rem; border-top: 1px solid var(--color-line); font-size: var(--step--1); color: var(--color-text-muted); background: var(--color-bg); }
+.pied__colonnes { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%) minmax(0, 1.2fr); gap: 1.5rem 2.5rem; }
 /* Pied étroit en rem (conteneur .pied ; texte agrandi à 200 % sur tablette, jamais à taille normale : 48rem dès 768 px) :
-   deux colonnes. */
+   une colonne. */
 @container (max-width: 40rem) {
-  .pied__colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pied__colonnes { grid-template-columns: minmax(0, 1fr); }
 }
-.pied h2 { margin-bottom: 1rem; font: 700 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); }
-.pied li + li { margin-top: 0.5rem; }
+/* Titres de colonne à la hauteur du logo voisin : même ligne de lecture sur grand écran. */
+.pied h2 { display: flex; align-items: center; min-height: 2rem; margin-bottom: 0.5rem; font: 700 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); }
 .pied a { text-underline-offset: 0.2rem; color: var(--color-text); }
-.pied .logo { margin-bottom: 1rem; color: var(--color-text); }
+.pied .logo { margin-bottom: 0.5rem; color: var(--color-text); }
 .pied .logo img { width: 2rem; height: 2rem; }
-.pied__tmdb { margin-top: 0.75rem; }
+/* Liens légaux sur une ligne, séparés d'un petit rond plein ; lien haut de 24 px au moins. */
+.pied__legal ul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.pied__legal li { display: flex; align-items: center; gap: 0.75rem; }
+.pied__legal li + li::before { content: ""; width: 0.25rem; height: 0.25rem; border-radius: 50%; background: currentColor; }
+.pied__legal a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+/* Pied étroit : colonnes empilées, titres à leur hauteur, liens légaux deux par ligne sans rond (jamais un rond en début
+   de ligne). */
+@container (max-width: 40rem) {
+  .pied h2 { min-height: 0; }
+  .pied__legal ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 0.25rem 1.5rem; }
+  .pied__legal li + li::before { display: none; }
+}
+.pied__tmdb { margin-top: 0.5rem; }
 /* Logo approuvé de TMDB, non modifié, plus discret que celui de Kinzo (API Terms §3) ; lien haut de 24 px au moins. */
 .pied__tmdb-logo { display: inline-flex; align-items: center; vertical-align: middle; min-height: 1.5rem; }
 /* Dernière ligne : copyright à gauche, crédit du prestataire à droite ; l'un sous l'autre quand la place manque. */
-.pied__bas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
+.pied__bas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
 
 /* Menu du téléphone : bouton « Menu » dans l'en-tête, toutes les pages dans un panneau (le menu du haut y est masqué). */
 .menu-mobile { position: relative; display: none; }
@@ -363,6 +376,19 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .menu-mobile__panneau { position: absolute; top: calc(100% + 0.5rem); right: 0; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
 .menu-mobile__panneau a { display: flex; align-items: center; min-height: 2.75rem; padding-inline: 0.75rem; border-radius: var(--radius-small); font-weight: 600; text-decoration: none; color: inherit; }
 .menu-mobile__panneau a:hover, .menu-mobile__panneau a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
+
+/* Menu du compte : l'avatar de l'en-tête ouvre Mon profil, Réglages (Signalements pour l'administrateur) et Se déconnecter. */
+.menu-compte { position: relative; }
+.menu-compte > summary { list-style: none; cursor: pointer; }
+.menu-compte > summary::-webkit-details-marker { display: none; }
+.menu-compte[open] > summary { outline: var(--filet-fort) solid var(--color-marque-sur-fond); outline-offset: 0.125rem; }
+.menu-compte__panneau { position: absolute; top: calc(100% + 0.5rem); right: 0; width: max-content; min-width: 13rem; max-width: calc(100vw - 2rem); padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
+.menu-compte__qui { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); font: 700 var(--step-0)/1.2 var(--font-titres); overflow-wrap: anywhere; }
+.menu-compte__panneau ul { padding-block: 0.25rem; border-bottom: 1px solid var(--color-line); }
+.menu-compte__panneau :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius-small); font: 600 var(--step-0)/1.2 var(--font-ui); text-align: left; text-decoration: none; color: inherit; background: transparent; cursor: pointer; }
+.menu-compte__panneau form { margin-top: 0.25rem; }
+.menu-compte__panneau :is(a, button):hover, .menu-compte__panneau a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
+.menu-compte[open] .menu-compte__panneau { transform-origin: top right; animation: panneau-entre var(--duration-fast) var(--ease) both; }
 
 /* Barre d'onglets du bas : téléphone seulement */
 .onglets { display: none; }

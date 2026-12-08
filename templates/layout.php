@@ -187,7 +187,27 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
           </ul>
         </nav>
       </details>
-      <a class="avatar" href="<?= e(App\Membre\MembreMails::page()) ?>" aria-label="Mon compte"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></a>
+<?php // Menu du compte sur l'avatar (décision du 2026-12-08) : details, sans JavaScript aussi ; Échap et clic ailleurs par site.js (data-menu). Déconnexion : vrai formulaire POST (adresse d'envoi des notifications jointe par site.js). ?>
+      <details class="menu-compte" data-menu>
+        <summary class="avatar" aria-label="Menu du compte"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></summary>
+        <div class="menu-compte__panneau">
+          <p class="menu-compte__qui"><?= e((string) $compte['pseudo']) ?></p>
+          <nav aria-label="Mon compte">
+            <ul>
+              <li><a href="<?= e('/@' . rawurlencode((string) $compte['pseudo']) . '/') ?>"<?= $courant('/@' . rawurlencode((string) $compte['pseudo']) . '/') ? ' aria-current="page"' : '' ?>>Mon profil</a></li>
+              <li><a href="<?= e(App\Membre\MembreMails::page()) ?>"<?= $courant(App\Membre\MembreMails::page()) ? ' aria-current="page"' : '' ?>>Réglages</a></li>
+<?php if ($communaute && \App\Communaute\Moderation::estAdmin((int) $compte['id'])): ?>
+              <li><a href="/admin/signalements/"<?= $courant('/admin/signalements/') ? ' aria-current="page"' : '' ?>>Signalements</a></li>
+<?php endif ?>
+            </ul>
+          </nav>
+          <form method="post" action="<?= e(\App\Membre\MembreMails::chemin('deconnexion/')) ?>" data-deconnexion>
+            <?= \App\Core\Csrf::field() ?>
+            <input type="hidden" name="endpoint" value="">
+            <button type="submit">Se déconnecter</button>
+          </form>
+        </div>
+      </details>
 <?php else: ?>
       <a class="lien-connexion" href="<?= e(\App\Membre\MembreMails::chemin('connexion/') . ($retourPage !== null && $retourPage !== '/' ? '?retour=' . rawurlencode($retourPage) : '')) ?>"><span class="lien-connexion__texte">Se connecter</span><span class="lien-connexion__court"><span class="lien-connexion__lie"> à ton </span>compte</span></a>
 <?php endif ?>
@@ -206,15 +226,8 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
       <a class="logo" href="/"><img src="/assets/kinzo-mark.svg" width="32" height="32" alt=""><span>Kinzo</span></a>
       <p>Ton journal de films, séries et anime. Gratuit, sans publicité, sans traceur.</p>
     </div>
-    <nav aria-labelledby="pied-pages">
-      <h2 id="pied-pages"><?= $compte ? 'Mes pages' : 'Kinzo' ?></h2>
-      <ul>
-<?php foreach ($pages as $href => $libelle): ?>
-        <li><a href="<?= e($href) ?>"><?= e($libelle) ?></a></li>
-<?php endforeach ?>
-      </ul>
-    </nav>
-    <nav aria-labelledby="pied-legal">
+<?php // Pied court (docs/maquettes/refonte-parcours/pied-de-page.md) : aucune liste des pages, que l'en-tête, les onglets et le menu du compte portent déjà. ?>
+    <nav class="pied__legal" aria-labelledby="pied-legal">
       <h2 id="pied-legal">Légal</h2>
       <ul>
         <li><a href="/mentions/">Mentions légales</a></li>
@@ -223,7 +236,7 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
         <li><a href="/accessibilite/">Accessibilité</a></li>
       </ul>
     </nav>
-    <div>
+    <div class="pied__donnees">
       <h2>Données des œuvres</h2>
       <p>Fiches et affiches : <a class="pied__tmdb-logo" href="https://www.themoviedb.org"><img src="<?= e(asset('/assets/img/tmdb.svg')) ?>" width="108" height="14" alt="TMDB"></a></p>
       <p class="pied__tmdb">Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>

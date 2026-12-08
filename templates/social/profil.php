@@ -1,15 +1,19 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Profil /@pseudo/ (F2, F11, F37 à F39 ; maquette docs/maquettes/profil.md, « Refonte 2026-12-06 »), montré seulement à
- * qui peut le voir (sinon 404 identique à un pseudo inconnu). Bandeau rouge fauteuil : avatar, visibilité, pseudo, lien
- * avec le lecteur, chiffres, et l'action selon le lien (Modifier, Comparer et menu « … », Accepter, Ajouter en ami) ;
- * onglets du profil ; son top 10 en vitrine et ses derniers avis (App\Avis\Blocs::profil) ; activité récente (notes
- * seulement pour qui peut les lire) ; stats en bref.
+ * Profil /@pseudo/ (F2, F11, F37 à F39 ; maquette docs/maquettes/refonte-parcours/@pseudo.md, petits changements du
+ * 2026-12-08), montré seulement à qui peut le voir (sinon 404 identique à un pseudo inconnu). Haut compact rouge fauteuil :
+ * avatar, pseudo, lien avec le lecteur, chiffres sur une ligne (lien vers les stats), récap, et l'action selon le lien
+ * (Modifier, Comparer et menu « … », Accepter, Ajouter en ami) ; onglets du profil ; « En ce moment » (chez soi : séries
+ * en cours puis derniers vus ; chez un autre : ses derniers titres vus) ; son top 10 (App\Avis\Blocs::profil) ; « Vous
+ * deux » chez un ami ; ses derniers avis ; listes et favoris (App\Communaute\Blocs::profil) ; défis et badges.
+ * Les stats détaillées sont dans l'onglet Stats (plus de résumé ici).
  * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var string $relation moi, amis, envoyee, recue, aucun
  * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>} $stats
  * @var ?int $compatibilite @var ?string $amisDepuis AAAA-MM-JJ @var array<string, int> $notes « media:tmdb_id » => note
  * @var list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, vu_le: string}> $derniers
+ * @var list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, saison: ?int, episode: ?int}> $enCours chez soi seulement
+ * @var ?array{communs: int, genre: ?string, sorte: string, titres: list<array<string, mixed>>} $vousDeux chez un ami seulement
  * @var string $reglages adresse des réglages du compte
  * Facultatif : string $communaute blocs Listes et Favoris (App\Communaute\Blocs::profil, V3), déjà échappés.
  */
@@ -20,6 +24,7 @@ use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 use App\Suivi\Stats;
+use App\Suivi\Suivi;
 
 $p = $profil['pseudo'];
 $moi = $relation === 'moi';
@@ -41,37 +46,46 @@ $lien = match ($relation) {
     'envoyee' => 'Demande d\'ami envoyée',
     default => 'Pas dans tes amis',
 };
-$rien = $derniers === [];
+$enCours = isset($enCours) && is_array($enCours) ? $enCours : [];
+$vousDeux = isset($vousDeux) && is_array($vousDeux) ? $vousDeux : null;
+$rien = $derniers === [] && $enCours === [];
 $lienStats = $moi ? '/stats/' : $adresse . 'stats/';
 $action = static fn (array $d): string => View::capture('social/action', $d);
-// Genres les plus regardés (le reste groupé par Stats n'est pas un genre) et parts par type, en minutes.
-$genres = array_slice(array_filter($stats['genres'], static fn (string $g): bool => $g !== 'Autres genres', ARRAY_FILTER_USE_KEY), 0, 4, true);
-$maxGenre = max(1, ...array_values($genres ?: [0]));
-$types = array_filter(['film' => $stats['types']['film'] ?? 0, 'serie' => $stats['types']['serie'] ?? 0, 'anime' => $stats['types']['anime'] ?? 0]);
-$totalTypes = max(1, array_sum($types));
-$part = static function (int $minutes) use ($totalTypes): string {
-    $pc = (int) round(100 * $minutes / $totalTypes);
-    return $pc === 0 ? 'moins de 1&nbsp;%' : $pc . '&nbsp;%';
+// « En ce moment » : en cours d'abord (chez soi), puis les derniers vus qui n'y sont pas, six au plus.
+$cles = array_flip(array_map(static fn (array $t): string => $t['media'] . ':' . $t['tmdb_id'], $enCours));
+$rangee = [
+    ...array_map(static fn (array $t): array => $t + ['en_cours' => true], $enCours),
+    ...array_values(array_filter($derniers, static fn (array $t): bool => !isset($cles[$t['media'] . ':' . $t['tmdb_id']]))),
+];
+$rangee = array_slice($rangee, 0, 6);
+// Carte d'affiche d'un titre (En ce moment, Vous deux) : lien vers la fiche, ligne du dessous propre à chaque section.
+$carte = static function (array $t, string $dessous): string {
+    $sorte = (string) $t['type'];
+    $image = Affiches::attributs('oeuvre', (int) $t['id'], Affiches::AFFICHE, $t['affiche'], '(min-width: 48rem) 11rem, 9rem');
+    return '<a class="carte-affiche profil-titre" href="' . e(Catalogue::lien($sorte, (int) $t['tmdb_id'])) . '">'
+        . '<span class="affiche affiche--' . e($sorte) . ' profil-titre__affiche">'
+        . ($image !== null ? '<img ' . $image . ' alt="" width="342" height="513" loading="lazy" decoding="async">' : '<span class="affiche__titre" aria-hidden="true">' . e((string) $t['titre']) . '</span>')
+        . '<span class="pastille' . ($sorte !== 'film' ? ' pastille--' . e($sorte) : '') . '">' . e(Format::type($sorte)) . '</span></span>'
+        . '<span class="profil-titre__texte"><span class="carte-affiche__nom">' . e((string) $t['titre']) . '</span>' . $dessous . '</span></a>';
 };
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p]]]) ?>
 <section class="conteneur profil-scene" aria-labelledby="t-profil">
   <span class="avatar profil-scene__avatar"><?php partial('avatar', ['avatar' => $profil['avatar']]) ?></span>
   <div class="profil-scene__texte">
-    <p class="profil-scene__visibilite"><?php if ($profil['visibilite'] !== 'public'): ?><?= $cadenas ?><?php endif ?><?= e($visible) ?></p>
     <h1 id="t-profil"><?= e($p) ?></h1>
-    <p class="profil-scene__lien"><?= e($lien) ?></p>
+    <p class="profil-scene__lien"><span><?= e($lien) ?></span><?php if (!$moi): ?> <span class="profil-scene__visibilite"><?php if ($profil['visibilite'] !== 'public'): ?><?= $cadenas ?><?php endif ?><?= e($visible) ?></span><?php endif ?></p>
 <?php if (!$rien): ?>
-    <dl class="profil-scene__chiffres">
-      <div><dt><?= $stats['minutes'] < 2 * 1440 ? 'jour devant l\'écran' : 'jours devant l\'écran' ?></dt><dd><?= e(Stats::jours($stats['minutes'])) ?></dd></div>
+    <a class="profil-scene__chiffres" href="<?= e($lienStats) ?>"><span class="sr"><?= $moi ? 'Mes stats' : 'Ses stats' ?> : </span>
+      <span><strong><?= e(Stats::jours($stats['minutes'])) ?></strong> <?= $stats['minutes'] < 2 * 1440 ? 'jour devant l\'écran' : 'jours devant l\'écran' ?></span>
 <?php if ($stats['films'] > 0): ?>
-      <div><dt><?= $pluriel($stats['films'], 'film vu', 'films vus') ?></dt><dd><?= $stats['films'] ?></dd></div>
+      <span><strong><?= $stats['films'] ?></strong> <?= $pluriel($stats['films'], 'film vu', 'films vus') ?></span>
 <?php endif ?>
 <?php if ($stats['series'] > 0): ?>
-      <div><dt><?= $pluriel($stats['series'], 'série regardée', 'séries regardées') ?></dt><dd><?= $stats['series'] ?></dd></div>
-      <div><dt><?= $pluriel($stats['episodes'], 'épisode', 'épisodes') ?></dt><dd><?= $stats['episodes'] ?></dd></div>
+      <span><strong><?= $stats['series'] ?></strong> <?= $pluriel($stats['series'], 'série', 'séries') ?></span>
+      <span><strong><?= $stats['episodes'] ?></strong> <?= $pluriel($stats['episodes'], 'épisode', 'épisodes') ?></span>
 <?php endif ?>
-    </dl>
+    </a>
 <?php endif ?>
 <?php // Récap annuel (F19) : années ouvertes avec des données (Recap::annees) ; ce profil est déjà visible du lecteur (Profils::visible). ?>
 <?php $recaps = App\Recap\Recap::annees($profil['id']); ?>
@@ -87,7 +101,7 @@ $part = static function (int $minutes) use ($totalTypes): string {
 <?php endif ?>
     <div class="profil-scene__actions">
 <?php if ($moi): ?>
-      <a class="bouton-secondaire" href="<?= e($reglages) ?>">Modifier mon profil</a>
+      <a class="bouton-secondaire" href="<?= e($reglages) ?>#profil">Modifier mon profil</a>
 <?php elseif ($relation === 'amis'): ?>
       <a class="bouton" href="<?= e($adresse) ?>vs/">Comparer<span class="sr"> tes titres avec <?= e($p) ?></span></a>
       <details class="ami-menu profil-scene__menu" data-amis-menu data-menu><summary class="ami-menu__bouton"><?= $points ?><span class="sr">Plus d'actions pour <?= e($p) ?></span></summary>
@@ -124,67 +138,47 @@ $part = static function (int $minutes) use ($totalTypes): string {
 <?php endif ?>
 </section>
 <?php endif ?>
-<?= $rien && $moi ? '' : Blocs::profil($profil, 'top') ?>
-<?php if (!$rien): ?>
+<?php if ($rangee !== []): ?>
 <section class="conteneur profil-section" aria-labelledby="t-derniers">
   <div class="titre-ligne" data-apparition>
-    <h2 id="t-derniers">Derniers titres vus</h2>
-    <a class="lien-fleche" href="<?= e($lienStats) ?>"><?= $moi ? 'Mes stats' : 'Ses stats' ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
+    <h2 id="t-derniers"><?= $moi ? 'En ce moment' : 'Derniers titres vus' ?></h2>
+<?php if ($moi): ?>
+    <a class="lien-fleche" href="/liste/">Ma liste<?php partial('icone', ['nom' => 'chevron']) ?></a>
+<?php endif ?>
   </div>
-  <ul class="profil-rail profil-rail--n<?= min(6, count($derniers)) ?>">
-<?php foreach ($derniers as $t):
-    $sorte = $t['type'];
-    $note = $notes[$t['media'] . ':' . $t['tmdb_id']] ?? null;
-    $image = Affiches::attributs('oeuvre', $t['id'], Affiches::AFFICHE, $t['affiche'], '(min-width: 48rem) 11rem, 9rem');
+  <ul class="profil-rail profil-rail--n<?= count($rangee) ?>">
+<?php foreach ($rangee as $t):
+    if (!empty($t['en_cours'])) {
+        $dessous = '<span class="profil-titre__date profil-titre__encours">En cours' . ($t['saison'] !== null ? '<span class="sr">, dernier épisode vu :</span> <span class="profil-titre__code">' . e(Suivi::code((int) $t['saison'], (int) $t['episode'])) . '</span>' : '') . '</span>';
+    } else {
+        $note = $notes[$t['media'] . ':' . $t['tmdb_id']] ?? null;
+        $dessous = '<span class="profil-titre__date"><span class="sr">Vu le </span>' . e(Format::date(substr($t['vu_le'], 0, 10))) . '</span>'
+            . ($note !== null ? '<span class="profil-eval">' . $etoile . '<span class="sr">' . ($moi ? 'Ta note' : 'Sa note') . ' : </span><strong>' . e(Avis::chiffre($note)) . '</strong><span class="profil-eval__sur"> sur 5</span></span>' : '');
+    }
 ?>
-    <li data-apparition>
-      <a class="carte-affiche profil-titre" href="<?= e(Catalogue::lien($sorte, $t['tmdb_id'])) ?>">
-        <span class="affiche affiche--<?= e($sorte) ?> profil-titre__affiche">
-<?php if ($image !== null): ?>
-          <img <?= $image ?> alt="" width="342" height="513" loading="lazy" decoding="async">
-<?php else: ?>
-          <span class="affiche__titre" aria-hidden="true"><?= e($t['titre']) ?></span>
-<?php endif ?>
-          <span class="pastille<?= $sorte !== 'film' ? ' pastille--' . e($sorte) : '' ?>"><?= e(Format::type($sorte)) ?></span>
-        </span>
-        <span class="profil-titre__texte">
-          <span class="carte-affiche__nom"><?= e($t['titre']) ?></span>
-          <span class="profil-titre__date"><span class="sr">Vu le </span><?= e(Format::date(substr($t['vu_le'], 0, 10))) ?></span>
-<?php if ($note !== null): ?>
-          <span class="profil-eval"><?= $etoile ?><span class="sr"><?= $moi ? 'Ta note' : 'Sa note' ?> : </span><strong><?= e(Avis::chiffre($note)) ?></strong><span class="profil-eval__sur"> sur 5</span></span>
-<?php endif ?>
-        </span>
-      </a>
-    </li>
+    <li data-apparition><?= $carte($t, $dessous) ?></li>
 <?php endforeach ?>
   </ul>
 </section>
-<section class="conteneur profil-section profil-bref" aria-labelledby="t-bref">
-  <div class="titre-ligne" data-apparition>
-    <h2 id="t-bref">En bref</h2>
-    <a class="lien-fleche" href="<?= e($lienStats) ?>"><?= $moi ? 'Toutes mes stats' : 'Toutes ses stats' ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
-  </div>
-  <div class="profil-bref__grille">
-<?php if ($genres !== []): ?>
-    <div class="profil-bref__bloc" data-apparition>
-      <h3><?= $moi ? 'Tes genres' : 'Ses genres' ?></h3>
-      <ol class="profil-genres">
-<?php foreach ($genres as $nom => $minutes): ?>
-        <li><span class="profil-genres__nom"><?= e((string) $nom) ?></span><svg class="profil-genres__barre" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="<?= max(2, (int) round(100 * $minutes / $maxGenre)) ?>" height="1"/></svg><span class="profil-genres__valeur"><?= e(Stats::heures((int) $minutes)) ?></span></li>
-<?php endforeach ?>
-      </ol>
-    </div>
 <?php endif ?>
-<?php if ($types !== []): ?>
-    <div class="profil-bref__bloc" data-apparition>
-      <h3>Par type</h3>
-      <svg class="profil-types" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true" focusable="false"><?php $x = 0.0; foreach ($types as $type => $minutes): $l = 100 * $minutes / $totalTypes; ?><rect class="profil-types__<?= e($type) ?>" x="<?= round($x, 2) ?>" width="<?= round($l, 2) ?>" height="1"/><?php $x += $l; endforeach ?></svg>
-      <ul class="profil-types__legende">
-<?php foreach ($types as $type => $minutes): ?>
-        <li><span class="profil-types__point profil-types__point--<?= e($type) ?>" aria-hidden="true"></span><strong><?= match ($type) { 'film' => 'Films', 'serie' => 'Séries', default => 'Anime' } ?></strong><span><?= $part($minutes) ?>, <?= e(Stats::heures((int) $minutes)) ?></span></li>
+<?= $rien && $moi ? '' : Blocs::profil($profil, 'top') ?>
+<?php if ($vousDeux !== null): ?>
+<section class="conteneur profil-section profil-vous" aria-labelledby="t-vous">
+  <div class="titre-ligne" data-apparition>
+    <h2 id="t-vous">Vous deux</h2>
+    <a class="lien-fleche" href="<?= e($adresse) ?>vs/">Voir la comparaison<?php partial('icone', ['nom' => 'chevron']) ?></a>
+  </div>
+  <div class="profil-vous__corps">
+  <p class="profil-vous__phrase" data-apparition><?php if ($vousDeux['communs'] > 0): ?>Vous avez <?= $vousDeux['communs'] ?> <?= $pluriel($vousDeux['communs'], 'titre', 'titres') ?> en commun<?= $vousDeux['genre'] !== null ? ', surtout en ' . e(mb_strtolower((string) $vousDeux['genre'])) : '' ?>.<?php else: ?>Pas encore de titre en commun, mais des envies partagées.<?php endif ?></p>
+<?php if ($vousDeux['titres'] !== []): ?>
+  <div class="profil-vous__titres">
+  <h3 class="profil-vous__titre"><?= $vousDeux['sorte'] === 'a_regarder' ? 'À regarder ensemble' : 'Vus tous les deux' ?></h3>
+  <ul class="profil-rail profil-rail--n<?= count($vousDeux['titres']) ?>">
+<?php foreach ($vousDeux['titres'] as $t): ?>
+    <li data-apparition><?= $carte($t, $vousDeux['sorte'] === 'a_regarder' ? '<span class="profil-titre__date">À voir pour vous deux</span>' : '') ?></li>
 <?php endforeach ?>
-      </ul>
-    </div>
+  </ul>
+  </div>
 <?php endif ?>
   </div>
 </section>

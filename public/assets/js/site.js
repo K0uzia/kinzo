@@ -230,6 +230,17 @@
     if (e.target instanceof HTMLDetailsElement && e.target.open && e.target.matches(MENU)) fermerMenus(e.target);
   }, true);
 
+  // « Se déconnecter » (menu du compte, Réglages) : l'adresse d'envoi des notifications de cet appareil part avec le
+  // formulaire, Kinzo retire l'abonnement (MembreController::deconnexion). Lue une fois au chargement, jamais au clic :
+  // l'envoi reste celui du navigateur. Sans autorisation accordée, aucun abonnement : rien à lire.
+  const deconnexions = document.querySelectorAll('form[data-deconnexion]');
+  if (deconnexions.length && 'serviceWorker' in navigator && window.Notification && Notification.permission === 'granted') {
+    navigator.serviceWorker.getRegistration('/')
+      .then((reg) => (reg && reg.pushManager ? reg.pushManager.getSubscription() : null))
+      .then((abonnement) => { if (abonnement) deconnexions.forEach((f) => { if (f.elements.endpoint) f.elements.endpoint.value = abonnement.endpoint; }); })
+      .catch(() => {});
+  }
+
   const reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Volet ouvert par un geste (clic, Entrée ou Espace sur son summary) : son contenu entre en fondu (site.css).

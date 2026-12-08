@@ -54,10 +54,11 @@
       const reg = Notification.permission === 'granted' ? await navigator.serviceWorker.getRegistration('/') : null;
       abonnement = reg ? await reg.pushManager.getSubscription() : null;
     } catch (e) { abonnement = null; }
-    // Bouton « Se déconnecter » de la même page : l'adresse d'envoi de cet appareil part avec lui (abonnement retiré
-    // côté serveur). Lue ici une seule fois, jamais au clic : l'envoi du formulaire reste celui du navigateur.
-    const deconnexion = document.querySelector('form[data-deconnexion]');
-    if (deconnexion && deconnexion.elements.endpoint) deconnexion.elements.endpoint.value = abonnement ? abonnement.endpoint : '';
+    // Boutons « Se déconnecter » de la page (Réglages et menu du compte) : l'adresse d'envoi de cet appareil part avec eux
+    // (abonnement retiré côté serveur). Lue ici une seule fois, jamais au clic : l'envoi du formulaire reste celui du navigateur.
+    document.querySelectorAll('form[data-deconnexion]').forEach((deconnexion) => {
+      if (deconnexion.elements.endpoint) deconnexion.elements.endpoint.value = abonnement ? abonnement.endpoint : '';
+    });
     let connu = false;
     if (abonnement) {
       const e = await empreinte(abonnement.endpoint);
