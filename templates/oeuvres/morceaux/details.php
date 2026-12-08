@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Ce que TMDB dit de l'œuvre (F5), sous le haut de fiche, refonte du 2026-12-06 (docs/maquettes/fiches.md, points 2 et 4
- * à 7) : distribution en portraits ronds et équipe, bande-annonce et À propos, À voir ensuite (saga, puis « Si tu as
+ * à 7) : distribution en portraits (photo entière, 2:3) et équipe, bande-annonce et À propos, À voir ensuite (saga, puis « Si tu as
  * aimé » et « Dans le même esprit » en onglets avec JavaScript), images. Chaque section se masque sans donnée ; les
  * fonds alternent (bande de surface, fond de page) dans l'ordre des sections rendues.
  * Photos des personnes, images et vignette : copiées et servies par Kinzo (aucune adresse de visiteur chez TMDB).
@@ -95,7 +95,7 @@ $rangee = static fn (array $titres, string $id, string $nom, string $niveau, str
       <ul class="rangee rangee--personnes<?= $defile ? '' : ' rangee--peu' ?>" id="rangee-distribution"<?= $defile ? ' tabindex="0" aria-label="Distribution principale, rangée qui défile"' : ' aria-label="Distribution principale"' ?>>
 <?php foreach ($photos as $p):
     $ligne = $personnes[(int) ($p['p'] ?? 0)] ?? null;
-    $photo = $ligne !== null ? Affiches::attributs('personne', (int) $ligne['id'], ['a185', 'a342'], is_string($ligne['affiche']) ? $ligne['affiche'] : null, '(min-width: 48rem) 8rem, 6.5rem') : null;
+    $photo = $ligne !== null ? Affiches::attributs('personne', (int) $ligne['id'], ['a185', 'a342'], is_string($ligne['affiche']) ? $ligne['affiche'] : null, '(min-width: 48rem) 7.5rem, 6.5rem') : null;
 ?>
         <li class="personne">
           <span class="personne__photo"><?php if ($photo !== null): ?><?= Affiches::differee('<img ' . $photo . ' alt="" width="185" height="278" decoding="async">') ?><?php else: ?><span aria-hidden="true"><?= e($initiales((string) $p['nom'])) ?></span><?php endif ?></span>
