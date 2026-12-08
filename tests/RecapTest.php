@@ -209,6 +209,10 @@ $ok(!str_contains($html, 'binôme') && (!str_contains($html, 'recap-duo') || str
 $ok(preg_match('/<div class="recap__haut" hidden data-recap-haut>/', $html) === 1 && preg_match('/<button class="recap__lecture" type="button" hidden data-recap-lecture>/', $html) === 1,
     'story : barre de progression et bouton Pause cachés sans JavaScript');
 $ok(str_contains($html, '>Mettre en pause<') && substr_count($html, 'class="recap__remplie"') === substr_count($html, ' data-ecran'), 'story : bouton Pause nommé, une barre par écran');
+$ok(preg_match('/id="ecran-ouverture".*?<p class="recap__depart" hidden data-recap-depart><button class="bouton recap__commencer" type="button" data-recap-commencer>Commencer<\/button>/s', $html) === 1
+    && preg_match('/<button class="recap__lecture recap__quitter" type="button" hidden data-recap-quitter aria-label="Quitter le plein écran">/', $html) === 1
+    && substr_count($html, '<span class="recap__faisceau" aria-hidden="true"></span>') === substr_count($html, ' data-ecran'),
+    'plein écran : Commencer sur l\'ouverture et Quitter, cachés sans JavaScript ; faisceau décoratif sur chaque écran');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
 $avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 5000 && (int) $m[1] <= 12000);
 $ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');

@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Récap annuel (F19) : passe la page en mode story, un écran à la fois, qui défile seul. Chaque écran reste affiché le
-// temps de sa durée (data-duree, calculée par le serveur d'après son texte et ses visuels) ; sa barre de progression se
-// remplit pendant ce temps. Bouton Pause et Lecture toujours visible (WCAG 2.2.2) ; pause aussi tant que le doigt reste
-// posé, que la souris survole l'écran, que le focus clavier est dans le récap ou que l'onglet est caché. Navigation
-// manuelle gardée : toucher à gauche ou à droite, flèches du clavier, Début et Fin, boutons Précédent et Suivant, Espace
-// pour la pause. Mouvement réduit : ni défilement automatique ni animation, écrans manuels, pas de bouton Pause.
+// Récap annuel (F19) : passe la page en mode story, un écran à la fois. Le bouton Commencer ouvre le récap en plein
+// écran (le reste de la page devient inerte ; Échap ou la croix en sortent) et lance la lecture automatique : chaque
+// écran reste affiché le temps de sa durée (data-duree, calculée par le serveur d'après son texte et ses visuels, plus le
+// temps de sa mise en scène) ; sa barre de progression se remplit pendant ce temps. Bouton Pause et Lecture toujours
+// visible pendant la lecture (WCAG 2.2.2) ; pause aussi tant que le doigt reste posé, que le focus clavier est dans le
+// récap ou que l'onglet est caché ; une pause termine les entrées en cours (tout devient lisible) et fige l'ambiance.
+// Navigation manuelle gardée : toucher à gauche ou à droite, flèches du clavier, Début et Fin, boutons Précédent et
+// Suivant, Espace pour la pause. Mise en scène (recap.css) : volet, iris ou rideau entre deux écrans, titre en amorce au
+// centre puis à sa place, chiffre qui jaillit et compte, phrase mot à mot, ambiance lente pendant la lecture.
+// Mouvement réduit : ni défilement automatique ni animation, écrans manuels, pas de bouton Pause.
 // L'écran courant est annoncé une fois (titre, rang, chiffre, phrase). Les chiffres comptent jusqu'à leur valeur dans
-// une copie décorative : le vrai texte reste lisible par les lecteurs d'écran du début à la fin.
+// une copie décorative, les noms arrivent lettre à lettre dans une copie décorative : le vrai texte reste lisible par
+// les lecteurs d'écran du début à la fin.
 // Dernier écran : image PNG (story 1080 x 1920 ou carré 1080 x 1080) dessinée dans un canvas avec les polices et
 // l'affiche servies par Kinzo, partagée par l'API Web Share du navigateur (aucun script ni bouton tiers, aucun lien vers
 // le récap, réservé aux comptes), sinon téléchargée, avec un texte court à copier.
@@ -23,13 +28,20 @@
   const annonce = racine.querySelector('[data-recap-annonce]');
   const lecture = racine.querySelector('[data-recap-lecture]');
   const lectureNom = racine.querySelector('[data-recap-lecture-nom]');
+  const commencer = racine.querySelector('[data-recap-commencer]');
+  const departBloc = racine.querySelector('[data-recap-depart]');
+  const quitter = racine.querySelector('[data-recap-quitter]');
+  const rideau = scene.querySelector('.recap__rideau');
   const dernier = ecrans.length - 1;
   const mouvement = matchMedia('(prefers-reduced-motion: reduce)');
   let auto = !mouvement.matches;
-  let joue = auto;
+  let joue = false; // la lecture automatique part du bouton Commencer
+  let immersif = false;
   const raisons = new Set();
   let courant = 0;
   let image = null; // image du dernier écran (plus bas)
+  // Temps de la mise en scène avant que le texte soit lisible (amorce du titre, recap.css --t3) : ajouté à la durée.
+  const AMORCE = 1800;
 
   const ton = (el) => ['ambre', 'rouge'].find((t) => el.classList.contains('recap__ecran--' + t)) || 'salle';
   const texte = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
@@ -39,6 +51,57 @@
     const morceaux = [texte(e.querySelector('h1, h2')) + ', ' + (k + 1) + ' sur ' + ecrans.length];
     if (k !== dernier) morceaux.push(texte(e.querySelector('.recap__grand')), texte(e.querySelector('.recap-niveau__part')), texte(e.querySelector('.recap__phrase')));
     return morceaux.filter(Boolean).join('. ');
+  });
+
+  // ------------------------------------------------------------ mots et lettres
+  // Titre et phrase : chaque mot dans sa boîte (les espaces restent du texte, les espaces insécables restent dans leur
+  // mot : rien ne se coupe ailleurs qu'avant). Nom en grand : une copie décorative lettre à lettre, le vrai texte en sr.
+  const enMots = (el) => {
+    let i = 0;
+    const marche = (n) => {
+      [...n.childNodes].forEach((c) => {
+        if (c.nodeType === Node.ELEMENT_NODE) { marche(c); return; }
+        if (c.nodeType !== Node.TEXT_NODE || !c.data.trim()) return;
+        const frag = document.createDocumentFragment();
+        c.data.split(/([ \t\n]+)/).forEach((m) => {
+          if (!m) return;
+          if (/^[ \t\n]+$/.test(m)) { frag.append(m); return; }
+          const s = document.createElement('span');
+          s.className = 'recap__mot';
+          s.style.setProperty('--i', String(Math.min(i++, 24)));
+          s.textContent = m;
+          frag.append(s);
+        });
+        c.replaceWith(frag);
+      });
+    };
+    marche(el);
+  };
+  scene.querySelectorAll('.recap__sur, .recap__phrase').forEach(enMots);
+  scene.querySelectorAll('.recap__grand--long').forEach((el) => {
+    const t = el.textContent;
+    const vrai = document.createElement('span');
+    const vu = document.createElement('span');
+    vrai.className = 'sr';
+    vrai.textContent = t;
+    vu.setAttribute('aria-hidden', 'true');
+    let i = 0;
+    // Coupure permise après un trait d'union (« Science- / fiction »), jamais au milieu d'un mot.
+    t.split(/(\s+)|(?<=-)/).forEach((m) => {
+      if (!m) return;
+      if (/^\s+$/.test(m)) { vu.append(' '); return; }
+      const mot = document.createElement('span');
+      mot.className = 'recap__mots';
+      [...m].forEach((ch) => {
+        const l = document.createElement('span');
+        l.className = 'recap__lettre';
+        l.style.setProperty('--i', String(Math.min(i++, 30)));
+        l.textContent = ch;
+        mot.append(l);
+      });
+      vu.append(mot);
+    });
+    el.replaceChildren(vrai, vu);
   });
 
   // ------------------------------------------------------------ chiffres qui comptent
@@ -74,14 +137,15 @@
     cancelAnimationFrame(compteEnCours);
     compteurs.forEach((c) => c.boite.classList.remove('recap__compte--en-cours'));
   };
-  const compter = (ecran) => {
+  // Le compte part quand le chiffre jaillit (délai --t2 de l'écran) et dure 1,3 s.
+  const compter = (ecran, delai) => {
     finirComptes();
     const actifs = compteurs.filter((c) => ecran.contains(c.boite));
     if (!actifs.length || !auto) return;
     actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, 0); c.boite.classList.add('recap__compte--en-cours'); });
-    const debut = performance.now();
+    const debut = performance.now() + delai;
     const pas = (t) => {
-      const p = Math.min(1, (t - debut) / 1100);
+      const p = Math.max(0, Math.min(1, (t - debut) / 1300));
       const doux = 1 - (1 - p) ** 3;
       actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, doux); });
       if (p < 1) compteEnCours = requestAnimationFrame(pas);
@@ -106,13 +170,26 @@
     else e.removeAttribute('tabindex');
     return oui;
   };
-  const duree = (k) => (Number(ecrans[k].dataset.duree) || 7000) * (defile(ecrans[k]) ? 1.5 : 1);
+  // Durée d'un écran : son temps de lecture (serveur), plus sa mise en scène quand elle joue.
+  const duree = (k) => ((Number(ecrans[k].dataset.duree) || 7000) + (racine.classList.contains('recap--anime') ? AMORCE : 0)) * (defile(ecrans[k]) ? 1.5 : 1);
   const appliquer = () => {
-    const tourne = auto && joue && raisons.size === 0 && courant < dernier;
+    const tourne = auto && joue && immersif && raisons.size === 0 && courant < dernier;
     racine.classList.toggle('recap--arret', !tourne);
+    racine.classList.toggle('recap--lecture', tourne);
     lecture.hidden = !auto;
     lecture.dataset.etat = joue ? 'lecture' : 'pause';
-    lectureNom.textContent = joue ? 'Mettre en pause' : (courant === dernier ? 'Relancer depuis le début' : 'Reprendre la lecture');
+    lectureNom.textContent = joue ? 'Mettre en pause' : courant === dernier ? 'Relancer depuis le début' : immersif ? 'Reprendre la lecture' : 'Lancer la lecture en plein écran';
+    departBloc.hidden = immersif || courant !== 0;
+    // Écran de départ dans la page : Commencer seul, sans Précédent ni Suivant à côté.
+    prec.hidden = !immersif && courant === 0;
+    suiv.hidden = prec.hidden;
+  };
+  // Pause : les entrées en cours (recap-e-*) se terminent, le compte aussi ; tout l'écran devient lisible.
+  const terminerEntrees = () => {
+    if (typeof scene.getAnimations === 'function') {
+      scene.getAnimations({ subtree: true }).forEach((a) => { if (String(a.animationName || '').startsWith('recap-e-')) a.finish(); });
+    }
+    finirComptes();
   };
   const demarrerBarre = (cible) => {
     barres.forEach((b, k) => {
@@ -126,36 +203,144 @@
     barres[cible].classList.add('recap__barre--courante');
   };
 
-  const aller = (i, { annoncer = true } = {}) => {
+  // Mise en scène de l'écran qui arrive : son entrée (rideau au départ et un écran sur quatre, sinon volet et iris en
+  // alternance, volet inverse en arrière ; iris parti du point touché), son amorce (titre mesuré pour partir du centre de
+  // la scène, en grand) et sa durée pour l'ambiance. La classe recap__ecran--joue relance toutes ses animations.
+  const jouer = (e, k, arriere, point) => {
+    const sur = k > 0 && k < dernier ? e.querySelector(':scope > .recap__sur') : null;
+    e.scrollTop = 0;
+    e.dataset.entree = k === 0 ? 'rideau' : arriere ? 'retour' : k % 4 === 0 ? 'rideau' : k % 2 ? 'volet' : 'iris';
+    const rs = scene.getBoundingClientRect();
+    e.style.setProperty('--ix', point ? Math.round(100 * (point.x - rs.left) / rs.width) + '%' : '50%');
+    e.style.setProperty('--iy', point ? Math.round(100 * (point.y - rs.top) / rs.height) + '%' : '50%');
+    e.style.setProperty('--duree', Math.round(duree(k)) + 'ms');
+    if (sur) {
+      const r = sur.getBoundingClientRect();
+      sur.style.setProperty('--ax', Math.round(rs.left + rs.width / 2 - (r.left + r.width / 2)) + 'px');
+      sur.style.setProperty('--ay', Math.round(rs.top + rs.height * 0.42 - (r.top + r.height / 2)) + 'px');
+      sur.style.setProperty('--as', Math.max(1, Math.min(2.6, (rs.width * 0.78) / Math.max(1, r.width))).toFixed(2));
+    }
+    e.classList.toggle('recap__ecran--amorce', !!sur);
+    void e.offsetWidth; // nouvelles animations, même pour l'écran déjà joué
+    e.classList.add('recap__ecran--joue');
+    if (e.dataset.entree === 'rideau') {
+      rideau.classList.remove('recap__rideau--joue');
+      void rideau.offsetWidth;
+      rideau.classList.add('recap__rideau--joue');
+    }
+    return sur ? 1300 : 250; // départ du chiffre (--t2 de recap.css)
+  };
+  // Grand chiffre à la largeur de l'écran (jusqu'à 90 % de la colonne, un tiers de la hauteur au plus ; il grossit
+  // ensuite de 8 % pendant la lecture) : la taille du CSS est un minimum. Pas les noms, ni les chiffres posés dans un
+  // anneau, un macaron ou à côté d'une phrase.
+  const elargir = (e) => {
+    const g = e.querySelector(':scope > .recap__grand:not(.recap__grand--long)');
+    if (!g) return;
+    g.style.removeProperty('font-size');
+    const st = getComputedStyle(e);
+    const dispo = e.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    const r = document.createRange();
+    r.selectNodeContents(g);
+    const l = r.getBoundingClientRect().width;
+    const taille = parseFloat(getComputedStyle(g).fontSize);
+    if (!l || !dispo) return;
+    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * 0.3);
+    if (cible > taille * 1.05) g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
+  };
+  // L'écran qui part reste dessous le temps de l'entrée du suivant (il recule), inerte, puis se cache.
+  let sortant = null;
+  let finSortie = 0;
+  const lacher = () => {
+    clearTimeout(finSortie);
+    if (!sortant) return;
+    sortant.classList.remove('recap__ecran--sort');
+    sortant.inert = false;
+    if (sortant !== ecrans[courant]) sortant.hidden = true;
+    sortant = null;
+  };
+  const aller = (i, { annoncer = true, force = false, point = null } = {}) => {
     const cible = Math.max(0, Math.min(dernier, i));
-    if (annoncer && cible === courant) return;
-    racine.classList.toggle('recap--arriere', cible < courant);
-    if (annoncer && auto) racine.classList.add('recap--anime');
+    if (annoncer && cible === courant && !force) return;
+    const anime = annoncer && auto;
+    if (anime) racine.classList.add('recap--anime');
+    lacher();
+    const avant = ecrans[courant];
+    const arriere = cible < courant;
     courant = cible;
-    ecrans.forEach((e, k) => { e.hidden = k !== cible; });
-    scene.dataset.ton = ton(ecrans[cible]);
+    ecrans.forEach((e, k) => {
+      e.hidden = k !== cible;
+      e.classList.remove('recap__ecran--joue', 'recap__ecran--amorce');
+    });
+    const e = ecrans[cible];
+    elargir(e);
+    if (anime && avant !== e) {
+      sortant = avant;
+      avant.hidden = false;
+      avant.inert = true;
+      avant.classList.add('recap__ecran--sort');
+      finSortie = setTimeout(lacher, 800);
+    }
+    scene.dataset.ton = ton(e);
     racine.dataset.ton = scene.dataset.ton;
     if (cible === dernier) joue = false;
+    const t2 = anime ? jouer(e, cible, arriere, point) : 0;
     demarrerBarre(cible);
     appliquer();
     prec.disabled = cible === 0;
     suiv.disabled = cible === dernier;
     if (annoncer) {
       annonce.textContent = annonces[cible];
-      compter(ecrans[cible]);
+      if (anime) compter(e, t2);
       // Adresse : seulement après un geste ou un défilement (un fragment posé au chargement ferait défiler la page).
-      try { history.replaceState(history.state, '', cible === 0 ? location.pathname + location.search : '#' + ecrans[cible].id); } catch { /* adresse inchangée */ }
+      try { history.replaceState(history.state, '', cible === 0 ? location.pathname + location.search : '#' + e.id); } catch { /* adresse inchangée */ }
     }
     if (cible === dernier) preparerImage();
     // Le bouton devenu inactif ne garde pas le focus : il passe à l'autre.
     if (document.activeElement && document.activeElement.disabled) (cible === 0 ? suiv : prec).focus();
   };
+
+  // ------------------------------------------------------------ plein écran
+  // Le récap couvre la fenêtre ; tout le reste de la page devient inerte (ni focus, ni lecteur d'écran).
+  let inertes = [];
+  const entrer = () => {
+    if (immersif) return;
+    immersif = true;
+    for (let n = racine; n.parentElement && n !== document.body; n = n.parentElement) {
+      [...n.parentElement.children].forEach((s) => {
+        if (s !== n && !s.inert && !s.matches('script, style, link')) { s.inert = true; inertes.push(s); }
+      });
+    }
+    document.documentElement.classList.add('recap-immersif');
+    racine.classList.add('recap--immersif');
+    quitter.hidden = false;
+    departBloc.hidden = true;
+  };
+  const sortir = () => {
+    if (!immersif) return;
+    immersif = false;
+    inertes.forEach((s) => { s.inert = false; });
+    inertes = [];
+    document.documentElement.classList.remove('recap-immersif');
+    racine.classList.remove('recap--immersif');
+    quitter.hidden = true;
+    joue = false;
+    terminerEntrees();
+    appliquer();
+    racine.scrollIntoView({ block: 'nearest' });
+    (courant === 0 ? commencer : auto ? lecture : suiv).focus();
+  };
+  // Commencer (ou Lecture hors du plein écran) : plein écran, lecture automatique depuis l'écran $k, rideau au départ.
+  const demarrer = (k) => {
+    entrer();
+    joue = auto;
+    aller(k, { force: true });
+    (auto ? lecture : suiv).focus({ preventScroll: true });
+  };
   const basculer = () => {
     if (!auto) return;
-    if (!joue && courant === dernier) { joue = true; aller(0); return; }
+    if (!joue && (courant === dernier || !immersif)) { demarrer(courant === dernier ? 0 : courant); return; }
     joue = !joue;
-    // Lecture demandée : la souris posée sur l'écran (pour cliquer ce bouton) ne la retient pas, jusqu'à sa sortie.
-    if (joue) raisons.delete('survol');
+    if (!joue) terminerEntrees();
     appliquer();
     annonce.textContent = joue ? 'Lecture.' : 'En pause.';
   };
@@ -172,28 +357,27 @@
   const depart = ecrans.findIndex((e) => '#' + e.id === location.hash);
   aller(depart > 0 ? depart : 0, { annoncer: false });
 
-  barres.forEach((b, k) => b.firstElementChild.addEventListener('animationend', () => {
-    if (k === courant && auto && joue) aller(courant + 1);
+  barres.forEach((b, k) => b.firstElementChild.addEventListener('animationend', (ev) => {
+    if (ev.target === b.firstElementChild && k === courant && auto && joue && immersif) aller(courant + 1);
   }));
   mouvement.addEventListener('change', () => {
     auto = !mouvement.matches;
-    joue = auto && courant < dernier;
-    if (!auto) { racine.classList.remove('recap--anime'); finirComptes(); }
+    joue = auto && immersif && courant < dernier;
+    if (!auto) { lacher(); racine.classList.remove('recap--anime'); finirComptes(); }
     aides();
     demarrerBarre(courant);
     appliquer();
   });
   const pause = (raison, oui) => {
+    if (oui && !raisons.has(raison)) terminerEntrees();
     if (oui) raisons.add(raison);
     else raisons.delete(raison);
     appliquer();
   };
   document.addEventListener('visibilitychange', () => pause('cache', document.hidden));
-  scene.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse') pause('survol', true); });
-  scene.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') pause('survol', false); });
   // Focus clavier dans le récap (écran qui défile, lien, bouton) : pause, pour que rien ne disparaisse sous le focus.
-  // Le bouton Pause lui-même n'arrête rien : il dit ce qu'il fait.
-  racine.addEventListener('focusin', (ev) => pause('focus', ev.target !== lecture && ev.target.matches(':focus-visible')));
+  // Les boutons Pause et Quitter n'arrêtent rien : ils disent ce qu'ils font.
+  racine.addEventListener('focusin', (ev) => pause('focus', ev.target !== lecture && ev.target !== quitter && ev.target.matches(':focus-visible')));
   racine.addEventListener('focusout', (ev) => { if (!racine.contains(ev.relatedTarget)) pause('focus', false); });
 
   // Doigt posé (ou bouton de souris tenu) : pause ; relâché après un appui long, le toucher ne change pas d'écran.
@@ -216,22 +400,31 @@
   scene.addEventListener('pointerleave', relacher);
   scene.addEventListener('contextmenu', (ev) => { if (raisons.has('tenu') || appuiLong) ev.preventDefault(); });
 
-  addEventListener('resize', () => defile(ecrans[courant]));
+  addEventListener('resize', () => { elargir(ecrans[courant]); defile(ecrans[courant]); });
+  // Image absente (fiche sans image servie) : cachée plutôt qu'une icône d'image cassée ; son cadre reste.
+  scene.querySelectorAll('img').forEach((img) => {
+    const cacher = () => { img.style.visibility = 'hidden'; };
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) cacher();
+    else img.addEventListener('error', cacher);
+  });
   lecture.addEventListener('click', basculer);
+  quitter.addEventListener('click', sortir);
+  commencer.addEventListener('click', () => demarrer(0));
   prec.addEventListener('click', () => aller(courant - 1));
   suiv.addEventListener('click', () => aller(courant + 1));
   scene.addEventListener('click', (ev) => {
     const lien = ev.target.closest(interactif);
     if (lien) {
-      if (lien.matches('[data-recap-debut]')) { ev.preventDefault(); joue = auto; aller(0); suiv.focus(); }
+      if (lien.matches('[data-recap-debut]')) { ev.preventDefault(); demarrer(0); }
       return;
     }
     if (appuiLong) { appuiLong = false; return; }
     const r = scene.getBoundingClientRect();
-    aller(ev.clientX - r.left < r.width / 2 ? courant - 1 : courant + 1);
+    aller(ev.clientX - r.left < r.width / 2 ? courant - 1 : courant + 1, { point: { x: ev.clientX, y: ev.clientY } });
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === 'Escape' && immersif && !document.querySelector('dialog[open]')) { ev.preventDefault(); sortir(); return; }
     const actif = document.activeElement;
     // Le clavier sert au récap quand le focus est dans le récap ou sur un conteneur du récap (page, contenu principal
     // après un toucher), pas dans un champ, un menu ou une fenêtre (celle du partage comprise).

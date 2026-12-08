@@ -75,7 +75,7 @@
 
 /* ------------------------------------------------------------ plein : image plein cadre, texte en bas (ouverture, série terminée) */
 .recap-c-plein { justify-content: flex-end; }
-.recap__fond { position: absolute; inset: 0; max-width: none; z-index: 0; }
+.recap__fond { position: absolute; inset: 0; max-width: none; overflow: hidden; z-index: 0; }
 .recap__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .recap__fond::after {
   position: absolute;
@@ -245,9 +245,10 @@
 .recap-fin__chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-area: chiffres; align-content: start; gap: var(--space-2) var(--space-2); margin: 0; }
 .recap-fin__chiffres div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .recap-fin__chiffres dt { font-size: var(--step-0); }
-.recap-fin__chiffres dd { margin: 0; font: 700 clamp(1.75rem, 0.25rem + 13cqi, 4rem)/0.95 var(--font-titres); overflow-wrap: anywhere; color: var(--r-accent); }
+/* Un nombre ne se coupe jamais (« 1058 » lu « 105 » et « 8 ») : il tient sur sa ligne, à une taille qui le permet. */
+.recap-fin__chiffres dd { margin: 0; font: 700 clamp(1.5rem, 0.25rem + 10cqi, 4rem)/0.95 var(--font-titres); white-space: nowrap; color: var(--r-accent); }
 .recap-fin__genre { grid-column: 1 / -1; }
-.recap-fin__genre dd { font-size: clamp(1.125rem, 0.25rem + 7cqi, 2.25rem); }
+.recap-fin__genre dd { font-size: clamp(1.125rem, 0.25rem + 7cqi, 2.25rem); white-space: normal; overflow-wrap: anywhere; }
 .recap-fin__podium { grid-area: podium; align-self: end; min-width: 0; }
 .recap-fin__podium-titre { margin: 0; font-weight: 700; color: var(--r-accent); }
 .recap-fin__podium ol { display: grid; gap: 0.125rem; list-style: none; counter-reset: podium; margin: 0; padding: 0; font-weight: 700; line-height: 1.2; }
@@ -410,46 +411,163 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap__compte--en-cours .recap__compte-vrai { opacity: 0; }
 .recap__compte--en-cours .recap__compte-vu { display: inline; }
 
-/* Entrées propres à chaque écran (opacity et transform seulement ; tout est lisible dès l'arrivée, rien n'attend) :
-   le texte glisse, le grand chiffre monte, les affiches arrivent, barres, cases et livres poussent l'un après l'autre
-   (--retard, posé par recap.js), l'anneau tourne jusqu'à sa part, l'image de fond se pose. Le premier écran au
-   chargement n'est pas animé (image principale de la page). */
-@keyframes recap-entree { from { opacity: 0; transform: translateX(1.5rem); } }
-@keyframes recap-retour { from { opacity: 0; transform: translateX(-1.5rem); } }
-@keyframes recap-monte { from { opacity: 0; transform: translateY(2rem) scale(0.92); } }
-@keyframes recap-pousse { from { transform: scaleY(0); } }
-@keyframes recap-allonge { from { transform: scaleX(0); } }
-@keyframes recap-pose { from { opacity: 0; transform: translateY(-3rem); } }
-@keyframes recap-arrive { from { opacity: 0; transform: translateY(2.5rem) scale(0.9); } }
-@keyframes recap-surgit { from { opacity: 0; transform: scale(0.3); } }
-@keyframes recap-tourne { from { opacity: 0; transform: rotate(-160deg); } }
-@keyframes recap-recule { from { transform: scale(1.12); } }
-@keyframes recap-gauche { from { opacity: 0; transform: translateX(-45%); } }
-@keyframes recap-droite { from { opacity: 0; transform: translateX(45%); } }
-@keyframes recap-leve { from { opacity: 0; transform: translateY(1.25rem) scaleY(0.6); } }
-.recap--anime .recap__ecran:not([hidden]) > :not(.recap__fond, .recap-niveau) { animation: recap-entree var(--duration-base) var(--ease) both; }
-.recap--anime.recap--arriere .recap__ecran:not([hidden]) > :not(.recap__fond, .recap-niveau) { animation-name: recap-retour; }
-.recap--anime .recap__ecran:not([hidden]) > .recap__grand { animation: recap-monte 450ms var(--ease-ressort) 60ms both; }
-.recap--anime .recap__ecran:not([hidden]) > .recap__phrase { animation-delay: 160ms; }
-.recap--anime .recap__ecran:not([hidden]) .recap__fond img { animation: recap-recule 6s var(--ease) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-cases__plein { transform-box: fill-box; transform-origin: center; animation: recap-surgit 320ms var(--ease-ressort) calc(150ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) :is(.recap-mur, .recap-bande, .recap-eventail) > * { animation: recap-arrive 450ms var(--ease-ressort) calc(80ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-classement li { animation: recap-entree var(--duration-base) var(--ease) calc(200ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-classement__barre rect:not(.recap-classement__rail) { transform-origin: left; animation: recap-allonge 700ms var(--ease) 350ms both; }
-.recap--anime .recap__ecran:not([hidden]) :is(.recap-mois__barres, .recap-livres) rect { transform-box: fill-box; transform-origin: bottom; animation: recap-pousse 500ms var(--ease) calc(150ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-livres .recap-livres__fond { animation: none; }
-.recap--anime .recap__ecran:not([hidden]) .recap-niveau rect:not(.recap-niveau__rail) { animation: recap-pousse 900ms var(--ease) 150ms both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-anneau__part { transform-box: fill-box; transform-origin: center; animation: recap-tourne 900ms var(--ease) 100ms both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-portrait img { animation: recap-recule 1.2s var(--ease) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-note__affiche { animation: recap-arrive 500ms var(--ease-ressort) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-note .recap__grand { animation: recap-surgit 450ms var(--ease-ressort) 350ms both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-trajet__fait { animation: recap-entree 900ms var(--ease) 250ms both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-duo__membre:first-child { animation: recap-gauche 500ms var(--ease-ressort) 100ms both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-duo__membre + .recap-duo__membre { animation: recap-droite 500ms var(--ease-ressort) 100ms both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-tombe { transform-origin: bottom; animation: recap-leve 600ms var(--ease) calc(100ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-pile__affiche { animation: recap-pose var(--duration-base) var(--ease-ressort) calc(80ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-fin__chiffres > * { animation: recap-arrive 400ms var(--ease-ressort) calc(150ms + var(--retard, 0ms)) both; }
-.recap--anime .recap__ecran:not([hidden]) .recap-fin__affiche { animation: recap-arrive 500ms var(--ease-ressort) both; }
+/* ------------------------------------------------------------ plein écran (bouton Commencer, recap.js) */
+html.recap-immersif { overflow: hidden; }
+.recap__depart { display: flex; margin-top: var(--space-1); }
+.recap__depart[hidden], .recap__quitter[hidden] { display: none; }
+.recap__commencer { min-width: 11rem; font-size: var(--step-1); }
+.recap--immersif .recap__cadre {
+  position: fixed;
+  inset: 0;
+  align-content: center;
+  background: var(--r-fond);
+  z-index: 60;
+}
+.recap--immersif .recap__scene { height: 100dvh; border-radius: 0; }
+
+/* ------------------------------------------------------------ faisceau du projecteur et rideau (décor, aria-hidden) */
+/* Faisceau : un cône plat et translucide qui balaie l'écran une fois pendant sa durée (--duree, posé par recap.js).
+   Le cadre (inset 0, overflow hidden) le garde hors de la zone de défilement de l'écran. */
+.recap__ecran > .recap__faisceau { position: absolute; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.recap__faisceau::before {
+  position: absolute;
+  top: -12%;
+  left: -25%;
+  content: "";
+  width: 150%;
+  height: 135%;
+  background: color-mix(in srgb, var(--e-texte) 9%, transparent);
+  clip-path: polygon(50% 0, 78% 100%, 22% 100%);
+  transform: rotate(-16deg);
+  transform-origin: 50% 0;
+}
+/* Sur l'ambre et le rouge, une ombre plutôt qu'une lumière : elle se voit et ne baisse pas le contraste du texte clair. */
+:is(.recap__ecran--ambre, .recap__ecran--rouge) > .recap__faisceau::before { background: color-mix(in srgb, var(--color-bg) 16%, transparent); }
+.recap:not(.recap--anime) .recap__faisceau { display: none; }
+/* Rideau rouge fauteuil : fermé sur la scène, il s'ouvre en deux pans (départ, puis un écran sur quatre). */
+.recap__rideau { position: absolute; inset: 0; display: none; z-index: 2; pointer-events: none; }
+.recap__rideau > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background: repeating-linear-gradient(90deg, var(--color-marque-2) 0 1.1rem, color-mix(in srgb, var(--color-marque-2) 78%, var(--color-bg)) 1.1rem 1.5rem);
+}
+.recap__rideau > span:first-child { left: 0; }
+.recap__rideau > span:last-child { right: 0; }
+.recap--anime .recap__rideau--joue { display: block; }
+.recap--anime .recap__rideau--joue > span:first-child { animation: recap-e-rideau-g 1000ms var(--ease) both; }
+.recap--anime .recap__rideau--joue > span:last-child { animation: recap-e-rideau-d 1000ms var(--ease) both; }
+@keyframes recap-e-rideau-g { 0%, 18% { transform: none; } to { transform: translateX(-102%); } }
+@keyframes recap-e-rideau-d { 0%, 18% { transform: none; } to { transform: translateX(102%); } }
+
+/* Mots et lettres (recap.js) : chacun dans sa boîte pour arriver l'un après l'autre (--i : son rang). */
+.recap__mot, .recap__lettre { display: inline-block; }
+.recap__mots { white-space: nowrap; }
+.recap--story .recap__sur { width: fit-content; }
+
+/* ------------------------------------------------------------ mise en scène de chaque écran (recap.js, .recap--anime)
+   Temps d'un écran : 1) il entre par un volet, un iris ou le rideau, l'écran d'avant recule dessous ; 2) amorce : son
+   titre arrive seul, en grand au centre, puis rejoint sa place (--ax, --ay, --as posés par recap.js) ; 3) à --t2, le
+   chiffre jaillit et compte, les visuels arrivent chacun à sa façon ; 4) à --t3, la phrase arrive mot à mot ; 5) pendant
+   la lecture automatique, mouvement lent d'ambiance sur toute la durée (faisceau, image qui recule, affiches qui
+   dérivent), figé hors lecture. Entrées nommées recap-e-* (Pause les termine : tout est lisible), ambiance recap-a-*.
+   Seulement opacity, transform (translate et scale à part pour l'ambiance) et clip-path pour les volets. */
+@keyframes recap-e-volet { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+@keyframes recap-e-retour { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes recap-e-iris { from { clip-path: circle(0% at var(--ix, 50%) var(--iy, 50%)); } to { clip-path: circle(150% at var(--ix, 50%) var(--iy, 50%)); } }
+@keyframes recap-e-sort { to { opacity: 0.35; transform: scale(0.9); } }
+@keyframes recap-e-amorce {
+  0% { opacity: 0; transform: translate(var(--ax, 0), var(--ay, 0)) scale(var(--as, 1)) translateY(0.5em); }
+  14% { opacity: 1; transform: translate(var(--ax, 0), var(--ay, 0)) scale(var(--as, 1)); }
+  62% { transform: translate(var(--ax, 0), var(--ay, 0)) scale(var(--as, 1)); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes recap-e-mot { from { opacity: 0; transform: translateY(0.7em) rotate(4deg); } }
+@keyframes recap-e-lettre { from { opacity: 0; transform: translateY(0.6em) scale(0.6); } }
+@keyframes recap-e-jaillit { 0% { opacity: 0; transform: translateY(25%) scale(0.55); } 60% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+@keyframes recap-e-arrive { from { opacity: 0; transform: translateY(2.5rem) scale(0.85); } }
+@keyframes recap-e-vole { from { opacity: 0; transform: translate(var(--vx, 0), 70%) rotate(var(--vr, -12deg)) scale(0.7); } }
+@keyframes recap-e-glisse { from { opacity: 0; transform: translateX(3rem); } }
+@keyframes recap-e-pousse { from { transform: scaleY(0); } }
+@keyframes recap-e-allonge { from { transform: scaleX(0); } }
+@keyframes recap-e-surgit { from { opacity: 0; transform: scale(0.3); } }
+@keyframes recap-e-tampon { 0% { opacity: 0; transform: scale(2.6) rotate(-25deg); } 55% { opacity: 1; transform: scale(0.92) rotate(10deg); } 100% { transform: rotate(8deg); } }
+@keyframes recap-e-tourne { from { opacity: 0; transform: rotate(-200deg); } }
+@keyframes recap-e-pivote { from { opacity: 0; transform: perspective(60rem) rotateY(-75deg) rotate(-3deg); } }
+@keyframes recap-e-deplie { from { opacity: 0; transform: translateY(15%) rotate(0deg); } }
+@keyframes recap-e-trace { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -5% 0 0); } }
+@keyframes recap-e-gauche { from { opacity: 0; transform: translateX(-60%); } }
+@keyframes recap-e-droite { from { opacity: 0; transform: translateX(60%); } }
+@keyframes recap-e-leve { from { opacity: 0; transform: translateY(40%) scaleY(0.5); } }
+@keyframes recap-e-tombe { 0% { opacity: 0; transform: translateY(-140%) rotate(-30deg); } 70% { opacity: 1; transform: translateY(4%); } 100% { transform: none; } }
+@keyframes recap-a-balaie { to { transform: rotate(16deg); } }
+@keyframes recap-a-recule { from { scale: 1.18; } to { scale: 1; } }
+@keyframes recap-a-approche { from { scale: 1; } to { scale: 1.08; } }
+@keyframes recap-a-monte { from { translate: 0 5%; } to { translate: 0 -5%; } }
+@keyframes recap-a-file { from { translate: 9% 0; } to { translate: -9% 0; } }
+@keyframes recap-a-grossit { from { scale: 1; } to { scale: 1.08; } }
+@keyframes recap-a-penche { from { rotate: -2deg; scale: 1; } to { rotate: 2deg; scale: 1.06; } }
+
+.recap--anime .recap__ecran--joue { --t2: 1300ms; --t3: 1900ms; z-index: 1; }
+.recap--anime .recap__ecran--joue:not(.recap__ecran--amorce) { --t2: 250ms; --t3: 750ms; }
+.recap--anime .recap__ecran--sort { display: flex; animation: recap-e-sort 750ms var(--ease) both; z-index: 0; }
+.recap--anime .recap__ecran--joue[data-entree="volet"] { animation: recap-e-volet 650ms var(--ease) both; }
+.recap--anime .recap__ecran--joue[data-entree="retour"] { animation: recap-e-retour 550ms var(--ease) both; }
+.recap--anime .recap__ecran--joue[data-entree="iris"] { animation: recap-e-iris 750ms var(--ease) both; }
+.recap--anime .recap__ecran--joue:not(.recap-fin) > .recap__faisceau::before { animation: recap-a-balaie var(--duree, 8s) linear both; }
+/* Le grand chiffre grossit doucement jusqu'à la fin de l'écran (scale, à part de son entrée en transform). */
+.recap--anime .recap__ecran--joue > .recap__grand { transform-origin: 0 100%; }
+.recap--anime .recap__ecran--joue > .recap__grand.recap__grand:not(.recap__grand--long) { animation: recap-e-jaillit 700ms var(--ease-ressort) var(--t2) both, recap-a-grossit var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue > .recap__grand--long { animation: recap-a-grossit var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue :is(.recap-eventail, .recap-duo) ~ .recap__grand { transform-origin: 50% 100%; }
+.recap--anime .recap__ecran--amorce > .recap__sur { animation: recap-e-amorce 1700ms var(--ease) 150ms both; }
+.recap--anime .recap__ecran--joue .recap__sur .recap__mot { animation: recap-e-mot 450ms var(--ease-ressort) calc(200ms + var(--i, 0) * 70ms) both; }
+.recap--anime .recap__ecran--joue .recap__phrase .recap__mot { animation: recap-e-mot 420ms var(--ease) calc(var(--t3) + var(--i, 0) * 45ms) both; }
+.recap--anime .recap__ecran--joue .recap__grand:not(.recap__grand--long) { animation: recap-e-jaillit 700ms var(--ease-ressort) var(--t2) both; }
+/* Les lettres d'un nom attendent que le titre en amorce ait rejoint sa place (aucune lettre posée sur lui). */
+.recap--anime .recap__ecran--joue .recap__grand--long .recap__lettre { animation: recap-e-lettre 500ms var(--ease-ressort) calc(var(--t2) + 450ms + var(--i, 0) * 40ms) both; }
+/* Écrans d'une grande affiche, de l'éventail et de l'anneau : ils penchent et approchent doucement jusqu'à la fin. */
+.recap--anime .recap__ecran--joue > :is(.recap-note, .recap-eventail, .recap-anneau) { animation: recap-a-penche var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue .recap-niveau__part { animation: recap-e-jaillit 700ms var(--ease-ressort) calc(var(--t2) + 500ms) both; }
+.recap--anime .recap__ecran--joue > :is(.recap__aide, .recap__depart, .recap-livres__echelle),
+.recap--anime .recap__ecran--joue .recap-anneau__part-texte { animation: recap-e-arrive 500ms var(--ease) var(--t3) both; }
+.recap--anime .recap__ecran--joue :is(.recap-cases, .recap-livres, .recap-mois__noms) { animation: recap-e-arrive 500ms var(--ease) var(--t2) both; }
+.recap--anime .recap__ecran--joue > .recap-trajet { animation: recap-e-arrive 500ms var(--ease) calc(var(--t2) - 300ms) both; }
+.recap--anime .recap__ecran--joue .recap__fond img { animation: recap-a-recule var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue .recap-portrait { animation: recap-e-arrive 700ms var(--ease) calc(var(--t2) - 300ms) both; }
+.recap--anime .recap__ecran--joue .recap-portrait img { animation: recap-a-approche var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue .recap-cases__plein { transform-box: fill-box; transform-origin: center; animation: recap-e-surgit 380ms var(--ease-ressort) calc(var(--t2) + 300ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-mur { animation: recap-a-monte var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue :is(.recap-mur, .recap-pile) > * { --vx: -40%; --vr: -14deg; animation: recap-e-vole 650ms var(--ease-ressort) calc(var(--t2) - 200ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue :is(.recap-mur, .recap-pile) > :nth-child(2n) { --vx: 40%; --vr: 12deg; }
+.recap--anime .recap__ecran--joue .recap-pile > * { animation-name: recap-e-tombe; }
+.recap--anime .recap__ecran--joue .recap-bande { animation: recap-a-file var(--duree, 8s) linear both; }
+.recap--anime .recap__ecran--joue .recap-bande > * { animation: recap-e-arrive 550ms var(--ease-ressort) calc(var(--t3) + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-eventail > * { transform-origin: 50% 100%; animation: recap-e-deplie 800ms var(--ease-ressort) calc(var(--t2) - 300ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-classement li { animation: recap-e-glisse 450ms var(--ease) calc(var(--t3) + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-classement__barre rect:not(.recap-classement__rail) { transform-origin: left; animation: recap-e-allonge 800ms var(--ease) calc(var(--t3) + 300ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue :is(.recap-mois__barres, .recap-livres) rect { transform-box: fill-box; transform-origin: bottom; animation: recap-e-pousse 600ms var(--ease-ressort) calc(var(--t2) + 200ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-livres .recap-livres__fond { animation: none; }
+.recap--anime .recap__ecran--joue .recap-niveau rect:not(.recap-niveau__rail) { animation: recap-e-pousse 1400ms var(--ease) calc(var(--t2) - 200ms) both; }
+.recap--anime .recap__ecran--joue .recap-anneau svg { animation: recap-e-tourne 1100ms var(--ease) calc(var(--t2) - 200ms) both; }
+.recap--anime .recap__ecran--joue .recap-note__affiche { animation: recap-e-pivote 800ms var(--ease) calc(var(--t2) - 400ms) both; }
+.recap--anime .recap__ecran--joue .recap-note .recap__grand { animation: recap-e-tampon 600ms var(--ease) calc(var(--t2) + 400ms) both; }
+.recap--anime .recap__ecran--joue .recap-trajet svg { animation: recap-e-trace 1500ms var(--ease) var(--t2) both; }
+.recap--anime .recap__ecran--joue .recap-duo__membre:first-child { animation: recap-e-gauche 650ms var(--ease-ressort) calc(var(--t2) - 300ms) both; }
+.recap--anime .recap__ecran--joue .recap-duo__membre + .recap-duo__membre { animation: recap-e-droite 650ms var(--ease-ressort) calc(var(--t2) - 300ms) both; }
+.recap--anime .recap__ecran--joue .recap-tombe { transform-origin: bottom; animation: recap-e-leve 700ms var(--ease) calc(var(--t2) + 200ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue .recap-fin__titre { animation: recap-e-arrive 600ms var(--ease-ressort) 150ms both; }
+.recap--anime .recap__ecran--joue .recap-fin__affiche { animation: recap-e-pivote 800ms var(--ease) 300ms both; }
+.recap--anime .recap__ecran--joue .recap-fin__chiffres > * { animation: recap-e-arrive 500ms var(--ease-ressort) calc(500ms + var(--retard, 0ms)) both; }
+.recap--anime .recap__ecran--joue :is(.recap-fin__podium, .recap-fin__billet, .recap__actions) { animation: recap-e-arrive 600ms var(--ease-ressort) 900ms both; }
+.recap--anime .recap__ecran--joue .recap-fin__billet { animation-delay: 1100ms; }
+.recap--anime .recap__ecran--joue .recap__actions { animation-delay: 1400ms; }
+/* Hors lecture automatique (pause, doigt posé, focus, avant Commencer) : l'ambiance reste figée. */
+.recap--anime:not(.recap--lecture) .recap__ecran--joue :is(.recap__fond img, .recap-portrait img, .recap-mur, .recap-bande, .recap-note, .recap-eventail, .recap-anneau),
+.recap--anime:not(.recap--lecture) .recap__ecran--joue > .recap__grand--long,
+.recap--anime:not(.recap--lecture) .recap__ecran--joue > .recap__faisceau::before { animation-play-state: paused; }
+.recap--anime:not(.recap--lecture) .recap__ecran--joue > .recap__grand.recap__grand:not(.recap__grand--long) { animation-play-state: running, paused; }
 
 @media (min-width: 40rem) {
   .recap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
@@ -476,6 +594,8 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
   .recap--story .recap__fleche { position: static; }
   .recap--story .recap__fleche--prec { grid-area: prec; justify-self: end; }
   .recap--story .recap__fleche--suiv { grid-area: suiv; justify-self: start; }
+  .recap--immersif .recap__cadre { padding-block: 0; border-radius: 0; }
+  .recap--immersif .recap__scene { height: min(100dvh - 3rem, 60rem); border-radius: var(--radius-grand); }
 }
 
 /* ------------------------------------------------------------ récap pas encore ouvert ou vide */

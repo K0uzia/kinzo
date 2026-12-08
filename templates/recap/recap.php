@@ -2,10 +2,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Récap annuel (F19 ; maquette docs/maquettes/recap.md). Sans JavaScript : les écrans les uns sous les autres, en cartes
- * portrait. Avec JavaScript (recap.js) : un écran à la fois qui défile seul (durée de l'écran : data-duree, calculée par
- * Recap::duree), barre de progression qui se remplit, bouton Pause et Lecture, toucher à gauche ou à droite, flèches du
- * clavier, boutons Précédent et Suivant ; mouvement réduit : écrans manuels, sans bouton Pause. Les chiffres marqués
- * data-recap-compte comptent jusqu'à leur valeur, les enfants d'un data-recap-cascade arrivent l'un après l'autre.
+ * portrait. Avec JavaScript (recap.js) : un écran à la fois ; Commencer (sur l'ouverture) ouvre le plein écran (croix
+ * Quitter) et lance la lecture : chaque écran défile seul (durée de l'écran : data-duree, calculée par Recap::duree, plus
+ * sa mise en scène), barre de progression qui se remplit, bouton Pause et Lecture, toucher à gauche ou à droite, flèches
+ * du clavier, boutons Précédent et Suivant ; mouvement réduit : écrans manuels, sans bouton Pause. Mise en scène
+ * (recap.css) : rideau, volet ou iris entre deux écrans, faisceau de projecteur décoratif, titre en amorce, chiffres
+ * marqués data-recap-compte qui comptent, enfants d'un data-recap-cascade qui arrivent l'un après l'autre.
  * Dernier écran : partage de l'image (API Web Share du navigateur), sinon téléchargement et texte à copier ; aucun lien
  * vers le récap (réservé aux comptes), aucun script ni bouton tiers.
  * Chaque écran a sa composition (App\Recap\Recap::MISE) : le sur-titre est son titre (h1 pour l'ouverture, h2 ensuite),
@@ -69,7 +71,9 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
         <svg class="ico recap__lecture-joue" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5 L19 12 L8 19 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         <span class="sr" data-recap-lecture-nom>Mettre en pause</span>
       </button>
+      <button class="recap__lecture recap__quitter" type="button" hidden data-recap-quitter aria-label="Quitter le plein écran"><?php partial('icone', ['nom' => 'fermer']) ?></button>
     </div>
+    <span class="recap__rideau" aria-hidden="true"><span></span><span></span></span>
 <?php foreach ($ecrans as $i => $e):
     $t = $i === 0 ? 'h1' : 'h2';
     $c = (string) $e['compo'];
@@ -80,6 +84,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
     $sur = '<' . $t . ' class="recap__sur" id="t-' . e($id) . '">' . e((string) $e['sur']) . '</' . $t . '>';
 ?>
     <section class="recap__ecran recap__ecran--<?= e((string) $e['ton']) ?> recap-c-<?= e($c) ?>" id="ecran-<?= e($id) ?>" aria-labelledby="t-<?= e($id) ?>" data-ecran data-duree="<?= (int) $e['duree'] ?>">
+      <span class="recap__faisceau" aria-hidden="true"></span>
 <?php if ($c === 'plein'):
     // Image plein cadre sous un dégradé sombre (décision du 2026-12-04) : l'image de fond (sans texte incrusté) du titre
     // le plus regardé à l'ouverture, de la série terminée ensuite ; son affiche à défaut.
@@ -96,6 +101,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
       <?= $phrase ?>
 
 <?php if ($i === 0): ?>
+      <p class="recap__depart" hidden data-recap-depart><button class="bouton recap__commencer" type="button" data-recap-commencer>Commencer</button></p>
       <p class="recap__aide" hidden data-recap-aide="auto">Ça défile tout seul. Touche à gauche ou à droite pour naviguer, garde le doigt posé pour une pause.</p>
       <p class="recap__aide" hidden data-recap-aide="manuel">Touche à droite, ou appuie sur la flèche, pour la suite.</p>
 <?php endif ?>
@@ -303,6 +309,7 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
     <section class="recap__ecran recap__ecran--fin recap-fin" id="ecran-fin" aria-labelledby="t-fin" data-ecran data-recap-fin
       data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
       data-titre="<?= e((string) ($fin['tete']['titre'] ?? '')) ?>"<?php if (($fin['tete']['oeuvre_id'] ?? null) !== null && ($u = Affiches::url('oeuvre', (int) $fin['tete']['oeuvre_id'], 'a500', $fin['tete']['affiche'])) !== null): ?> data-affiche="<?= e($u) ?>"<?php endif ?>>
+      <span class="recap__faisceau" aria-hidden="true"></span>
       <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="<?= e(asset('/assets/kinzo-mark.svg')) ?>" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
       <div class="recap-fin__corps">
 <?= $affiche($fin['tete'], 'recap-fin__affiche', '(min-width: 52rem) 12rem, 45vw') ?>
