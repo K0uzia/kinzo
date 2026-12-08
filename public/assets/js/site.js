@@ -339,7 +339,8 @@
       if (!e.isIntersecting) return;
       e.target.classList.add('apparu');
       io.unobserve(e.target);
-    }), { rootMargin: '0px 0px -8% 0px' });
+    // Marge haute de 100 % : un bloc dépassé par un défilement rapide (jamais vu dans la bande visible) apparaît quand même.
+    }), { rootMargin: '100% 0px -8% 0px' });
     const hauteur = window.innerHeight;
     document.querySelectorAll('main :is([data-apparition], .p10-bloc .titre-ligne, :is(.ma-liste__grille, .titres-peu, .resultats) > li)').forEach((el) => {
       if (el.closest('details:not([open]), [data-sans-apparition], [data-moment-nouveau]') || el.getBoundingClientRect().top < hauteur) return;
