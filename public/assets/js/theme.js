@@ -7,9 +7,44 @@
 (function () {
   var racine = document.documentElement;
   var CLE = 'kinzo-theme';
+  /* Réglages d'affichage (panneau de l'en-tête, affichage.js ; mêmes valeurs que App\Membre\Preferences) : ceux du compte
+     sont posés par le serveur (data-preferences="compte") et recopiés dans ce navigateur, qui les garde après la
+     déconnexion ; sinon ceux du navigateur sont posés ici, avant le premier affichage (aucun saut). */
+  var PREFS = 'kinzo-affichage';
+  var OPTIONS = { contraste: 'renforce', liens: 'souligne', espacement: 'large', mouvement: 'reduit', police: 'lisible' };
   try {
-    if (localStorage.getItem(CLE) === 'light') racine.setAttribute('data-theme', 'light');
-  } catch (e) { /* stockage indisponible : thème sombre */ }
+    if (racine.getAttribute('data-preferences') === 'compte') {
+      var copie = { texte: racine.getAttribute('data-pref-texte') || '100' };
+      for (var nom in OPTIONS) copie[nom] = racine.hasAttribute('data-pref-' + nom);
+      localStorage.setItem(PREFS, JSON.stringify(copie));
+      localStorage.setItem(CLE, racine.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    } else {
+      if (localStorage.getItem(CLE) === 'light') racine.setAttribute('data-theme', 'light');
+      var gardees = JSON.parse(localStorage.getItem(PREFS) || 'null');
+      if (gardees && typeof gardees === 'object') {
+        if (gardees.texte === '115' || gardees.texte === '130') racine.setAttribute('data-pref-texte', gardees.texte);
+        for (var option in OPTIONS) if (gardees[option] === true) racine.setAttribute('data-pref-' + option, OPTIONS[option]);
+      }
+    }
+  } catch (e) { /* stockage indisponible ou illisible : thème sombre, réglages de départ */ }
+  /* Mouvement réduit choisi dans les réglages : les scripts du site qui demandent matchMedia('(prefers-reduced-motion:
+     reduce)') le reçoivent comme si l'appareil le demandait (« no-preference » devient faux), sans être chacun modifiés.
+     Relu à chaque lecture de matches : un réglage changé sans recharger vaut tout de suite. */
+  if (window.matchMedia && window.Proxy) {
+    var media = window.matchMedia.bind(window);
+    window.matchMedia = function (requete) {
+      var liste = media(requete);
+      var m = /^\(\s*prefers-reduced-motion\s*:\s*(reduce|no-preference)\s*\)$/.exec(String(requete).trim());
+      if (!m) return liste;
+      return new Proxy(liste, {
+        get: function (cible, cle) {
+          if (cle === 'matches' && racine.hasAttribute('data-pref-mouvement')) return m[1] === 'reduce';
+          var valeur = Reflect.get(cible, cle, cible);
+          return typeof valeur === 'function' ? valeur.bind(cible) : valeur;
+        }
+      });
+    };
+  }
   /* JavaScript présent, posé avant le premier affichage : l'en-tête d'un haut plein cadre est transparent dès la première
      image (site.css), au lieu de passer de plein à transparent quand site.js arrive. */
   racine.classList.add('js');
@@ -36,7 +71,34 @@
       racine.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
       try { localStorage.setItem(CLE, theme === 'light' ? 'light' : 'dark'); } catch (e) { /* choix gardé pour cette page seulement */ }
       afficher();
+      // Panneau d'affichage (son choix du thème) mis à jour ; membre : thème enregistré avec ses autres réglages.
+      document.dispatchEvent(new CustomEvent('kinzo:theme'));
+      if (racine.hasAttribute('data-preferences')) charger().then(function () { window.Affichage.enregistrer(); }, function () {});
     };
+    // Troisième commande du thème : le panneau des réglages d'affichage (affichage.js).
+    window.KinzoTheme = { poser: poser, actuel: actuel };
+    /* Réglages d'affichage : script du panneau chargé au premier clic sur son bouton (adresse versionnée posée par
+       layout.php ; affichage.js charge ensuite sa feuille et dessine le panneau), ou quand un membre change de thème. */
+    var ouvrir = document.querySelector('[data-affichage-ouvrir]');
+    var chargement = null;
+    var charger = function () {
+      if (!ouvrir) return Promise.reject(new Error('Bouton des réglages d\'affichage absent.'));
+      chargement = chargement || new Promise(function (ok, echec) {
+        var script = document.createElement('script');
+        script.src = ouvrir.getAttribute('data-script');
+        script.onload = ok;
+        script.onerror = function () { chargement = null; script.remove(); echec(new Error('Script des réglages d\'affichage indisponible.')); };
+        document.head.appendChild(script);
+      });
+      return chargement;
+    };
+    if (ouvrir) {
+      ouvrir.addEventListener('click', function () {
+        if (window.Affichage) return;
+        ouvrir.setAttribute('aria-busy', 'true');
+        charger().then(function () { window.Affichage.basculer(); }, function () { ouvrir.removeAttribute('aria-busy'); });
+      });
+    }
     afficher();
     if (bouton) {
       bouton.hidden = false;

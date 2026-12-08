@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Réglages (/reglages/, maquette docs/maquettes/reglages.md) : profil (pseudo, avatar, visibilité), adresse e-mail (reconfirmée), mot de passe,
- * préférences (thème F36 et raccourcis clavier F32, avec JavaScript seulement ; lien vers le récap du calendrier), notifications
+ * préférences (thème F36 et réglages d'affichage, enregistrés avec le compte, aussi sans JavaScript ; raccourcis clavier F32,
+ * avec JavaScript seulement ; lien vers le récap du calendrier), notifications
  * (templates/notifications/reglage, si les clés VAPID sont réglées), données (export,
  * suppression), liens des autres modules.
  * @var array{id: int, email: string, pseudo: string, avatar: string, visibilite: string, cree_le: string, derniere_connexion: ?string} $membre
@@ -11,6 +12,7 @@
  */
 use App\Core\Csrf;
 use App\Membre\MembreMails as M;
+use App\Membre\Preferences;
 use App\Membre\Profil;
 
 $err = static fn (array $f, string $k): ?string => is_string($f['_errors'][$k] ?? null) ? $f['_errors'][$k] : null;
@@ -20,6 +22,8 @@ $depuis = (int) substr($membre['cree_le'], 8, 2) . ' ' . $mois[(int) substr($mem
 $alerte = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2Zm0-4h-2V7h2Z"/></svg>';
 // Message d'une section (redirection vers son ancre) : en tête de cette section, pas sous le titre de la page.
 $messagesDe = static fn (string $section): array => array_values(array_filter($flashes, static fn (array $f): bool => ($f['section'] ?? null) === $section));
+// Réglages d'affichage enregistrés avec le compte, sinon ceux de départ (avec JavaScript, affichage.js recoche ceux de ce navigateur).
+$affichage = isset($affichage) && is_array($affichage) ? Preferences::propre($affichage) : Preferences::defaut();
 $avatars = Profil::avatars();
 $visibilites = Profil::VISIBILITES;
 // Notifications de nouveaux épisodes (templates/notifications/reglage) : seulement avec des clés VAPID réglées.
@@ -128,15 +132,17 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
 
       <section class="mbr-section" id="preferences" aria-labelledby="t-preferences">
         <h2 class="mbr-section__titre" id="t-preferences">Préférences</h2>
-        <?php // Thème et raccourcis : choix gardés dans ce navigateur (sans cookie), montrés seulement avec JavaScript (theme.js, raccourcis.js). ?>
-        <div data-theme-choix hidden>
+        <?php partial('messages', ['messages' => $messagesDe('preferences'), 'classe' => 'mbr-message']) ?>
+        <?php // Thème et réglages d'affichage (App\Membre\Preferences), enregistrés avec le compte : formulaire sans JavaScript ; avec lui (affichage.js), chaque choix s'applique et s'enregistre tout de suite, comme dans le panneau de l'en-tête. ?>
+        <form class="mbr-form" method="post" action="<?= e(M::chemin('affichage/')) ?>" data-affichage-formulaire>
+          <?= Csrf::field('membre-affichage') ?>
           <fieldset class="mbr-choix" aria-describedby="pref-theme-aide">
             <legend class="mbr-choix__titre">Thème</legend>
-            <p class="champ-aide" id="pref-theme-aide">Gardé dans ce navigateur, sans cookie. Le bouton de l'en-tête fait la même chose.</p>
+            <p class="champ-aide" id="pref-theme-aide">Enregistré avec ton compte, sur tous tes appareils, comme les réglages d'affichage. Le bouton de l'en-tête fait la même chose.</p>
             <div class="mbr-avatars">
               <?php foreach (['dark' => ['salle', 'Salle (sombre)'], 'light' => ['jour', 'Jour (clair)']] as $valeur => [$image, $libelle]): ?>
               <label class="mbr-avatar">
-                <input class="mbr-avatar__radio" type="radio" name="theme" value="<?= e($valeur) ?>"<?= $valeur === 'dark' ? ' checked' : '' ?>>
+                <input class="mbr-avatar__radio" type="radio" name="theme" value="<?= e($valeur) ?>" data-affichage="theme"<?= $valeur === $affichage['theme'] ? ' checked' : '' ?>>
                 <img src="/assets/img/theme-<?= e($image) ?>.svg" width="96" height="64" alt="">
                 <span class="mbr-avatar__nom"><?= e($libelle) ?></span>
                 <span class="mbr-avatar__coche"><?php partial('icone', ['nom' => 'coche']) ?></span>
@@ -144,7 +150,28 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
               <?php endforeach ?>
             </div>
           </fieldset>
-        </div>
+          <fieldset class="mbr-choix">
+            <legend class="mbr-choix__titre">Taille du texte</legend>
+            <?php foreach (Preferences::TAILLES as $valeur => $libelle): $valeur = (string) $valeur; // clés numériques : entiers pour PHP ?>
+            <div class="mbr-case mbr-case--radio">
+              <input type="radio" id="pref-texte-<?= e($valeur) ?>" name="texte" value="<?= e($valeur) ?>" data-affichage="texte"<?= $valeur === $affichage['texte'] ? ' checked' : '' ?>>
+              <label for="pref-texte-<?= e($valeur) ?>"><?= e($libelle) ?></label>
+            </div>
+            <?php endforeach ?>
+          </fieldset>
+          <fieldset class="mbr-choix" aria-describedby="pref-confort-aide">
+            <legend class="mbr-choix__titre">Confort de lecture</legend>
+            <p class="champ-aide" id="pref-confort-aide">Sur toutes les pages. Le bouton Réglages d'affichage de l'en-tête les change aussi.</p>
+            <?php foreach (Preferences::OPTIONS as $nom => [, $libelle, $aide]): ?>
+            <div class="mbr-case">
+              <input type="checkbox" id="pref-<?= e($nom) ?>" name="<?= e($nom) ?>" value="1" data-affichage="<?= e($nom) ?>" aria-describedby="pref-<?= e($nom) ?>-aide"<?= $affichage[$nom] ? ' checked' : '' ?>>
+              <label for="pref-<?= e($nom) ?>"><?= e($libelle) ?></label>
+              <p class="champ-aide mbr-case__aide" id="pref-<?= e($nom) ?>-aide"><?= e($aide) ?></p>
+            </div>
+            <?php endforeach ?>
+          </fieldset>
+          <div class="mbr-actions" data-affichage-envoyer><button class="bouton-secondaire" type="submit">Enregistrer l'affichage</button></div>
+        </form>
         <div data-raccourcis-reglage hidden>
           <div class="mbr-case">
             <input type="checkbox" id="pref-raccourcis" aria-describedby="pref-raccourcis-aide" checked>

@@ -38,6 +38,7 @@ return static function (Router $router): void {
     $router->post("$b/profil/", [M::class, 'profil']);
     $router->post("$b/mot-de-passe/", [M::class, 'motDePasse']);
     $router->post("$b/adresse/", [M::class, 'adresse']);
+    $router->post("$b/affichage/", [M::class, 'affichage']);
     $router->get("$b/adresse/confirmer", [M::class, 'adresseConfirmation']);
     $router->post("$b/adresse/confirmer", [M::class, 'confirmerAdresse']);
     $router->get("$b/mes-donnees.json", [M::class, 'export']);

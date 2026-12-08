@@ -62,11 +62,11 @@ $ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex conne
 $_SERVER['REQUEST_URI'] = '/reglages/';
 [$html] = $appeler([MembreController::class, 'compte']);
 $ok(str_contains($html, '<h2 class="mbr-section__titre" id="t-preferences">Préférences</h2>') && str_contains($html, 'href="#preferences">Préférences</a>'), 'Réglages : rubrique Préférences et son lien dans le sommaire');
-$ok(str_contains($html, '<div data-theme-choix hidden>') && str_contains($html, 'name="theme" value="dark" checked') && str_contains($html, 'name="theme" value="light">'), 'F36 : choix Salle ou Jour, sombre coché par défaut, caché sans JavaScript (hidden)');
+$ok(str_contains($html, 'name="theme" value="dark" data-affichage="theme" checked') && str_contains($html, 'name="theme" value="light" data-affichage="theme">'), 'F36 : choix Salle ou Jour, sombre coché par défaut (réglages d\'affichage du compte, aussi sans JavaScript)');
 $ok(str_contains($html, 'src="/assets/img/theme-salle.svg"') && str_contains($html, 'src="/assets/img/theme-jour.svg"') && is_file(ROOT . '/public/assets/img/theme-salle.svg') && is_file(ROOT . '/public/assets/img/theme-jour.svg'), 'F36 : chaque thème montré en vignette (fichiers présents)');
 $ok(str_contains($html, '<div data-raccourcis-reglage hidden>') && str_contains($html, 'id="pref-raccourcis"') && str_contains($html, '<kbd>/</kbd>') && str_contains($html, '<kbd>V</kbd>'), 'F32 : case « Raccourcis clavier » et aide, cachées sans JavaScript');
 $ok(str_contains($html, 'href="/calendrier/#recap"'), 'Réglages : le récap par e-mail renvoie à sa page (Calendrier)');
-$ok(!preg_match('/<(form)[^>]*>(?:(?!<\/form>).)*name="theme"/s', $html), 'F36 : le choix du thème n\'est dans aucun formulaire (rien n\'est envoyé au serveur)');
+$ok(preg_match('#<form class="mbr-form" method="post" action="/compte/affichage/" data-affichage-formulaire>(?:(?!</form>).)*name="theme"#s', $html) === 1, 'F36 : le choix du thème part avec les réglages d\'affichage du compte (App\Membre\Preferences)');
 
 // ---------------------------------------------------------------- scripts : thème et raccourcis
 $theme = (string) file_get_contents(ROOT . '/public/assets/js/theme.js');

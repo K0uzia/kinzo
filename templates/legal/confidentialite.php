@@ -32,7 +32,7 @@ $email = (string) config('legal.email', '');
   <section aria-labelledby="c-cookies">
     <h2 id="c-cookies">Cookies</h2>
     <p>Un seul cookie, technique, qui te garde connecté. Il n'a pas besoin de ton accord et ne sert à rien d'autre. Aucune mesure d'audience, aucun bouton de réseau social, aucune police ni aucun script chargés ailleurs.</p>
-    <p>Si tu passes au thème clair ou si tu coupes les raccourcis clavier, ce choix reste dans ton navigateur (stockage local), sans cookie : il n'est jamais envoyé au serveur ni à personne. Le thème sombre et les raccourcis reviennent si tu effaces les données du site ; ils restent quand tu te déconnectes. La déconnexion efface les fichiers que Kinzo garde dans ton navigateur pour l'usage hors ligne et coupe les notifications de cet appareil.</p>
+    <p>Sans compte, ou tant que tu n'as rien changé une fois connecté, ton thème et tes réglages d'affichage (taille du texte, contraste, liens soulignés, espacement, animations, police) restent dans ton navigateur (stockage local), sans cookie, et ne sont jamais envoyés au serveur. Une fois connecté, les changer les enregistre avec ton compte, pour tous tes appareils (voir « Tes réglages d'affichage » plus haut) ; une copie reste dans le navigateur. Si tu coupes les raccourcis clavier, ce choix reste dans ton navigateur, sans cookie. Thème, réglages et raccourcis reviennent à leur état de départ si tu effaces les données du site ; ils restent quand tu te déconnectes. La déconnexion efface les fichiers que Kinzo garde dans ton navigateur pour l'usage hors ligne et coupe les notifications de cet appareil.</p>
   </section>
   <section aria-labelledby="c-destinataires">
     <h2 id="c-destinataires">Qui voit tes données</h2>

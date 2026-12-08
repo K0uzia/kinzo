@@ -303,7 +303,7 @@ $ok(str_contains($html, 'Tes revisionnages') && str_contains($revusHtml, 'Ton ti
     'page Mes stats : bloc des revisionnages (titre le plus revu lié à sa fiche, heures à revoir, part du temps)');
 $ok(Stats::heures(0) === "0\u{00A0}h" && Stats::heures(95) === "1\u{00A0}h\u{00A0}35" && App\Oeuvres\Format::duree(45) === "45\u{00A0}min", 'durées : espaces insécables entre nombre et unité, jamais coupées en fin de ligne');
 $html = View::capture('legal/confidentialite', ['page_titre' => 'Confidentialité', 'traitements' => []]);
-$ok(str_contains($html, 'thème clair') && str_contains($html, 'stockage local') && str_contains($html, 'sans cookie'), 'confidentialité : le choix du thème gardé dans le navigateur, sans cookie, est cité');
+$ok(str_contains($html, 'ton thème et tes réglages d\'affichage') && str_contains($html, 'stockage local') && str_contains($html, 'sans cookie') && str_contains($html, 'enregistre avec ton compte'), 'confidentialité : thème et réglages d\'affichage cités (navigateur sans cookie, puis compte une fois connecté)');
 $html = View::capture('legal/credits', ['page_titre' => 'Crédits', 'polices' => []]);
 $tmdb = substr($html, (int) strpos($html, 'id="cr-tmdb"'), (int) strpos($html, 'id="cr-polices"') - (int) strpos($html, 'id="cr-tmdb"'));
 $ok(str_contains($tmdb, '<a class="legal__tmdb" href="https://www.themoviedb.org"><img src="/assets/img/tmdb.svg') && str_contains($tmdb, 'alt="TMDB"'), 'crédits : logo approuvé de TMDB dans « Fiches et affiches », lien vers themoviedb.org');

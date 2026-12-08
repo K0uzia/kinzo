@@ -1,0 +1,109 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Panneau « Réglages d'affichage » de l'en-tête (brique composants/panneau-accessibilite, adaptée à Kinzo), chargé avec
+   affichage.js au premier clic. Effets des réglages (data-pref-* sur html) : site.css, présents dès le premier affichage.
+   Placé par rapport à la ligne de l'en-tête (site.css) : aligné sur son bord droit, à 1 rem au moins du bord de l'écran
+   ((100cqi - 100 %) / 2 : marge à droite de la ligne dans l'en-tête) ; haut laissé à sa place, sous le bouton. Plus haut
+   que l'écran (téléphone, texte agrandi) : il défile seul. */
+.affichage__panneau {
+  position: absolute;
+  right: max(0px, calc(1rem - (100cqi - 100%) / 2));
+  display: grid;
+  gap: var(--space-3);
+  width: min(24rem, 100cqi - 2rem);
+  max-height: calc(100dvh - var(--entete-h) - 1rem);
+  margin-top: 0.625rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-grand);
+  font: 400 var(--step-0)/1.4 var(--font-ui);
+  text-align: start;
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent);
+  transform-origin: top right;
+  animation: panneau-entre var(--duration-fast) var(--ease) both;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 30;
+}
+.affichage__panneau[hidden] { display: none; }
+/* Téléphone, compte connecté : la page défile au-dessus des barres du bas (site.css), le panneau s'arrête avant elles. */
+@media (max-width: 55.99rem) {
+  .avec-onglets .affichage__panneau { max-height: calc(100dvh - var(--entete-h) - var(--barres-h, 4rem + 1px) - 1rem); }
+}
+[data-affichage-ouvrir][aria-expanded="true"] { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.affichage__panneau > * { margin: 0; }
+.affichage__titre { font: 700 var(--step-1)/1.2 var(--font-titres); }
+.affichage__intro { font-size: var(--step--1); color: var(--color-text-muted); }
+
+/* Thème et taille du texte : radios natifs en commandes segmentées (flèches du clavier), choix marqué par le contour, le
+   fond et la graisse, pas seulement la couleur. */
+.affichage__groupe { min-width: 0; margin: 0; padding: 0; border: 0; }
+.affichage__legende { margin-bottom: var(--space-2); padding: 0; font-weight: 600; }
+.affichage__segments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+.affichage__segment { position: relative; display: block; }
+.affichage__segment input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.affichage__segment span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+/* Les trois tailles se lisent à leur taille. */
+.affichage__segment:has([value="115"]) span { font-size: 1.1em; }
+.affichage__segment:has([value="130"]) span { font-size: 1.2em; }
+.affichage__segment:hover span { color: var(--color-text); background: var(--color-surface-2); }
+.affichage__segment input:checked + span { border-color: var(--color-accent); font-weight: 700; color: var(--color-text); background: var(--color-accent-soft); }
+.affichage__segment input:focus-visible + span { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+
+/* Interrupteurs : cases natives (role switch, état annoncé), libellé et aide à gauche, bouton à droite. */
+.affichage__options { display: grid; gap: var(--space-2); }
+.affichage__option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); }
+.affichage__libelle { grid-column: 1; grid-row: 1; font-weight: 600; cursor: pointer; }
+.affichage__aide { grid-column: 1; grid-row: 2; font-size: var(--step--1); color: var(--color-text-muted); }
+.affichage__interrupteur {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  appearance: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.affichage__interrupteur::before {
+  position: absolute;
+  top: 50%;
+  left: 0.1875rem;
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transform: translateY(-50%);
+  transition: transform var(--duration-fast) var(--ease-ressort), background-color var(--duration-fast) var(--ease);
+}
+.affichage__interrupteur:checked { border-color: var(--color-accent); background: var(--color-accent); }
+.affichage__interrupteur:checked::before { background: var(--color-accent-text); transform: translate(1.25rem, -50%); }
+.affichage__interrupteur:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+
+.affichage__pied { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }

@@ -389,6 +389,8 @@ final class MembreAuth
                 'cree_le' => (string) $m['cree_le'],
                 'confirme_le' => $m['confirme_le'] !== null ? (string) $m['confirme_le'] : null,
                 'derniere_connexion' => $m['derniere_connexion'] !== null ? (string) $m['derniere_connexion'] : null,
+                // Réglages d'affichage enregistrés avec le compte (null : jamais enregistrés, ce navigateur garde les siens).
+                'preferences_affichage' => Preferences::lire($id),
             ],
         ];
         foreach (self::$exports as $nom => $export) {

@@ -241,11 +241,13 @@ final class MembreController
             'adresse' => Session::old('membre-adresse'),
             'motDePasse' => Session::old('membre-mot-de-passe'),
             'liens' => self::$liens,
+            'affichage' => Preferences::lire($membre['id']),
+            // Rubrique Préférences : réglages d'affichage appliqués et enregistrés à chaque choix (affichage.js).
             // Section des notifications, seulement avec des clés VAPID réglées : son script en plus.
             ...(\App\Notifications\Vapid::disponible() ? [
                 'styles' => ['/assets/css/espace-membre.css', '/assets/css/notifications.css'],
-                'scripts' => ['/assets/js/mot-de-passe.js', '/assets/js/notifications.js'],
-            ] : []),
+                'scripts' => ['/assets/js/mot-de-passe.js', '/assets/js/notifications.js', '/assets/js/affichage.js'],
+            ] : ['scripts' => ['/assets/js/mot-de-passe.js', '/assets/js/affichage.js']]),
         ]);
     }
 
@@ -271,6 +273,27 @@ final class MembreController
             Session::flash('Mot de passe changé. Tes autres sessions ouvertes sont fermées.', 'success', 'mot-de-passe');
         }
         redirect(MembreMails::page() . '#mot-de-passe');
+    }
+
+    /**
+     * Réglages d'affichage (Preferences) : formulaire de Réglages sans JavaScript (retour sur la rubrique), ou panneau
+     * de l'en-tête (affichage.js, réponse JSON). Toujours l'ensemble des réglages : une case absente vaut « non ».
+     */
+    public static function affichage(): void
+    {
+        if (wants_json() && Csrf::$onReject === null) {
+            Csrf::$onReject = static function (int $statut, string $message): never { json_response(['ok' => false, 'message' => $message], $statut); };
+        }
+        $membre = self::action();
+        $p = Preferences::depuisFormulaire($_POST, Preferences::lire($membre['id']) ?? Preferences::defaut());
+        Preferences::enregistrer($membre['id'], $p);
+        if (wants_json()) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => true, 'preferences' => $p], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            return;
+        }
+        Session::flash('Réglages d\'affichage enregistrés, pour tous tes appareils.', 'success', 'preferences');
+        throw \App\Core\HttpException::redirect(MembreMails::page() . '#preferences');
     }
 
     public static function adresse(): void

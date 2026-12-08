@@ -96,9 +96,24 @@ if (is_file(ROOT . '/public/assets/css/charte.css')) {
     preg_match_all('#url\("(/assets/polices/[a-z0-9/._-]+\.woff2)"\)#', (string) file_get_contents(ROOT . '/public/assets/css/charte.css'), $m);
     $polices = array_values(array_unique($m[1]));
 }
+// Réglages d'affichage (App\Membre\Preferences, panneau de l'en-tête) : ceux du compte posés ici, avant le premier
+// affichage, sur chaque appareil du membre (data-preferences="compte") ; sinon ceux du navigateur, posés par theme.js
+// (data-preferences="membre" : un membre qui n'a encore rien enregistré, ses choix partiront avec son compte).
+// Base sans la migration 540 : réglages du navigateur seulement.
+$racine = ['data-theme' => 'dark'];
+if ($compte) {
+    try {
+        $reglages = \App\Membre\Preferences::lire((int) $compte['id']);
+    } catch (\Throwable) {
+        $reglages = false;
+    }
+    if ($reglages !== false) {
+        $racine = ($reglages !== null ? \App\Membre\Preferences::attributs($reglages) : $racine) + ['data-preferences' => $reglages !== null ? 'compte' : 'membre'];
+    }
+}
 ?>
 <!doctype html>
-<html lang="fr" data-theme="dark">
+<html lang="fr"<?php foreach ($racine as $nom => $valeur): ?> <?= $nom ?>="<?= e($valeur) ?>"<?php endforeach ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -174,6 +189,10 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 <?php endif ?>
     <div class="entete__actions">
       <button class="icone-bouton" type="button" data-theme-bascule aria-pressed="false" aria-label="Thème clair" title="Thème clair" hidden><?php partial('icone', ['nom' => 'theme']) ?></button>
+<?php // Réglages d'affichage : panneau, sa feuille et son script chargés au premier clic (theme.js) ; avec JavaScript seulement (site.css). Membre : enregistrés avec le compte. ?>
+      <div class="affichage">
+        <button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d'affichage" title="Réglages d'affichage" data-script="<?= e(asset('/assets/js/affichage.js')) ?>" data-feuille="<?= e(asset('/assets/css/affichage.css')) ?>"<?php if (isset($racine['data-preferences'])): ?> data-url="<?= e(\App\Membre\MembreMails::chemin('affichage/')) ?>" data-jeton="<?= e(\App\Core\Csrf::token()) ?>"<?php endif ?>><?php partial('icone', ['nom' => 'affichage']) ?></button>
+      </div>
       <a class="icone-bouton" href="/recherche/" aria-label="Rechercher" data-recherche-ouvrir<?= str_starts_with($chemin, '/recherche/') ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'recherche']) ?></a>
 <?php if ($compte): ?>
 <?php // Menu du compte sur l'avatar (décision du 2026-12-08) : details, sans JavaScript aussi ; Échap et clic ailleurs par site.js (data-menu). Déconnexion : vrai formulaire POST (adresse d'envoi des notifications jointe par site.js). ?>

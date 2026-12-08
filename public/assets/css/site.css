@@ -499,6 +499,67 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* Réglages d'affichage (brique composants/panneau-accessibilite ; panneau : affichage.css et affichage.js, chargés au
+   premier clic). Bouton à côté du thème, avec JavaScript seulement. Effets posés en data-pref-* sur html avant le
+   premier affichage (layout.php pour un membre, sinon theme.js) : un confort, jamais une condition de lecture. Aucune
+   couleur en dur : quelques tokens recalculés depuis ceux du thème actif, sombre ou clair. */
+.affichage { display: none; }
+.js .affichage { display: block; }
+/* Ligne étroite (téléphone, texte agrandi) : le bouton du thème laisse sa place, le thème se choisit dans le panneau ; la
+   ligne reste une. Seuils mesurés à taille normale : 22,5 em avec l'avatar (360 px), 25,5 em avec « Se connecter ». */
+@container entete (max-width: 22.49em) {
+  .js .entete__actions > .icone-bouton[data-theme-bascule] { display: none; }
+}
+@container entete (max-width: 25.49em) {
+  .js .entete__actions:has(> .lien-connexion) > .icone-bouton[data-theme-bascule] { display: none; }
+}
+/* Taille du texte : tout est en rem, tout suit (WCAG 1.4.4). */
+:root[data-pref-texte="115"] { font-size: 115%; }
+:root[data-pref-texte="130"] { font-size: 130%; }
+/* Contraste renforcé : texte secondaire, filets et contours rapprochés du texte, accent plus vif (sombre) ou plus foncé
+   (clair), focus de la couleur du texte. */
+:root[data-pref-contraste="renforce"] {
+  --color-text-muted: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+  --color-line: color-mix(in srgb, var(--color-text) 38%, var(--color-bg));
+  --color-line-strong: color-mix(in srgb, var(--color-text) 60%, var(--color-bg));
+  --color-border: color-mix(in srgb, var(--color-text) 72%, var(--color-bg));
+  --color-accent: var(--color-accent-strong);
+  --color-focus: var(--color-text);
+}
+/* Liens soulignés partout, sauf ceux qui ont la forme d'un bouton ou d'une icône. */
+:root[data-pref-liens="souligne"] a[href]:not(.bouton, .bouton-secondaire, .bouton-vu, .icone-bouton, .logo, .evitement) {
+  text-decoration-line: underline !important;
+  text-decoration-thickness: max(1px, 0.08em);
+  text-underline-offset: 0.2em;
+}
+/* Espacement du texte : interligne 1,7, lettres 0,05 em, mots 0,12 em, 1,5 em après un paragraphe. Plus doux que les
+   valeurs d'essai de WCAG 1.4.12 (0,12 em entre les lettres), que le site supporte aussi à 320 px : un confort de
+   lecture, sans pousser les mots longs hors des colonnes étroites. */
+:root[data-pref-espacement="large"] body,
+:root[data-pref-espacement="large"] body * {
+  line-height: 1.7 !important;
+  letter-spacing: 0.05em !important;
+  word-spacing: 0.12em !important;
+}
+:root[data-pref-espacement="large"] main p:not(:last-child) { margin-block-end: 1.5em !important; }
+/* Texte agrandi, espacé ou dans une police plus large : un titre fait d'un seul long mot se coupe au lieu de déborder de
+   sa colonne (overflow-wrap: anywhere compte aussi dans la largeur minimale d'une grille). */
+:root:is([data-pref-texte], [data-pref-espacement], [data-pref-police]) :is(h1, h2, h3) { overflow-wrap: anywhere; hyphens: auto; }
+/* Mouvement réduit, même si l'appareil ne le demande pas : comme la règle du réglage de l'appareil plus haut, transitions
+   entre pages comprises ; les scripts le lisent par matchMedia (theme.js). */
+:root[data-pref-mouvement="reduit"] *,
+:root[data-pref-mouvement="reduit"] *::before,
+:root[data-pref-mouvement="reduit"] *::after { animation: none !important; transition: none !important; }
+:root[data-pref-mouvement="reduit"] { scroll-behavior: auto !important; }
+:root[data-pref-mouvement="reduit"]::view-transition-group(*),
+:root[data-pref-mouvement="reduit"]::view-transition-old(*),
+:root[data-pref-mouvement="reduit"]::view-transition-new(*) { animation: none !important; }
+/* Police plus lisible : celle de l'appareil (déjà le repli des deux polices de la charte), titres compris. */
+:root[data-pref-police="lisible"] {
+  --font-titres: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 
 /* Thème Salle : titres en Oswald 700. */
 h1, h2, h3, .logo, .avatar, .chiffre, .episode__num { font-weight: 700; }
