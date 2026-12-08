@@ -12,3 +12,18 @@ Règles qui tranchent : web-design, « Pas de vide déséquilibré » (un ou deu
 Changé à cette passe : titres jamais coupés (nom en entier, rang au-dessus du nom sur téléphone) ; image de la tête prise dans un titre hors de la première rangée (rang 7 et plus, le dernier titre pour une liste courte), plus la même œuvre deux fois au premier écran.
 Historique (2026-12-07 et 08) : « meilleure » aux revues 3 (avant correction), 8 et 9, « à reprendre » aux autres ; les relecteurs se sont contredits sur les listes d'un titre (carte en ligne, puis affiche seule, puis carte mise en avant).
 Verdict : à reprendre
+
+## Finitions P2 (2026-12-08)
+
+Page : /@pseudo/listes/:slug/  ·  relecture indépendante du 2026-12-08 (finitions P2, une seule passe)  ·  captures du dossier de travail finitions (zones liste-auteur-*, liste-visiteur-* ; avant et apres essai_plein-listes-soirees-frissons-*)
+Changé : côté auteur, les deux filets autour de la barre d'outils (Ajouter, Modifier, Ranger, Supprimer) retirés, seul reste le filet des onglets Tous, Pas vus, Vus ; zone d'actions vide masquée.
+Hiérarchie : meilleure : la barre d'outils se rattache au bloc du haut ; un seul bouton plein, puis les onglets soulignés d'un seul filet.
+Rythme : égale : trois filets en 130 px avant, un seul après ; la liste de 40 titres reste un mur de 7 rangées.
+Images : meilleure : grand haut d'image, affiches à liseré ambre et pastille « Vu », inchangé.
+Typographie : égale : rang en Oswald, nom et année lisibles.
+Identité : meilleure : barre à paliers, liseré et pastille ambre dans les deux thèmes.
+Finition : égale : barre de l'auteur et barre du visiteur traitées de même, sans filet ; à 390 px, « Ajouter » sur toute la largeur puis Modifier, Ranger et Supprimer sur une rangée.
+Écarts :
+- P1 non vérifiable : titre des cartes de la variante à deux titres (absente des captures).
+- P2 : « Supprimer » à 24 px du bord droit du contenu à 1280 ; mur de 40 titres sans repère.
+Verdict : meilleure (pour l'état capturé)

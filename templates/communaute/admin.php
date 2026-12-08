@@ -17,7 +17,9 @@ use App\Core\View;
 use App\Oeuvres\Format;
 
 $n = count($ouverts);
-$date = static fn (string $d): string => Format::date(substr($d, 0, 10)) . ' à ' . substr($d, 11, 5);
+// Espaces insécables dans la date : « 7 déc. 2026 » ne se coupe jamais entre le jour et le mois.
+$insecable = static fn (string $s): string => str_replace(' ', "\u{00A0}", $s);
+$date = static fn (string $d): string => $insecable(Format::date(substr($d, 0, 10))) . ' à ' . substr($d, 11, 5);
 $sorte = static fn (array $o): string => match ($o['sorte']) {
     'liste' => 'Liste publique',
     'defi' => 'Défi public',
@@ -86,7 +88,7 @@ $signalements = array_sum(array_map(static fn (array $x): int => count($x['signa
         <div class="moderation__contenu">
           <p class="moderation__sur"><span class="liste-genre__type"><?= e($sorte($o)) ?></span><?php if ($i === 0 && $n > 1): ?><span class="moderation__ordre">À traiter d'abord</span><?php endif ?></p>
           <h3 class="moderation__nom"><a class="lien" href="<?= e((string) $o['adresse']) ?>"><?= e((string) $o['nom']) ?></a></h3>
-          <p>par <a class="lien" href="/@<?= e(rawurlencode((string) ($o['auteur_pseudo'] ?? ''))) ?>/">@<?= e((string) ($o['auteur_pseudo'] ?? '')) ?></a><?= $l !== null ? ' · ' . ($nb = count(ListesPerso::titres((int) $l['id']))) . ($nb > 1 ? ' titres' : ' titre') . ' · mise à jour le ' . e(Format::date(substr((string) $l['maj_le'], 0, 10))) : '' ?></p>
+          <p>par <a class="lien" href="/@<?= e(rawurlencode((string) ($o['auteur_pseudo'] ?? ''))) ?>/">@<?= e((string) ($o['auteur_pseudo'] ?? '')) ?></a><?= $l !== null ? ' · ' . ($nb = count(ListesPerso::titres((int) $l['id']))) . ($nb > 1 ? ' titres' : ' titre') . ' · mise à jour le ' . e($insecable(Format::date(substr((string) $l['maj_le'], 0, 10)))) : '' ?></p>
 <?php if (($o['texte'] ?? null) !== null): ?>
           <p class="moderation__texte"><?= e((string) $o['texte']) ?></p>
 <?php endif ?>
@@ -95,7 +97,7 @@ $signalements = array_sum(array_map(static fn (array $x): int => count($x['signa
         <p class="moderation__nombre"><strong><?= count($s) > 1 ? count($s) . ' signalements' : 'Un signalement' ?></strong><span class="p10-sous">depuis le <?= e($date($premier)) ?></span></p>
         <ul class="moderation__signalements" aria-label="<?= count($s) > 1 ? count($s) . ' signalements' : 'Un signalement' ?>">
 <?php foreach ($s as $x): ?>
-          <li><strong><?= e(Moderation::MOTIFS[$x['motif']] ?? $x['motif']) ?></strong> <span class="p10-sous">par <?= e($x['pseudo']) ?>, le <?= e($date($x['cree_le'])) ?></span><?php if ($x['precision'] !== null): ?><span class="moderation__precision"><?= e($x['precision']) ?></span><?php endif ?></li>
+          <li><strong><?= e(Moderation::MOTIFS[$x['motif']] ?? $x['motif']) ?></strong> <span class="p10-sous">par @<?= e($x['pseudo']) ?>, le <?= e($date($x['cree_le'])) ?></span><?php if ($x['precision'] !== null): ?><span class="moderation__precision"><?= e($x['precision']) ?></span><?php endif ?></li>
 <?php endforeach ?>
         </ul>
         </div>
@@ -137,10 +139,10 @@ $signalements = array_sum(array_map(static fn (array $x): int => count($x['signa
 <?php if ($journal === []): ?>
     <p class="p10-sous">Aucune décision pour l'instant.</p>
 <?php else: ?>
-    <p class="p10-sous">Les 20 dernières, en ajout seul : identifiants seulement, gardées un an.</p>
+    <p class="p10-sous">Les 20 dernières décisions, gardées un an, jamais modifiées. Le journal ne garde que les numéros du contenu et de son auteur : le titre affiché est lu en direct, tant que le contenu existe.</p>
     <ol class="moderation__journal">
 <?php foreach ($journal as $j): ?>
-      <li class="moderation__entree moderation__entree--<?= e((string) $j['decision']) ?>"><span class="moderation__journal-date"><?= e($date($j['cree_le'])) ?></span><strong><?= e(Moderation::DECISIONS[$j['decision']] ?? $j['decision']) ?></strong><?php $vise = Objets::decrire($j['sorte'], $j['objet_id'], $admin); ?><span><?php if ($vise !== null): ?><a class="lien" href="<?= e((string) $vise['adresse']) ?>"><?php endif ?><?= $vise !== null ? '« ' . e((string) $vise['nom']) . ' » (' . e((Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . ' n° ' . $j['objet_id']) . ')' : e(ucfirst(Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . ' n° ' . $j['objet_id']) ?><?php if ($vise !== null): ?></a><?php endif ?><?= e(', auteur n° ' . $j['auteur_id']) ?></span><span><?= $j['signalements'] > 1 ? (int) $j['signalements'] . ' signalements' : ((int) $j['signalements'] === 1 ? 'un signalement' : 'aucun signalement ouvert') ?></span><?php if ($j['raison'] !== null): ?><span class="moderation__precision"><?= e((string) $j['raison']) ?></span><?php endif ?></li>
+      <li class="moderation__entree moderation__entree--<?= e((string) $j['decision']) ?>"><span class="moderation__journal-date"><?= e($date($j['cree_le'])) ?></span><strong><?= e(Moderation::DECISIONS[$j['decision']] ?? $j['decision']) ?></strong><?php $vise = Objets::decrire($j['sorte'], $j['objet_id'], $admin); ?><span><?php if ($vise !== null): ?><a class="lien" href="<?= e((string) $vise['adresse']) ?>"><?php endif ?><?= $vise !== null ? '« ' . e((string) $vise['nom']) . ' » (' . e((Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . " n°\u{00A0}" . $j['objet_id']) . ')' : e(ucfirst(Objets::LIBELLES[$j['sorte']] ?? $j['sorte']) . " n°\u{00A0}" . $j['objet_id']) ?><?php if ($vise !== null): ?></a><?php endif ?><?= e(", auteur\u{00A0}n°\u{00A0}" . $j['auteur_id']) ?></span><span><?= $j['signalements'] > 1 ? (int) $j['signalements'] . ' signalements' : ((int) $j['signalements'] === 1 ? 'un signalement' : 'aucun signalement ouvert') ?></span><?php if ($j['raison'] !== null): ?><span class="moderation__precision"><?= e((string) $j['raison']) ?></span><?php endif ?></li>
 <?php endforeach ?>
     </ol>
 <?php endif ?>

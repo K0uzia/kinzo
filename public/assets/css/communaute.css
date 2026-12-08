@@ -384,7 +384,7 @@
 .moderation__compteur--attente { border-color: var(--color-marque-sur-fond); }
 .moderation__compteur--attente dt { color: var(--color-text); }
 .moderation__compteur--attente dd { color: var(--color-marque-sur-fond); }
-.moderation__carte { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "pile contenu motifs" "actions actions actions"; align-items: start; gap: var(--space-4) var(--space-5); padding: var(--space-5); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.moderation__carte { display: grid; grid-template-columns: auto minmax(0, 5fr) minmax(0, 4fr); grid-template-areas: "pile contenu motifs" "actions actions actions"; align-items: start; gap: var(--space-4) var(--space-5); padding: var(--space-5); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
 .moderation__carte--premier { border-color: var(--color-marque-sur-fond); }
 .moderation__pile { --pile-l: min(5.5rem, calc((100vw - 6rem) / 4.4)); grid-area: pile; width: auto; }
 .moderation__contenu { grid-area: contenu; }
@@ -466,7 +466,8 @@
 .liste-perso-page .liste-perso-page__actions { justify-content: flex-start; }
 .liste-perso-page .liste-perso-page__actions .signaler { justify-items: start; }
 .liste-perso-page .liste-perso-page__actions .signaler__form { margin-inline: 0; }
-.liste-perso-page .liste-gestion { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-2) var(--space-3); }
+.liste-perso-page .liste-gestion { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-2) var(--space-3); padding-block: 0; border-block: 0; }
+.liste-perso-page .liste-perso-page__actions:not(:has(*)) { display: none; }
 .liste-perso-page .liste-gestion > #ajout { width: auto; }
 .liste-perso-page .liste-gestion > #ajout[open] { flex-basis: 100%; justify-items: start; }
 .liste-perso-page .liste-gestion > #ajout > .liste-gestion__ouvrir { width: auto; }

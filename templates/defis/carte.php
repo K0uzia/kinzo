@@ -4,7 +4,7 @@
  * Carte d'un défi (Mes défis, défis des membres, profil) : toute la carte est un lien vers le défi. Bande de quatre
  * affiches (titres comptés, puis idées), sur-titre (défi de Kinzo, ou auteur avec son avatar), nom, objectif, temps ;
  * rejoint et commencé : « 2 / 6 films », barre, rang parmi les amis ; à venir : pastille « Bientôt » et premier jour ;
- * défi public : score (pastille ambre, « 0 vote » en texte discret) et nombre de participants.
+ * défi public : score (même pastille que les cartes de listes, neutre à « 0 vote ») et nombre de participants.
  * @var array<string, mixed> $defi Facultatif : ?array<string, mixed> $resume (DefisController::resume), ?int $score,
  * ?int $participants, int $lecteur (« Ton défi »), list<array<string, mixed>> $apercu (Defis::apercu)
  */
@@ -39,6 +39,6 @@ $apercu = isset($apercu) && is_array($apercu) ? $apercu : null;
   <span class="p10-sous defi-carte__pied">Tu en fais partie.</span>
 <?php endif ?>
 <?php if (isset($score) && is_int($score)): ?>
-  <span class="defi-carte__public defi-carte__pied"><?php if ($score !== 0): ?><span class="liste-perso__score"><span class="sr">Score : </span><?= View::capture('communaute/icone', ['nom' => 'haut', 'plein' => true]) ?><?= e(Votes::texte($score)) ?></span><?php else: ?><span class="p10-sous">0 vote</span><?php endif ?><?php if (isset($participants) && is_int($participants)): ?><span class="p10-sous"><?= $participants ?> <?= $participants > 1 ? 'participants' : 'participant' ?></span><?php endif ?></span>
+  <span class="defi-carte__public defi-carte__pied"><span class="liste-perso__score<?= $score === 0 ? ' liste-perso__score--neutre' : '' ?>"><span class="sr">Score : </span><?= $score !== 0 ? View::capture('communaute/icone', ['nom' => $score > 0 ? 'haut' : 'bas', 'plein' => true]) : '' ?><?= e(Votes::texte($score)) ?><?= $score === 0 ? ' vote' : '' ?></span><?php if (isset($participants) && is_int($participants)): ?><span class="p10-sous"><?= $participants ?> <?= $participants > 1 ? 'participants' : 'participant' ?></span><?php endif ?></span>
 <?php endif ?>
 </a>

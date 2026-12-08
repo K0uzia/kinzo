@@ -66,7 +66,7 @@ $prioritaire = !empty($prioritaire);
 <?php endif ?>
     <<?= $niveau ?> class="liste-carte__nom"><?= e((string) $liste['nom']) ?></<?= $niveau ?>>
 <?php if (!empty($auteur)): ?>
-    <span class="liste-perso__auteur"><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $liste['avatar']]) ?></span><span><?= $moi ? 'par toi' : 'par ' . e((string) $liste['pseudo']) ?></span></span>
+    <span class="liste-perso__auteur"><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $liste['avatar']]) ?></span><span><?= $moi ? 'par toi' : 'par @' . e((string) $liste['pseudo']) ?></span></span>
 <?php endif ?>
     <span class="liste-carte__meta"><?php if ($progression === null): ?><span><?= $nombre > 0 ? $nombre . ($nombre > 1 ? ' titres' : ' titre') : 'Aucun titre pour l\'instant' ?></span><?php endif ?><?php if ($score !== null): ?><span class="liste-perso__score<?= $score === 0 ? ' liste-perso__score--neutre' : '' ?>"><span class="sr">Score : </span><?= $score !== 0 ? View::capture('communaute/icone', ['nom' => $score > 0 ? 'haut' : 'bas', 'plein' => true]) : '' ?><?= e(Votes::texte($score)) ?><?= $score === 0 ? ' vote' : '' ?></span><?php endif ?></span>
 <?php if ($gestion): ?>

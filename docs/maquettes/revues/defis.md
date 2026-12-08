@@ -12,3 +12,18 @@ Corrections : 1) Barre toujours sous le compteur, ligne d'état en pied de carte
 Corrections appliquées après la revue (2026-12-08) : 1) barre collée au compteur, ligne de pied (rang, « Tu en fais partie », votes) poussée en bas de carte ; aucun rang affiché tant que personne n'a commencé ; 2) redite retirée de la carte à venir. Non repris pour l'instant : calendrier à 390 px, argent plus clair, double « Lancer un défi » (P2).
 Historique : passages 1 à 5 « à reprendre » (aucune affiche, cinq sections identiques, point focal sans action, double « Lancer un défi » collé, médailles illisibles en clair, cartes orphelines, axe des titres mélangé, icône cassée qui affichait du code dans une carte, état vide décentré), corrigés ; passages 6, 7, 8 et 9 « meilleure ».
 Verdict : meilleure
+
+## Finitions P2 des cartes (2026-12-08)
+
+Page : /defis/  ·  relecture indépendante du 2026-12-08 (finitions P2, une seule passe)  ·  captures du dossier de travail finitions (zones defis-membres-*, 390 et 1280, sombre et clair)
+Changé : carte de défi : « 0 vote » par le code des cartes de listes (variante neutre), « par @pseudo » comme partout, retrait intérieur de 1 rem comme les cartes de listes encadrées.
+Hiérarchie : meilleure : le défi du mois reste le point focal (mosaïque, compteur ambre, médailles, un seul bouton plein).
+Rythme : meilleure : carte vedette, grille, médailles, défis des membres, calendrier : cinq formes différentes.
+Images : égale : bandes de quatre affiches, retrait de 1 rem identique sur « Mes défis » et « Défis des membres ».
+Typographie : égale : échelle inchangée.
+Identité : meilleure : médailles à ruban, « Bientôt », « Ton défi », « Défi de Kinzo ».
+Finition : égale : « par @pseudo » cohérent ; « 0 vote » sans fond à côté des pastilles « +1 » (rendu des listes).
+Écarts :
+- P2 : « 0 vote » en texte gris, comme sur les cartes de listes.
+- P2 restants : calendrier serré à 390 px, double « Lancer un défi », médaille d'argent gagnée proche de l'état à venir.
+Verdict : meilleure

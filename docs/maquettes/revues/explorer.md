@@ -29,3 +29,18 @@ Finition : moins bonne : cartes de défi différentes des cartes de listes voisi
 - Non vérifiable : 1 ou 3 défis (rangée à moitié vide).
 Verdict : à reprendre
 Corrigé après la revue, sans nouvelle revue (une seule relecture prévue pour ce lot) : la section passe après tout le classement, avant les numéros de page, et le décompte du haut y mène par un lien (« 4 défis publics après le classement ») ; fond de bande retiré (cartes sur le fond de la page, pastille de vote de nouveau visible en clair, plus de double retrait sur téléphone) ; écart entre cartes aligné sur les listes (--space-4). Restent : « 0 vote » en texte nu et « par @pseudo », propres à la carte commune avec /defis/ ; 1 ou 3 défis : grille auto-fit de /defis/ (une carte seule prend la largeur, trois cartes tiennent sur une rangée à 1280).
+
+## Finitions P2 des défis publics (2026-12-08)
+
+Page : /explorer/ (section « Défis publics »)  ·  relecture indépendante du 2026-12-08 (finitions P2, une seule passe)  ·  captures du dossier de travail finitions (zones explorer-defis-*, 390 et 1280, sombre et clair)
+Changé : carte de défi (commune avec /defis/ et les favoris) : « 0 vote » rendu par le même code que les cartes de listes (pastille neutre), auteur en « par @pseudo » partout (cartes de listes comprises), retrait intérieur ramené à 1 rem comme les cartes de listes encadrées.
+Hiérarchie : égale : la section vient après tout le classement, avec « Tous les défis » ; elle ne coupe plus le podium.
+Rythme : égale : grille de deux cartes encadrées, écart identique à celui des listes.
+Images : égale : quatre affiches entières par carte, 16 px de retrait à 1280 comme à 390, plus de double retrait sur téléphone.
+Typographie : égale : nom en Oswald, objectif et durée en texte courant.
+Identité : égale : pastilles ambre « +2 » et « +1 », avatars rouges, « Bientôt » cerclé.
+Finition : égale : « par @pseudo » identique sur les deux cartes ; l'auteur vient avant le nom sur les défis, après sur les listes ; cartes de listes de la suite sans cadre, défis encadrés.
+Écarts :
+- P2 : « 0 vote » se lit comme du texte nu : c'est le rendu choisi pour les listes (compteur à 0 en gris, variante neutre sans fond), désormais le même partout.
+- P2 : ordre auteur et nom différent entre cartes de défi et cartes de listes.
+Verdict : égale
