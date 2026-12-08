@@ -375,10 +375,27 @@ foreach (['visionnages', 'suivis', 'suivi_actions'] as $table) {
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['REQUEST_URI'] = '/';
 $html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
-$ok(str_contains($html, 'Ta liste est vide') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'href="/recherche/"'), 'accueil : compte neuf, état vide avec une seule action (chercher un titre)');
+$ok(str_contains($html, 'Par quoi tu commences ?') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, '<a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a>')
+    && str_contains($html, 'Tes premiers pas') && substr_count($html, 'class="premiers-pas__pas"') === 3 && str_contains($html, 'href="/amis/"'),
+    'accueil : compte neuf, « Remplir en 2 minutes » seul bouton plein dans le haut, puis les trois premiers pas (remplir, ami, importer)');
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => [], 'premiersPas' => App\Suivi\PremiersPas::accueil($lea), 'sansAmi' => true] + Suivi::accueil($lea));
+$ok(App\Suivi\PremiersPas::faits($lea) === ['remplir' => false, 'ami' => false, 'importer' => false] && str_contains($html, '0 sur 3 fait') && !str_contains($html, 'Ajoute un ami pour comparer'),
+    'premiers pas : rien de fait ; pas de carte « Ajoute un ami » en double dans « Et aussi »');
 Suivi::cocher($lea, $d('film', 500, 'film'));
 $html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
-$ok(!str_contains($html, 'Ta liste est vide') && str_contains($html, 'Rien en cours ni à voir') && str_contains($html, 'Ton titre est rangé dans Ma liste') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'href="/liste/"'), 'accueil : un film vu, rien en cours ni à voir, jamais l\'état « liste vide »');
+$ok(!str_contains($html, 'Par quoi tu commences ?') && str_contains($html, 'Rien en cours ni à voir') && str_contains($html, 'Ton titre est rangé dans Ma liste') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'href="/liste/"'), 'accueil : un film vu, rien en cours ni à voir, jamais l\'état « liste vide »');
+$pas = App\Suivi\PremiersPas::accueil($lea);
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => [], 'premiersPas' => $pas, 'sansAmi' => false] + Suivi::accueil($lea));
+$ok($pas === ['remplir' => true, 'ami' => false, 'importer' => false] && str_contains($html, '1 sur 3 fait') && substr_count($html, 'premiers-pas__pas--fait') === 1,
+    'premiers pas : remplir coché dès un titre suivi, ami et importer restent à faire');
+App\Social\Amis::demander($lea, 'alex');
+$ok(App\Suivi\PremiersPas::faits($lea)['ami'], 'premiers pas : « Ajouter un ami » coché dès la demande envoyée');
+Db::run('DELETE FROM amities');
+Db::run('UPDATE membres SET cree_le = ? WHERE id = ?', [date('Y-m-d H:i:s', time() - 40 * 86400), $lea]);
+$ok(App\Suivi\PremiersPas::accueil($lea) === null, 'premiers pas : plus montrés après 30 jours à un compte qui suit déjà des titres');
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => [], 'premiersPas' => null, 'sansAmi' => true] + Suivi::accueil($lea));
+$ok(str_contains($html, '<a class="raccourci" href="/amis/"><span class="raccourci__titre">Amis</span><span class="raccourci__texte">Ajoute un ami pour comparer vos goûts.</span>'), 'Et aussi : carte « Ajoute un ami » tant que le membre n\'a pas d\'ami');
+Db::run('UPDATE membres SET cree_le = ? WHERE id = ?', [now(), $lea]);
 foreach (['visionnages', 'suivis'] as $table) {
     Db::run("DELETE FROM $table WHERE membre_id = ? AND media = 'film' AND tmdb_id = 500", [$lea]);
 }

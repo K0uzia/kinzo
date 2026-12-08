@@ -88,7 +88,7 @@ $ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/regl
 $ok(\App\Import\ImportController::page() === '/reglages/import/', 'import : adresse de la page d\'import');
 $accueil = App\Core\View::capture('suivi/accueil', ['pseudo' => 'alex', 'retour' => '/', 'pourToi' => [], 'encours' => [], 'avoir' => [],
     'semaine' => ['minutes' => 0, 'episodes' => 0, 'films' => 0], 'statuts' => []]);
-$ok(str_contains($accueil, 'Ta liste est vide') && str_contains($accueil, 'href="/reglages/import/">Importer mon historique</a>') && !str_contains($accueil, 't-sorties'), 'accueil vide : lien « Importer mon historique », pas de sorties de la semaine');
+$ok(str_contains($accueil, 'Tes premiers pas') && str_contains($accueil, 'href="/reglages/import/">Importer mon historique<') && !str_contains($accueil, 't-sorties'), 'accueil vide : lien « Importer mon historique », pas de sorties de la semaine');
 
 // ---------------------------------------------------------------- Politique de confidentialité
 [$html] = $appeler([LegalController::class, 'privacy']);

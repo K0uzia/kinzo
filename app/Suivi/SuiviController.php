@@ -188,6 +188,9 @@ final class SuiviController
             'pourToi' => $vide
                 ? array_map(static fn (array $o): array => ['oeuvre' => $o, 'raison' => 'En tendance cette semaine'], Catalogue::tendancesMelees())
                 : PourToi::titres((int) $membre['id']),
+            // Premiers pas d'un nouveau membre, et carte « Ajoute un ami » d'« Et aussi » tant qu'il n'a pas d'ami.
+            'premiersPas' => PremiersPas::accueil((int) $membre['id']),
+            'sansAmi' => \App\Social\Amis::ids((int) $membre['id']) === [],
         ] + $donnees, 'layout');
     }
 

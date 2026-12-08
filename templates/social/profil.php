@@ -126,16 +126,13 @@ $carte = static function (array $t, string $dessous): string {
 <?php if ($moi && $profil['visibilite'] === 'prive'): ?>
 <p class="conteneur profil-note"><?= $cadenas ?><span>Ton profil est privé : personne d'autre ne le voit, pas même tes amis. <a class="lien" href="<?= e($reglages) ?>">Changer dans les réglages</a></span></p>
 <?php endif ?>
-<?php if ($rien): ?>
+<?php if ($rien && $moi): ?>
+<?php // Profil vide chez soi (refonte des parcours, @pseudo.md) : les trois premiers pas en cartes, Remplir en bouton plein. ?>
+<?php partial('membre/premiers-pas', ['faits' => App\Suivi\PremiersPas::faits($profil['id']), 'principal' => true, 'titre' => 'Ton profil se remplit à chaque titre coché']) ?>
+<?php elseif ($rien): ?>
 <section class="conteneur profil-vide" aria-labelledby="t-vide">
-<?php if ($moi): ?>
-  <h2 id="t-vide">Ton profil se remplit à chaque titre coché</h2>
-  <p>Coche tes films, séries et anime : tes chiffres, ton activité et ton top 10 apparaissent ici, et tes amis peuvent comparer.</p>
-  <p class="profil-vide__actions"><a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a><a class="lien-fleche" href="/recherche/">Chercher un titre<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
-<?php else: ?>
   <h2 id="t-vide"><?= e($p) ?> n'a encore rien coché</h2>
   <p>Ses titres, son top 10 et ses chiffres apparaîtront ici dès son premier titre vu.</p>
-<?php endif ?>
 </section>
 <?php endif ?>
 <?php if ($rangee !== []): ?>

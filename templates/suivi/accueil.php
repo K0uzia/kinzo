@@ -12,8 +12,10 @@
  * - « Cette semaine » : chiffres des 7 derniers jours et sorties des 7 prochains jours, côte à côte ; une seule des deux
  *   prend toute la largeur ; aucune, bande masquée.
  * - « À voir » : 6 affiches au plus ; en dessous de 6, une tuile « Ajoute ce qui te tente » remplit la rangée.
- * - Raccourcis : Ce soir, Calendrier, Listes.
- * Aucun titre suivi : tendances en haut, puis l'état vide (F31) en bannière, une seule action (Bienvenue).
+ * - Raccourcis : Ce soir, Calendrier, Incontournables, et « Amis » tant que le membre n'a pas d'ami (« Ajoute un ami »).
+ * Aucun titre suivi : tendances en haut avec « Remplir en 2 minutes » (bouton plein) et « Importer mon historique »,
+ * puis les premiers pas (partials/membre/premiers-pas, App\Suivi\PremiersPas : remplir, ajouter un ami, importer),
+ * cochés au fur et à mesure ; ensuite, pendant les 30 premiers jours du compte, sous « À cocher » jusqu'aux trois faits.
  * Des titres vus (ou en pause) mais rien en cours : « Rien en cours ».
  * Zones (data-zone-json, zones.js) : « À cocher » et « Cette semaine », tenues à jour par le JSON d'une coche (cartes,
  * data-suivi-semaine) ; relues au serveur seulement quand il ne suffit pas (série finie, bilan qui apparaît).
@@ -22,6 +24,7 @@
  * @var list<array{oeuvre: array<string, mixed>, etat: array<string, mixed>}> $encours
  * @var list<array<string, mixed>> $avoir @var array{minutes: int, episodes: int, films: int} $semaine
  * @var array<string, int> $statuts nombre de titres suivis par statut
+ * @var ?array{remplir: bool, ami: bool, importer: bool} $premiersPas null : rien à montrer @var bool $sansAmi
  */
 use App\Calendrier\Calendrier;
 use App\Oeuvres\Affiches;
@@ -36,6 +39,8 @@ ob_start();
 partial('icone', ['nom' => 'chevron']);
 $iconeChevron = (string) ob_get_clean();
 $suivis = array_sum($statuts);
+$premiersPas = isset($premiersPas) && is_array($premiersPas) ? $premiersPas : null;
+$sansAmi = !empty($sansAmi);
 $vide = $encours === [] && $avoir === [] && $suivis === 0;
 $langue = static fn (array $o): string => ($l = Catalogue::langueTitre($o['titre'] ?? null, $o['langue'] ?? null)) !== null ? ' lang="' . e($l) . '"' : '';
 // « Reprendre » dans le haut plein cadre (décision du 2026-12-08, question C) : la série la plus récente et son bouton
@@ -47,7 +52,8 @@ ob_start();
 <p class="p10-pastille">Salut <?= e($pseudo) ?></p>
 <?php if ($vide): ?>
 <h1 id="heros-titre">Par quoi tu commences ?</h1>
-<p class="heros__intro">Voici ce que tout le monde regarde en ce moment. Ajoute ce qui te tente, ou remplis ta liste en deux minutes juste en dessous.</p>
+<p class="heros__intro">Dis Vu ou Pas vu sur les titres les plus connus, et ta liste se remplit. Ou ajoute ce que tout le monde regarde en ce moment.</p>
+<p class="heros__actions"><a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a><a class="lien-fleche" href="<?= e(\App\Import\ImportController::page()) ?>">Importer mon historique<?= $iconeChevron ?></a></p>
 <?php else: ?>
 <h1 id="heros-titre">Pour toi ce soir</h1>
 <?php if ($reprendre !== null):
@@ -82,18 +88,7 @@ $accroche = (string) ob_get_clean();
     'variante' => 'membre', 'retour' => $retour,
 ]) ?>
 <?php if ($vide): ?>
-<section class="banniere conteneur" aria-labelledby="t-vide">
-  <div class="banniere__texte">
-    <h2 id="t-vide">Ta liste est vide</h2>
-    <p>Deux minutes suffisent pour la remplir : dis Vu ou Pas vu sur les titres les plus connus.</p>
-    <p class="actions">
-      <a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a>
-      <a class="lien" href="/recherche/">Chercher un titre</a>
-      <a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer mon historique</a>
-    </p>
-  </div>
-  <div class="banniere__decor"><?php partial('couverture') ?></div>
-</section>
+<?php partial('membre/premiers-pas', ['faits' => $premiersPas ?? ['remplir' => false, 'ami' => false, 'importer' => false], 'principal' => false, 'titre' => 'Tes premiers pas']) ?>
 <?php else: ?>
 <?php if ($encours === [] && $reprendre !== null): // une seule série en cours : déjà dans le haut ?>
 <?php elseif ($encours === []): ?>
@@ -169,6 +164,9 @@ $accroche = (string) ob_get_clean();
 <?php endforeach ?>
   </ul>
 </section>
+<?php endif ?>
+<?php if ($premiersPas !== null): ?>
+<?php partial('membre/premiers-pas', ['faits' => $premiersPas, 'principal' => false, 'titre' => 'Tes premiers pas']) ?>
 <?php endif ?>
 <?php
 // Sorties des 7 prochains jours (maquette, bloc 3) : une ligne par série, jour en ambre ; lien vers le calendrier.
@@ -269,6 +267,10 @@ $bilan = $semaine['minutes'] > 0;
     <li><a class="raccourci" href="/ce-soir/"><span class="raccourci__titre">Ce soir</span><span class="raccourci__texte">Dis qui est là et combien de temps tu as : Kinzo croise les listes de chacun.</span><?= $iconeChevron ?></a></li>
     <li><a class="raccourci" href="/calendrier/"><span class="raccourci__titre">Calendrier</span><span class="raccourci__texte">Les prochains épisodes de tes séries, jour par jour.</span><?= $iconeChevron ?></a></li>
     <li><a class="raccourci" href="/incontournables/"><span class="raccourci__titre">Incontournables</span><span class="raccourci__texte">Les classiques par genre, et ce qu'il te reste à voir.</span><?= $iconeChevron ?></a></li>
+<?php // Sans ami (et premiers pas finis ou passés) : Amis n'est lié depuis aucune autre carte de l'accueil. ?>
+<?php if ($sansAmi && $premiersPas === null): ?>
+    <li><a class="raccourci" href="/amis/"><span class="raccourci__titre">Amis</span><span class="raccourci__texte">Ajoute un ami pour comparer vos goûts.</span><?= $iconeChevron ?></a></li>
+<?php endif ?>
   </ul>
 </section>
 <?php endif ?>

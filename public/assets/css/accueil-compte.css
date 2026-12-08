@@ -199,6 +199,8 @@
 .raccourcis { padding-block: 3rem; }
 .raccourcis h2 { margin-bottom: var(--space-4); }
 .raccourcis__grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+/* Quatre cartes (« Amis » sans ami) : deux rangées de deux, jamais une carte seule sur sa rangée. */
+.raccourcis__grille:has(> li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .raccourci {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -230,7 +232,7 @@
 @media (max-width: 47.99rem) {
   .avoir { gap: var(--space-3) 0.75rem; }
   .avoir__tuile { padding: var(--space-3); }
-  .raccourcis__grille { grid-template-columns: minmax(0, 1fr); }
+  .raccourcis__grille, .raccourcis__grille:has(> li:nth-child(4)) { grid-template-columns: minmax(0, 1fr); }
   .suivi-semaine div + div { padding-left: var(--space-3); }
 }
 /* Texte agrandi sur téléphone : deux affiches par rangée, la tuile sur toute la rangée. */

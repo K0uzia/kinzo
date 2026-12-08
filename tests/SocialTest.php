@@ -222,6 +222,11 @@ $ok($connecter('zoe'), 'compte zoe connecté (aucun ami)');
 $get('/amis/');
 [$html, $e] = $appeler([S::class, 'amis']);
 $ok($e === null && str_contains($html, 'Pas encore d\'ami ici.') && str_contains($html, 'action="/amis/demander/"') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'noindex'), 'page Amis vide : phrase, formulaire d\'ajout seule action, noindex');
+$get('/@zoe/');
+[$html] = $appeler([S::class, 'profil'], 'zoe');
+$ok(str_contains($html, '<h2 id="t-premiers-pas">Ton profil se remplit à chaque titre coché</h2>') && str_contains($html, '<a class="bouton premiers-pas__action" href="/bienvenue/">Remplir en 2 minutes</a>')
+    && str_contains($html, 'href="/amis/"') && str_contains($html, 'href="/reglages/import/"') && str_contains($html, 'premiers-pas.css') && !str_contains($html, 'profil-vide'),
+    'profil vide chez soi : trois premiers pas en cartes (Remplir en bouton plein, Ajouter un ami, Importer), feuille posée');
 $get('/@alex/');
 [$html] = $appeler([S::class, 'profil'], 'alex');
 $ok(str_contains($html, 'Ajouter en ami') && str_contains($html, 'name="retour" value="/@alex/"') && !str_contains($html, 'Dans tes amis'), 'profil public d\'un inconnu : « Ajouter en ami », retour au profil');
