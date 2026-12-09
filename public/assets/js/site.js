@@ -265,6 +265,12 @@
   // L'événement toggle ne remonte pas : capture.
   document.addEventListener('toggle', (e) => {
     if (e.target instanceof HTMLDetailsElement && e.target.open && e.target.matches(MENU)) fermerMenus(e.target);
+    // Menu du compte ouvert : la page sous l'en-tête est inerte, aucune cible n'y reste à moitié couverte par le panneau
+    // (WCAG 2.5.8). Un clic dessus ne touche que .defile, qui n'est pas inerte : le menu se ferme ; Échap aussi.
+    if (e.target instanceof HTMLDetailsElement && e.target.matches('.menu-compte')) {
+      const ouvert = e.target.open;
+      document.querySelectorAll('main, .pied, body > .onglets, body > .prochain-barre').forEach((el) => { el.inert = ouvert; });
+    }
   }, true);
 
   // « Se déconnecter » (menu du compte, Réglages) : l'adresse d'envoi des notifications de cet appareil part avec le

@@ -235,8 +235,9 @@
 .mbr a:not(.bouton, .bouton-secondaire):hover { color: var(--color-accent-strong); }
 .mbr a:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 
-/* Formulaires */
-.mbr-form { display: grid; gap: var(--space-4); }
+/* Formulaires. Colonne à la largeur du formulaire (minmax(0, 1fr)) : sinon le plus large de ses champs l'élargissait
+   (suppression du compte à 320 px, texte à 200 % : 1 px de défilement). */
+.mbr-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .mbr-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-4) var(--space-3); }
 .mbr .champ { gap: var(--space-2); }
 .mbr .champ input:hover { border-color: var(--color-text-muted); }
@@ -247,8 +248,10 @@
 .mbr-mention { font-size: var(--step-0); color: var(--color-text-muted); }
 .mbr-adresse { font-weight: 600; overflow-wrap: anywhere; color: var(--color-text); }
 
-.mbr-case { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3); align-items: center; }
+.mbr-case { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: center; }
 .mbr-case > .champ-erreur { grid-column: 1 / -1; }
+/* Mot plus long que la colonne (texte agrandi à 200 % sur téléphone) : coupé au bord plutôt que sorti de la carte. */
+.mbr-case label { overflow-wrap: break-word; }
 .mbr-case input {
   width: 1.5rem;
   height: 1.5rem;
@@ -258,6 +261,9 @@
 .mbr-case input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 
 .mbr-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
+/* Bouton jamais plus large que le formulaire : son texte passe à la ligne, un mot trop long coupé au bord (sans effet à
+   taille normale). */
+.mbr-actions > :is(.bouton, .bouton-secondaire) { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 .mbr-etapes { display: grid; gap: var(--space-2); padding-left: var(--space-4); color: var(--color-text-muted); }
 
 
