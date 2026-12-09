@@ -195,6 +195,7 @@
 /* Carte des écrans d'accès */
 .mbr-carte {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: clamp(var(--space-4), 4vw, var(--space-5));
   border: 1px solid var(--color-line);
@@ -288,9 +289,12 @@
 .mbr a.mbr-sommaire__lien:hover { color: var(--color-text); background: var(--color-surface-2); }
 .mbr a.mbr-sommaire__lien--module { border-color: var(--color-accent-line); color: var(--color-accent); background: var(--color-accent-soft); }
 
-.mbr-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+.mbr-sections { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
+/* Colonne à la largeur de la carte (minmax(0, 1fr)) : sinon la plus large de ses lignes (grille des avatars, texte
+   agrandi) élargissait la carte au-delà de l'écran, et ses boutons avec elle. */
 .mbr-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: clamp(var(--space-4), 3vw, var(--space-5));
   border: 1px solid var(--color-line);
@@ -311,7 +315,7 @@
 .mbr-choix { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .mbr-choix > * { margin: 0; }
 .mbr-choix__titre { padding: 0; font-weight: 600; }
-.mbr-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: var(--space-2); }
+.mbr-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr)); gap: var(--space-2); }
 .mbr-avatar {
   position: relative;
   display: grid;
@@ -356,6 +360,13 @@
   .mbr-compte { grid-template-columns: 14rem minmax(0, 1fr); align-items: start; }
   .mbr-sommaire { position: sticky; top: var(--space-4); }
   .mbr-sommaire ul { flex-direction: column; }
+}
+
+/* Cartes étroites (texte agrandi à 200 % sur téléphone ; jamais à taille normale) : marges intérieures réduites, le
+   texte des boutons tient dans le bouton (retour à la ligne entre les mots). */
+@container (max-width: 20rem) {
+  .mbr-section { padding: var(--space-3) var(--space-2); }
+  .mbr-actions > :is(.bouton, .bouton-secondaire) { max-width: 100%; padding-inline: var(--space-2); text-align: center; }
 }
 
 @media (forced-colors: active) {

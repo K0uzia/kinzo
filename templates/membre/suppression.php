@@ -7,6 +7,7 @@ use App\Membre\MembreMails as M;
 $cocheErreur = $erreurs['confirmer'] ?? null;
 ?>
 <div class="mbr mbr--auth">
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], [M::page(), 'Réglages'], [M::chemin('suppression/'), 'Supprimer mon compte']]]) ?>
   <div class="mbr-carte">
     <p class="mbr-carte__surtitre">Ton compte</p>
     <h1 class="mbr-carte__titre">Supprimer mon compte</h1>

@@ -225,6 +225,9 @@ $ok(preg_match('#<h2 class="mbr-section__titre" id="t-profil">Profil</h2>\s*<p c
 $ok(preg_match('#</header>\s*<p class="message mbr-message" role="status">Adresse confirmée#', $html) === 1 && substr_count($html, 'Ton profil est enregistré.') === 1, 'message sans section : sous le titre de la page, une seule fois');
 $ok(!str_contains($html, 'alerte') && !str_contains($html, 'class="notes"') && preg_match('#<p class="message[^"]*"[^>]*><svg#', $html) === 0, 'messages sans carte ni icône de statut ni bulle');
 $ok(preg_match('#<input id="m-actuel"[^>]*aria-invalid="true" autofocus#', $html) === 1 && substr_count($html, ' autofocus') === 1, 'réglages : focus sur le premier champ en erreur, un seul autofocus');
+$html = App\Core\View::capture('membre/suppression', ['membre' => A::current(), 'erreurs' => [], 'flashes' => []]);
+$ok(preg_match('#<nav class="[^"]*ariane[^"]*"[^>]*>.*?href="' . preg_quote(App\Membre\MembreMails::page(), '#') . '">Réglages</a>.*?<span aria-current="page">Supprimer mon compte</span>#s', $html) === 1,
+    'suppression du compte : fil d\'Ariane par les réglages, comme l\'import');
 
 // Changement de mot de passe : cette session reste, une autre est fermée.
 $autre = $_SESSION;
