@@ -168,23 +168,24 @@ final class PagesController
     /**
      * Lignes du CSV : en-tête, compte, un titre par ligne, puis un visionnage par ligne (du plus ancien au plus récent).
      * Les cellules qui commencent par =, +, -, @, tabulation ou retour sont neutralisées par Export (apostrophe).
+     * « Sans date » : oui pour un visionnage importé sans date (sa date est alors celle de l'import).
      * @return \Generator<int, list<string|int|float|null>>
      */
     public static function lignesCsv(int $membre): \Generator
     {
-        yield ['Rubrique', 'Titre', 'Type', 'Identifiant TMDB', 'Saison', 'Épisode', 'Passage', 'Statut', 'Fois vu', 'Note sur 5', 'Date', 'Valeur'];
+        yield ['Rubrique', 'Titre', 'Type', 'Identifiant TMDB', 'Saison', 'Épisode', 'Passage', 'Statut', 'Fois vu', 'Note sur 5', 'Date', 'Valeur', 'Sans date'];
         $compte = MembreAuth::exporter($membre)['compte'] ?? [];
         foreach (['pseudo' => 'Pseudo', 'email' => 'Adresse e-mail', 'avatar' => 'Avatar', 'visibilite' => 'Visibilité du profil', 'cree_le' => 'Compte créé le'] as $cle => $libelle) {
-            yield ['Compte', $libelle, null, null, null, null, null, null, null, null, null, isset($compte[$cle]) ? (string) $compte[$cle] : null];
+            yield ['Compte', $libelle, null, null, null, null, null, null, null, null, null, isset($compte[$cle]) ? (string) $compte[$cle] : null, null];
         }
         $titres = Db::run('SELECT s.media, s.tmdb_id, s.statut, s.fois, s.note, COALESCE(s.ajoute_le, s.maj_le) AS ajoute_le, o.titre, o.type'
             . ' FROM suivis s LEFT JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id WHERE s.membre_id = ? ORDER BY ajoute_le, s.id', [$membre]);
         foreach ($titres as $t) {
             yield ['Ma liste', $t['titre'] ?? null, Format::type((string) ($t['type'] ?? $t['media'])), (int) $t['tmdb_id'], null, null, null,
-                Suivi::STATUTS[$t['statut']] ?? (string) $t['statut'], (int) $t['fois'], $t['note'] !== null ? (int) $t['note'] / 2 : null, (string) $t['ajoute_le'], null];
+                Suivi::STATUTS[$t['statut']] ?? (string) $t['statut'], (int) $t['fois'], $t['note'] !== null ? (int) $t['note'] / 2 : null, (string) $t['ajoute_le'], null, null];
         }
         foreach (Durees::visionnages($membre) as $v) {
-            yield ['Visionnage', $v['titre'], Format::type($v['type']), $v['tmdb_id'], $v['saison'], $v['episode'], $v['passage'], null, null, null, $v['vu_le'], $v['duree'] . ' min'];
+            yield ['Visionnage', $v['titre'], Format::type($v['type']), $v['tmdb_id'], $v['saison'], $v['episode'], $v['passage'], null, null, null, $v['vu_le'], $v['duree'] . ' min', $v['sans_date'] ? 'oui' : 'non'];
         }
     }
 

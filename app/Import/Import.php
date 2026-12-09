@@ -25,8 +25,9 @@ use App\Suivi\Suivi;
  *   coché dans le passage en cours non plus. Un titre déjà dans la liste n'est pas remis « À voir » ; une note déjà
  *   posée dans Kinzo est gardée.
  * - TV Time et Letterboxd : une ligne sans date de visionnage lisible n'est pas importée (jamais de date inventée).
- *   MyAnimeList (décision du 2026-12-07) : un épisode vu sans date complète dans l'export est daté du jour où la ligne
- *   est appliquée (heure de Paris), et le compte rendu le dit.
+ *   MyAnimeList (décision du 2026-12-07) : un épisode vu sans date complète dans l'export est daté du moment où la ligne
+ *   est appliquée et marqué sans date (visionnages.date_inconnue, décision du 2026-12-09) : il compte dans les totaux,
+ *   jamais dans une période ; le compte rendu le dit.
  * - Ordre d'application : les visionnages d'abord, puis les statuts et les titres à voir, puis les notes (une note ne
  *   se pose que sur un titre déjà dans la liste).
  *
@@ -339,8 +340,8 @@ final class Import
             'part' => $total > 0 ? (int) floor(100 * $faites / $total) : 100,
             'faites' => $faites,
             'reste' => $reste,
-            // MyAnimeList : visionnages importés sans date dans l'export, datés du jour de l'import.
-            'sans_date' => $import['source'] === 'mal' ? (int) Db::run('SELECT COUNT(*) FROM import_lignes WHERE import_id = ? AND sorte = ? AND etat = ? AND vu_le IS NULL', [$id, 'vu', 'importe'])->fetchColumn() : 0,
+            // Visionnages importés sans date dans l'export (MyAnimeList ; TV Time et Letterboxd n'en importent aucun).
+            'sans_date' => (int) Db::run('SELECT COUNT(*) FROM import_lignes WHERE import_id = ? AND sorte = ? AND etat = ? AND vu_le IS NULL', [$id, 'vu', 'importe'])->fetchColumn(),
         ];
     }
 
@@ -627,13 +628,16 @@ final class Import
         // Clé d'idempotence du suivi tirée de l'empreinte : une ligne rejouée après un arrêt brutal ne fait qu'un effet.
         $cle = substr(hash('sha256', 'import|' . $membre . '|' . $empreinte), 0, 32);
         $date = is_string($l['vu_le']) ? $l['vu_le'] : null;
+        $sansDate = false;
         if ($date === null && $import['source'] === 'mal') {
-            $date = date('Y-m-d'); // MyAnimeList sans date : jour de l'import (décision du 2026-12-07)
+            // MyAnimeList sans date : moment de l'import (décision du 2026-12-07), marqué sans date (décision du 2026-12-09).
+            $date = date('Y-m-d');
+            $sansDate = true;
         }
         [$etat, $raison] = match ((string) $l['sorte']) {
             'vu' => $date === null ? ['non_importe', 'Date de visionnage absente du fichier.'] : ($media === 'film'
-                ? self::filmVu($membre, $tmdb, (bool) $l['revu'], $date, $cle)
-                : self::episodeVu($membre, $tmdb, (int) $l['saison'], (int) $l['episode'], (bool) $l['revu'], $date, $cle)),
+                ? self::filmVu($membre, $tmdb, (bool) $l['revu'], $date, $cle, $sansDate)
+                : self::episodeVu($membre, $tmdb, (int) $l['saison'], (int) $l['episode'], (bool) $l['revu'], $date, $cle, $sansDate)),
             'a_voir', 'en_cours', 'pause', 'abandon' => $import['source'] === 'mal' ? self::statutMal($membre, $import, $l, $cle) : self::aVoir($membre, $media, $tmdb, $cle),
             'note' => $import['source'] === 'mal' && ($conflit = self::notesDifferentes($l)) !== null ? ['non_importe', $conflit] : self::note($membre, $media, $tmdb, (int) $l['note']),
             default => ['non_importe', 'Ligne non reconnue.'],
@@ -642,20 +646,20 @@ final class Import
     }
 
     /** @return array{0: string, 1: ?string} */
-    private static function filmVu(int $membre, int $tmdb, bool $revu, string $date, string $cle): array
+    private static function filmVu(int $membre, int $tmdb, bool $revu, string $date, string $cle, bool $sansDate): array
     {
         $fois = (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$membre, 'film', $tmdb])->fetchColumn();
         if (!$revu && $fois > 0) {
             return ['deja', null];
         }
-        $r = Suivi::cocher($membre, ['media' => 'film', 'tmdb' => $tmdb, 'portee' => 'film', 'saison' => null, 'episode' => null, 'revu' => true, 'cle' => $cle, 'le' => $date]);
+        $r = Suivi::cocher($membre, ['media' => 'film', 'tmdb' => $tmdb, 'portee' => 'film', 'saison' => null, 'episode' => null, 'revu' => true, 'cle' => $cle, 'le' => $date, 'sans_date' => $sansDate]);
         return self::resultat($r, 'Film introuvable chez TMDB.');
     }
 
     /** @return array{0: string, 1: ?string} */
-    private static function episodeVu(int $membre, int $tmdb, int $saison, int $episode, bool $revu, string $date, string $cle): array
+    private static function episodeVu(int $membre, int $tmdb, int $saison, int $episode, bool $revu, string $date, string $cle, bool $sansDate): array
     {
-        $r = Suivi::cocher($membre, ['media' => 'serie', 'tmdb' => $tmdb, 'portee' => 'episode', 'saison' => $saison, 'episode' => $episode, 'revu' => $revu, 'cle' => $cle, 'le' => $date]);
+        $r = Suivi::cocher($membre, ['media' => 'serie', 'tmdb' => $tmdb, 'portee' => 'episode', 'saison' => $saison, 'episode' => $episode, 'revu' => $revu, 'cle' => $cle, 'le' => $date, 'sans_date' => $sansDate]);
         if ($r['etat'] === 'confirmer') {
             return ['deja', null]; // déjà coché dans le passage en cours, et la ligne n'est pas un revisionnage
         }

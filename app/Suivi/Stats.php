@@ -19,6 +19,8 @@ namespace App\Suivi;
  * - Revisionnages (section 8, « Nouvelles stats ») : un visionnage est un revisionnage quand le même film ou le même
  *   épisode a déjà été vu avant, toutes périodes confondues (passages après le premier, revoir un seul épisode compris) ;
  *   heures passées à revoir et part du temps de la période ; titre le plus revu = le plus de temps passé à le revoir.
+ * - Visionnages importés sans date (décision du 2026-12-09) : dans les totaux « Depuis toujours », jamais dans « Cette
+ *   année », « Ce mois », le rythme ni la moyenne par semaine ; sansDate : leur nombre, pour la phrase de la page.
  */
 final class Stats
 {
@@ -36,7 +38,7 @@ final class Stats
      * $maintenant : horodatage de référence (tests), l'heure courante sinon.
      * @return array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>,
      *   semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>},
-     *   premier: ?string, parSemaine: ?int, revus: ?array{minutes: int, part: int, titre: ?array{media: string, tmdb_id: int, type: string, titre: string, minutes: int, fois: int}}}
+     *   premier: ?string, parSemaine: ?int, revus: ?array{minutes: int, part: int, titre: ?array{media: string, tmdb_id: int, type: string, titre: string, minutes: int, fois: int}}, sansDate: int}
      */
     public static function calculer(int $membre, string $periode, ?int $maintenant = null): array
     {
@@ -59,11 +61,12 @@ final class Stats
         $dejaVus = [];
         $revus = 0;
         $parTitre = [];
+        $dates = 0;
         foreach (Durees::visionnages($membre) as $v) {
             $unite = $v['media'] . ':' . $v['tmdb_id'] . ':' . $v['saison'] . ':' . $v['episode'];
             $revu = isset($dejaVus[$unite]);
             $dejaVus[$unite] = true;
-            if ($depuis !== null && $v['vu_le'] < $depuis) {
+            if ($depuis !== null && ($v['sans_date'] || $v['vu_le'] < $depuis)) {
                 continue;
             }
             if ($revu) {
@@ -74,11 +77,15 @@ final class Stats
                 $parTitre[$oeuvre]['fois']++;
             }
             $minutes += $v['duree'];
-            $quand = strtotime($v['vu_le']) ?: $t;
-            $premier ??= substr($v['vu_le'], 0, 10);
-            $semaine[(int) date('N', $quand)] += $v['duree'];
-            $cle = $periode === 'mois' ? date('Y-m-', $quand) . 'S' . (intdiv((int) date('j', $quand) - 1, 7) + 1) : date('Y-m', $quand);
-            $parCle[$cle] = ($parCle[$cle] ?? 0) + $v['duree'];
+            if (!$v['sans_date']) {
+                // Rythme et moyenne : visionnages datés seulement (un import sans date n'a ni jour ni mois).
+                $dates += $v['duree'];
+                $quand = strtotime($v['vu_le']) ?: $t;
+                $premier ??= substr($v['vu_le'], 0, 10);
+                $semaine[(int) date('N', $quand)] += $v['duree'];
+                $cle = $periode === 'mois' ? date('Y-m-', $quand) . 'S' . (intdiv((int) date('j', $quand) - 1, 7) + 1) : date('Y-m', $quand);
+                $parCle[$cle] = ($parCle[$cle] ?? 0) + $v['duree'];
+            }
             $types[$v['type']] += $v['duree'];
             if ($v['media'] === 'film') {
                 $films[$v['tmdb_id']] = true;
@@ -98,7 +105,8 @@ final class Stats
         $semaines = $premier !== null ? ($t - (int) strtotime($premier . ' 00:00:00')) / (7 * 86400) : 0;
         return ['minutes' => $minutes, 'films' => count($films), 'series' => count($series), 'episodes' => $episodes, 'types' => $types, 'genres' => $genres,
             'semaine' => $semaine, 'chrono' => self::chrono($periode, $parCle, $premier, $t), 'premier' => $premier,
-            'parSemaine' => $semaines >= 2 ? (int) round($minutes / $semaines) : null, 'revus' => self::revus($revus, $minutes, $parTitre)];
+            'parSemaine' => $semaines >= 2 ? (int) round($dates / $semaines) : null, 'revus' => self::revus($revus, $minutes, $parTitre),
+            'sansDate' => Durees::nombreSansDate($membre)];
     }
 
     /**

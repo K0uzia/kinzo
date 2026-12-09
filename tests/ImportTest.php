@@ -280,6 +280,8 @@ $ok($premier === '2024-05-02 12:00:00', 'TV Time : heure lue en UTC, jour rendu 
 $ok($vus($lea, 500) === 1 && Suivi::ligne($lea, 'film', 501)['statut'] === 'a_voir', 'TV Time : film vu et film à voir rapprochés par titre et année');
 $ok($b4['lignes']['non_importe'] === 1 && $b4['non_importes'][0]['raison'] === 'Épisode S09 É09 inconnu chez TMDB.' && $imp4['etat'] === 'termine', 'TV Time : épisode inconnu de TMDB listé « non importé »');
 $ok(Suivi::ligne($alex, 'serie', 100) === null && $vus($alex, 100) === 0, 'compte : l\'import de lea n\'écrit rien chez alex');
+$ok($b['sans_date'] === 0 && $b4['sans_date'] === 0 && (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE date_inconnue = 1')->fetchColumn() === 0,
+    'Letterboxd et TV Time : chaque visionnage importé porte la date de l\'export, aucun marqué sans date (décision du 2026-12-09)');
 $ancien = "tv_show_name,episode_season_number,episode_number,updated_at,episode_id\nLa Série,1,2,2024-05-03 20:00:00,12\n";
 $ok(Formats::lire([['nom' => 'seen_episode.csv', 'octets' => $ancien]], $limites)['entrees'][0]['episode'] === 2, 'TV Time : export ancien (seen_episode.csv) lu');
 

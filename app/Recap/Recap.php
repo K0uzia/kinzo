@@ -18,6 +18,7 @@ use App\Suivi\Stats;
  * Ouverture (config recap.ouverture) : l'année en cours à partir du 1er décembre, heure de Paris ; une année passée dès
  * qu'un visionnage existe ; une année future n'existe pas.
  * Mêmes règles de calcul que Mes stats (App\Suivi\Stats, App\Suivi\Durees) et que les stats absurdes (Absurdes).
+ * Un visionnage importé sans date n'appartient à aucune année : absent de tout le récap (décision du 2026-12-09).
  */
 final class Recap
 {
@@ -62,11 +63,11 @@ final class Recap
         return Stats::dateLongue(sprintf('%04d-%02d-%02d', $annee, (int) $mois, (int) $jour));
     }
 
-    /** Années aux visionnages du membre, de la plus récente à la plus ancienne, ouvertes seulement. @return list<int> */
+    /** Années aux visionnages datés du membre, de la plus récente à la plus ancienne, ouvertes seulement. @return list<int> */
     public static function annees(int $membre, ?int $maintenant = null): array
     {
         $annees = [];
-        foreach (Db::run('SELECT DISTINCT substr(vu_le, 1, 4) AS a FROM visionnages WHERE membre_id = ? ORDER BY a DESC', [$membre])->fetchAll() as $l) {
+        foreach (Db::run('SELECT DISTINCT substr(vu_le, 1, 4) AS a FROM visionnages WHERE membre_id = ?' . Durees::dates('') . ' ORDER BY a DESC', [$membre])->fetchAll() as $l) {
             $a = (int) $l['a'];
             if ($a >= 1900 && self::etat($a, $maintenant) === 'ouvert') {
                 $annees[] = $a;
@@ -467,7 +468,7 @@ final class Recap
     private static function mieuxNote(int $membre, string $depuis, string $avant): ?array
     {
         $l = Db::run('SELECT s.media, s.tmdb_id, s.note, MAX(v.vu_le) AS dernier FROM suivis s JOIN visionnages v ON v.membre_id = s.membre_id AND v.media = s.media AND v.tmdb_id = s.tmdb_id'
-            . ' WHERE s.membre_id = ? AND s.note IS NOT NULL AND v.vu_le >= ? AND v.vu_le < ? GROUP BY s.media, s.tmdb_id, s.note ORDER BY s.note DESC, dernier DESC LIMIT 1', [$membre, $depuis, $avant])->fetch();
+            . ' WHERE s.membre_id = ? AND s.note IS NOT NULL AND v.vu_le >= ? AND v.vu_le < ?' . Durees::dates() . ' GROUP BY s.media, s.tmdb_id, s.note ORDER BY s.note DESC, dernier DESC LIMIT 1', [$membre, $depuis, $avant])->fetch();
         if (!is_array($l)) {
             return null;
         }
@@ -484,7 +485,7 @@ final class Recap
     {
         $vus = static function (int $id) use ($depuis, $avant): array {
             $t = [];
-            foreach (Db::run('SELECT DISTINCT media, tmdb_id FROM visionnages WHERE membre_id = ? AND vu_le >= ? AND vu_le < ?', [$id, $depuis, $avant]) as $l) {
+            foreach (Db::run('SELECT DISTINCT media, tmdb_id FROM visionnages WHERE membre_id = ? AND vu_le >= ? AND vu_le < ?' . Durees::dates(''), [$id, $depuis, $avant]) as $l) {
                 $t[$l['media'] . ':' . (int) $l['tmdb_id']] = true;
             }
             return $t;

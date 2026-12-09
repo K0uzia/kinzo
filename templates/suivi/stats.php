@@ -12,7 +12,7 @@
  * Haut commun de la famille du profil (bandeau compact « Mes stats » et onglets, social/profil-entete).
  * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil le membre connecté @var string $periode
  * Colonnes : points {long, court, valeur, texte (court, visible), lu (complet, lu par les lecteurs d'écran)}.
- * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int, revus: ?array<string, mixed>} $stats
+ * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int, revus: ?array<string, mixed>, sansDate: int} $stats
  * @var bool $jamais aucun visionnage, toutes périodes confondues
  */
 use App\Oeuvres\Format;
@@ -72,6 +72,9 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
 <?php if ($stats['parSemaine'] !== null && $stats['parSemaine'] > 0 && $stats['premier'] !== null): ?>
       <p class="stats-billet__contexte">En moyenne <strong><?= e($duree($stats['parSemaine'])) ?></strong> par semaine depuis le <?= e(Stats::dateLongue($stats['premier'])) ?>.</p>
 <?php endif ?>
+<?php endif ?>
+<?php if (!$jamais && ($stats['sansDate'] ?? 0) > 0): $n = (int) $stats['sansDate']; ?>
+      <p class="stats-billet__contexte"><?= $n > 1 ? number_format($n, 0, ',', "\u{202F}") . ' visionnages importés sans date comptent' : '1 visionnage importé sans date compte' ?> dans tes totaux, mais pas dans les périodes.</p>
 <?php endif ?>
       </div>
     </div>

@@ -13,7 +13,8 @@ use App\Suivi\Durees;
  * Progression d'un membre sur un défi, calculée à la lecture depuis ses visionnages datés (table visionnages : une ligne
  * par film ou épisode vu, revisionnages compris), jamais saisie. Seuls comptent les visionnages du jour où il a rejoint le
  * défi (Defis::rejointLe : jour du lancement pour son auteur), ou de son premier jour s'il l'a rejoint d'avance, jusqu'au
- * dernier jour (heure de Paris) ; rien pour qui n'y participe pas (décision du 2026-12-08).
+ * dernier jour (heure de Paris) ; rien pour qui n'y participe pas (décision du 2026-12-08). Un visionnage importé sans
+ * date ne compte jamais (Durees écarte ceux-là dès qu'une période est donnée, décision du 2026-12-09).
  * - titres : titres distincts vus pendant le défi (un film vu ; une série ou un anime dont au moins un épisode est vu) ;
  * - episodes : épisodes vus (lignes avec un numéro d'épisode) ;
  * - heures : durée comptée de chaque visionnage (règle des stats), en heures entières vers le bas.

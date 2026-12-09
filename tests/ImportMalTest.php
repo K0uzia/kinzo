@@ -373,6 +373,18 @@ $titresNon = array_column($b['non_importes'], 'titre');
 $ok(array_column($b['ecarts'], 'titre') === ['Deuxième saison et deux épisodes en plus', 'Une saison et un récapitulatif'] && !in_array('Une saison et un récapitulatif', $titresNon, true)
     && !in_array('Deuxième saison et deux épisodes en plus', $titresNon, true), 'bilan : écarts rangés à part (« À savoir »), jamais parmi les titres non importés');
 $ok($b['sans_date'] === 3 + 4 + 2 + 12, 'bilan : visionnages sans date dans l\'export comptés (' . $b['sans_date'] . ')');
+// Décision du 2026-12-09 : marqués en base, dans les totaux, jamais dans une période.
+$sansDate = static fn (int $tmdb): int => (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND tmdb_id = ? AND date_inconnue = 1', [$alex, $tmdb])->fetchColumn();
+$ok($sansDate(300) === 3 && $sansDate(302) === 4 && $sansDate(303) === 2 && $sansDate(301) === 12 && $sansDate(1429) === 0 && $sansDate(500) === 0
+    && App\Suivi\Durees::nombreSansDate($alex) === $b['sans_date'], 'sans date : visionnages marqués en base (21), les datés jamais');
+$semaineSql = (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND episode IS NOT NULL AND vu_le >= ? AND date_inconnue = 0', [$alex, date('Y-m-d H:i:s', time() - 7 * 86400)])->fetchColumn();
+$ok(Suivi::accueil($alex)['semaine']['episodes'] === $semaineSql && count(array_filter(App\Suivi\Durees::visionnages($alex), static fn (array $v): bool => $v['tmdb_id'] === 300)) === 3
+    && count(array_filter(App\Suivi\Durees::visionnages($alex, date('Y-m-d H:i:s', time() - 7 * 86400)), static fn (array $v): bool => $v['tmdb_id'] === 300)) === 0,
+    'sans date : hors des 7 derniers jours de l\'accueil, gardés dans l\'historique entier');
+$toujours = App\Suivi\Stats::calculer($alex, 'tout');
+$annee = App\Suivi\Stats::calculer($alex, 'annee');
+$ok($toujours['sansDate'] === 21 && $toujours['episodes'] >= 21 + 87 && $annee['episodes'] === (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND episode IS NOT NULL AND vu_le >= ? AND date_inconnue = 0', [$alex, date('Y-01-01 00:00:00')])->fetchColumn()
+    && array_sum($toujours['semaine']) < $toujours['minutes'], 'sans date : dans le total « Depuis toujours », hors de « Cette année » et des jours de la semaine');
 $ok($b['nb_a_verifier'] === 1 && $b['a_verifier'][0]['titre'] === 'Homonyme Anime' && count($b['a_verifier'][0]['choix']) === 2 && $imp['etat'] === 'en_cours',
     'ambiguïté : deux séries du même titre, « à vérifier », rien de deviné');
 $ok(Import::choisir($alex, [(int) $b['a_verifier'][0]['id'] => '302']) === 1, 'à vérifier : le membre choisit');
@@ -454,8 +466,30 @@ $imp = Db::run('SELECT * FROM imports WHERE id = ?', [$id])->fetch();
 $html = App\Core\View::capture('import/import', ['import' => $imp, 'bilan' => Import::bilan($imp), 'octets' => (int) Import::reglage('octets'), 'page' => '/reglages/import/']);
 $savoir = (string) strstr((string) strstr($html, '>À savoir</h3>'), '</ul>', true);
 $nonImp = (string) strstr($html, '>Titres non importés</h3>');
-$ok(substr_count($html, 'Sans date dans ton export') === 1 && str_contains($savoir, '21 épisodes datés du jour de l\'import') && str_contains($savoir, '<strong>Une saison et un récapitulatif</strong>, saison cochée en entier&nbsp;: MyAnimeList compte 1 épisode de plus que la saison TMDB.')
-    && !str_contains($nonImp, 'cochée en entier') && !str_contains($savoir, 'lignes'), 'page : « À savoir » dit les épisodes datés du jour de l\'import et les saisons cochées en entier, sans pastille ; absents des non importés');
+$ok(substr_count($html, 'Sans date dans ton export') === 1 && str_contains($savoir, '21 visionnages, comptés dans tes totaux mais pas dans les périodes') && str_contains($savoir, '<strong>Une saison et un récapitulatif</strong>, saison cochée en entier&nbsp;: MyAnimeList compte 1 épisode de plus que la saison TMDB.')
+    && !str_contains($nonImp, 'cochée en entier') && !str_contains($savoir, 'lignes'), 'page : « À savoir » dit les visionnages sans date (dans les totaux, pas dans les périodes) et les saisons cochées en entier, sans pastille ; absents des non importés');
+
+// ---------------------------------------------------------------- reprise des imports déjà faits (migration 560)
+$marques = static fn (): int => (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND date_inconnue = 1', [$alex])->fetchColumn();
+$lignesSansDate = (int) Db::run('SELECT COUNT(*) FROM import_lignes l JOIN imports i ON i.id = l.import_id WHERE i.membre_id = ? AND l.sorte = ? AND l.etat = ? AND l.vu_le IS NULL', [$alex, 'vu', 'importe'])->fetchColumn();
+$reprise = array_values(array_filter(Migrator::statements(str_replace('{{engine}}', '', (string) file_get_contents(dirname(__DIR__) . '/migrations/560_visionnages_sans_date.sql'))),
+    static fn (string $s): bool => !str_starts_with($s, 'ALTER')));
+$rejouer = static function () use ($reprise): void {
+    Db::run('UPDATE visionnages SET date_inconnue = 0');
+    foreach ($reprise as $s) {
+        Db::pdo()->exec($s);
+    }
+};
+$avantReprise = $marques();
+$rejouer();
+$ok($avantReprise === $lignesSansDate && $marques() === $avantReprise && $sansDate(1429) === 0 && $sansDate(300) === 3,
+    'reprise : chaque visionnage importé sans date retrouvé par sa ligne d\'import (' . $avantReprise . '), les datés jamais marqués');
+$creeLe = (string) Db::run('SELECT cree_le FROM imports WHERE id = ?', [$id])->fetchColumn();
+$main = Db::insert('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le) VALUES (?, ?, ?, ?, ?, ?, ?)', [$alex, 'serie', 303, 1, 1, 2, $creeLe]);
+$rejouer();
+$ok($marques() === $avantReprise - 1 && $sansDate(303) === 1, 'reprise : épisode aussi coché à la main pendant l\'import, ambigu, aucun de ses visionnages marqué');
+Db::run('DELETE FROM visionnages WHERE id = ?', [$main]);
+$rejouer();
 $ok(str_contains($html, '<summary><span>MyAnimeList') && preg_match('/[\x{2013}\x{2014}]/u', $html) === 0, 'page : MyAnimeList proposé, aucun tiret cadratin ni demi-cadratin');
 
 // ---------------------------------------------------------------- migration : suppression en cascade intacte

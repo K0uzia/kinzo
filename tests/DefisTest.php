@@ -236,6 +236,15 @@ $p = Progression::calculer($cyd, $public);
 $ok($p['valeur'] === 1 && $p['part'] === 25 && count($p['titres']) === 1 && $p['titres'][0]['tmdb_id'] === 600, 'progression titres : un film d\'horreur compté une fois ; hors genre, hors type et avant le début écartés');
 $voir($cyd, 'film', 601, $maintenant);
 $ok(Progression::calculer($cyd, $public)['valeur'] === 2, 'progression : un nouveau film vu pendant le défi avance la barre');
+// Visionnage importé sans date pendant le défi (décision du 2026-12-09) : jamais compté.
+$sansDate = Db::insert('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le) VALUES (?, ?, ?, NULL, NULL, 1, ?)', [$cyd, 'film', 602, $maintenant]);
+Progression::oublier();
+$avecDate = Progression::calculer($cyd, $public)['valeur'];
+Db::run('UPDATE visionnages SET date_inconnue = 1 WHERE id = ?', [$sansDate]);
+Progression::oublier();
+$ok($avecDate === 3 && Progression::calculer($cyd, $public)['valeur'] === 2, 'progression : le même film compte daté (3), plus du tout importé sans date (2)');
+Db::run('DELETE FROM visionnages WHERE id = ?', [$sansDate]);
+Progression::oublier();
 $episodes = Defis::creer($ben, ['nom' => 'Épisodes', 'mesure' => 'episodes', 'type' => '', 'genre' => '', 'objectif' => '3', 'visibilite' => 'amis'] + $base1)['defi'];
 $voir($ben, 'serie', 300, $maintenant, 1);
 $voir($ben, 'serie', 400, $maintenant, 1);

@@ -206,6 +206,19 @@ $ids = array_column($seul['ecrans'], 'id');
 $ok(!in_array('binge', $ids, true) && !in_array('mois', $ids, true) && !in_array('annee', $ids, true) && !in_array('episodes', $ids, true), 'récap avec un seul film : binge, mois, année de sortie et épisodes sautés');
 $ok(Absurdes::pays([['media' => 'film', 'tmdb_id' => 11, 'duree' => 90]]) === null && Absurdes::acteur([['media' => 'film', 'tmdb_id' => 11, 'duree' => 90]]) === null, 'absurdes : pays et acteur masqués quand le cache ne les a pas (jamais estimés)');
 
+// Visionnages importés sans date (décision du 2026-12-09) : d'aucune année, d'aucun jour.
+$ok(Absurdes::binge(array_map(static fn (array $x): array => $x + ['sans_date' => true], [$v('serie', '2026-03-01 10:00:00', 90), $v('serie', '2026-03-01 11:00:00', 90)])) === null,
+    'binge : visionnages sans date jamais comptés dans une journée');
+foreach ([3, 4, 5, 6, 7, 8] as $e) {
+    Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le, date_inconnue) VALUES (?, ?, ?, ?, ?, 1, ?, 1)', [$alex, 'serie', 21, 1, $e, '2026-12-05 10:00:00']);
+}
+Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le, date_inconnue) VALUES (?, ?, ?, ?, ?, 1, ?, 1)', [$lea, 'film', 11, null, null, '2025-12-05 10:00:00']);
+$sd = Recap::calculer($alex, 2026, true, true, 'alex', $t('2026-12-07'));
+$sdEcrans = array_column($sd['ecrans'], null, 'id');
+$ok($sd['minutes'] === $r['minutes'] && ($sdEcrans['episodes']['grand'] ?? '') === '6' && array_column($sdEcrans['mois']['barres'] ?? [], 'part') === array_column($ecrans['mois']['barres'], 'part')
+    && !in_array(2025, Recap::annees($lea, $t('2026-12-07')), true), 'récap : visionnages sans date hors du récap (temps, épisodes, mois) et d\'aucune année');
+Db::run('DELETE FROM visionnages WHERE date_inconnue = 1');
+
 // ---------------------------------------------------------------- Mes stats : « Les absurdes »
 $ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
 $bloc = Blocs::stats('tout');

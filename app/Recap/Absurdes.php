@@ -19,7 +19,8 @@ use App\Suivi\Suivi;
  *   sortie, premiers noms de la distribution). Un titre dont la fiche n'a pas l'information ne compte pas ; aucune donnée
  *   connue : null (la ligne est masquée), jamais une estimation.
  * - Binge : la journée (heure de Paris) au plus grand temps, d'au moins recap.binge_visionnages visionnages et
- *   recap.binge_minutes ; une journée de plus de 24 h est une coche en lot (import, Tout cocher), écartée.
+ *   recap.binge_minutes ; une journée de plus de 24 h est une coche en lot (import, Tout cocher), écartée ; un visionnage
+ *   importé sans date n'a pas de jour (décision du 2026-12-09).
  * - Cimetière et pile : l'état d'aujourd'hui (statut Abandonné ou À voir), épisodes restants comptés à la durée
  *   moyenne des épisodes connus, sinon la durée annoncée, sinon la durée par défaut (même règle que les stats) ; une
  *   série dont TMDB ne donne pas le nombre d'épisodes n'est pas comptée (inconnus).
@@ -69,6 +70,9 @@ final class Absurdes
     {
         $jours = [];
         foreach ($vis as $v) {
+            if (!empty($v['sans_date'])) {
+                continue; // importé sans date : aucun jour
+            }
             $j = substr((string) $v['vu_le'], 0, 10);
             $jours[$j] ??= ['jour' => $j, 'minutes' => 0, 'episodes' => 0, 'films' => 0];
             $jours[$j]['minutes'] += (int) $v['duree'];
@@ -116,7 +120,9 @@ final class Absurdes
             $s = &$series[$v['tmdb_id']];
             $s ??= ['episodes' => [], 'dernier' => '', 'titre' => $v['titre'], 'type' => $v['type']];
             $s['episodes'][$v['saison'] . ':' . $v['episode']] ??= $v['duree'];
-            $s['dernier'] = max($s['dernier'], (string) $v['vu_le']);
+            if (!$v['sans_date']) {
+                $s['dernier'] = max($s['dernier'], (string) $v['vu_le']); // fin sans date : jamais dans une période
+            }
             unset($s);
         }
         $mieux = null;

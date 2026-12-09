@@ -220,9 +220,10 @@ final class Suivi
 
     /**
      * Coche (F7, F8, F29). $d : media, tmdb, portee (film, episode, saison, serie), saison, episode, revu, cle,
-     * le (facultatif : jour du visionnage AAAA-MM-JJ, déjà validé ; aujourd'hui par défaut).
+     * le (facultatif : jour du visionnage AAAA-MM-JJ, déjà validé ; aujourd'hui par défaut), sans_date (facultatif : import
+     * sans date dans l'export, visionnage marqué date_inconnue, hors des périodes).
      * Résultat : etat = ok, deja (double envoi), confirmer (« Tu l'as revu ? »), introuvable, refuse.
-     * @param array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, revu: bool, cle: string, le?: ?string} $d
+     * @param array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, revu: bool, cle: string, le?: ?string, sans_date?: bool} $d
      * @return array<string, mixed>
      */
     public static function cocher(int $membre, array $d, bool $simuler = false): array
@@ -268,7 +269,7 @@ final class Suivi
                     if ($fois > 0 && !$d['revu']) {
                         throw new Confirmer('Tu l\'as revu ?', 'Oui, je l\'ai revu (' . self::ordinal($fois + 1) . ' fois)', $titre . ' est déjà dans tes films vus.');
                     }
-                    self::visionnage($membre, 'film', $d['tmdb'], null, null, $fois + 1, $d['le'] ?? null, $action);
+                    self::visionnage($membre, 'film', $d['tmdb'], null, null, $fois + 1, $d['le'] ?? null, $action, !empty($d['sans_date']));
                     self::poser($membre, 'film', $d['tmdb'], 'vu', 1, $fois + 1);
                     return ['message' => $fois > 0 ? $titre . ' : vu ' . ($fois + 1) . ' fois.' : $titre . ' : vu.', 'recharger' => false];
                 }
@@ -291,7 +292,7 @@ final class Suivi
                     $nouvelles = $cibles;
                 }
                 foreach ($nouvelles as $c) {
-                    self::visionnage($membre, 'serie', $d['tmdb'], $c['saison'], $c['episode'], $passage, $d['le'] ?? null, $action);
+                    self::visionnage($membre, 'serie', $d['tmdb'], $c['saison'], $c['episode'], $passage, $d['le'] ?? null, $action, !empty($d['sans_date']));
                 }
                 self::poser($membre, 'serie', $d['tmdb'], 'en_cours', $passage, $fois);
                 $etat = self::etatSerie($membre, $oeuvre, false);
@@ -492,7 +493,7 @@ final class Suivi
         return [
             'suivis' => array_map(static fn (array $l): array => ['note' => $l['note'] !== null ? (int) $l['note'] / 2 : null] + $l,
                 Db::run('SELECT media, tmdb_id, statut, passage, fois, note, ajoute_le, maj_le FROM suivis WHERE membre_id = ? ORDER BY id', [$membre])->fetchAll()),
-            'visionnages' => Db::run('SELECT media, tmdb_id, saison, episode, passage, vu_le FROM visionnages WHERE membre_id = ? ORDER BY vu_le, id', [$membre])->fetchAll(),
+            'visionnages' => Db::run('SELECT media, tmdb_id, saison, episode, passage, vu_le' . (Durees::marquesSansDate() ? ', date_inconnue' : '') . ' FROM visionnages WHERE membre_id = ? ORDER BY vu_le, id', [$membre])->fetchAll(),
         ];
     }
 
@@ -585,9 +586,13 @@ final class Suivi
     }
 
     /** $le : jour choisi (AAAA-MM-JJ) ; vu à midi ce jour-là, ou maintenant si c'est aujourd'hui ou rien. */
-    private static function visionnage(int $membre, string $media, int $tmdb, ?int $saison, ?int $episode, int $passage, ?string $le, int $action): void
+    private static function visionnage(int $membre, string $media, int $tmdb, ?int $saison, ?int $episode, int $passage, ?string $le, int $action, bool $sansDate = false): void
     {
         $vuLe = $le !== null && $le !== date('Y-m-d') ? $le . ' 12:00:00' : now();
+        if ($sansDate && Durees::marquesSansDate()) {
+            Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le, action_id, date_inconnue) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)', [$membre, $media, $tmdb, $saison, $episode, $passage, $vuLe, $action]);
+            return;
+        }
         Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le, action_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [$membre, $media, $tmdb, $saison, $episode, $passage, $vuLe, $action]);
     }
 

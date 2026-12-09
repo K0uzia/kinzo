@@ -123,7 +123,7 @@ $chevron = (string) ob_get_clean();
       <h3 class="imp-sous-titre">À savoir</h3>
       <ul class="imp-savoir">
 <?php if (($bilan['sans_date'] ?? 0) > 0): ?>
-        <li>Sans date dans ton export&nbsp;: <?= e($pluriel((int) $bilan['sans_date'], 'épisode daté', 'épisodes datés')) ?> du jour de l'import.</li>
+        <li>Sans date dans ton export&nbsp;: <?= e($pluriel((int) $bilan['sans_date'], 'visionnage, compté', 'visionnages, comptés')) ?> dans tes totaux mais pas dans les périodes (7 derniers jours, mois, année, défis, récap).</li>
 <?php endif ?>
 <?php foreach ($bilan['ecarts'] ?? [] as $x): ?>
         <li><strong><?= e((string) $x['titre']) ?><?php if ($x['annee'] !== null): ?> (<?= (int) $x['annee'] ?>)<?php endif ?></strong>, saison cochée en entier&nbsp;: <?= e(rtrim(str_replace(', cochée en entier', '', (string) $x['raison']), '.')) ?>.</li>

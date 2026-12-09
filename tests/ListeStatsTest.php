@@ -252,6 +252,30 @@ $ok(Stats::heuresCourtes(0) === '0' && Stats::heuresCourtes(1) === '0,1' && Stat
 foreach ($datesAvant as $l) {
     Db::run('UPDATE visionnages SET vu_le = ? WHERE id = ?', [$l['vu_le'], $l['id']]);
 }
+// Visionnage importé sans date (décision du 2026-12-09) : dans les totaux, jamais dans une période ni dans le rythme.
+$tout = Stats::calculer($alex, 'tout');
+$an = Stats::calculer($alex, 'annee');
+$semaine = Suivi::accueil($alex)['semaine'];
+$sd = (int) Db::run('SELECT id FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$alex, 'film', 501])->fetchColumn();
+Db::run('UPDATE visionnages SET date_inconnue = 1 WHERE id = ?', [$sd]);
+$tout2 = Stats::calculer($alex, 'tout');
+$an2 = Stats::calculer($alex, 'annee');
+$ok($tout2['minutes'] === $tout['minutes'] && $tout2['films'] === $tout['films'] && $tout2['sansDate'] === 1 && $tout['sansDate'] === 0
+    && array_sum($tout2['semaine']) === array_sum($tout['semaine']) - 100 && array_sum(array_column($tout2['chrono']['points'], 'minutes')) === array_sum(array_column($tout['chrono']['points'], 'minutes')) - 100,
+    'sans date : compté dans le total « Depuis toujours », absent des jours de la semaine et des mois');
+$ok($an2['minutes'] === $an['minutes'] - 100 && $an2['films'] === $an['films'] - 1, 'sans date : absent de « Cette année » (100 min et un film de moins)');
+$semaine2 = Suivi::accueil($alex)['semaine'];
+$ok($semaine2['films'] === $semaine['films'] - 1 && $semaine2['minutes'] === $semaine['minutes'] - 100 && count(array_filter(Durees::visionnages($alex), static fn (array $v): bool => $v['sans_date'])) === 1,
+    'sans date : absent des 7 derniers jours de l\'accueil, gardé dans l\'historique');
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_GET = [];
+$_SERVER['REQUEST_URI'] = '/stats/';
+[$html] = $appeler([P::class, 'stats']);
+$ok(str_contains($html, '1 visionnage importé sans date compte dans tes totaux, mais pas dans les périodes.'), 'page Mes stats : une phrase dit le visionnage sans date');
+Db::run('UPDATE visionnages SET date_inconnue = 0 WHERE id = ?', [$sd]);
+[$html] = $appeler([P::class, 'stats']);
+$ok(!str_contains($html, 'importé sans date') && !str_contains($html, 'importés sans date'), 'page Mes stats : aucune phrase sans visionnage sans date');
+$_SERVER['REQUEST_METHOD'] = 'POST';
 
 // ---------------------------------------------------------------- Ma liste (F9, F33)
 Suivi::changerStatut($alex, 'serie', 100, 'pause', Suivi::cle());
@@ -347,6 +371,7 @@ foreach (["=1+1", "+cmd", "-2+3", "@SUM(A1)", "\tx", "\rx", '  =1'] as $piege) {
 }
 $lignesLea = substr_count($csv, "\r\n");
 $ok(str_contains($csv, 'Visionnage;') && str_contains($csv, '"Ma liste";') && !str_contains($csv, 'Le Film') && $lignesLea === 1 + 5 + 1 + 3, 'CSV : compte, titres et visionnages de lea seulement (rien d\'alex)');
+$ok(str_contains($csv, ';"Sans date"' . "\r\n") && substr_count($csv, ";non\r\n") === 3, 'CSV : colonne « Sans date » (non pour chaque visionnage daté)');
 $_SERVER['REQUEST_URI'] = '/compte/mes-donnees.csv';
 [$sortie, $e] = $appeler(static function (): void {
     // Le contrôleur termine par exit après l'envoi : on lit seulement les lignes produites pour le membre connecté.
