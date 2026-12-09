@@ -157,7 +157,7 @@
 .recap-anneau { display: grid; place-items: center; align-self: center; width: min(100%, 21rem); aspect-ratio: 1; margin-block: auto; }
 .recap-anneau > * { grid-area: 1 / 1; }
 /* Disque de la couleur de l'écran au centre de l'anneau : le chiffre et sa légende ne passent jamais sur le décor. */
-.recap-anneau { background: radial-gradient(circle closest-side, var(--e-fond) 0 82%, transparent 84%); border-radius: 50%; }
+.recap-anneau { border-radius: 50%; background: radial-gradient(circle closest-side, var(--e-fond) 0 82%, transparent 84%); }
 .recap-anneau svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .recap-anneau circle { fill: none; stroke-width: 9; }
 .recap-anneau__fond { stroke: var(--e-doux); }
@@ -199,7 +199,7 @@
     repeating-linear-gradient(90deg, var(--pli-a) 0 0.35rem, var(--pli-b) 0.35rem 0.9rem) 0 0 / 9% 42% no-repeat,
     repeating-linear-gradient(90deg, var(--pli-b) 0 0.55rem, var(--pli-a) 0.55rem 0.9rem) 100% 0 / 9% 42% no-repeat,
     radial-gradient(ellipse 70% 45% at 50% 12%, color-mix(in srgb, var(--e-teinte) 22%, transparent), transparent 70%); }
-.recap-salle__ecran { display: block; position: relative; width: 82%; aspect-ratio: 2.35; border: 0.2rem solid color-mix(in srgb, var(--color-ombre) 60%, transparent); border-radius: 0.2rem; background: linear-gradient(color-mix(in srgb, var(--color-marque-2-texte) 22%, transparent), color-mix(in srgb, var(--color-marque-2-texte) 10%, transparent)); box-shadow: 0 0 2.5rem color-mix(in srgb, var(--e-teinte) 35%, transparent), 0 1.5rem 2rem -1rem var(--e-ombre); overflow: hidden; }
+.recap-salle__ecran { position: relative; display: block; width: 82%; aspect-ratio: 2.35; border: 0.2rem solid color-mix(in srgb, var(--color-ombre) 60%, transparent); border-radius: 0.2rem; background: linear-gradient(color-mix(in srgb, var(--color-marque-2-texte) 22%, transparent), color-mix(in srgb, var(--color-marque-2-texte) 10%, transparent)); box-shadow: 0 0 2.5rem color-mix(in srgb, var(--e-teinte) 35%, transparent), 0 1.5rem 2rem -1rem var(--e-ombre); overflow: hidden; }
 .recap-salle__ecran img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Profondeur par l'échelle : chaque rang plus étroit et plus sombre que celui de devant, jusqu'à l'écran (un calque 3D
    coûtait des images sur téléphone : 51 à 56 par seconde mesurées, 60 sans). */
@@ -213,7 +213,7 @@
 .recap-salle__rang:nth-child(7) { --recul: 10%; padding-inline: 7%; }
 .recap-salle__rang:nth-child(8) { --recul: 5%; padding-inline: 4.5%; }
 .recap-salle__rang:nth-child(9) { padding-inline: 2%; }
-.recap-salle__rang { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 0.6fr repeat(5, minmax(0, 1fr)); gap: clamp(0.2rem, 1cqi, 0.6rem); padding-bottom: 0.4em; background: linear-gradient(to bottom, transparent calc(100% - 0.4em), color-mix(in srgb, var(--color-marque-2-texte) 12%, transparent) calc(100% - 0.4em) calc(100% - 0.3em), color-mix(in srgb, var(--color-ombre) 45%, transparent) calc(100% - 0.3em)); font-size: clamp(0.5rem, 2cqi, 1rem); }
+.recap-salle__rang { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) 0.6fr repeat(5, minmax(0, 1fr)); gap: clamp(0.2rem, 1cqi, 0.6rem); padding-bottom: 0.4em; font-size: clamp(0.5rem, 2cqi, 1rem); background: linear-gradient(to bottom, transparent calc(100% - 0.4em), color-mix(in srgb, var(--color-marque-2-texte) 12%, transparent) calc(100% - 0.4em) calc(100% - 0.3em), color-mix(in srgb, var(--color-ombre) 45%, transparent) calc(100% - 0.3em)); }
 /* Un fauteuil : dossier arrondi qui accroche la lumière en haut, assise plus sombre en bas, deux accoudoirs sur les
    côtés (ombres intérieures) ; --c est sa couleur, assombrie au fond de la salle (--recul). */
 .recap-salle__siege {
@@ -297,13 +297,13 @@
 /* Le paysage : collines en silhouette sur l'horizon, champs qui s'assombrissent vers le spectateur, bornes le long du
    chemin (blanches à tête rouge). */
 .recap-trajet {
-  perspective: 40rem;
-  perspective-origin: 50% 0;
   background:
     radial-gradient(ellipse 22% 9% at 14% 22%, color-mix(in srgb, var(--color-ombre) 22%, transparent) 0 60%, transparent 62%),
     radial-gradient(ellipse 30% 12% at 46% 22%, color-mix(in srgb, var(--color-ombre) 16%, transparent) 0 60%, transparent 62%),
     radial-gradient(ellipse 24% 10% at 84% 22%, color-mix(in srgb, var(--color-ombre) 20%, transparent) 0 60%, transparent 62%),
     linear-gradient(to bottom, transparent 0 22%, color-mix(in srgb, var(--color-ombre) 9%, transparent) 22%, color-mix(in srgb, var(--color-ombre) 20%, transparent) 100%);
+  perspective: 40rem;
+  perspective-origin: 50% 0;
 }
 .recap-trajet .recap-trajet__borne { fill: var(--color-marque-2-texte); stroke: none; }
 .recap-trajet .recap-trajet__borne-tete { fill: var(--color-marque-2); stroke: none; }
@@ -897,6 +897,16 @@ html.recap-immersif { overflow: hidden; }
 /* Ouverture sur téléphone : l'image de fond (paysage, sans titre incrusté) presque entière, comme un écran de cinéma en
    haut de la salle, au lieu d'un recadrage en hauteur qui n'en gardait qu'un détail. */
 .recap--story .recap-c-plein .recap__fond { inset: 3.5rem 0 auto; aspect-ratio: 4 / 3; }
+/* Ouverture sur une scène en portrait, texte agrandi (320 px, 200 %) : le texte qui ne tient plus déborde vers le bas
+   (l'écran défile, recap.js) au lieu de passer sous la progression ; marges, perforations et bouton Commencer bornés
+   à la largeur de la scène. Sans effet à la taille de texte normale (bornes égales à 320 px, au-dessus ensuite). */
+@container scene (orientation: portrait) {
+  .recap--story .recap__ecran:has(.recap__commencer) { justify-content: safe flex-end; padding-inline: min(2.5rem, 12.5cqi); }
+  .recap--story .recap__ecran:has(.recap__commencer)::before, .recap--story .recap__ecran:has(.recap__commencer)::after { width: min(1.5rem, 10cqi); }
+  /* L'année entière sur une ligne : le plancher de 3,5 rem ne dépasse plus la largeur de l'écran. */
+  .recap--story .recap__ecran:has(.recap__commencer) > .recap__grand--court { font-size: clamp(min(3.5rem, 0.5rem + 30cqi), 0.5rem + 30cqi, 13rem); }
+  .recap--story .recap__commencer { min-width: min(11rem, 100%); max-width: 100%; padding-inline: min(1.5rem, 10cqi); }
+}
 
 /* ------------------------------------------------------------ grand écran : chaque écran composé pour l'écran large
    Seulement quand la scène est en paysage et mesure au moins 48 rem (un texte agrandi à 200 % sur un ordinateur de
@@ -1017,7 +1027,7 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-note + .recap__phrase { align-self: auto; text-align: left; }
   /* livres et trajet : le dessin en grand */
   .recap--story .recap-livres--un { width: auto; }
-  .recap--story .recap-c-trajet > .recap-trajet { width: 100%; flex: 1 1 auto; font-size: clamp(1.25rem, 0.5rem + 1.4cqi, 2.5rem); }
+  .recap--story .recap-c-trajet > .recap-trajet { flex: 1 1 auto; width: 100%; font-size: clamp(1.25rem, 0.5rem + 1.4cqi, 2.5rem); }
   .recap--story .recap-c-trajet > .recap__phrase { align-self: flex-end; width: auto; }
   /* duo, tombes, pile : en grand de l'autre côté */
   .recap--story .recap-duo { display: flex; justify-content: center; align-items: center; }
