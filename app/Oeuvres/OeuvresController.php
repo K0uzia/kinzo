@@ -41,6 +41,8 @@ final class OeuvresController
     private const DECENNIES = [2020, 2010, 2000, 1990, 1980, 1970, 1960, 1950];
     /** Identifiant de suivi d'un visiteur : aucun membre ne le porte, son état de suivi est toujours vide. */
     private const VISITEUR = 0;
+    /** Épisodes par page sur la page d'une saison (deux ou trois cartes par rangée : 24 remplit les rangées). */
+    public const EPISODES_PAR_PAGE = 24;
 
     public static function recherche(): void
     {
@@ -312,9 +314,13 @@ final class OeuvresController
         }
         $numeros = array_map(static fn (array $s): int => (int) $s['numero'], self::ordreSaisons($oeuvre['saisons']));
         $i = array_search((int) $n, $numeros, true);
-        self::page('oeuvres/saison', $oeuvre['titre'] . ', ' . self::nomSaison((int) $n), [
+        // Page des épisodes (?page=n, EPISODES_PAR_PAGE par page) : un entier ; au-delà de la dernière, la dernière.
+        $page = is_string($_GET['page'] ?? null) && preg_match('/^[1-9][0-9]{0,3}$/', $_GET['page']) === 1 ? (int) $_GET['page'] : 1;
+        $page = min($page, max(1, (int) ceil(count($saison['episodes']) / self::EPISODES_PAR_PAGE)));
+        self::page('oeuvres/saison', $oeuvre['titre'] . ', ' . self::nomSaison((int) $n) . ($page > 1 ? ', épisodes page ' . $page : ''), [
             'oeuvre' => $oeuvre,
             'saison' => $saison,
+            'page' => $page,
             'precedente' => $i !== false && $i > 0 ? $numeros[$i - 1] : null,
             'suivante' => $i !== false && $i < count($numeros) - 1 ? $numeros[$i + 1] : null,
             'suivi' => Suivi::etatSerie((int) ($membre['id'] ?? self::VISITEUR), $oeuvre),

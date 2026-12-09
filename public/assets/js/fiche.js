@@ -178,6 +178,35 @@
   nettes();
   if ('MutationObserver' in window) new MutationObserver(nettes).observe(racine, { attributes: true, attributeFilter: ['data-pref-spoilers'] });
 
+  // Page d'une saison ([data-page-saison], saison.php) : une autre saison (pastille) ou une autre page d'épisodes se relit
+  // sans recharger (saisons.js, module demandé au premier choix, jamais avec la page) ; l'adresse suit, retour arrière
+  // compris. Clic modifié, module ou relecture en échec : le lien mène à la page, rechargée.
+  const pageSaison = document.querySelector('[data-page-saison][data-saisons-module]');
+  if (pageSaison && window.fetch && window.DOMParser && history.pushState) {
+    const modulePage = () => import(pageSaison.dataset.saisonsModule);
+    const sansAncre = (u) => { const a = new URL(u, location.href); a.hash = ''; return a.href; };
+    let montree = sansAncre(location.href);
+    document.addEventListener('click', (e) => {
+      const lien = e.target instanceof Element ? e.target.closest('[data-page-saison] a:is([data-saison], [data-page])') : null;
+      if (!lien || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (lien.hasAttribute('aria-current')) {
+        lien.closest('details')?.removeAttribute('open');
+        return;
+      }
+      const vers = () => location.assign(lien.href);
+      montree = sansAncre(lien.href);
+      modulePage().then((m) => m.changer(lien.href, lien, true)).then((ok) => ok || vers(), vers);
+    });
+    history.replaceState({ ...(history.state || {}), pageSaison: montree }, '');
+    window.addEventListener('popstate', (e) => {
+      if (!e.state || !e.state.pageSaison || e.state.pageSaison === montree) return;
+      montree = e.state.pageSaison;
+      const recharger = () => location.reload();
+      modulePage().then((m) => m.changer(e.state.pageSaison, null, false)).then((ok) => ok || recharger(), recharger);
+    });
+  }
+
   // Choix d'une saison sur la fiche ([data-fiche-saisons], serie.php) : la fiche reste ouverte, seule la zone des
   // épisodes est relue (saisons.js, module demandé au premier choix, jamais avec la page) ; l'adresse suit (?saison=n,
   // retour arrière : la saison d'avant). Clic modifié, module ou relecture en échec : le lien mène à la page de la saison.

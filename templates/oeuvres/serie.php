@@ -6,7 +6,7 @@
  * épisodes à cocher, celle de l'épisode suivant ouverte), notes et avis, puis ce que TMDB dit de la série
  * (oeuvres/morceaux/details). La barre « Prochain épisode » (F28) est posée par le gabarit.
  * Saison de plus de 12 épisodes : 10 seulement, à partir du dernier vu avant l'épisode suivant ; la liste entière est
- * sur la page de la saison (lien « Voir les N épisodes »).
+ * sur la page de la saison, par pages (lien « Voir les N épisodes » vers la page de l'épisode suivant).
  * Zones (data-zone, zones.js) : haut de fiche et « Ton suivi », épisodes, notes et avis ; relues après une action sans
  * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
  * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
@@ -47,6 +47,16 @@ if ($borne) {
     }
     $episodes = array_slice($episodes, min($debut, $total - 10), 10);
 }
+// « Voir les N épisodes » : la page de la saison qui montre l'épisode suivant (OeuvresController::EPISODES_PAR_PAGE).
+$pageSuivant = 1;
+if ($borne && ($suivi['suivant'] ?? null) !== null && (int) $suivi['suivant']['saison'] === $ouverte) {
+    foreach ($saison['episodes'] as $i => $ep) {
+        if ((int) $ep['numero'] === (int) $suivi['suivant']['episode']) {
+            $pageSuivant = intdiv((int) $i, OeuvresController::EPISODES_PAR_PAGE) + 1;
+            break;
+        }
+    }
+}
 $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 ?>
 <div data-zone="haut"<?= $visiteur ? '' : ' data-suivi-script="' . e(asset('/assets/js/suivi.js')) . '" data-zones-script="' . e(asset('/assets/js/zones.js')) . '"' ?>>
@@ -80,7 +90,7 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
     'bouton' => 'bouton-secondaire', 'contenu' => e(SuiviController::toutCocher((int) $saison['numero'])),
 ]) ?>
 <?php endif ?>
-      <a class="lien-fleche fiche-episodes__page" href="/serie/<?= $id ?>/saison/<?= (int) $saison['numero'] ?>/"><?= $borne ? 'Voir les ' . $total . ' épisodes' . ((int) $saison['numero'] === 0 ? ' spéciaux' : ' de la saison ' . (int) $saison['numero']) : ((int) $saison['numero'] === 0 ? 'Page des épisodes spéciaux' : 'Page de la saison ' . (int) $saison['numero']) ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
+      <a class="lien-fleche fiche-episodes__page" href="/serie/<?= $id ?>/saison/<?= (int) $saison['numero'] ?>/<?= $pageSuivant > 1 ? '?page=' . $pageSuivant . '#episodes' : '' ?>"><?= $borne ? 'Voir les ' . $total . ' épisodes' . ((int) $saison['numero'] === 0 ? ' spéciaux' : ' de la saison ' . (int) $saison['numero']) : ((int) $saison['numero'] === 0 ? 'Page des épisodes spéciaux' : 'Page de la saison ' . (int) $saison['numero']) ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
     </div>
 <?php elseif ($erreurEpisodes): ?>
     <p class="etat-oeuvres" role="status">Les épisodes viennent de TMDB, qui ne répond pas pour le moment. Recharge la page dans une minute.</p>

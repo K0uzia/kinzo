@@ -9,7 +9,13 @@
  * Zones (data-zone, zones.js) : progression du haut, épisodes, notes et avis ; relues après une action sans
  * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
  * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
- * @var array<string, mixed> $oeuvre @var array<string, mixed> $saison @var ?int $precedente @var ?int $suivante
+ * Épisodes par pages de OeuvresController::EPISODES_PAR_PAGE (?page=n, retour des épisodes de 2026-12-09 : 61 épisodes
+ * et plus d'un coup), précédente, bloc de 5 numéros et suivante comme la recherche, en vrais liens (#episodes : la liste
+ * s'ouvre en haut de l'écran, sans JavaScript aussi). Avec JavaScript ([data-page-saison], fiche.js puis saisons.js),
+ * une autre page d'épisodes ou une autre saison se relit sans recharger : le contenu de la page est remplacé, l'adresse
+ * suit (historique), la pastille utilisée garde sa place à l'écran (aucun saut) ; une autre page d'épisodes amène le haut
+ * de la liste sous l'en-tête.
+ * @var array<string, mixed> $oeuvre @var array<string, mixed> $saison @var ?int $precedente @var ?int $suivante @var int $page
  * @var array<string, mixed> $suivi état de Suivi::etatSerie() @var string $retour
  * @var bool $visiteur visiteur sans compte (aucune progression, cases en liens vers la création de compte) @var array{inscription: string, connexion: string} $entrees
  */
@@ -38,6 +44,14 @@ $meta = array_values(array_filter([
 $resume = is_string($saison['resume']) ? $saison['resume'] : '';
 $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie/' . $id . '/saison/' . $n . '/', 'titre' => OeuvresController::nomSaison($n)];
+// Pages des épisodes : la page demandée (déjà bornée par le contrôleur), bloc de 5 numéros qui la contient.
+$parPage = OeuvresController::EPISODES_PAR_PAGE;
+$pages = max(1, (int) ceil($nbEpisodes / $parPage));
+$page = isset($page) && is_int($page) ? max(1, min($page, $pages)) : 1;
+$episodesPage = array_slice($saison['episodes'], ($page - 1) * $parPage, $parPage);
+$debutBloc = intdiv($page - 1, 5) * 5 + 1;
+$finBloc = min($debutBloc + 4, $pages);
+$adressePage = static fn (int $k): string => '/serie/' . $id . '/saison/' . $numero . '/' . ($k > 1 ? '?page=' . $k : '') . '#episodes';
 ?>
 <section class="fiche-heros fiche-heros--saison<?= $fond === null ? ' fiche-heros--sans-image' : '' ?>" aria-labelledby="t-saison">
   <div class="fiche-heros__scene">
@@ -76,14 +90,32 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
     </div>
   </div>
 </section>
-<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes"<?= $visiteur ? '' : ' data-suivi-script="' . e(asset('/assets/js/suivi.js')) . '" data-zones-script="' . e(asset('/assets/js/zones.js')) . '"' ?>>
+<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes" data-page-saison="<?= e($nom . ($pages > 1 ? ', épisodes ' . (int) $episodesPage[0]['numero'] . ' à ' . (int) $episodesPage[count($episodesPage) - 1]['numero'] . ' sur ' . $nbEpisodes : '')) ?>" data-saisons-module="<?= e(asset('/assets/js/saisons.js')) ?>"<?= $visiteur ? '' : ' data-suivi-script="' . e(asset('/assets/js/suivi.js')) . '" data-zones-script="' . e(asset('/assets/js/zones.js')) . '"' ?>>
   <div class="conteneur">
     <div class="fiche-tete" data-apparition>
       <h2 class="oeuvre-saison__titre-episodes" id="t-episodes">Épisodes</h2>
+<?php if ($pages > 1): ?>
+      <p class="fiche-tete__compte">Épisodes <?= (int) $episodesPage[0]['numero'] ?> à <?= (int) $episodesPage[count($episodesPage) - 1]['numero'] ?> sur <?= $nbEpisodes ?></p>
+<?php endif ?>
     </div>
 <?= View::capture('oeuvres/morceaux/saisons', ['oeuvre' => $oeuvre, 'ouverte' => $numero, 'suivi' => $suivi, 'visiteur' => $visiteur]) ?>
 <?php if ($saison['episodes'] !== []): ?>
-<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $saison['episodes'], 'suivi' => $suivi, 'tmdb' => $id, 'saison' => $numero, 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null, 'titreOeuvre' => (string) $oeuvre['titre']]) ?>
+<?= View::capture('oeuvres/morceaux/episodes', ['episodes' => $episodesPage, 'suivi' => $suivi, 'tmdb' => $id, 'saison' => $numero, 'retour' => $retour, 'dureeDefaut' => $dureeDefaut, 'inscription' => $visiteur ? $entrees['inscription'] : null, 'titreOeuvre' => (string) $oeuvre['titre']]) ?>
+<?php if ($pages > 1): ?>
+    <nav class="episodes-pages" aria-label="Pages d'épisodes">
+<?php if ($page > 1): ?>
+      <a class="bouton-secondaire episodes-pages__pas" href="<?= e($adressePage($page - 1)) ?>" rel="prev" data-page="<?= $page - 1 ?>"><span class="episodes-pages__retour"><?php partial('icone', ['nom' => 'chevron']) ?></span>Précédente</a>
+<?php endif ?>
+      <ul class="episodes-pages__numeros">
+<?php for ($k = $debutBloc; $k <= $finBloc; $k++): ?>
+        <li><a href="<?= e($adressePage($k)) ?>" data-page="<?= $k ?>"<?= $k === $page ? ' aria-current="page"' : '' ?>><span class="sr">Page </span><?= $k ?></a></li>
+<?php endfor ?>
+      </ul>
+<?php if ($page < $pages): ?>
+      <a class="bouton-secondaire episodes-pages__pas" href="<?= e($adressePage($page + 1)) ?>" rel="next" data-page="<?= $page + 1 ?>">Suivante<?php partial('icone', ['nom' => 'chevron']) ?></a>
+<?php endif ?>
+    </nav>
+<?php endif ?>
 <?php if (!$visiteur): ?>
     <div class="fiche-episodes__pied">
 <?php partial('suivi/formulaire', [

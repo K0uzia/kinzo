@@ -504,6 +504,34 @@ $_SERVER['REQUEST_URI'] = '/serie/95396/saison/2/';
 $ok(str_contains($html, '<h1 id="t-saison">Saison 2</h1>') && str_contains($html, 'href="/serie/95396/saison/1/" rel="prev"') && str_contains($html, 'href="/serie/95396/saison/0/" rel="next"'), 'saison : page rendue, épisodes spéciaux après la dernière saison numérotée');
 [, $e] = $appeler(static fn () => O::saison('95396', '9'));
 $ok($e !== null && $e->status === 404, 'saison inexistante : 404');
+// Saison longue (retour de l'humain du 2026-12-09 : 61 épisodes d'un coup) : pages de 24, vrais liens vers #episodes.
+$idSaison2 = (int) Db::run('SELECT s.id FROM saisons s JOIN oeuvres o ON o.id = s.oeuvre_id WHERE o.tmdb_id = 95396 AND s.numero = 2')->fetchColumn();
+foreach (range(3, 61) as $num) {
+    Db::run('INSERT INTO episodes (saison_id, numero, titre, resume, duree, date_diffusion) VALUES (?, ?, ?, ?, 50, ?)', [$idSaison2, $num, 'Épisode long ' . $num, '', '2025-02-01']);
+}
+$saisonPage = static function (?string $page) use ($appeler): string {
+    $_GET = $page !== null ? ['page' => $page] : [];
+    $_SERVER['REQUEST_URI'] = '/serie/95396/saison/2/' . ($page !== null ? '?page=' . $page : '');
+    return $appeler(static fn () => O::saison('95396', '2'))[0];
+};
+$p1 = $saisonPage(null);
+$ok(substr_count($p1, 'data-episode="2:') === 24 && str_contains($p1, 'data-episode="2:24"') && !str_contains($p1, 'data-episode="2:25"')
+    && str_contains($p1, '<p class="fiche-tete__compte">Épisodes 1 à 24 sur 61</p>') && str_contains($p1, 'data-page-saison="Saison 2, épisodes 1 à 24 sur 61"')
+    && str_contains($p1, '<nav class="episodes-pages" aria-label="Pages d\'épisodes">') && !str_contains($p1, 'rel="prev" data-page')
+    && str_contains($p1, 'href="/serie/95396/saison/2/#episodes" data-page="1" aria-current="page"') && str_contains($p1, 'href="/serie/95396/saison/2/?page=2#episodes" rel="next" data-page="2"')
+    && str_contains($p1, 'href="/serie/95396/saison/2/?page=3#episodes" data-page="3">'),
+    'saison de 61 épisodes : 24 par page, « Épisodes 1 à 24 sur 61 », pages 1 à 3 en vrais liens vers la liste, Suivante');
+$p2 = $saisonPage('2');
+$ok(str_contains($p2, 'data-episode="2:25"') && str_contains($p2, 'data-episode="2:48"') && !str_contains($p2, 'data-episode="2:24"') && !str_contains($p2, 'data-episode="2:49"')
+    && str_contains($p2, 'rel="prev" data-page="1"') && str_contains($p2, 'rel="next" data-page="3"') && str_contains($p2, '<title>Severance, Saison 2, épisodes page 2 · Kinzo</title>')
+    && str_contains($p2, 'name="retour" value="/serie/95396/saison/2/?page=2"'), 'saison, page 2 : épisodes 25 à 48, Précédente et Suivante, titre de l\'onglet, retour des coches sur la même page');
+$p3 = $saisonPage('99');
+$ok(substr_count($p3, 'data-episode="2:') === 13 && str_contains($p3, 'data-page="3" aria-current="page"') && !str_contains($p3, 'rel="next" data-page'), 'saison, page au-delà de la dernière : la dernière (13 épisodes), sans Suivante');
+$ok(str_contains($saisonPage('0'), 'data-episode="2:1"') && str_contains($saisonPage('x'), 'data-episode="2:1"'), 'saison, page invalide : la première');
+Db::run('DELETE FROM episodes WHERE saison_id = ? AND numero >= 3', [$idSaison2]);
+$_GET = [];
+$p1 = $saisonPage(null);
+$ok(!str_contains($p1, 'episodes-pages') && !str_contains($p1, 'fiche-tete__compte'), 'saison courte : ni pages ni compte');
 
 $_GET = ['q' => 'dune'];
 [$html] = $appeler(static fn () => O::recherche());
