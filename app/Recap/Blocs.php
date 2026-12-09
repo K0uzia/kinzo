@@ -53,8 +53,8 @@ final class Blocs
     }
 
     /**
-     * Accès au récap : en décembre (récap de l'année ouvert, avec des données), une carte mise en avant ; sinon les
-     * années passées en liens. Vide sans aucune année ouverte.
+     * Accès au récap : du 1er décembre au 15 janvier (Recap::enAvant, avec des données), une carte mise en avant ; sinon
+     * les années en liens (toujours ouvertes à leur propriétaire). Vide sans aucune année ouverte.
      */
     public static function acces(?int $maintenant = null): string
     {
@@ -66,8 +66,8 @@ final class Blocs
         if ($annees === []) {
             return '';
         }
-        $courante = (int) date('Y', $maintenant ?? time());
-        $une = $annees[0] === $courante ? $courante : null;
+        $enAvant = Recap::enAvant($maintenant);
+        $une = $enAvant !== null && in_array($enAvant, $annees, true) ? $enAvant : null;
         return View::capture('recap/acces', ['une' => $une, 'passees' => array_values(array_filter($annees, static fn (int $a): bool => $a !== $une))]);
     }
 }

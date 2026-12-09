@@ -23,6 +23,7 @@ final class Profil
 
     public const AVATAR_INCONNU = 'Choisis un avatar dans la liste.';
     public const VISIBILITE_INCONNUE = 'Choisis qui voit ton profil : public, amis ou privé.';
+    public const RECAP_INCONNU = 'Choisis qui voit ton récap : toi seul, tes amis ou tous les membres.';
 
     /** @return array<string, string> nom du fichier => nom affiché */
     public static function avatars(): array
@@ -50,7 +51,8 @@ final class Profil
     }
 
     /**
-     * Avatar et visibilité envoyés par le formulaire, en liste blanche. Une clé absente ne change rien.
+     * Avatar, visibilité du profil et du récap envoyés par le formulaire, en liste blanche (clé = colonne de membres).
+     * Une clé absente ne change rien.
      * @param array<string, mixed> $saisie
      * @return array{0: array<string, string>, 1: array<string, string>} valeurs à enregistrer, erreurs par champ
      */
@@ -72,6 +74,15 @@ final class Profil
                 $valeurs['visibilite'] = $visibilite;
             } else {
                 $erreurs['visibilite'] = self::VISIBILITE_INCONNUE;
+            }
+        }
+        // « Qui voit mon récap » (App\Recap\Recap::VISIBILITES), indépendant de la visibilité du profil.
+        if (array_key_exists('recap_visibilite', $saisie)) {
+            $recap = $saisie['recap_visibilite'];
+            if (is_string($recap) && isset(\App\Recap\Recap::VISIBILITES[$recap])) {
+                $valeurs['recap_visibilite'] = $recap;
+            } else {
+                $erreurs['recap_visibilite'] = self::RECAP_INCONNU;
             }
         }
         return [$valeurs, $erreurs];

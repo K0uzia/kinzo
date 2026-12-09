@@ -27,6 +27,7 @@ use App\Recap\Absurdes;
 use App\Recap\Blocs;
 use App\Recap\Recap;
 use App\Recap\RecapController as R;
+use App\Social\Amis;
 use App\Social\Profils;
 
 Migrator::run();
@@ -224,6 +225,8 @@ $ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex conne
 $bloc = Blocs::stats('tout');
 $ok(str_contains($bloc, 'Les absurdes') && str_contains($bloc, 'Le cimetière') && str_contains($bloc, 'La pile de la honte'), 'Mes stats : bloc « Les absurdes » avec cimetière et pile');
 $ok(str_contains(Blocs::acces($t('2026-12-07')), '/stats/recap/2026/') && !str_contains(Blocs::acces($t('2026-11-07')), '/stats/recap/2026/'), 'Mes stats : lien du récap 2026 en décembre seulement');
+$ok(str_contains(Blocs::acces($t('2027-01-15')), 'Ton récap 2026 est prêt') && !str_contains(Blocs::acces($t('2027-01-16')), 'est prêt')
+    && str_contains(Blocs::acces($t('2027-01-16')), 'href="/stats/recap/2026/"'), 'Mes stats : récap 2026 mis en avant jusqu\'au 15 janvier, puis toujours ouvert en lien');
 
 // ---------------------------------------------------------------- pages et accès
 $_SERVER['REQUEST_URI'] = '/stats/recap/2026/';
@@ -275,32 +278,73 @@ foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
 $ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/', 'page : son propre pseudo renvoie vers /stats/recap/2026/');
 [, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
-$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : profil privé, même 404 qu\'un pseudo inconnu');
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : récap de zoe (son amie), réglage de départ « moi seul », même 404 qu\'un pseudo inconnu');
 [, $e2] = $appeler(static fn () => R::ami('personne', '2026'));
 $ok($e2 !== null && $e2->status === 404 && $e2->getMessage() === $e->getMessage(), 'page : pseudo inconnu, même réponse');
+
+// « Qui voit mon récap » (décision du 2026-12-09 : le récap est personnel) : moi seul au départ, mes amis, tous les
+// membres ; indépendant de la visibilité du profil. Talon et page /@pseudo/recap/ seulement si le réglage les ouvre.
+$ok(Recap::visibilite($alex) === 'moi' && Recap::visibilite($lea) === 'moi', 'réglage : « moi seul » au départ');
+$ok(!Recap::choisirVisibilite($alex, 'public') && !Recap::choisirVisibilite($alex, null) && Recap::visibilite($alex) === 'moi', 'réglage : valeur hors liste refusée, rien ne change');
+$ok(App\Membre\Profil::valider(['recap_visibilite' => 'amis'])[0] === ['recap_visibilite' => 'amis'] && isset(App\Membre\Profil::valider(['recap_visibilite' => 'x'])[1]['recap_visibilite']),
+    'Réglages : « Qui voit ton récap » en liste blanche, enregistré avec le profil');
+$ok(MembreAuth::majProfil($alex, ['pseudo' => 'alex', 'recap_visibilite' => 'amis']) === [] && Recap::visibilite($alex) === 'amis'
+    && MembreAuth::majProfil($alex, ['pseudo' => 'alex', 'recap_visibilite' => 'moi']) === [] && Recap::visibilite($alex) === 'moi', 'Réglages : le formulaire du profil enregistre le réglage');
+\App\Core\Csrf::$onReject = static function (int $statut, string $message): void {
+    throw new HttpException($statut, $message);
+};
+$_SERVER['HTTP_ORIGIN'] = 'https://site.exemple';
+$_POST = ['recap_visibilite' => 'membres', '_csrf' => \App\Core\Csrf::token()];
+[, $e] = $appeler(static fn () => R::visibilite());
+$ok($e !== null && $e->status === 303 && $e->location === '/@alex/#recap' && Recap::visibilite($alex) === 'membres', 'raccourci du talon : réglage enregistré, retour sur le talon');
+$_POST = ['recap_visibilite' => 'moi'];
+[, $e] = $appeler(static fn () => R::visibilite());
+$ok($e !== null && $e->status === 403 && Recap::visibilite($alex) === 'membres', 'raccourci du talon : sans jeton, refusé');
+$_POST = ['recap_visibilite' => 'moi', '_csrf' => \App\Core\Csrf::token()];
+$appeler(static fn () => R::visibilite());
+$_POST = [];
+[$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
+$enAvant = Recap::enAvant() === 2026;
+$ok(!$enAvant || (str_contains($html, 'action="/stats/recap/visibilite/"') && preg_match('/<option value="moi" selected>Moi seul<\/option>/', $html) === 1),
+    'profil : chez soi, raccourci « Qui le voit » dans le talon (' . ($enAvant ? 'récap 2026 mis en avant' : 'hors de la fenêtre, pas de talon') . ')');
 MembreAuth::deconnexion();
 $ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
+[, $e] = $appeler(static fn () => R::ami('alex', '2026'));
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : lea, amie d\'alex, réglage « moi seul » : même 404 qu\'un pseudo inconnu');
+[$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
+$ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'recap/2026/') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du récap');
+Recap::choisirVisibilite($alex, 'amis');
 [$html, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'âme sœur') && !str_contains($html, 'binôme'), 'page : lea voit le récap de son ami alex (profil « amis »), sans l\'âme sœur d\'alex');
-// Visibilité du récap : celle du profil (décision du 2026-12-07 ; retour de l'humain du 2026-12-09). Un ami voit le lien
-// du récap sur le profil ; un profil public s'ouvre à tout membre ; « amis » reste fermé aux autres ; « toi seul », à tous.
-[$html, $e] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$ok($e === null && str_contains($html, 'href="/@alex/recap/2026/"') && !str_contains($html, 'href="/stats/recap/'), 'profil : lea voit le lien du récap 2026 de son ami alex, vers /@alex/recap/2026/');
+$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'âme sœur') && !str_contains($html, 'binôme'), 'page : réglage « mes amis », lea ouvre le récap d\'alex, sans l\'âme sœur d\'alex');
+[$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
+$ok(str_contains($html, 'href="/@alex/recap/2026/"') && !str_contains($html, 'href="/stats/recap/') && !str_contains($html, 'action="/stats/recap/visibilite/"'),
+    'profil : réglage « mes amis », lea voit le lien vers /@alex/recap/2026/, sans le raccourci du réglage');
 $max = Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ['max@exemple.org', 'max', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now(), 'public']);
 $voir($max, 'film', 10, null, null, '2026-06-01 20:00:00');
+[, $e] = $appeler(static fn () => R::ami('max', '2026'));
+[$html] = $appeler(static fn () => \App\Social\SocialController::profil('max'));
+$ok($e !== null && $e->status === 404 && str_contains($html, '<h1') && !str_contains($html, 'recap/2026/'), 'profil public de max, récap « moi seul » : profil visible de lea, récap fermé');
+Recap::choisirVisibilite($max, 'membres');
 [$html, $e] = $appeler(static fn () => R::ami('max', '2026'));
-$ok($e === null && str_contains($html, 'Le récap de max'), 'page : lea ouvre le récap de max, profil public, sans être son amie');
-[$html, $e] = $appeler(static fn () => \App\Social\SocialController::profil('max'));
-$ok($e === null && str_contains($html, 'href="/@max/recap/2026/"'), 'profil : lea voit le lien du récap de max, profil public');
+$ok($e === null && str_contains($html, 'Le récap de max'), 'page : réglage « tous les membres », lea ouvre le récap de max sans être son amie');
 MembreAuth::deconnexion();
 $ok(MembreAuth::connexion('max@exemple.org', $mdp) === 'ok', 'compte max connecté');
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : max, pas ami d\'alex (profil « amis »), même 404 qu\'un pseudo inconnu');
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : réglage « mes amis » d\'alex, max (pas son ami) reçoit la même 404 qu\'un pseudo inconnu');
+Recap::choisirVisibilite($zoe, 'membres');
+[$html, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
+$ok($e === null && str_contains($html, 'Le récap de zoe') && !str_contains($html, 'href="/@zoe/"') && str_contains($html, 'Retour à l&#039;accueil'),
+    'page : profil privé de zoe mais récap ouvert à tous : max l\'ouvre, sans lien vers le profil fermé');
+Amis::bloquer($zoe, $max);
 [, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
-$ok($e !== null && $e->status === 404, 'page : profil « toi seul » de zoe fermé à max');
+$ok($e !== null && $e->status === 404, 'page : bloqué par zoe, max ne voit plus son récap ouvert à tous');
 MembreAuth::deconnexion();
-[, $e] = $appeler(static fn () => R::moi('2026'));
+
+// Mise en avant : du 1er décembre au 15 janvier inclus (talon, accueil, Mes stats), sinon rien.
+$ok(Recap::enAvant($t('2026-11-30')) === null && Recap::enAvant($t('2026-12-01')) === 2026 && Recap::enAvant($t('2026-12-31')) === 2026
+    && Recap::enAvant($t('2027-01-15')) === 2026 && Recap::enAvant($t('2027-01-16')) === null && Recap::enAvant($t('2027-06-01')) === null,
+    'mise en avant : du 1er décembre au 15 janvier inclus');[, $e] = $appeler(static fn () => R::moi('2026'));
 $ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/compte/connexion/'), 'accès : sans session, renvoi vers la connexion');
 
 // ---------------------------------------------------------------- nettoyage

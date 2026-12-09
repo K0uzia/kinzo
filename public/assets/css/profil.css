@@ -98,6 +98,12 @@
 .profil-talon__passees { position: relative; margin: calc(-1 * var(--space-2)) 0 0; padding: 0 var(--space-3) var(--space-2); font-size: var(--step--1); font-weight: 600; text-align: center; }
 .profil-talon__an { white-space: nowrap; }
 .profil-talon__passees a { display: inline-block; padding-block: var(--space-2); text-decoration: underline; text-underline-offset: 0.2em; color: inherit; }
+/* Raccourci « Qui le voit » (chez soi) : une ligne sous le talon, choix et OK au contour de la couleur du texte. */
+.profil-talon__qui { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; padding: 0 var(--space-3) var(--space-3); font-size: var(--step--1); font-weight: 600; }
+.profil-talon__qui :is(select, button) { min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid currentColor; border-radius: var(--radius-small); font: inherit; color: inherit; background: transparent; }
+.profil-talon__qui option { color: var(--color-text); background: var(--color-bg); }
+.profil-talon__qui button { font-weight: 700; transition: background-color var(--duration-fast) var(--ease); cursor: pointer; }
+.profil-talon__qui button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .profil-talon__lien:hover .profil-talon__phrase { text-decoration: underline; text-underline-offset: 0.2em; }
 /* Survol ou focus clavier : le talon se détache le long de la perforation et le faisceau le balaie (moment fort). */
 .profil-talon:has(.profil-talon__lien:is(:hover, :focus-visible)) .profil-talon__faisceau::before { opacity: var(--faisceau-fort); }
@@ -302,6 +308,7 @@
   .profil-talon__annee { grid-area: annee; font-size: 2.75rem; }
   .profil-talon__phrase { grid-area: phrase; }
   .profil-talon__passees { margin-top: calc(-1 * var(--space-2)); padding: 0 var(--space-4) var(--space-1); text-align: left; }
+  .profil-talon__qui { justify-content: flex-start; padding-inline: var(--space-4); }
   .profil-scene__chiffres { font-size: var(--step--1); }
   .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
   .anneau--scene .anneau__chiffre { --anneau-chiffre: var(--step-0); }

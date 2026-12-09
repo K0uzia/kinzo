@@ -407,6 +407,9 @@ $ok(str_contains($html, 'class="pile pile--n') && !str_contains($html, 'mosaique
 Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, passage, vu_le) VALUES (?, ?, ?, 1, ?)', [$alex, 'film', 500, '2025-06-01 20:00:00']);
 $get('/@alex/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
+$ok(!str_contains($html, '/recap/'), 'profil d\'un ami, récap réglé sur « moi seul » (départ) : aucun lien de récap');
+App\Recap\Recap::choisirVisibilite($alex, 'amis'); // « Qui voit mon récap » : ses amis (décision du 2026-12-09)
+[$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
 $ok(str_contains($html, 'href="/@alex/recap/2025/"') && str_contains($html, 'Son récap 2025'), 'profil d\'un ami : lien vers son récap d\'une année passée avec des données');
 $ok(!str_contains($html, 'profil-talon'), 'profil d\'un ami sans récap de l\'année : pas de talon');
 $anneeCourante = (int) date('Y');

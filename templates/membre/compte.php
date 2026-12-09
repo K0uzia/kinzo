@@ -126,6 +126,7 @@ $interrupteur = static function (string $nom) use ($affichage): void {
               <?php endforeach ?>
             </div>
           </fieldset>
+<?= App\Core\View::capture('recap/reglage', ['membre' => (int) $membre['id'], 'saisie' => $profil]) ?>
 
           <div class="mbr-actions"><button class="bouton" type="submit">Enregistrer le profil</button></div>
         </form>

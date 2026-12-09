@@ -14,4 +14,5 @@ use App\Recap\RecapController as R;
 return static function (Router $router): void {
     $router->get('/stats/recap/{annee}/', [R::class, 'moi']);
     $router->get('/@{pseudo}/recap/{annee}/', [R::class, 'ami']);
+    $router->post('/stats/recap/visibilite/', [R::class, 'visibilite']);
 };

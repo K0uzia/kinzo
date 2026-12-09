@@ -26,8 +26,10 @@ use App\Recap\Recap;
 
 $ecrans = $recap['ecrans'];
 $fin = $recap['fin'];
-$retour = $moi ? '/stats/' : $ariane[1][0];
-$retourNom = $moi ? 'Retour à mes stats' : 'Retour au profil de ' . $pseudo;
+// Récap d'un autre dont le profil est fermé au lecteur : fil d'Ariane sans le profil, retour à l'accueil.
+$versProfil = !$moi && count($ariane) > 2;
+$retour = $moi ? '/stats/' : ($versProfil ? $ariane[1][0] : '/');
+$retourNom = $moi ? 'Retour à mes stats' : ($versProfil ? 'Retour au profil de ' . $pseudo : 'Retour à l\'accueil');
 /** Affiche d'un titre (décorative). */
 $affiche = static function (?array $o, string $classe, string $sizes, array $formats = Affiches::AFFICHE, bool $tot = false): string {
     if ($o === null) {

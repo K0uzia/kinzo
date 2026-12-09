@@ -11,6 +11,9 @@ declare(strict_types=1);
 return [
     // Ouverture du récap de l'année en cours : à partir de ce jour (mois, jour), heure de Paris.
     'ouverture' => [12, 1],
+    // Récap de l'année mis en avant (talon du profil, accueil, Mes stats) jusqu'à ce jour de l'année suivante (mois, jour)
+    // inclus ; ensuite, ouvert depuis Mes stats (décision du 2026-12-09).
+    'mise_en_avant_fin' => [1, 15],
     // Plus gros binge : une journée d'au moins ce nombre de visionnages et de minutes ; une journée de plus de 24 h est
     // une coche en lot (import, Tout cocher), jamais un binge.
     'binge_visionnages' => 2,

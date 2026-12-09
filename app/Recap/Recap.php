@@ -56,6 +56,66 @@ final class Recap
         return date('m-d', $t) >= sprintf('%02d-%02d', (int) $mois, (int) $jour) ? 'ouvert' : 'bientot';
     }
 
+    /**
+     * Qui voit le récap d'un membre (décision du 2026-12-09 : le récap est personnel), indépendant de la visibilité du
+     * profil ; valeur enregistrée => libellé et phrase des Réglages. Même liste que la contrainte de migrations/570.
+     */
+    public const VISIBILITES = [
+        'moi' => ['Moi seul', 'Ton récap reste pour toi. C\'est le réglage de départ.'],
+        'amis' => ['Mes amis', 'Tes amis voient ton récap et son talon sur ton profil.'],
+        'membres' => ['Tous les membres', 'Tout membre connecté de Kinzo peut ouvrir ton récap. Il reste invisible des moteurs de recherche.'],
+    ];
+    public const VISIBILITE_DEFAUT = 'moi';
+
+    /** Réglage « Qui voit mon récap » du membre (valeur inconnue ou absente : moi seul). */
+    public static function visibilite(int $membre): string
+    {
+        $v = Db::run('SELECT recap_visibilite FROM membres WHERE id = ?', [$membre])->fetchColumn();
+        return is_string($v) && isset(self::VISIBILITES[$v]) ? $v : self::VISIBILITE_DEFAUT;
+    }
+
+    /** $lecteur peut ouvrir le récap de $proprietaire : lui-même toujours ; un autre selon son réglage, jamais après un blocage. */
+    public static function peutVoir(int $lecteur, int $proprietaire): bool
+    {
+        if ($lecteur === $proprietaire) {
+            return true;
+        }
+        if (Amis::bloque($lecteur, $proprietaire)) {
+            return false;
+        }
+        return match (self::visibilite($proprietaire)) {
+            'membres' => true,
+            'amis' => Amis::sontAmis($lecteur, $proprietaire),
+            default => false,
+        };
+    }
+
+    /** Enregistre le réglage ; valeur hors liste refusée (false). */
+    public static function choisirVisibilite(int $membre, mixed $valeur): bool
+    {
+        if (!is_string($valeur) || !isset(self::VISIBILITES[$valeur])) {
+            return false;
+        }
+        Db::run('UPDATE membres SET recap_visibilite = ? WHERE id = ?', [$valeur, $membre]);
+        return true;
+    }
+
+    /**
+     * Année dont le récap est mis en avant (talon du profil, lien de l'accueil, carte de Mes stats) : celle en cours à
+     * partir de son ouverture (1er décembre), puis encore jusqu'au 15 janvier suivant (config recap.mise_en_avant_fin) ;
+     * null le reste de l'année. Hors de cette fenêtre, les récaps restent ouverts depuis Mes stats.
+     */
+    public static function enAvant(?int $maintenant = null): ?int
+    {
+        $t = $maintenant ?? time();
+        $annee = (int) date('Y', $t);
+        if (self::etat($annee, $t) === 'ouvert') {
+            return $annee;
+        }
+        [$mois, $jour] = (array) config('recap.mise_en_avant_fin', [1, 15]);
+        return date('m-d', $t) <= sprintf('%02d-%02d', (int) $mois, (int) $jour) ? $annee - 1 : null;
+    }
+
     /** Date d'ouverture lisible : « 1er décembre 2026 ». */
     public static function ouverture(int $annee): string
     {
@@ -77,14 +137,14 @@ final class Recap
     }
 
     /**
-     * Raccourci de l'accueil connecté en décembre (une ligne dans templates/suivi/accueil.php) : lien vers le récap de
+     * Raccourci de l'accueil connecté du 1er décembre au 15 janvier (enAvant ; une ligne dans templates/suivi/accueil.php) : lien vers le récap de
      * l'année quand il est ouvert et a des données, sinon rien. $chevron : icône déjà rendue.
      */
     public static function raccourci(string $chevron): string
     {
         $m = MembreAuth::current();
-        $annee = (int) date('Y');
-        if ($m === null || date('n') !== '12' || self::etat($annee) !== 'ouvert' || !in_array($annee, self::annees((int) $m['id']), true)) {
+        $annee = self::enAvant();
+        if ($m === null || $annee === null || !in_array($annee, self::annees((int) $m['id']), true)) {
             return '';
         }
         return '<p><a class="lien-fleche" href="/stats/recap/' . $annee . '/">Ton récap ' . $annee . ' est prêt' . $chevron . '</a></p>';
