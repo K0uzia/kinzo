@@ -548,20 +548,27 @@
 .fiche-voisines:not(:has(nav)) { display: none; }
 .statut-choix { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .statut-choix__legende { padding: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.statut-choix__liste { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Statuts dans la commande segmentée commune (.segment de site.css, choix exclusifs du site) : ses boutons d'envoi
+   (aria-pressed, un clic suffit) prennent le dessin des liens du composant, choisi en aplat ; la pastille de couleur du
+   statut reste devant le mot. */
 .statut-choix__bouton {
   --statut: var(--color-text-muted);
   display: inline-flex;
+  justify-content: center;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--target);
-  padding: 0.375rem 0.875rem;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font: 600 var(--step--1)/1.2 var(--font-ui);
-  color: var(--color-text);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-small);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
   background: transparent;
-  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort);
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort);
   cursor: pointer;
 }
 .statut-choix__bouton::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--statut); }
@@ -569,9 +576,9 @@
 .statut-choix__bouton--en_cours { --statut: var(--color-statut-en-cours); }
 .statut-choix__bouton--vu { --statut: var(--color-statut-vu); }
 .statut-choix__bouton--abandon { --statut: var(--color-statut-abandonne); }
-.statut-choix__bouton:hover { border-color: var(--color-text); }
+.statut-choix__bouton:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .statut-choix__bouton:active { transform: scale(0.96); }
-.statut-choix__bouton[aria-pressed="true"] { border-color: var(--color-text); background: color-mix(in srgb, var(--color-text) 12%, transparent); }
+.statut-choix__bouton[aria-pressed="true"] { color: var(--color-bg); background: var(--color-text); box-shadow: 0 0.25rem 0.75rem -0.375rem color-mix(in srgb, var(--color-ombre) 80%, transparent); }
 .suivi-statut[aria-busy="true"] .statut-choix__bouton { opacity: 0.6; }
 @media (min-width: 64rem) {
   
