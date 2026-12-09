@@ -425,7 +425,7 @@
   // P10 : « Noter » ou « Écrire ton avis » vers cette même page : défilement et focus sur le premier champ (étoile,
   // champ de l'avis) plutôt qu'un simple saut d'ancre. Autre page : le lien suit son cours.
   document.addEventListener('click', (e) => {
-    const lien = e.target instanceof Element ? e.target.closest('a.geste__lien') : null;
+    const lien = e.target instanceof Element && !e.defaultPrevented ? e.target.closest('a.geste__lien') : null;
     const cible = lien && lien.pathname === location.pathname && lien.hash ? document.getElementById(lien.hash.slice(1)) : null;
     if (!cible) return;
     const replie = cible.querySelector('details:not([open])');

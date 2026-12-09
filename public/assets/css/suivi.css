@@ -179,6 +179,10 @@ form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]:not(.stat
 .suivi-date input { min-height: var(--target); margin-top: var(--space-1); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-small); font: inherit; color: var(--color-text); background: var(--color-bg); }
 .suivi-date .p10-sous { margin-top: var(--space-1); }
 .suivi-tout .suivi-date { margin-top: var(--space-1); }
+/* Lien « Noter » (#note-<id>, les étoiles) sans JavaScript : la carte « Ta note » arrive entière sous l'en-tête fixe
+   (html : scroll-padding-top de sa hauteur réelle) ; marge de la carte au-dessus des étoiles (filet, 1,5 rem de
+   .p10-carte, titre h3, écart de .avis-moi) et un espace. Avec JavaScript, fiche.js place la carte au pixel. */
+.avis-note .etoiles-saisie { scroll-margin-top: calc(1px + 1.5rem + 1.1 * var(--step-1) + 2 * var(--space-3)); }
 
 /* « Vu quand ? » d'une coche en lot (décision du 2026-12-09) : choix dans le formulaire sans JavaScript ; avec, montrés
    dans la fenêtre commune des formulaires par suivi.js, sauf la variante en ligne de Remplir ma liste. */

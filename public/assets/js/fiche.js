@@ -119,6 +119,34 @@
     choisir(0, false);
   });
 
+  // « Noter », « Changer » (« Ton suivi ») et « Noter » de la phrase d'un film coché (#note-<id>, les étoiles) : la carte
+  // « Ta note » placée entière sous l'en-tête fixe (hauteur réelle mesurée), focus sur les étoiles (la note choisie,
+  // sinon la première). Sans JavaScript : même ancre, scroll-margin-top de suivi.css. Arrivée d'une autre page sur
+  // #note-<id> : la carte replacée de même, focus sur les étoiles.
+  const placerNote = (cible, anime) => {
+    const carte = cible.closest('.p10-carte') || cible;
+    const entete = document.querySelector('[data-entete]');
+    let boite = document.scrollingElement || document.documentElement;
+    for (let p = carte.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if ((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) { boite = p; break; }
+    }
+    const ecart = carte.getBoundingClientRect().top - (entete ? entete.getBoundingClientRect().bottom : 0) - 16;
+    const etoile = cible.querySelector('input[name="note"]:checked:not([value=""])') || cible.querySelector('input[name="note"]');
+    if (etoile) etoile.focus({ preventScroll: true });
+    if (Math.abs(ecart) >= 0.5) boite.scrollBy({ top: Math.round(ecart), behavior: anime && doux() && racine.dataset.prefMouvement !== 'reduit' ? 'smooth' : 'instant' });
+  };
+  document.addEventListener('click', (e) => {
+    const lien = e.target instanceof Element ? e.target.closest('a[href*="#note-"]') : null;
+    if (!lien || e.defaultPrevented || lien.pathname !== location.pathname || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const cible = document.getElementById(lien.hash.slice(1));
+    if (!cible || !cible.matches('.etoiles-saisie')) return;
+    e.preventDefault();
+    placerNote(cible, true);
+  });
+  const arrivee = /^#note-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+  if (arrivee && arrivee.matches('.etoiles-saisie')) placerNote(arrivee, false);
+
   // Délégation (vaut aussi après une relecture de zone). Miniature floutée d'un épisode pas encore vu (episodes.php) : un
   // clic la révèle avec le titre caché (même volet que « Afficher », que le clavier utilise), sans rien cocher.
   // Image du bas de la fiche : galerie plein écran (galerie.js, module demandé au premier clic, jamais avec la page) ;
