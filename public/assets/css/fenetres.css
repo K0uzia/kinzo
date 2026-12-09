@@ -24,11 +24,18 @@
 .fenetre[open]::backdrop { opacity: 1; transition-duration: var(--duration-base); }
 @starting-style { .fenetre[open]::backdrop { opacity: 0; } }
 :root:has(.fenetre:modal) { scrollbar-gutter: stable; overflow: hidden; }
+/* Barre du bas (site.css, sous 56 rem) : la page défile dans .defile, pas dans html ; une gouttière réservée sur html
+   rétrécissait toute la page de la largeur d'une barre à l'ouverture (mesuré à 800 px : 15 px de saut). */
+@media (max-width: 55.99rem) {
+  :root:has(.fenetre:modal):has(> body.avec-onglets) { scrollbar-gutter: auto; }
+}
 .fenetre :focus-visible { outline-color: var(--color-focus); }
 /* Compte et formulaires de contexte (avis : templates/avis/fenetre.php) : la croix reste en haut, seul le corps défile
    (inscription sur téléphone) ; la croix ne couvre jamais un champ. */
-.fenetre:is(.fenetre--compte, .fenetre--formulaire) { container-type: inline-size; padding: 0; overflow: hidden; }
-:is(.fenetre--compte, .fenetre--formulaire)[open] { display: flex; flex-direction: column; }
+/* Colonne posée hors de [open] : la fenêtre garde display: flex pendant sa sortie (display allow-discrete), sans elle
+   la croix et le corps passaient en ligne pendant le fondu. */
+.fenetre:is(.fenetre--compte, .fenetre--formulaire) { container-type: inline-size; flex-direction: column; padding: 0; overflow: hidden; }
+:is(.fenetre--compte, .fenetre--formulaire)[open] { display: flex; }
 .fenetre--formulaire { width: min(100% - 2rem, 36rem); }
 .fenetre__formulaire { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .fenetre__fermer { flex: none; align-self: flex-end; margin: var(--space-2) var(--space-2) 0; }

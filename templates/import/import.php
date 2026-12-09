@@ -36,13 +36,16 @@ $chevron = (string) ob_get_clean();
 ?>
 <div class="mbr mbr--compte imp">
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [M::page(), 'Réglages'], [$page, 'Importer']]]) ?>
-  <header class="mbr-entete">
-    <div class="mbr-entete__textes">
-      <p class="mbr-carte__surtitre">Ton historique</p>
-      <h1 class="mbr-entete__titre">Importer mon historique</h1>
-      <p class="mbr-entete__intro">Tu viens de TV Time, de Letterboxd ou de MyAnimeList&nbsp;? Envoie ton export, Kinzo remplit ta liste.</p>
+  <header class="profil-entete mbr-bandeau">
+<?php if (isset($membre['avatar'])): ?>
+    <span class="avatar profil-entete__avatar"><?php partial('avatar', ['avatar' => (string) $membre['avatar']]) ?></span>
+<?php endif ?>
+    <div class="profil-entete__texte">
+      <h1>Importer mon historique</h1>
+      <p class="profil-entete__meta"><span>Letterboxd, TV Time, MyAnimeList.</span></p>
     </div>
   </header>
+  <p class="mbr-section__intro imp-intro">Tu viens de TV Time, de Letterboxd ou de MyAnimeList&nbsp;? Envoie ton export, Kinzo remplit ta liste.</p>
   <div class="imp-sections">
 
 <?php if ($enCours): ?>

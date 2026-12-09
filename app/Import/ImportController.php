@@ -36,7 +36,9 @@ final class ImportController
         View::render('import/import', [
             'title' => 'Importer mon historique',
             'noindex' => true,
-            'styles' => ['/assets/css/espace-membre.css', '/assets/css/import.css'],
+            // Bandeau de la section « Moi », comme Réglages (profil-onglets.css).
+            'styles' => ['/assets/css/espace-membre.css', '/assets/css/profil-onglets.css', '/assets/css/import.css'],
+            'membre' => $membre,
             'import' => $import,
             'bilan' => $import !== null ? Import::bilan($import) : null,
             'octets' => (int) Import::reglage('octets'),

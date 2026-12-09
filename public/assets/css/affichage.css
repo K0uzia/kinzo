@@ -5,15 +5,18 @@
    réglages (data-pref-* sur html) : site.css, présents dès le premier affichage.
    Grand écran : posée sous l'en-tête, alignée sur le bord droit de sa ligne (même calcul que .conteneur, site.css), le
    fond reste clair pour voir chaque réglage s'appliquer. Téléphone : feuille posée en bas de l'écran, sur toute la
-   largeur, à portée du pouce. */
+   largeur, à portée du pouce.
+   Colonne posée hors de [open] : à la fermeture, la fenêtre garde display: flex le temps de sa sortie (fenetres.css,
+   display allow-discrete) ; sans elle, titre, corps et pied passaient en ligne pendant le fondu. */
 .fenetre--affichage {
+  flex-direction: column;
   width: min(100% - 2rem, 28rem);
   max-height: calc(100dvh - var(--entete-h) - 1.5rem);
   margin: calc(var(--entete-h) + 0.5rem) calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2) auto auto;
   padding: 0;
   overflow: hidden;
 }
-.fenetre--affichage[open] { display: flex; flex-direction: column; }
+.fenetre--affichage[open] { display: flex; }
 .fenetre--affichage::backdrop { background: color-mix(in srgb, var(--color-bg) 35%, transparent); }
 [data-affichage-ouvrir][aria-expanded="true"] { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
 .fenetre--affichage :is(h2, p, ul, fieldset) { margin: 0; }
@@ -100,7 +103,7 @@
 
 /* Interrupteurs : liste en carte, une ligne par réglage, toute la ligne est cliquable ; libellé et aide à gauche,
    interrupteur dessiné par le site à droite (role switch, état annoncé ; position du rond et couleur). */
-.affichage__options { list-style: none; padding: 0; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-bg); }
+.affichage__options { container-type: inline-size; list-style: none; padding: 0; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-bg); }
 .affichage__options > li + li { border-top: 1px solid var(--color-line); }
 .affichage__option {
   display: grid;
@@ -146,6 +149,11 @@
 .affichage__interrupteur:checked { border-color: var(--color-accent); background: var(--color-accent); }
 .affichage__interrupteur:checked::before { background: var(--color-accent-text); transform: translate(1.125rem, -50%); }
 .affichage__interrupteur:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+/* Liste très étroite en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale) : l'interrupteur passe sous
+   son texte au lieu de couvrir les mots de l'aide. */
+@container (max-width: 11rem) {
+  .affichage__option { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
 
 /* Bas : où les réglages sont gardés, Réinitialiser, et la phrase de son résultat (vide sinon). */
 .affichage__pied {

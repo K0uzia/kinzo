@@ -391,7 +391,7 @@ $_SERVER['REQUEST_URI'] = '/reglages/import/';
 $_POST = [];
 unset($_SESSION['flash']);
 [$html, $e] = $appeler([I::class, 'afficher']);
-$ok($e === null && str_contains($html, '<h1 class="mbr-entete__titre">Importer mon historique</h1>') && str_contains($html, 'name="fichiers[]"') && str_contains($html, 'enctype="multipart/form-data"') && str_contains($html, 'Import terminé'),
+$ok($e === null && str_contains($html, '<header class="profil-entete mbr-bandeau">') && str_contains($html, '<h1>Importer mon historique</h1>') && str_contains($html, 'name="fichiers[]"') && str_contains($html, 'enctype="multipart/form-data"') && str_contains($html, 'Import terminé'),
     'page : compte rendu du dernier import et formulaire d\'envoi');
 $ok(substr_count($html, 'class="bouton"') === 1 && !preg_match('/[\x{2013}\x{2014}]/u', $html), 'page : un seul bouton principal, aucun tiret cadratin ni demi-cadratin');
 

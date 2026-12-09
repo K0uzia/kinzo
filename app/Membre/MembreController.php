@@ -235,19 +235,23 @@ final class MembreController
     public static function compte(): void
     {
         $membre = self::membre();
+        $suppression = Session::old('membre-suppression');
+        $notifications = \App\Notifications\Vapid::disponible();
         self::page('compte', 'Réglages', [
             'membre' => $membre,
             'profil' => Session::old('membre-profil'),
             'adresse' => Session::old('membre-adresse'),
             'motDePasse' => Session::old('membre-mot-de-passe'),
+            'suppression' => is_array($suppression['_errors'] ?? null) ? $suppression['_errors'] : [],
             'liens' => self::$liens,
             'affichage' => Preferences::lire($membre['id']),
-            // Rubrique Préférences : réglages d'affichage appliqués et enregistrés à chaque choix (affichage.js).
-            // Section des notifications, seulement avec des clés VAPID réglées : son script en plus.
-            ...(\App\Notifications\Vapid::disponible() ? [
-                'styles' => ['/assets/css/espace-membre.css', '/assets/css/notifications.css'],
-                'scripts' => ['/assets/js/mot-de-passe.js', '/assets/js/notifications.js', '/assets/js/affichage.js'],
-            ] : ['scripts' => ['/assets/js/mot-de-passe.js', '/assets/js/affichage.js']]),
+            // Bandeau de la section « Moi » (profil-onglets.css) ; rubrique Préférences au dessin du panneau de l'en-tête
+            // (affichage.css), appliquée et enregistrée à chaque choix (affichage.js) ; lignes du compte relues après
+            // l'envoi d'une fenêtre (zones.js) ; rubrique en vue dans le sommaire (reglages.js). Aucun formulaire de
+            // suivi : suivi.js n'est pas chargé. Notifications, seulement avec des clés VAPID réglées : feuille et script.
+            'suiviAuGeste' => true,
+            'styles' => ['/assets/css/espace-membre.css', '/assets/css/profil-onglets.css', '/assets/css/affichage.css', ...($notifications ? ['/assets/css/notifications.css'] : [])],
+            'scripts' => ['/assets/js/mot-de-passe.js', ...($notifications ? ['/assets/js/notifications.js'] : []), '/assets/js/affichage.js', '/assets/js/zones.js', '/assets/js/reglages.js'],
         ]);
     }
 
@@ -260,7 +264,7 @@ final class MembreController
         } else {
             Session::flash('Ton profil est enregistré.', 'success', 'profil');
         }
-        redirect(MembreMails::page() . '#profil');
+        redirect(self::apresEnvoi('profil', $erreurs));
     }
 
     public static function motDePasse(): void
@@ -272,7 +276,7 @@ final class MembreController
         } else {
             Session::flash('Mot de passe changé. Tes autres sessions ouvertes sont fermées.', 'success', 'mot-de-passe');
         }
-        redirect(MembreMails::page() . '#mot-de-passe');
+        redirect(self::apresEnvoi('mot-de-passe', $erreurs));
     }
 
     /**
@@ -306,7 +310,17 @@ final class MembreController
         } else {
             Session::flash('Un lien de confirmation part vers la nouvelle adresse. Ton adresse actuelle reste valable jusqu\'au clic sur ce lien.', 'info', 'adresse');
         }
-        redirect(MembreMails::page() . '#adresse');
+        redirect(self::apresEnvoi('adresse', $erreurs));
+    }
+
+    /**
+     * Retour sur Réglages après un envoi : réussite, sur la rubrique (ancre) où l'attend sa phrase ; refus, sans ancre,
+     * pour que le navigateur donne le focus au premier champ en erreur (autofocus, ignoré quand l'adresse vise une ancre).
+     * @param array<string, string> $erreurs
+     */
+    private static function apresEnvoi(string $rubrique, array $erreurs): string
+    {
+        return MembreMails::page() . ($erreurs === [] ? '#' . $rubrique : '');
     }
 
     public static function adresseConfirmation(): void
@@ -352,7 +366,9 @@ final class MembreController
             : MembreAuth::supprimer($membre['id'], (string) ($_POST['password'] ?? ''));
         if ($erreurs !== []) {
             Session::old('membre-suppression', ['_errors' => $erreurs]);
-            redirect(MembreMails::chemin('suppression/'));
+            // Envoyée depuis Réglages (volet de Mes données) : retour sur Réglages, volet ouvert, focus sur le champ en
+            // erreur (sans ancre : voir apresEnvoi) ; sinon sa page.
+            redirect(($_POST['depuis'] ?? '') === 'reglages' ? self::apresEnvoi('suppression', $erreurs) : MembreMails::chemin('suppression/'));
         }
         \App\Notifications\Appli::effacerNavigateur();
         Session::flash('Ton compte et ton historique sont supprimés. Un e-mail de confirmation part vers ton adresse.', 'info');

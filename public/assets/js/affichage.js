@@ -65,6 +65,14 @@
     zone.textContent = '';
     setTimeout(() => { zone.textContent = texte; }, 50);
   };
+  // Phrase d'état du formulaire de Réglages (rubrique Préférences), sous les réglages : résultat de l'enregistrement.
+  const etat = (texte) => {
+    const zone = document.querySelector('[data-affichage-formulaire] [data-affichage-etat]');
+    if (!zone) return;
+    zone.textContent = '';
+    setTimeout(() => { zone.textContent = texte; }, 50);
+  };
+  const ECHEC = 'Pas enregistré avec ton compte (connexion perdue ou session expirée) : gardé dans ce navigateur. Recharge la page pour réessayer.';
   const envoyer = () => {
     const p = lire();
     const corps = new URLSearchParams({ _csrf: bouton.dataset.jeton, theme: p.theme, texte: p.texte });
@@ -74,8 +82,9 @@
         if (!r.ok || !d.ok) throw new Error(d.message || 'refus');
         // Réglages désormais tenus par le compte : posés par le serveur sur chaque appareil.
         racine.setAttribute('data-preferences', 'compte');
+        etat('Enregistré avec ton compte, pour tous tes appareils.');
       }))
-      .catch(() => annoncer('Pas enregistré avec ton compte (connexion perdue ou session expirée) : gardé dans ce navigateur. Recharge la page pour réessayer.'));
+      .catch(() => { annoncer(ECHEC); etat(ECHEC); });
   };
   const enregistrer = () => {
     if (!membre) return Promise.resolve();

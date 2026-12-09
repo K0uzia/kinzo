@@ -187,7 +187,9 @@
 .mbr { width: 100%; margin-inline: auto; padding: var(--space-5) var(--space-3); color: var(--color-text); }
 .mbr--auth { max-width: 28rem; }
 .mbr--auth:has(.mbr-carte--large) { max-width: 38rem; }
-.mbr--compte { max-width: 68rem; }
+/* Réglages et Importer : largeur des autres pages de la section « Moi » (.conteneur, site.css), le bandeau et le fil
+   d'Ariane alignés sur le logo de l'en-tête. */
+.mbr--compte { width: min(100% - 2rem, clamp(60rem, 86vw, 100rem)); padding-inline: 0; }
 /* Fil d'Ariane sur l'axe de la page du compte (plus étroite que .conteneur), à la hauteur des autres pages. */
 .mbr > .ariane { width: auto; margin-block: calc(-1 * var(--space-5)) var(--space-3); }
 .mbr > .ariane a:not(.bouton, .bouton-secondaire) { color: inherit; }
@@ -219,8 +221,7 @@
   text-transform: uppercase;
   color: var(--color-accent);
 }
-.mbr-carte__surtitre + .mbr-carte__titre,
-.mbr-carte__surtitre + .mbr-entete__titre { margin-top: calc(var(--space-3) * -1); }
+.mbr-carte__surtitre + .mbr-carte__titre { margin-top: calc(var(--space-3) * -1); }
 .mbr-carte__titre { font-size: var(--step-2); font-weight: 700; line-height: 1.15; }
 .mbr-carte__intro { color: var(--color-text-muted); }
 .mbr-carte__bas {
@@ -270,30 +271,70 @@
 .mbr-ico { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Mon compte */
-.mbr-entete { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: flex-end; justify-content: space-between; margin-bottom: var(--space-4); }
-.mbr-entete__textes { display: grid; gap: var(--space-3); }
-.mbr-entete__textes > * { margin: 0; }
-.mbr-entete__titre { font-size: var(--step-3); font-weight: 700; line-height: 1.1; }
-.mbr-entete__intro { color: var(--color-text-muted); }
 .mbr--compte > .mbr-message { margin-bottom: var(--space-4); }
 
+/* Réglages (maquette refonte-parcours/reglages.md) : bandeau de la section « Moi » (.profil-entete, profil-onglets.css),
+   puis sommaire et rubriques. */
+.mbr-bandeau { margin-bottom: var(--space-4); }
 .mbr-compte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-.mbr-sommaire ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
-.mbr-sommaire__lien {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  min-height: var(--target);
-  padding: var(--space-2) var(--space-3);
+/* Sommaire : onglets soulignés communs du site (.onglets-filtre, site.css) ; téléphone, rangée qui passe à la ligne ;
+   ordinateur, colonne collante. Rubrique en vue (reglages.js, aria-current) : trait ambre, jamais de fond. Ici seulement
+   la couleur des liens de l'espace membre rendue au composant, et la colonne. */
+.mbr-sommaire ul { list-style: none; margin: 0; padding: 0; }
+.mbr .mbr-sommaire a { color: var(--color-text-muted); }
+.mbr .mbr-sommaire a:is(:hover, [aria-current]) { color: var(--color-text); }
+
+/* Lignes « réglage, valeur, action » (Compte, Mes données), au dessin des lignes du panneau d'affichage. Volet ouvert
+   (sans JavaScript, ou après un refus) : sur toute la largeur de la ligne, sous elle. */
+.mbr-lignes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-bg); }
+.mbr-lignes > li + li { border-top: 1px solid var(--color-line); }
+.mbr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3); scroll-margin-top: calc(var(--header-h) + var(--space-3)); }
+.mbr-ligne__texte { display: grid; flex: 1 1 14rem; gap: 0.125rem; min-width: 0; }
+.mbr-ligne__texte > * { margin: 0; }
+.mbr-ligne__titre { font: 600 var(--step-0)/1.3 var(--font-ui); }
+.mbr-ligne__valeur { font-size: var(--step--1); line-height: 1.4; color: var(--color-text-muted); }
+.mbr-ligne__valeur .mbr-adresse { font-size: var(--step-0); }
+.mbr-ligne__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mbr-ligne > form { margin: 0; }
+/* Bouton jamais plus large que la ligne ; coupé entre les mots seulement (texte agrandi à 200 % sur 320 px). */
+.mbr-ligne :is(.bouton-secondaire, .bouton) { max-width: 100%; overflow-wrap: break-word; }
+.mbr-volet { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.mbr-volet > summary { list-style: none; width: fit-content; max-width: 100%; cursor: pointer; }
+.mbr-volet > summary::-webkit-details-marker { display: none; }
+.mbr-volet[open] { flex: 1 1 100%; padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
+.mbr-volet > :not(summary) { margin: 0; }
+.mbr-adresse-ligne { overflow-wrap: anywhere; }
+/* « Garder mon compte » : seulement dans la fenêtre (site.js la ferme) ; dans la page, le volet se replie par son bouton. */
+.mbr-garder { display: none; }
+.fenetre .mbr-garder { display: inline-flex; }
+/* Champs à une largeur de saisie, pas à celle de la carte (grand écran). */
+.mbr-sections :is(.champ, .champ-mdp) { max-width: 36rem; }
+/* Visibilité du profil : choix cochés en cartes, au rendu de l'avatar coché (et de la visibilité d'une liste) ; toute la
+   carte est cliquable (son libellé la couvre). */
+.mbr-cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--space-2); }
+.mbr-case--carte {
+  position: relative;
+  align-content: start;
+  padding: var(--space-2) var(--space-3) var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
-  font-weight: 600;
-  text-decoration: none;
-  background: var(--color-surface);
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
 }
-.mbr a.mbr-sommaire__lien { color: var(--color-text); }
-.mbr a.mbr-sommaire__lien:hover { color: var(--color-text); background: var(--color-surface-2); }
-.mbr a.mbr-sommaire__lien--module { border-color: var(--color-accent-line); color: var(--color-accent); background: var(--color-accent-soft); }
+.mbr-case--carte label::after { position: absolute; inset: 0; content: ""; }
+.mbr-case--carte:hover { border-color: var(--color-border); background: var(--color-surface-2); }
+.mbr-case--carte:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.mbr-case--carte:has(input:focus-visible) { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.mbr-case--carte input:focus-visible { outline: none; } /* remplacé par le contour de la carte (:has) */
+/* Préférences : groupes du panneau repris dans la page (sans la marge des fieldset, colonne à la largeur de la carte :
+   sinon la grille des thèmes l'élargissait, texte agrandi à 200 % sur 320 px) ; Thème et Texte côte à côte quand la
+   carte le permet ; phrase d'état sous les réglages (affichage.js). */
+.mbr-section .affichage__groupe { grid-template-columns: minmax(0, 1fr); margin: 0; }
+.mbr-paire { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.mbr-themes { grid-template-columns: repeat(2, minmax(0, 8rem)); }
+.mbr-themes img { max-width: 100%; height: auto; }
+.mbr-etat { margin: 0; font-size: var(--step--1); font-weight: 600; }
+.mbr-etat:empty { display: none; }
+[data-raccourcis-reglage]:not([hidden]) { margin-top: var(--space-3); }
 
 .mbr-sections { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 /* Colonne à la largeur de la carte (minmax(0, 1fr)) : sinon la plus large de ses lignes (grille des avatars, texte
@@ -312,12 +353,7 @@
 .mbr-section__titre { font-size: var(--step-1); font-weight: 700; }
 .mbr-section__intro { color: var(--color-text-muted); }
 
-/* Profil : avatar en tête de page, choix de l'avatar (cases visuelles), visibilité (boutons radio). */
-/* Texte agrandi sur téléphone : les textes passent sous l'avatar plutôt que de sortir de l'écran (base de 10rem, qui tient
-   à côté de l'avatar dès 320 px à taille normale). */
-.mbr-entete__profil { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: center; }
-.mbr-entete__profil > .mbr-entete__textes { flex: 1 1 10rem; }
-.mbr-entete__avatar { flex: none; width: clamp(4.5rem, 3.5rem + 3vw, 6rem); height: clamp(4.5rem, 3.5rem + 3vw, 6rem); }
+/* Profil : choix de l'avatar (cases visuelles), visibilité (boutons radio). */
 .mbr-choix { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .mbr-choix > * { margin: 0; }
 .mbr-choix__titre { padding: 0; font-weight: 600; }
@@ -363,9 +399,25 @@
 .mbr-case__aide { grid-column: 2; }
 
 @media (min-width: 56em) {
-  .mbr-compte { grid-template-columns: 14rem minmax(0, 1fr); align-items: start; }
-  .mbr-sommaire { position: sticky; top: var(--space-4); }
-  .mbr-sommaire ul { flex-direction: column; }
+  .mbr-compte { grid-template-columns: 12rem minmax(0, 1fr); align-items: start; gap: var(--space-4) var(--space-5); }
+  .mbr-sommaire { position: sticky; top: calc(var(--header-h) + var(--space-4)); }
+  .mbr-sommaire ul { flex-direction: column; align-items: flex-start; border-bottom: 0; }
+}
+/* Téléphone : écart resserré, les quatre rubriques tiennent sur une rangée dès 360 px. */
+@media (max-width: 47.99rem) {
+  .mbr-sommaire ul { gap: 0 var(--space-3); }
+}
+
+/* Réglages, carte large (ordinateur) : Thème à côté de Texte, avatars en deux rangées pleines de six. Carte de
+   téléphone : marges intérieures réduites, les lignes encadrées gardent la place du texte. */
+@container (min-width: 40rem) {
+  .mbr-paire { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-4) var(--space-5); }
+  .mbr-paire .mbr-themes { grid-template-columns: repeat(2, 7.5rem); }
+  .mbr-avatars:not(.mbr-themes) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@container (max-width: 30rem) {
+  .mbr-section { padding-inline: var(--space-3); }
+  .mbr-ligne { padding-inline: var(--space-2); }
 }
 
 /* Cartes étroites (texte agrandi à 200 % sur téléphone ; jamais à taille normale) : marges intérieures réduites, le
@@ -373,10 +425,13 @@
 @container (max-width: 20rem) {
   .mbr-section { padding: var(--space-3) var(--space-2); }
   .mbr-actions > :is(.bouton, .bouton-secondaire) { max-width: 100%; padding-inline: var(--space-2); text-align: center; }
+  .mbr-ligne { padding-inline: var(--space-2); }
+  .mbr-ligne :is(.bouton, .bouton-secondaire) { padding-inline: var(--space-2); }
+  .mbr-ligne .mbr-ico { display: none; }
 }
 
 @media (forced-colors: active) {
-  .mbr-carte, .mbr-section, .mbr-sommaire__lien, .mbr-avatar { border-color: CanvasText; }
+  .mbr-carte, .mbr-section, .mbr-avatar { border-color: CanvasText; }
   .mbr-avatar:has(.mbr-avatar__radio:checked) { border-width: var(--filet-fort); border-color: Highlight; }
 }
 

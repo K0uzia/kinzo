@@ -1,7 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Importer mon historique (F16) : sous Réglages, mêmes cartes que le compte (espace-membre.css). */
-.mbr--compte.imp { max-width: 56rem; overflow-wrap: anywhere; hyphens: auto; }
-.imp-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+/* Bandeau à la largeur de la section « Moi » (espace-membre.css) ; seul le corps reste étroit, centré dessous. */
+.mbr--compte.imp { overflow-wrap: anywhere; hyphens: auto; }
+.imp-intro { max-width: 56rem; margin: 0 auto var(--space-4); }
+.imp-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); max-width: 56rem; margin-inline: auto; }
 /* Colonne des cartes jamais plus large que l'écran (texte agrandi à 200 % sur 320 px) ; fieldset sans largeur minimale. */
 .imp .mbr-section { grid-template-columns: minmax(0, 1fr); }
 .imp-choix { min-width: 0; }

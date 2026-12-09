@@ -225,6 +225,15 @@ $ok(preg_match('#<h2 class="mbr-section__titre" id="t-profil">Profil</h2>\s*<p c
 $ok(preg_match('#</header>\s*<p class="message mbr-message" role="status">Adresse confirmée#', $html) === 1 && substr_count($html, 'Ton profil est enregistré.') === 1, 'message sans section : sous le titre de la page, une seule fois');
 $ok(!str_contains($html, 'alerte') && !str_contains($html, 'class="notes"') && preg_match('#<p class="message[^"]*"[^>]*><svg#', $html) === 0, 'messages sans carte ni icône de statut ni bulle');
 $ok(preg_match('#<input id="m-actuel"[^>]*aria-invalid="true" autofocus#', $html) === 1 && substr_count($html, ' autofocus') === 1, 'réglages : focus sur le premier champ en erreur, un seul autofocus');
+// Refonte (maquette refonte-parcours/reglages.md) : bandeau de la section Moi, sommaire, formulaires du compte en volets.
+$ok(str_contains($html, '<header class="profil-entete mbr-bandeau">') && str_contains($html, '<h1>Réglages</h1>') && str_contains($html, 'href="/@cam_2026/">Voir mon profil</a>')
+    && preg_match_all('#<a class="mbr-sommaire__lien" href="\#(profil|compte|preferences|donnees)">#', $html) === 4, 'réglages : bandeau de la section Moi, quatre rubriques au sommaire');
+$ok(str_contains($html, '<details class="mbr-volet" data-fenetre-titre="Changer de mot de passe" open>') && str_contains($html, '<details class="mbr-volet" data-fenetre-titre="Changer d\'adresse e-mail">')
+    && str_contains($html, '<details class="mbr-volet" data-fenetre-titre="Supprimer mon compte">') && str_contains($html, '<li class="mbr-ligne" id="adresse" data-zone="adresse">'),
+    'réglages : adresse, mot de passe et suppression en volets (fenêtre avec JavaScript), volet refusé ouvert d\'office');
+$html = App\Core\View::capture('membre/compte', ['membre' => A::current(), 'profil' => [], 'adresse' => [], 'motDePasse' => [], 'suppression' => ['password' => 'Mot de passe incorrect.'], 'liens' => [], 'flashes' => []]);
+$ok(str_contains($html, '<details class="mbr-volet" data-fenetre-titre="Supprimer mon compte" open>') && preg_match('#<input id="s-mdp"[^>]*aria-invalid="true"#', $html) === 1
+    && str_contains($html, 'name="depuis" value="reglages"') && str_contains($html, 'data-envoi="normal"'), 'réglages : suppression refusée, volet ouvert, champ en erreur, envoi classique');
 $html = App\Core\View::capture('membre/suppression', ['membre' => A::current(), 'erreurs' => [], 'flashes' => []]);
 $ok(preg_match('#<nav class="[^"]*ariane[^"]*"[^>]*>.*?href="' . preg_quote(App\Membre\MembreMails::page(), '#') . '">Réglages</a>.*?<span aria-current="page">Supprimer mon compte</span>#s', $html) === 1,
     'suppression du compte : fil d\'Ariane par les réglages, comme l\'import');
