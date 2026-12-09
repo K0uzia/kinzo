@@ -56,7 +56,8 @@ final class ListesPersoController
         Acces::page('communaute/listes', $moi ? 'Mes listes' : 'Listes de ' . $p['pseudo'], [
             'profil' => $p,
             'moi' => $moi,
-            'ami' => Profils::relation($lecteur, $p['id']) === 'amis',
+            'relation' => $moi ? 'moi' : Profils::relation($lecteur, $p['id']),
+            'compatibilite' => $moi ? null : Amis::compatibilite($lecteur, $p['id']),
             'listes' => $listes,
             'tri' => $tri,
             'nombres' => ListesPerso::nombres($ids),

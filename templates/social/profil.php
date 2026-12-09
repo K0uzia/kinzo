@@ -77,6 +77,7 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p]]]) ?>
 <section class="conteneur profil-scene" aria-labelledby="t-profil">
+  <div class="profil-scene__grille">
   <span class="avatar profil-scene__avatar"><?php partial('avatar', ['avatar' => $profil['avatar']]) ?></span>
   <div class="profil-scene__texte">
     <h1 id="t-profil"><?= e($p) ?></h1>
@@ -126,6 +127,7 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
 <?= $action(['action' => '/amis/demander/', 'pseudo' => $p, 'bouton' => 'bouton', 'libelle' => 'Ajouter en ami', 'sr' => ' : ' . $p, 'retour' => $adresse]) ?>
 <?php endif ?>
     </div>
+  </div>
   </div>
 </section>
 <?= View::capture('social/profil-onglets', ['pseudo' => $p, 'moi' => $moi, 'ami' => $relation === 'amis', 'courante' => 'profil']) ?>

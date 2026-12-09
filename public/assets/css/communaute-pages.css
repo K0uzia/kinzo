@@ -298,7 +298,8 @@
 .liste-gestion > #ajout { order: 0; }
 .liste-nouvelle:not(div) { text-align: center; }
 .liste-nouvelle > form { text-align: left; }
-.liste-nouvelle__ouvrir { width: auto; }
+/* Jamais plus large que sa colonne (320 px, texte agrandi : il dépassait d'un pixel). */
+.liste-nouvelle__ouvrir { width: auto; max-width: 100%; }
 .vote { padding: 0.125rem; }
 .vote__bouton { width: 2.5rem; height: 2.5rem; }
 .liste-gestion__volet--danger > .liste-gestion__ouvrir { border-color: transparent; text-decoration: underline; text-underline-offset: 0.25rem; }

@@ -352,6 +352,9 @@ $ok(str_contains($html, '<details class="liste-gestion__volet" id="ajout" data-f
 $get('/@alex/listes/');
 [$html] = $appeler([L::class, 'index'], 'alex');
 $ok(str_contains($html, 'id="nouvelle" data-fenetre-titre="Nouvelle liste"') && substr_count($html, 'data-avis-fenetre>') === 1, 'mes listes : « Nouvelle liste » en fenêtre');
+$ok(str_contains($html, 'class="conteneur profil-entete"') && str_contains($html, '<h1 id="t-listes">Mes listes</h1>') && substr_count($html, '<h1') === 1
+    && preg_match('#<nav class="conteneur profil-onglets"[^>]*>.*?<a href="/@alex/listes/" aria-current="page">#s', $html) === 1,
+    'mes listes : même haut que la famille du profil (bandeau compact, un seul titre, puis les onglets)');
 $fiche = Blocs::fiche(['type' => 'film', 'tmdb_id' => 500, 'titre' => 'Fight Club'], '/film/500/');
 $ok(str_contains($fiche, '<div class="fiche-communaute" data-fenetre-bloc>') && str_contains($fiche, '<details class="ajout-liste" data-fenetre-titre="Ajouter à une liste perso">'), 'fiche : « Ajouter à une liste perso » en fenêtre, refus repris de son bloc');
 // Page lue par le script de la fenêtre après un envoi arrivé ailleurs (liste créée) : le message attend l'ouverture.

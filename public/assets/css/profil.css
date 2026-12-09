@@ -37,7 +37,8 @@
 
 /* Haut compact (refonte des parcours, 2026-12-08, maquette refonte-parcours/@pseudo.md) : avatar crème, pseudo, lien avec
    le lecteur, chiffres sur une ligne (lien vers les stats), lien avec le lecteur à droite ; onglets dans le premier écran. */
-.profil-scene { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) clamp(1rem, 2.5vw, 2.5rem); margin-top: var(--space-2); padding: clamp(1rem, 0.75rem + 1vw, 1.75rem) clamp(1rem, 0.5rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.profil-scene { container-type: inline-size; margin-top: var(--space-2); padding: clamp(1rem, 0.75rem + 1vw, 1.75rem) clamp(1rem, 0.5rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.profil-scene__grille { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) clamp(1rem, 2.5vw, 2.5rem); }
 .profil-scene :focus-visible { outline-color: var(--color-marque-2-texte); }
 .profil-scene__avatar { width: 5rem; height: 5rem; border-radius: var(--radius-grand); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
 .profil-scene__texte { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
@@ -170,20 +171,7 @@
 .profil-avis__masquer, .profil-avis__spoiler[open] .profil-avis__afficher { display: none; }
 .profil-avis__spoiler[open] .profil-avis__masquer { display: inline; }
 
-/* Tête compacte des sous-pages (stats, top) : le bandeau rouge du profil en version basse. Rangée souple : quand le texte
-   n'a plus 10 rem à côté de l'avatar (texte agrandi à 200 % sur téléphone), il passe dessous au lieu de déborder. */
-.profil-entete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); padding: var(--space-4) clamp(1.25rem, 1rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
-.profil-entete :focus-visible { outline-color: var(--color-marque-2-texte); }
-.profil-entete__avatar { flex: none; width: clamp(3.5rem, 3rem + 2vw, 5rem); height: clamp(3.5rem, 3rem + 2vw, 5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
-.profil-entete__texte { display: grid; flex: 1 1 10rem; justify-items: start; gap: var(--space-1); min-width: 0; }
-.profil-entete__action { flex: none; }
-.profil-entete h1 { overflow-wrap: anywhere; }
-.profil-entete .message { color: inherit; }
-.profil-entete__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; font-weight: 600; }
-.profil-entete__pourcent { font: 700 var(--step-1)/1 var(--font-titres); }
-.profil-entete__action form { margin: 0; }
-.profil-entete .bouton-secondaire { border-color: color-mix(in srgb, var(--color-marque-2-texte) 70%, transparent); color: var(--color-marque-2-texte); background: transparent; }
-.profil-entete .bouton-secondaire:hover { border-color: var(--color-marque-2-texte); background: color-mix(in srgb, var(--color-marque-2-texte) 12%, transparent); }
+/* Tête compacte des sous-pages (stats, top, listes, favoris) : profil-onglets.css, avec les onglets. */
 .profil-stats__portee { margin: 0; }
 /* Nombre écrit après un titre de section. */
 .profil-compte { margin-left: var(--space-1); font: 600 var(--step-0)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
@@ -246,18 +234,21 @@
   .profil-top__titre--premier { grid-column: auto; }
 }
 @media (max-width: 63.99rem) {
-  .profil-scene { grid-template-columns: auto minmax(0, 1fr); }
+  .profil-scene__grille { grid-template-columns: auto minmax(0, 1fr); }
   .profil-scene__relation { display: flex; flex-wrap: wrap; grid-column: 1 / -1; justify-self: start; justify-content: flex-start; align-items: center; gap: var(--space-3) var(--space-4); }
 }
 @media (max-width: 47.99rem) {
   /* Téléphone : avatar à gauche du pseudo et du lien avec le lecteur ; chiffres, récap et actions dessous, sur toute la
      largeur (le bloc de texte s'efface : ses lignes se rangent dans la grille du haut). */
-  .profil-scene { gap: var(--space-2) var(--space-3); padding: var(--space-3); }
+  .profil-scene { padding: var(--space-3); }
+  .profil-scene__grille { gap: var(--space-2) var(--space-3); }
   .profil-scene__texte { display: contents; }
   .profil-scene__avatar { grid-row: span 2; width: 4rem; height: 4rem; }
   .profil-scene :is(h1, .profil-scene__lien) { grid-column: 2; }
   .profil-scene :is(.profil-scene__chiffres, .profil-scene__recap) { grid-column: 1 / -1; }
   .profil-scene__relation { min-width: 0; }
+  /* Menu « … » : panneau calé sur le bord gauche du bloc (aligné à droite, il sortait de l'écran à 390 px). */
+  .profil-scene__menu .ami-menu__panneau { right: auto; left: 0; }
   .anneau--scene { flex: 0 1 auto; min-width: 0; }
   .profil-scene__chiffres { font-size: var(--step--1); }
   .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
@@ -265,9 +256,14 @@
   .anneau--scene .anneau__libelle { max-width: 6rem; line-height: 1.2; }
   .top-choix ul { flex-wrap: nowrap; }
   .top-choix a { padding-inline: var(--space-2); }
-  .profil-entete { padding: var(--space-3) var(--space-4); }
-  .profil-entete__action { flex-basis: 100%; }
   .profil-top__titre--premier .profil-top__lien { align-items: center; }
+}
+/* Bandeau trop étroit pour le pseudo à côté de l'avatar (texte agrandi à 200 % sur téléphone ; jamais à taille normale) :
+   avatar au-dessus, pseudo et lien avec le lecteur sur toute la largeur. */
+@container (max-width: 17rem) {
+  .profil-scene__grille { grid-template-columns: minmax(0, 1fr); }
+  .profil-scene__avatar { grid-row: auto; }
+  .profil-scene :is(h1, .profil-scene__lien) { grid-column: 1; }
 }
 /* Colonne étroite (texte agrandi à 200 % sur téléphone) : deux affiches par rangée, barres sous leur genre. */
 .profil-section, .profil-stats { container-type: inline-size; }

@@ -1,13 +1,15 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Listes d'un profil /@pseudo/listes/ (F20 ; maquette docs/maquettes/@pseudo-listes.md) : onglets du profil, phrase qui
+ * Listes d'un profil /@pseudo/listes/ (F20 ; maquette docs/maquettes/@pseudo-listes.md) : bandeau compact et onglets du
+ * profil (social/profil-entete, même haut que les autres pages de la famille du profil), phrase qui
  * résume, volet « Nouvelle liste » chez soi (ouvert sans liste ou après une erreur ; en fenêtre avec JavaScript,
  * avis-fenetre.js), cartes des listes. Volumes : une
  * liste, en vedette ; deux, deux cartes côte à côte ; trois et plus, la dernière modifiée en vedette (sur son image de
  * fond) puis une grille de cartes ; dès 6 listes, tri en vrais liens (récentes, plus avancées, par nom) ; au-delà de 12
  * cartes : « Tout afficher », vrai lien vers ?tout=1 (même nombre sur téléphone et sur grand écran).
- * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var bool $moi @var bool $ami
+ * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil @var bool $moi
+ * @var string $relation moi, amis, envoyee, recue, aucun @var ?int $compatibilite
  * @var list<array<string, mixed>> $listes déjà triées @var string $tri @var array<int, int> $nombres
  * @var array<int, list<array<string, mixed>>> $apercus @var array<int, array{vus: int, total: int}> $progressions
  * @var array<int, int> $scores @var bool $tout @var array<string, mixed> $saisie valeurs, erreurs et message gardés
@@ -29,14 +31,13 @@ $montrees = $tout ? $listes : array_slice($listes, 0, $vedette ? 13 : 12);
 $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p], [$adresse . 'listes/', 'Listes']]]) ?>
-<?= View::capture('social/profil-onglets', ['pseudo' => $p, 'moi' => $moi, 'ami' => $ami, 'courante' => 'listes']) ?>
+<?= View::capture('social/profil-entete', ['profil' => $profil, 'relation' => $relation, 'compatibilite' => $compatibilite, 'titre' => $moi ? 'Mes listes' : 'Listes de ' . $p, 'courante' => 'listes', 'retour' => $adresse . 'listes/']) ?>
 <div class="conteneur listes-perso">
-  <header class="listes-perso__tete">
-    <h1><?= $moi ? 'Mes listes' : 'Listes de ' . e($p) ?></h1>
 <?php if ($n > 0): ?>
+  <header class="listes-perso__tete">
     <p class="listes-perso__resume"><?= $n . ($n > 1 ? ' listes, ' : ' liste, ') . $titres . ($titres > 1 ? ' titres.' : ' titre.') ?></p>
-<?php endif ?>
   </header>
+<?php endif ?>
 <?php if ($n === 0 && $moi): ?>
   <section class="listes-perso__accueil" aria-labelledby="t-premiere">
     <span class="favoris__vide-coeur" aria-hidden="true"><?php partial('icone', ['nom' => 'listes']) ?></span>

@@ -11,7 +11,13 @@
 
 /* Statuts : onglets soulignés (libellé, nombre en Oswald à côté), comme le menu ; l'onglet courant porte le filet ambre,
    un statut sans titre reste un lien, atténué. Les onglets passent à la ligne quand la place manque, jamais de défilement. */
+.ma-liste__statuts { container-type: inline-size; }
 .ma-liste__statuts ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--color-line); }
+/* Les cinq statuts ne tiennent pas sur une rangée (téléphone) : trois puis deux, jamais un statut seul sur la seconde ;
+   avec le texte agrandi, chacun prend la place de son texte. */
+@container (max-width: 28rem) {
+  .ma-liste__statuts li { flex: 1 1 30%; }
+}
 .ma-liste__statuts a {
   display: inline-flex;
   align-items: baseline;
@@ -146,8 +152,7 @@
      partagent la rangée et passent à la ligne quand le texte est agrandi. */
   .ma-liste__reglages { display: grid; gap: var(--space-3); }
   .ma-liste__groupe--vue { margin-left: 0; }
-  /* Statuts sur une rangée à 390 px (écarts plus courts) ; passés à la ligne (texte agrandi), un filet sous chaque
-     rangée, le trait ambre sous l'onglet courant (revue du 2026-12-08). */
+  /* Statuts passés à la ligne : un filet sous chaque rangée, le trait ambre sous l'onglet courant (revue du 2026-12-08). */
   .ma-liste__statuts ul { gap: 0; border-bottom: 0; }
   .ma-liste__statuts li { flex-grow: 1; padding-right: var(--space-3); border-bottom: 1px solid var(--color-line); }
   .ma-liste__statuts li:last-child { padding-right: 0; }

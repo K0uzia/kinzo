@@ -296,6 +296,9 @@ $_SERVER['REQUEST_URI'] = '/stats/';
 [$html] = $appeler([P::class, 'stats']);
 $ok(str_contains($html, 'Tes genres') && str_contains($html, '<p class="stats-champion__nom">') && str_contains($html, 'films vus') && str_contains($html, 'Quand tu regardes'), 'page Mes stats : billet, genre en tête, rythme');
 $ok(str_contains($html, 'aria-current="true">Depuis toujours</a>') && str_contains($html, 'href="/stats/?periode=mois"') && !str_contains($html, '<select') && str_contains($html, 'src="' . asset('/assets/js/stats.js') . '"') && !str_contains($html, ' style="'), 'page Mes stats : période en vrais liens, courante marquée ; aucun style en ligne');
+$ok(str_contains($html, 'class="conteneur profil-entete"') && str_contains($html, '<h1 id="t-stats">Mes stats</h1>') && preg_match('#<nav class="conteneur profil-onglets"[^>]*>.*?<a href="/stats/" aria-current="page">#s', $html) === 1
+    && str_contains($html, 'href="/@alex/"') && str_contains($html, 'href="' . asset('/assets/css/profil-onglets.css') . '"'),
+    'page Mes stats : haut de la famille du profil (bandeau compact, onglets, Mes stats courant), fil d\'Ariane par le profil');
 // Alex : la série 100 revue en entier puis son épisode 1 (4 épisodes revus, 185 min), le film 500 revu une fois (110 min).
 $revusHtml = substr($html, (int) strpos($html, 'class="stats-revus"'), 2000);
 $ok(str_contains($html, 'Tes revisionnages') && str_contains($revusHtml, 'Ton titre le plus revu') && str_contains($revusHtml, 'href="/serie/100/">La Série</a>')

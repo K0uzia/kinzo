@@ -93,7 +93,9 @@ final class PagesController
     {
         $membre = self::membre();
         $periode = (string) self::choix('periode', array_keys(Stats::PERIODES), 'tout');
-        self::page('suivi/stats', 'Mes stats', ['/assets/css/stats.css', '/assets/css/social.css'], [
+        // Bandeau compact et onglets de la famille du profil (profil-onglets.css) : l'onglet Mes stats y reste.
+        self::page('suivi/stats', 'Mes stats', ['/assets/css/stats.css', '/assets/css/social.css', '/assets/css/profil-onglets.css'], [
+            'profil' => $membre,
             'periode' => $periode,
             'stats' => Stats::calculer((int) $membre['id'], $periode),
             'jamais' => Db::run('SELECT 1 FROM visionnages WHERE membre_id = ? LIMIT 1', [(int) $membre['id']])->fetchColumn() === false,

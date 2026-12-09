@@ -9,7 +9,8 @@
  * V3 : accès au récap annuel (F19) sous le billet, « Les absurdes » (F18) entre « Quand tu regardes » et le binôme
  * (App\Recap\Blocs, templates/recap/acces et absurdes). « Tes revisionnages » (F8, section 8) en fin de « Ce que tu
  * regardes » : billet en trois parties (titre le plus revu, heures à revoir, part du temps), absent sans revisionnage.
- * @var string $periode
+ * Haut commun de la famille du profil (bandeau compact « Mes stats » et onglets, social/profil-entete).
+ * @var array{id: int, pseudo: string, avatar: string, visibilite: string} $profil le membre connecté @var string $periode
  * Colonnes : points {long, court, valeur, texte (court, visible), lu (complet, lu par les lecteurs d'écran)}.
  * @var array{minutes: int, films: int, series: int, episodes: int, types: array<string, int>, genres: array<string, int>, semaine: array<int, int>, chrono: array{pas: string, points: list<array{cle: string, court: string, long: string, minutes: int}>}, premier: ?string, parSemaine: ?int, revus: ?array<string, mixed>} $stats
  * @var bool $jamais aucun visionnage, toutes périodes confondues
@@ -39,18 +40,19 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
 <?php
 };
 ?>
-<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/stats/', 'Mes stats']]]) ?>
+<?php $pseudo = (string) $profil['pseudo']; ?>
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/@' . $pseudo . '/', $pseudo], ['/stats/', 'Mes stats']]]) ?>
+<?= App\Core\View::capture('social/profil-entete', ['profil' => $profil, 'relation' => 'moi', 'compatibilite' => null, 'titre' => 'Mes stats', 'courante' => 'stats', 'retour' => '/stats/']) ?>
 <div class="conteneur stats">
-  <div class="stats-tete">
-    <h1 id="t-stats">Mes stats</h1>
 <?php if (!$jamais): ?>
+  <div class="stats-tete">
     <nav class="stats-periodes" aria-label="Période">
 <?php foreach (Stats::PERIODES as $cle => $libelle): ?>
       <a class="stats-periode" href="/stats/<?= $cle === 'tout' ? '' : '?periode=' . e($cle) ?>"<?= $cle === $periode ? ' aria-current="true"' : '' ?>><?= e($libelle) ?></a>
 <?php endforeach ?>
     </nav>
-<?php endif ?>
   </div>
+<?php endif ?>
 
   <section class="stats-billet<?= $m === 0 ? ' stats-billet--vide' : '' ?>" aria-labelledby="t-billet">
     <div class="stats-billet__principal">

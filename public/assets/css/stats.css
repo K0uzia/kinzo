@@ -212,10 +212,10 @@
 
 /* ------------------------------------------------------------ entrées des graphiques (stats.js, une fois) */
 .graphe--attente :is(.stats-colonnes__h, .stats-classement__barre rect), .graphe--attente.stats-types__barre rect { transform: scaleX(0); }
+/* Seules les barres entrent : les valeurs écrites restent lisibles tout du long (jamais un texte en fondu, à demi
+   transparent, sous le contraste exigé pendant l'entrée). */
 .graphe--attente .stats-colonnes__v { transform: scaleY(0); }
-.graphe--attente .stats-colonnes__valeur { opacity: 0; }
 .graphe--joue :is(.stats-colonnes__v, .stats-colonnes__h, .stats-classement__barre rect), .graphe--joue.stats-types__barre rect { transition: transform 700ms var(--ease) var(--delai, 0ms); }
-.graphe--joue .stats-colonnes__valeur { transition: opacity var(--duration-base) var(--ease) calc(var(--delai, 0ms) + 300ms); }
 /* Graphique déjà à l'écran au chargement (stats.js, graphe--entree) : il se remplit aussitôt, en cascade (décoratif, la
    valeur est écrite à côté : rien n'attend pour être lu). */
 .graphe--entree :is(.stats-colonnes__h, .stats-classement__barre rect), .graphe--entree.stats-types__barre rect { animation: stats-allonge 900ms var(--ease) calc(150ms + var(--delai, 0ms)) backwards; }
@@ -230,7 +230,7 @@
 @keyframes stats-billet { from { opacity: 0.15; transform: translateY(1.5rem) rotate(-1.5deg); } }
 @keyframes stats-talon { from { opacity: 0; transform: translateX(1.5rem) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .graphe--attente :is(rect, .stats-colonnes__valeur) { opacity: 1; transform: none; }
+  .graphe--attente rect { opacity: 1; transform: none; }
 }
 
 /* ------------------------------------------------------------ largeurs (conteneur en rem : suit le texte agrandi) */

@@ -1,6 +1,28 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Famille du profil (/@pseudo/, stats, top, comparaison, listes d'un profil), chargée juste après profil.css ; seule
-   feuille du profil chargée par les listes d'un profil, qui n'ont que les onglets (moins de 100 Ko par page). */
+/* Famille du profil (/@pseudo/, stats, top, listes, favoris, comparaison, et Mes stats), chargée après profil.css quand
+   la page la prend : le haut commun de la famille (bandeau rouge compact des sous-pages, onglets). Seule feuille du
+   profil chargée par Mes stats et les listes d'un profil (moins de 100 Ko par page).
+   Règle de la famille : chaque page commence par le bandeau rouge du profil (complet sur le profil et la comparaison,
+   compact ailleurs, le nom de la page en titre), puis les mêmes onglets, à la même place. */
+
+/* Tête compacte des sous-pages : le bandeau rouge du profil en version basse. Rangée souple : quand le texte n'a plus
+   10 rem à côté de l'avatar (texte agrandi à 200 % sur téléphone), il passe dessous au lieu de déborder. */
+.profil-entete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-top: var(--space-2); padding: var(--space-4) clamp(1.25rem, 1rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.profil-entete :focus-visible { outline-color: var(--color-marque-2-texte); }
+.profil-entete__avatar { flex: none; width: clamp(3.5rem, 3rem + 2vw, 5rem); height: clamp(3.5rem, 3rem + 2vw, 5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
+.profil-entete__texte { display: grid; flex: 1 1 10rem; justify-items: start; gap: var(--space-1); min-width: 0; }
+.profil-entete__action { flex: none; }
+.profil-entete h1 { overflow-wrap: anywhere; }
+.profil-entete .message { color: inherit; }
+.profil-entete__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; font-weight: 600; }
+.profil-entete__pourcent { font: 700 var(--step-1)/1 var(--font-titres); }
+.profil-entete__action form { margin: 0; }
+.profil-entete .bouton-secondaire { border-color: color-mix(in srgb, var(--color-marque-2-texte) 70%, transparent); color: var(--color-marque-2-texte); background: transparent; }
+.profil-entete .bouton-secondaire:hover { border-color: var(--color-marque-2-texte); background: color-mix(in srgb, var(--color-marque-2-texte) 12%, transparent); }
+@media (max-width: 47.99rem) {
+  .profil-entete { padding: var(--space-3) var(--space-4); }
+  .profil-entete__action { flex-basis: 100%; }
+}
 
 /* Onglets du profil : vrais liens, page courante soulignée en ambre (jamais de fond derrière le lien). */
 .profil-onglets { margin-top: var(--space-3); }
@@ -26,6 +48,12 @@
   .profil-onglets ul { gap: 0 var(--space-3); }
   .profil-onglets__long { display: none; }
   .profil-onglets__court { display: inline; }
+}
+/* Six onglets (profil d'un ami, avec Comparer) trop larges pour une rangée (téléphone) : trois et trois, jamais un onglet
+   seul sur la seconde ; avec le texte agrandi, chacun prend la place de son texte. */
+.profil-onglets { container-type: inline-size; }
+@container (max-width: 28rem) {
+  .profil-onglets ul:has(> li:nth-child(6)) > li { flex: 1 1 30%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .profil-onglets a, .sous-nav a { transition: none; }
