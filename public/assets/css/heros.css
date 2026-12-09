@@ -210,27 +210,11 @@ main:has(.heros__pellicule)::after {
 .heros__couverture { align-self: stretch; margin-top: var(--h-entete); overflow: hidden; }
 .heros__couverture .couverture { width: auto; height: 100%; min-height: 100%; }
 
-/* Couverture de la charte (partials/couverture) et bannière d'état vide (F31). */
+/* Couverture de la charte (partials/couverture). */
 .couverture__projo { fill: var(--color-marque); }
 .couverture__fauteuil { fill: var(--color-marque-2); }
 .couverture__serie { fill: var(--color-type-serie); }
 .couverture__anime { fill: var(--color-type-anime); }
-.banniere {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: stretch;
-  margin-top: var(--space-6);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-grand);
-  background: var(--color-surface);
-  overflow: hidden;
-}
-.banniere__texte { display: grid; align-content: end; justify-items: start; gap: 1rem; padding: clamp(2rem, 4vw, 3.5rem); }
-.banniere__texte h2 { font-size: var(--step-3); line-height: 1; }
-.banniere__texte p { max-width: 32rem; color: var(--color-text-muted); }
-.banniere__texte .actions { margin-top: 0.5rem; }
-.banniere__decor { min-height: 14rem; }
-.banniere__decor .couverture { width: 100%; height: 100%; }
 
 /* « À cocher » sous la scène raccourcie : titre tout de suite visible. */
 .a-cocher { padding-top: 2rem; }
@@ -277,8 +261,6 @@ main:has(.heros__pellicule)::after {
   .heros--sans-image .heros__accroche { padding-block: calc(var(--h-entete) + 2rem) 2rem; }
   .heros--sans-image .heros__accroche-texte { margin-left: auto; padding-right: 0; }
   .heros__couverture { height: 9rem; margin-top: 0; }
-  .banniere { grid-template-columns: 1fr; }
-  .banniere__decor { order: -1; min-height: 9rem; max-height: 9rem; }
 }
 /* Écran en hauteur : l'affiche verticale porte souvent son logo à mi-hauteur ; un voile sous l'accroche garde les
    boutons nets sur le logo, l'affiche reste visible dessous. */

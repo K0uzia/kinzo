@@ -239,7 +239,6 @@
 /* Formulaires. Colonne à la largeur du formulaire (minmax(0, 1fr)) : sinon le plus large de ses champs l'élargissait
    (suppression du compte à 320 px, texte à 200 % : 1 px de défilement). */
 .mbr-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-.mbr-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-4) var(--space-3); }
 .mbr .champ { gap: var(--space-2); }
 .mbr .champ input:hover { border-color: var(--color-text-muted); }
 .mbr .champ [aria-invalid="true"] { border-width: 1px; box-shadow: 0 0 0 1px var(--color-danger); }
