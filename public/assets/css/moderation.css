@@ -80,7 +80,8 @@
 .moderation__journal-date { flex: none; width: 10.5rem; }
 .moderation__journal li > strong { flex: none; width: 5rem; }
 @media (max-width: 47.99rem) {
-  .moderation__journal-date, .moderation__journal li > strong { width: auto; }
+  /* Date à sa largeur, qui peut rétrécir et passer à la ligne (texte agrandi à 200 % sur téléphone). */
+  .moderation__journal-date, .moderation__journal li > strong { flex-shrink: 1; width: auto; min-width: 0; }
   .moderation__journal li > span + span:not(.moderation__precision)::before { display: none; }
 }
 /* Modération : contenu masqué en gris (l'état se voit sur les affiches), compteurs côte à côte sur téléphone, raison du
