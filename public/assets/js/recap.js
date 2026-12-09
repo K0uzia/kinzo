@@ -50,6 +50,7 @@
   let image = null; // image du dernier écran (plus bas)
   // Temps de la mise en scène avant que le texte soit lisible (amorce du titre, recap.css --t3) : ajouté à la durée.
   const AMORCE = 1800;
+  const ECRAN_TOP = 'ecran-episodes';
 
   const texte = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
@@ -144,7 +145,7 @@
     cancelAnimationFrame(compteEnCours);
     compteurs.forEach((c) => c.boite.classList.remove('recap__compte--en-cours'));
   };
-  // Le compte part quand le chiffre jaillit (délai --t2 de l'écran) et dure 1,3 s.
+  // Le compte part quand le chiffre jaillit (délai --t2 de l'écran) et dure 1,1 s : fini bien avant la fin de l'écran.
   const compter = (ecran, delai) => {
     finirComptes();
     const actifs = compteurs.filter((c) => ecran.contains(c.boite));
@@ -152,11 +153,14 @@
     actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, 0); c.boite.classList.add('recap__compte--en-cours'); });
     const debut = performance.now() + delai;
     const pas = (t) => {
-      const p = Math.max(0, Math.min(1, (t - debut) / 1300));
+      const p = Math.max(0, Math.min(1, (t - debut) / 1100));
       const doux = 1 - (1 - p) ** 3;
       actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, doux); });
       if (p < 1) compteEnCours = requestAnimationFrame(pas);
-      else finirComptes();
+      else {
+        finirComptes();
+        if (ecran.id !== ECRAN_TOP) bruit('compte', 0.45);
+      }
     };
     compteEnCours = requestAnimationFrame(pas);
   };
@@ -171,8 +175,9 @@
   // ------------------------------------------------------------ son
   // Coupé au départ (décision du 2026-12-09) : rien ne se charge ni ne joue avant un clic, sur Son ou sur Commencer quand
   // le son a déjà été mis (choix gardé dans le navigateur) ; recap-son.js et les sons arrivent alors. La musique joue
-  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie ; les bruitages (rideau, projecteur,
-  // billet) suivent la mise en scène, jamais en mouvement réduit (rien d'automatique).
+  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie ; les bruitages, discrets et d'une même
+  // famille (ouverture, passage d'écran, chiffre qui finit de compter, titre en tête, écran final), suivent la mise en
+  // scène, jamais en mouvement réduit (rien d'automatique).
   const CLE_SON = 'kinzo-recap-son';
   let sonVoulu = false;
   try { sonVoulu = localStorage.getItem(CLE_SON) === '1'; } catch { /* stockage refusé : son coupé */ }
@@ -194,7 +199,6 @@
       if (c !== audioCtx) return;
       son = m.creer(c, JSON.parse(boutonSon.dataset.sons || '{}'));
       regler();
-      son.pret('projecteur').then(() => { if (scene.classList.contains('recap--decompte')) bruit('projecteur', 0.9); });
     }).catch(() => null);
   };
 
@@ -272,9 +276,12 @@
       rideau.classList.remove('recap__rideau--joue');
       void rideau.offsetWidth;
       rideau.classList.add('recap__rideau--joue');
-      bruit('rideau', 0.7);
     }
-    if (k === dernier) bruit('billet');
+    if (k === 0) bruit('ouverture', 0.7);
+    else if (k === dernier) bruit('fin', 0.7);
+    else bruit('transition', 0.5);
+    // Titre en tête (classement des séries) : un scintillement quand le chiffre jaillit.
+    if (e.id === ECRAN_TOP) setTimeout(() => { if (courant === k) bruit('top', 0.6); }, sur ? 1300 : 250);
     // Projecteur : son balayage repart à chaque écran (deux animations identiques en alternance : le faisceau reste
     // affiché, il n'est jamais redessiné) ; il s'éteint sur la carte de fin.
     projecteur.style.setProperty('--duree', Math.round(duree(k)) + 'ms');
@@ -301,11 +308,15 @@
     const dispo = g.clientWidth;
     const r = document.createRange();
     r.selectNodeContents(g);
-    const l = r.getBoundingClientRect().width;
+    // Largeur du texte hors transformation : mesuré pendant qu'il jaillit (scale 0,55) ou grossit, le chiffre aurait
+    // été agrandi d'autant et coupé en deux lignes (« 202 » puis « 6 », constaté à 2560 px à l'entrée du plein écran).
+    const echelle = g.offsetWidth ? g.getBoundingClientRect().width / g.offsetWidth : 1;
+    const l = r.getBoundingClientRect().width / (echelle || 1);
     const taille = parseFloat(getComputedStyle(g).fontSize);
     if (!l || !dispo) return;
     const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * (grand && !e.querySelector('.recap-billets') ? 0.42 : 0.3));
-    if (cible > taille * 1.05) g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
+    // Plus grand quand la place le permet ; plus petit quand le chiffre déborde (texte agrandi, écran étroit ou bas).
+    if (cible > taille * 1.05 || l > dispo) g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
   };
   // Images de l'écran suivant chargées pendant que l'écran courant se lit : elles sont là quand il entre.
   const precharger = (k) => {
@@ -471,7 +482,6 @@
       scene.classList.add('recap--decompte');
       finDecompte = setTimeout(passerDecompte, 2400);
       appliquer();
-      bruit('projecteur', 0.9);
     } else aller(k, { force: true });
     (auto ? lecture : suiv).focus({ preventScroll: true });
   };

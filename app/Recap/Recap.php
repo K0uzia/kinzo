@@ -346,20 +346,25 @@ final class Recap
         return ['ecrans' => $ecrans, 'fin' => $fin, 'minutes' => $minutes];
     }
 
-    /** Compositions qui se regardent avant de se lire (affiches, photo) : une seconde de plus à l'écran. */
+    /** Compositions qui se regardent avant de se lire (affiches, photo) : 0,7 s de plus à l'écran. */
     private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'pile', 'mot'];
 
     /**
-     * Durée d'un écran en lecture automatique (recap.js), en millisecondes : le temps de lire son texte (60 ms par
-     * caractère, environ 200 mots par minute), une seconde de plus pour un écran d'affiches et 900 ms par ligne d'un
-     * classement ou par tombe, entre 5 et 12 secondes, arrondi au dixième de seconde. @param array<string, mixed> $e
+     * Durée d'un écran en lecture automatique (recap.js), en millisecondes, sans l'amorce de 1,8 s que recap.js ajoute
+     * (titre seul, déjà lisible) : 1,2 s, plus 35 ms par caractère de texte, 0,7 s pour un écran d'affiches et 0,5 s par
+     * ligne d'un classement ou par tombe, entre 3,5 et 7,5 secondes, arrondi au dixième de seconde ; l'ouverture (le
+     * titre et l'année, déjà vus pendant le décompte), 3 secondes. Un récap de 17 écrans dure 1 min 46 s (2 min 48 s
+     * avant le 2026-12-09, mesuré sur le même compte). @param array<string, mixed> $e
      */
     public static function duree(array $e): int
     {
         $texte = mb_strlen(implode(' ', [(string) ($e['sur'] ?? ''), (string) ($e['grand'] ?? ''), (string) ($e['unite'] ?? ''), (string) ($e['phrase'] ?? '')]));
         $lignes = count((array) ($e['classement'] ?? [])) + count((array) ($e['tombes'] ?? []));
-        $ms = 2500 + 60 * $texte + 900 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 1000 : 0);
-        return max(5000, min(12000, (int) round($ms / 100) * 100));
+        if (($e['id'] ?? '') === 'ouverture') {
+            return 3000;
+        }
+        $ms = 1200 + 35 * $texte + 500 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 700 : 0);
+        return max(3500, min(7500, (int) round($ms / 100) * 100));
     }
 
     /**

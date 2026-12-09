@@ -152,11 +152,13 @@ $ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['g
 $ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'attendra son'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
 $ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
 
-// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 5 et 12 secondes.
-$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 5000 && $e['duree'] <= 12000)) === count($r['ecrans']), 'durée : chaque écran entre 5 et 12 secondes');
+// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 3 et 7,5 secondes
+// (amorce de 1,8 s en plus) ; l'ouverture, 3 secondes.
+$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 3000 && $e['duree'] <= 7500)) === count($r['ecrans'])
+    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 3000, 'durée : chaque écran entre 3 et 7,5 secondes, l\'ouverture 3 secondes');
 $court = ['id' => 'x', 'compo' => 'geant', 'sur' => 'Le compteur', 'grand' => '2', 'phrase' => 'films.'];
 $long = ['phrase' => str_repeat('Une phrase longue à lire. ', 3)] + $court;
-$ok(Recap::duree($court) === 5000 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 12000, 'durée : 5 s au moins, plus longue pour plus de texte, 12 s au plus');
+$ok(Recap::duree($court) === 3500 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 7500, 'durée : 3,5 s au moins, plus longue pour plus de texte, 7,5 s au plus');
 $ok(Recap::duree(['compo' => 'liste', 'classement' => array_fill(0, 4, [])] + $long) > Recap::duree(['compo' => 'geant'] + $long)
     && Recap::duree(['compo' => 'grille'] + $long) > Recap::duree(['compo' => 'geant'] + $long), 'durée : plus longue pour un classement ou des affiches à regarder');
 
@@ -249,7 +251,7 @@ preg_match_all('/<span class="recap__decor" aria-hidden="true"><img [^>]*>/', $h
 $ok(array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
     'décor : image de fond servie par Kinzo, décorative (alt vide), chargée à l\'approche (' . count($decors[0]) . ' écrans)');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
-$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 5000 && (int) $m[1] <= 12000);
+$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 3000 && (int) $m[1] <= 7500);
 $ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');
 $ok(preg_match('/id="ecran-ouverture".*?<p class="recap__grand[^"]*">2026/s', $html) === 1 && preg_match('/<p class="recap__grand[^"]*" data-recap-compte>/', $html) === 1,
     'story : les chiffres comptent, l\'année de l\'ouverture non');
@@ -268,10 +270,10 @@ $fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
 $sons = (array) config('recap.sons');
 $notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
 $credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');
-$ok(is_array($fichiers) && count($fichiers) === 4 && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
+$ok(is_array($fichiers) && count($fichiers) === 6 && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
     || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > 500 * 1024 || $s['licence'] !== 'CC0 1.0' || !str_starts_with($s['source'], 'https://freesound.org/')
     || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
-    && str_contains($credits, "config('recap.sons'"), 'son : 4 fichiers présents, sous 500 Ko, CC0, source Freesound, date de lecture, cités dans NOTICE et sur /credits/');
+    && str_contains($credits, "config('recap.sons'"), 'son : 6 fichiers présents, sous 500 Ko, CC0, source Freesound, date de lecture, cités dans NOTICE et sur /credits/');
 foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));
     $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');

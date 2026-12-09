@@ -62,6 +62,8 @@
   color: var(--e-accent);
 }
 .recap__grand--court { font-size: clamp(3.5rem, 0.5rem + 30cqi, 13rem); line-height: 0.85; letter-spacing: -0.01em; }
+/* Un chiffre ne se coupe jamais (« 202 » puis « 6 ») : il tient sur une ligne, sa taille suit la place (recap.js elargir). */
+.recap__grand:not(.recap__grand--long) { white-space: nowrap; overflow-wrap: normal; }
 .recap__grand--long { font-size: clamp(2.5rem, 1rem + 13cqi, 6.5rem); line-height: 0.95; text-transform: uppercase; }
 .recap__unite { font: 700 0.3em/1 var(--font-ui); letter-spacing: 0; }
 .recap__phrase { max-width: 24ch; font-size: var(--step-2); line-height: 1.22; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -71,7 +73,7 @@
 .recap__ecran .affiche img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 
 /* ------------------------------------------------------------ plein : image plein cadre, texte en bas (ouverture, série terminée) */
-.recap-c-plein { justify-content: flex-end; }
+.recap-c-plein { justify-content: safe flex-end; }
 .recap__fond { position: absolute; inset: 0; max-width: none; overflow: hidden; z-index: 0; }
 .recap__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .recap__fond::after {
@@ -968,7 +970,7 @@ html.recap-immersif { overflow: hidden; }
     --hx: 76%;
     --hy: 34%;
     inset: 0;
-    justify-content: center;
+    justify-content: safe center;
     gap: clamp(0.75rem, 2.4cqh, 2.25rem);
     padding: var(--e-haut) var(--e-pad) var(--e-bas);
   }
@@ -1002,7 +1004,7 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap__ecran > .recap-note { width: min(24cqi, (100cqh - var(--e-haut) - var(--e-bas) - 2rem) / 1.5); height: fit-content; margin: auto; }
 
   /* plein : image de fond sur tout l'écran, texte en bas à gauche sous un voile venu de la gauche et du bas */
-  .recap--story .recap-c-plein { justify-content: flex-end; }
+  .recap--story .recap-c-plein { justify-content: safe flex-end; }
   .recap--story .recap-c-plein > * { width: min(54cqi, 100%); }
   .recap--story .recap-c-plein .recap__fond::after { background: linear-gradient(to right, var(--e-fond) 0%, color-mix(in srgb, var(--e-fond) 88%, transparent) 32%, color-mix(in srgb, var(--e-fond) 25%, transparent) 62%, transparent 100%), linear-gradient(to top, var(--e-fond) 0%, transparent 42%); }
   .recap--story .recap-c-plein .recap__fond img { object-position: center 30%; }
@@ -1042,7 +1044,7 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-anneau ~ .recap__phrase { align-self: auto; text-align: left; }
   .recap--story .recap-anneau__part-texte { font-size: clamp(1.25rem, 2.6cqh, 2rem); }
   /* mot : le nom sur toute la largeur, la bande d'affiches qui traverse en haut */
-  .recap--story .recap-c-mot { justify-content: flex-end; }
+  .recap--story .recap-c-mot { justify-content: safe flex-end; }
   .recap--story .recap-c-mot > .recap__grand--long { width: 100%; font-size: min(20cqh, 12cqi); }
   .recap--story .recap-bande { position: absolute; top: calc(var(--e-haut) + 2cqh); right: var(--e-pad); width: 50cqi; max-width: none; margin: 0; padding: 1.5rem 0.9rem; transform: rotate(-5deg); }
   .recap--story .recap-bande__affiche { flex: 0 1 30%; }
@@ -1083,7 +1085,7 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-pile__affiche { width: min(17cqi, (100cqh - 14rem) * 0.5); margin-top: 10cqh; }
   .recap--story .recap-pile + .recap__grand { margin-top: 0; }
   /* fin : le billet de l'année, un billet de cinéma posé de biais au centre, talon ambre à droite */
-  .recap--story .recap-fin { align-items: center; justify-content: center; gap: clamp(1rem, 3cqh, 2.5rem); }
+  .recap--story .recap-fin { align-items: center; justify-content: safe center; gap: clamp(1rem, 3cqh, 2.5rem); }
   .recap--story .recap-fin > * { width: auto; margin-inline: auto; }
   .recap--story .recap-fin__ticket { grid-template-columns: minmax(0, 1fr) minmax(0, 0.3fr); grid-template-areas: "titre billet" "corps billet"; width: min(86cqi, 100%, 165cqh); margin-block: 0; transform: rotate(-1.2deg); }
   .recap--story .recap-fin__titre { grid-area: titre; padding: var(--space-4) var(--space-5) 0; font-size: min(9cqh, 5cqi); }

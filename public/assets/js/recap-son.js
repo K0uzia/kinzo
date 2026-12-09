@@ -11,13 +11,13 @@ export function creer(ctx, sons) {
   let joue = false;
   let musique = null;
   const lancer = () => {
-    if (musique || !joue || !tampons.ambiance) return;
+    if (musique || !joue || !tampons.musique) return;
     musique = ctx.createBufferSource();
-    musique.buffer = tampons.ambiance;
+    musique.buffer = tampons.musique;
     musique.loop = true;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, ctx.currentTime);
-    g.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 1.5);
+    g.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.5);
     musique.connect(g).connect(ctx.destination);
     musique.start();
   };
@@ -36,7 +36,7 @@ export function creer(ctx, sons) {
         lancer();
       } else if (ctx.state === 'running') ctx.suspend().catch(() => null);
     },
-    bruit(nom, volume = 0.8) {
+    bruit(nom, volume = 0.6) {
       if (!joue || !tampons[nom]) return;
       const s = ctx.createBufferSource();
       s.buffer = tampons[nom];
