@@ -7,8 +7,9 @@
 /* Avatars des amis, repris par Ce soir et Vu avec. */
 .amis__avatar { flex: none; width: 3rem; height: 3rem; }
 .amis-vide__avatars { display: flex; align-items: end; gap: var(--space-2); margin: 0; }
-.amis-vide__avatars .avatar { width: clamp(3.5rem, 3rem + 2vw, 4.5rem); height: clamp(3.5rem, 3rem + 2vw, 4.5rem); }
-.amis-vide__avatars .avatar:nth-child(2) { width: clamp(5rem, 4rem + 3vw, 6.5rem); height: clamp(5rem, 4rem + 3vw, 6.5rem); }
+/* Bornés en vw : les trois tiennent dans un écran de 320 px avec le texte agrandi (taille normale inchangée). */
+.amis-vide__avatars .avatar { width: min(clamp(3.5rem, 3rem + 2vw, 4.5rem), 20vw); height: min(clamp(3.5rem, 3rem + 2vw, 4.5rem), 20vw); }
+.amis-vide__avatars .avatar:nth-child(2) { width: min(clamp(5rem, 4rem + 3vw, 6.5rem), 28vw); height: min(clamp(5rem, 4rem + 3vw, 6.5rem), 28vw); }
 
 /* Page Amis (refonte du 2026-12-06) : une colonne sur téléphone (tête, demandes, ajout, amis) ; sur grand écran,
    demandes et amis à gauche, ajout et membres bloqués dans une colonne à droite. */

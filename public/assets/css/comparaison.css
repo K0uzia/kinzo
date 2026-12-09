@@ -7,7 +7,8 @@
 
 /* Bande rouge fauteuil (comme la comparaison de l'accueil de la piste 10) : avatars, titre, pourcentage en point focal. */
 .vs-tete { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4) var(--space-5); padding: var(--space-5) clamp(1.5rem, 4vw, 3rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
-.vs-tete__duo { display: flex; align-items: start; gap: var(--space-3); margin: 0; }
+/* Les deux avatars côte à côte ; l'un sous l'autre quand la colonne est trop étroite (texte agrandi sur téléphone). */
+.vs-tete__duo { display: flex; flex-wrap: wrap; align-items: start; gap: var(--space-3); margin: 0; }
 .vs-tete__qui { display: grid; justify-items: center; gap: var(--space-2); max-width: 8rem; }
 .vs-tete__nom { font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 .vs-tete__avatar { width: clamp(4.5rem, 3.5rem + 3vw, 6rem); height: clamp(4.5rem, 3.5rem + 3vw, 6rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
@@ -73,6 +74,9 @@
 /* Formulaire seul centré, ses libellés alignés à gauche. Colonne à la largeur de la page (minmax(0, 1fr)) : sinon la
    largeur minimale des cases d'amis (12,5 rem, texte agrandi) élargissait la colonne au-delà de l'écran. */
 .ce-soir__tete { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); text-align: center; }
+/* Après « Trouver », la page s'ouvre sur son titre (ancre #t-ce-soir, sans le fil d'Ariane), sous l'en-tête collant :
+   le formulaire replié laisse les idées juste dessous. */
+.ce-soir__tete h1 { scroll-margin-top: var(--space-3); }
 .ce-soir__intro { max-width: 46ch; margin: 0; }
 .ce-soir__formulaire { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); width: min(100%, 42rem); margin-top: var(--space-2); text-align: left; }
 .ce-soir__groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -120,7 +124,7 @@
 .ce-soir__reglage[open] .ce-soir__modifier .ico { rotate: -90deg; }
 
 /* Propositions : une vedette pleine largeur, puis les autres en grille ; tout sur l'axe gauche du conteneur. */
-.ce-soir__idees { display: grid; gap: var(--space-4); scroll-margin-top: var(--space-6); }
+.ce-soir__idees { display: grid; gap: var(--space-4); }
 .ce-soir__resume, .ce-soir__note { margin: 0; }
 .ce-soir__resume { text-align: center; }
 .ce-soir__vedette { display: grid; grid-template-columns: clamp(8rem, 6rem + 6vw, 12rem) minmax(0, 1fr); align-items: center; gap: var(--space-4) var(--space-5); padding: var(--space-4); border: 1px solid var(--color-accent-line); border-radius: var(--radius-grand); background: var(--color-surface); }
@@ -174,7 +178,13 @@
    colonne. */
 .vs-bloc, .vs-chiffres { container-type: inline-size; }
 @container (max-width: 20rem) {
-  .duel th { width: 34%; overflow-wrap: anywhere; }
+  /* Le genre prend la moitié de la largeur, chaque camp un quart (le nombre est au-dessus de sa barre). */
+  .duel { table-layout: auto; }
+  .duel th { padding-inline: var(--space-1); overflow-wrap: anywhere; hyphens: auto; }
+  .duel tbody th { width: 50%; }
+  .duel__ligne { flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+  .duel__ami .duel__ligne { align-items: flex-start; }
+  .duel__ami .duel__nombre { order: -1; }
 }
 @container (max-width: 18rem) {
   .vs-chiffres .profil-billet__chiffres { grid-template-columns: minmax(0, 1fr); }

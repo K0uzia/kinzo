@@ -33,6 +33,17 @@ final class CeSoir
     public const PROPOSITIONS = 12;
 
     /**
+     * Temps suivant, plus long, à proposer quand rien ne tient ; null après « Toute la nuit » ou pour un temps inconnu.
+     * Les clés numériques de TEMPS sont des entiers pour PHP, la valeur reçue est une chaîne : comparées en texte.
+     */
+    public static function plusLong(string $temps): ?string
+    {
+        $cles = array_map('strval', array_keys(self::TEMPS));
+        $i = array_search($temps, $cles, true);
+        return $i === false ? null : ($cles[$i + 1] ?? null);
+    }
+
+    /**
      * Amis qu'on peut cocher : profil visible du membre. caches : amis au profil privé, passés sous silence.
      * @return array{choix: list<array{id: int, pseudo: string, avatar: string, visibilite: string, depuis: string}>, caches: int}
      */

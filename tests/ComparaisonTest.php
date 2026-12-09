@@ -206,6 +206,7 @@ $a = CeSoir::amis($alex);
 $ok(array_column($a['choix'], 'pseudo') === ['lea', 'tom'] && $a['caches'] === 1, 'ce soir : amis au profil visible seulement, profil privé compté à part');
 $ok(CeSoir::presents($alex, ['nora']) === null && CeSoir::presents($alex, ['sam']) === null && CeSoir::presents($alex, ['inconnu']) === null && CeSoir::presents($alex, ['kim']) === null, 'ce soir : profil privé, non-ami, inconnu, bloqué refusés');
 $ok(CeSoir::presents($alex, array_fill(0, CeSoir::AMIS_MAX + 1, 'lea')) === null, 'ce soir : trop d\'amis refusé');
+$ok([CeSoir::plusLong('90'), CeSoir::plusLong('120'), CeSoir::plusLong('180'), CeSoir::plusLong('nuit'), CeSoir::plusLong('45')] === ['120', '180', 'nuit', null, null], 'ce soir : temps plus long proposé, jamais le temps déjà choisi');
 $presentsLea = CeSoir::presents($alex, ['lea']);
 $p = CeSoir::proposer($alex, $presentsLea, 90);
 $ok(array_column($p['titres'], 'tmdb_id') === [601] && $p['titres'][0]['duree'] === Suivi::DUREE_DEFAUT['serie'] && $p['titres'][0]['episodes'] === 2, 'temps 1 h 30 : film de 95 min écarté, série à épisodes de 45 min, 2 épisodes');

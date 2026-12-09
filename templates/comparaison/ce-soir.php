@@ -20,12 +20,8 @@ use App\Suivi\Suivi;
 
 $choisi = $temps ?? CeSoir::TEMPS_DEFAUT;
 $libelleTemps = CeSoir::TEMPS[$choisi][1];
-$plusLong = null;
-if ($temps !== null && $temps !== 'nuit') {
-    $cles = array_keys(CeSoir::TEMPS);
-    $plusLong = $cles[array_search($temps, $cles, true) + 1];
-}
-$adresse = static fn (string $t): string => '/ce-soir/?' . http_build_query(['avec' => $presents, 'temps' => $t]) . '#idees';
+$plusLong = $temps !== null ? CeSoir::plusLong($temps) : null;
+$adresse = static fn (string $t): string => '/ce-soir/?' . http_build_query(['avec' => $presents, 'temps' => $t]) . '#t-ce-soir';
 $envoye = $propositions !== null;
 $n = $propositions['listes'] ?? 1;
 $tempsTexte = $temps === 'nuit' ? 'toute la nuit' : 'en ' . $libelleTemps;
@@ -34,7 +30,7 @@ $resume = ($presents === [] ? 'Toi seul' : 'Avec ' . VuAvec::noms($presents)) . 
 /** Le formulaire, ouvert avant l'envoi, replié dans le résumé après. */
 $formulaire = static function () use ($amis, $caches, $presents, $choisi): void {
 ?>
-    <form class="ce-soir__formulaire" method="get" action="/ce-soir/#idees">
+    <form class="ce-soir__formulaire" method="get" action="/ce-soir/#t-ce-soir">
       <fieldset class="ce-soir__groupe">
         <legend>Avec qui&nbsp;?</legend>
 <?php if ($amis === []): ?>
