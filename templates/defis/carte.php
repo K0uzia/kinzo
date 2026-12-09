@@ -25,7 +25,8 @@ $apercu = isset($apercu) && is_array($apercu) ? $apercu : null;
 <?php // Nom d'abord dans le code (lu et atteint au clavier avant les affiches), affiches en haut à l'écran (order). ?>
   <a class="defi-carte__nom" href="<?= e((string) $defi['adresse']) ?>"><?= e((string) $defi['nom']) ?></a>
 <?php if ($apercu !== null): ?>
-<?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $defi['type'], 'classe' => 'defi-carte__mosaique', 'sizes' => '(min-width: 48rem) 5.75rem, 22vw']) ?>
+<?php // Cases de 5,75 rem au plus (22vw sur téléphone) : a342 couvre la densité 3, a500 ne servirait jamais. ?>
+<?= View::capture('defis/mosaique', ['apercu' => $apercu, 'type' => $defi['type'], 'classe' => 'defi-carte__mosaique', 'sizes' => '(min-width: 48rem) 5.75rem, 22vw', 'formats' => App\Oeuvres\Affiches::AFFICHE_PETITE]) ?>
 <?php endif ?>
   <span class="defi-carte__sur"><?php if ($defi['origine'] === 'membre'): ?><span class="avatar avatar--petit"><?php partial('avatar', ['avatar' => (string) $defi['avatar']]) ?></span><?php else: ?><span class="defi-carte__kinzo" aria-hidden="true"><?php partial('icone', ['nom' => 'coche']) ?></span><?php endif ?><span><?= e($auteur) ?></span><?php if ($etat === 'a_venir'): ?><span class="defi-carte__bientot">Bientôt</span><?php endif ?></span>
   <span class="defi-carte__meta"><span><?= e(Defis::objectifTexte($defi)) ?></span><span><?= e($etat === 'a_venir' ? 'Commence le ' . Defis::jour((string) $defi['debut']) : Defis::temps($defi)) ?></span></span>

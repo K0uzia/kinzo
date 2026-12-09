@@ -45,8 +45,11 @@ final class DefisController
         $suivis = [];
         $apercus = [];
         foreach ([...$rejoints, ...($moisCourant !== null ? [$moisCourant] : [])] as $d) {
-            $suivis[self::cle($d)] = self::resume($id, $d);
-            $apercus[self::cle($d)] = Defis::apercu($d, $id);
+            // Défi du mois déjà rejoint : une seule lecture.
+            if (!isset($suivis[self::cle($d)])) {
+                $suivis[self::cle($d)] = self::resume($id, $d);
+                $apercus[self::cle($d)] = Defis::apercu($d, $id);
+            }
         }
         foreach ($publics as $d) {
             $apercus[self::cle($d)] ??= Defis::apercu($d, $id);

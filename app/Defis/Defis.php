@@ -43,6 +43,12 @@ final class Defis
     /** @var ?array<int, array<string, mixed>> */
     private static ?array $calendrier = null;
     private static ?bool $actif = null;
+    /**
+     * Lectures d'idees() gardées le temps d'une requête (/defis/ en demande une par défi) : titres en cache d'un type avec
+     * leurs genres simples (« o|type »), titres vus d'un membre (« v|id »). Vidées par oublierLectures() après une coche.
+     * @var array<string, array<mixed>>
+     */
+    private static array $lectures = [];
 
     /** Vrai si la migration des défis est appliquée (sinon pages en 404, menu et badges absents). */
     public static function actif(): bool
@@ -76,6 +82,13 @@ final class Defis
     {
         self::$calendrier = null;
         self::$actif = null;
+        self::oublierLectures();
+    }
+
+    /** Lectures d'idees() oubliées (Progression::oublier : après une coche, rejoindre, quitter). */
+    public static function oublierLectures(): void
+    {
+        self::$lectures = [];
     }
 
     /**
@@ -383,13 +396,23 @@ final class Defis
             }
         } elseif ($d['source'] === 'genre') {
             $genre = $d['genre'] !== null ? (string) (((array) config('tmdb.genres_filtre', []))[$d['genre']][0] ?? '') : null;
-            $lignes = Db::run('SELECT id, media, tmdb_id, type, titre, affiche, annee, langue, genres FROM oeuvres WHERE affiche IS NOT NULL'
-                . ($d['type'] !== null ? ' AND type = ?' : '') . ' ORDER BY COALESCE(votes_tmdb, 0) DESC, id LIMIT 400', $d['type'] !== null ? [$d['type']] : [])->fetchAll();
-            foreach ($lignes as $l) {
-                $noms = is_string($l['genres']) ? json_decode($l['genres'], true) : null;
-                if ($genre === null || (is_array($noms) && in_array($genre, Format::genres(array_values(array_filter($noms, 'is_string'))), true))) {
-                    $titres[] = ['id' => (int) $l['id'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'], 'type' => (string) $l['type'], 'titre' => (string) $l['titre'],
-                        'affiche' => (string) $l['affiche'], 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'langue' => $l['langue']];
+            $cle = 'o|' . ($d['type'] ?? '');
+            if (!isset(self::$lectures[$cle])) {
+                self::$lectures[$cle] = [];
+                $lignes = Db::run('SELECT id, media, tmdb_id, type, titre, affiche, annee, langue, genres FROM oeuvres WHERE affiche IS NOT NULL'
+                    . ($d['type'] !== null ? ' AND type = ?' : '') . ' ORDER BY COALESCE(votes_tmdb, 0) DESC, id LIMIT 400', $d['type'] !== null ? [$d['type']] : [])->fetchAll();
+                foreach ($lignes as $l) {
+                    $noms = is_string($l['genres']) ? json_decode($l['genres'], true) : null;
+                    self::$lectures[$cle][] = [
+                        'titre' => ['id' => (int) $l['id'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'], 'type' => (string) $l['type'], 'titre' => (string) $l['titre'],
+                            'affiche' => (string) $l['affiche'], 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'langue' => $l['langue']],
+                        'genres' => is_array($noms) ? Format::genres(array_values(array_filter($noms, 'is_string'))) : null,
+                    ];
+                }
+            }
+            foreach (self::$lectures[$cle] as $l) {
+                if ($genre === null || ($l['genres'] !== null && in_array($genre, $l['genres'], true))) {
+                    $titres[] = $l['titre'];
                 }
             }
         }
@@ -397,23 +420,27 @@ final class Defis
         if ($titres === []) {
             return [];
         }
-        $etats = ListesPerso::etats($membre, $titres);
         // Un visionnage sans ligne de suivi (import ancien) compte aussi comme vu.
-        $vus = [];
-        foreach (Db::run('SELECT DISTINCT media, tmdb_id FROM visionnages WHERE membre_id = ?', [$membre])->fetchAll() as $v) {
-            $vus[$v['media'] . ':' . $v['tmdb_id']] = true;
-        }
-        $sortie = [];
-        foreach ($titres as $t) {
-            if (isset($vus[$t['media'] . ':' . $t['tmdb_id']])) {
-                continue;
+        if (!isset(self::$lectures['v|' . $membre])) {
+            self::$lectures['v|' . $membre] = [];
+            foreach (Db::run('SELECT DISTINCT media, tmdb_id FROM visionnages WHERE membre_id = ?', [$membre])->fetchAll() as $v) {
+                self::$lectures['v|' . $membre][$v['media'] . ':' . $v['tmdb_id']] = true;
             }
-            // Ni vu ni commencé : une idée est un titre que le membre n'a pas encore dans sa liste.
-            if (($etats[$t['media'] . ':' . $t['tmdb_id']]['statut'] ?? null) === null) {
-                $sortie[] = ['id' => (int) $t['id'], 'media' => (string) $t['media'], 'tmdb_id' => (int) $t['tmdb_id'], 'type' => (string) $t['type'], 'titre' => (string) $t['titre'],
-                    'affiche' => is_string($t['affiche'] ?? null) ? $t['affiche'] : null, 'annee' => isset($t['annee']) ? (int) $t['annee'] : null, 'langue' => $t['langue'] ?? null];
-                if (count($sortie) >= $nombre) {
-                    break;
+        }
+        $vus = self::$lectures['v|' . $membre];
+        $titres = array_values(array_filter($titres, static fn (array $t): bool => !isset($vus[$t['media'] . ':' . $t['tmdb_id']])));
+        $sortie = [];
+        // Suivi lu par paquets, dans l'ordre : les premiers titres suffisent presque toujours (jusqu'à 400 sinon).
+        foreach (array_chunk($titres, max(16, 2 * $nombre)) as $paquet) {
+            $etats = ListesPerso::etats($membre, $paquet);
+            foreach ($paquet as $t) {
+                // Ni vu ni commencé : une idée est un titre que le membre n'a pas encore dans sa liste.
+                if (($etats[$t['media'] . ':' . $t['tmdb_id']]['statut'] ?? null) === null) {
+                    $sortie[] = ['id' => (int) $t['id'], 'media' => (string) $t['media'], 'tmdb_id' => (int) $t['tmdb_id'], 'type' => (string) $t['type'], 'titre' => (string) $t['titre'],
+                        'affiche' => is_string($t['affiche'] ?? null) ? $t['affiche'] : null, 'annee' => isset($t['annee']) ? (int) $t['annee'] : null, 'langue' => $t['langue'] ?? null];
+                    if (count($sortie) >= $nombre) {
+                        return $sortie;
+                    }
                 }
             }
         }

@@ -74,7 +74,8 @@
 .defi-carte__meta { font-size: var(--step--1); color: var(--color-text-muted); }
 .defi-carte__compte { font-weight: 600; color: var(--color-text-muted); }
 .defi-carte__chiffre { font: 800 var(--step-2)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
-.defi-carte .listes-barre { width: 100%; padding-inline: 0; }
+/* Barre décorative (position relative) : laissée transparente au pointeur, la carte entière reste le lien du défi. */
+.defi-carte .listes-barre { width: 100%; padding-inline: 0; pointer-events: none; }
 .defi-carte__mosaique { order: -1; margin-bottom: var(--space-1); padding: 0; border: 0; background: none; }
 .defi-carte__kinzo { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-pill); color: var(--color-bouton-texte); background: var(--color-bouton); }
 .defi-carte__kinzo .ico { width: 1rem; height: 1rem; }
@@ -106,7 +107,6 @@
 .defis__bande-tete p { color: var(--color-text-muted); }
 
 /* Lancer un défi : volet en fin des défis des membres, bouton centré. */
-.defis__lancer { justify-items: center; }
 .defis__volet { justify-self: start; width: min(100%, var(--measure)); }
 .defis__volet[open] .defi-form { text-align: left; }
 .defis__volet > .liste-gestion__ouvrir { justify-content: center; border-color: var(--color-marque-sur-fond); }
@@ -136,7 +136,9 @@ a.badge__nom:hover { text-decoration: underline; }
 
 /* Page d'un défi : affiches à gauche, défi à droite (empilés sur téléphone) ; tout le reste sur le même axe, à gauche. */
 .defi-haut { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--space-4); }
-.defi-haut__texte { display: grid; justify-items: start; gap: var(--space-4); min-width: 0; }
+.defi-haut__texte { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); min-width: 0; }
+/* Pseudo long au texte agrandi sur 320 px : il passe à la ligne au lieu d'élargir la colonne. */
+.defi-page__tete .liste-perso-page__auteur > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .defi-page__tete { display: grid; justify-items: start; gap: var(--space-2); }
 .defi-page__tete > * { max-width: 100%; margin: 0; }
 .defi-page__tete h1 { overflow-wrap: anywhere; }
@@ -146,14 +148,11 @@ a.badge__nom:hover { text-decoration: underline; }
 .defi-page__progres > * { margin: 0; }
 .defi-page__progres .listes-barre { width: 100%; padding-inline: 0; }
 .defi-page__progres .liste-genre__compte { justify-content: flex-start; }
-.defi-reussi__titre { font: 700 var(--step-2)/1.1 var(--font-titres); color: var(--color-marque-sur-fond); }
-.defi-reussi__texte { max-width: 50ch; color: var(--color-text-muted); }
 .defi-page__badges { width: min(100%, 30rem); }
 .defi-medailles--ligne { width: 100%; }
 .defi-page__actions { display: flex; justify-self: stretch; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-2) var(--space-3); }
 .defi-page__actions .signaler { flex-basis: auto; justify-items: start; }
 .defi-page__actions .signaler:has(details[open]) { flex-basis: 100%; }
-.defi-page__actions .message { flex-basis: 100%; margin: 0; }
 .defi-page__actions .liste-gestion__ouvrir { width: auto; }
 .defi-page__actions .liste-gestion__volet--danger:not([open]) { margin-left: 0; }
 .defi-page__actions .liste-gestion__volet--danger > .liste-gestion__ouvrir { padding-inline: 0; }
@@ -188,8 +187,6 @@ a.defi-comptes__suite:hover .defi-comptes__case { border-color: var(--color-marq
 .defi-quitter__bouton { min-height: var(--target); padding: 0 var(--space-2); border: 0; font: 600 var(--step--1)/1.2 var(--font-ui); text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text-muted); background: none; cursor: pointer; }
 .defi-quitter__bouton:hover { color: var(--color-text); }
 .defi-quitter__bouton:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-.defi-page__bloc > * { margin: 0; }
-.defi-page__bloc .liste-genre__consigne { text-align: left; }
 .defi-comptes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
 .defi-comptes__lien { display: grid; align-content: start; gap: var(--space-1); text-decoration: none; color: inherit; }
 .defi-comptes__affiche { border-radius: var(--radius-small); transition: transform var(--duration-fast) var(--ease); }

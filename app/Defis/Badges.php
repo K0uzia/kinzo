@@ -43,7 +43,9 @@ final class Badges
     public static function actualiser(int $membre): int
     {
         $atteints = [];
-        foreach (Defis::rejoints($membre) as $d) {
+        $rejoints = Defis::rejoints($membre);
+        Progression::preparer($membre, $rejoints);
+        foreach ($rejoints as $d) {
             $p = Progression::calculer($membre, $d);
             foreach (Listes::PALIERS as $palier) {
                 if ($p['part'] >= $palier) {

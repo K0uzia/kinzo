@@ -24,6 +24,12 @@ final class Progression
 {
     /** @var array<string, array<string, mixed>> */
     private static array $cache = [];
+    /**
+     * Visionnages d'un membre lus une fois par requête sur la période qui couvre tous ses défis demandés (Durees, règle des
+     * stats), puis filtrés par défi : /defis/ en calcule plusieurs du même mois.
+     * @var array<int, array{depuis: string, avant: string, lignes: list<array<string, mixed>>}>
+     */
+    private static array $visionnages = [];
 
     /**
      * @param array<string, mixed> $d défi (forme de Defis)
@@ -51,7 +57,7 @@ final class Progression
         $minutes = 0;
         $parTitre = [];
         // Visionnages du défi avec leur durée et ce qu'en dit le cache (règle des stats : Durees), du plus ancien au plus récent.
-        foreach (Durees::visionnages($membre, $depuis . ' 00:00:00', $fin . ' 00:00:00') as $v) {
+        foreach (self::visionnages($membre, $depuis . ' 00:00:00', $fin . ' 00:00:00') as $v) {
             if (($d['type'] !== null && $v['type'] !== $d['type'])
                 || ($permis !== null && !isset($permis[$v['media'] . ':' . $v['tmdb_id']]))
                 || ($genre !== null && !in_array($genre, $v['genres'], true))) {
@@ -122,9 +128,55 @@ final class Progression
         return $sortie;
     }
 
-    /** Remise à zéro entre deux calculs (tests, après une coche). */
+    /**
+     * Avant de calculer plusieurs défis de $membre (badges, /defis/) : ses visionnages lus en une fois sur la période qui
+     * couvre ceux qui sont en cours. @param list<array<string, mixed>> $defis
+     */
+    public static function preparer(int $membre, array $defis): void
+    {
+        $de = null;
+        $a = null;
+        foreach ($defis as $d) {
+            $rejoint = Defis::etat($d) === 'en_cours' ? Defis::rejointLe($membre, $d) : null;
+            if ($rejoint !== null) {
+                $depuis = max((string) $d['debut'], $rejoint) . ' 00:00:00';
+                $avant = date('Y-m-d', (int) strtotime($d['fin'] . ' 12:00:00 +1 day')) . ' 00:00:00';
+                $de = $de === null ? $depuis : min($de, $depuis);
+                $a = $a === null ? $avant : max($a, $avant);
+            }
+        }
+        if ($de !== null && $a !== null) {
+            self::visionnages($membre, $de, $a);
+        }
+    }
+
+    /**
+     * Visionnages de $membre avec vu_le dans [$depuis, $avant[, du plus ancien au plus récent (Durees::visionnages), relus
+     * seulement quand la période déborde de celle déjà lue ; une période sans jour commun (défi fini il y a longtemps) se lit
+     * à part, sans élargir la lecture gardée. @return list<array<string, mixed>>
+     */
+    private static function visionnages(int $membre, string $depuis, string $avant): array
+    {
+        $lu = self::$visionnages[$membre] ?? null;
+        if ($lu !== null && ($depuis >= $lu['avant'] || $avant <= $lu['depuis'])) {
+            return Durees::visionnages($membre, $depuis, $avant);
+        }
+        if ($lu === null || $depuis < $lu['depuis'] || $avant > $lu['avant']) {
+            $de = $lu === null ? $depuis : min($depuis, $lu['depuis']);
+            $a = $lu === null ? $avant : max($avant, $lu['avant']);
+            $lu = self::$visionnages[$membre] = ['depuis' => $de, 'avant' => $a, 'lignes' => Durees::visionnages($membre, $de, $a)];
+        }
+        if ($lu['depuis'] === $depuis && $lu['avant'] === $avant) {
+            return $lu['lignes'];
+        }
+        return array_values(array_filter($lu['lignes'], static fn (array $v): bool => $v['vu_le'] >= $depuis && $v['vu_le'] < $avant));
+    }
+
+    /** Remise à zéro entre deux calculs (tests, après une coche), lectures des idées comprises. */
     public static function oublier(): void
     {
         self::$cache = [];
+        self::$visionnages = [];
+        Defis::oublierLectures();
     }
 }
