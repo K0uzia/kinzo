@@ -58,7 +58,7 @@ $annonce = isset($annonce) && is_string($annonce) ? $annonce : null;
       <p class="mbr-mention">Tes données servent seulement à faire marcher ton compte. Tu peux les télécharger ou supprimer ton compte quand tu veux. <a href="<?= e((string) config('membres.confidentialite', '/confidentialite/')) ?>">Politique de confidentialité</a></p>
       <button class="bouton bouton--plein" type="submit">Créer mon compte</button>
     </form>
-    <p class="mbr-carte__bas">Déjà un compte ? <a href="<?= e($connexion) ?>">Se connecter</a></p>
+    <p class="mbr-carte__bas">Déjà un compte&nbsp;? <a href="<?= e($connexion) ?>">Se connecter</a></p>
   </div>
 <?php endif ?>
 </div>

@@ -52,7 +52,7 @@ $fermer = (string) ob_get_clean();
         <p class="mbr-mention">Tes données servent seulement à faire marcher ton compte. Tu peux les télécharger ou supprimer ton compte quand tu veux. <a href="<?= e((string) config('membres.confidentialite', '/confidentialite/')) ?>">Politique de confidentialité</a></p>
         <button class="bouton bouton--plein" type="submit">Créer mon compte</button>
       </form>
-      <p class="fenetre__bas">Déjà un compte ? <a class="lien" href="<?= e(M::chemin('connexion/')) ?>">Se connecter</a></p>
+      <p class="fenetre__bas">Déjà un compte&nbsp;? <a class="lien" href="<?= e(M::chemin('connexion/')) ?>">Se connecter</a></p>
     </section>
     <section class="fenetre__vue" data-compte-vue="oubli" data-page="<?= e(M::chemin('mot-de-passe-oublie/')) ?>" aria-labelledby="fc-titre-oubli" hidden>
       <h2 class="fenetre__titre" id="fc-titre-oubli">Mot de passe oublié</h2>

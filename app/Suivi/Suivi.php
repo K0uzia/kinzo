@@ -194,7 +194,8 @@ final class Suivi
                         'saison' => $n,
                         'episode' => (int) $ep['numero'],
                         'code' => self::code($n, (int) $ep['numero']),
-                        'titre' => isset($dejaVus[$k]) && is_string($ep['titre']) ? $ep['titre'] : null,
+                        // Titre toujours montré (décision du 2026-12-09) ; seuls le résumé et l'image restent cachés.
+                        'titre' => is_string($ep['titre']) && $ep['titre'] !== '' ? $ep['titre'] : null,
                         'duree' => $ep['duree'] !== null ? (int) $ep['duree'] : $moyenne,
                     ];
                 }

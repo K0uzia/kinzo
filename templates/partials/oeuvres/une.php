@@ -11,7 +11,7 @@
  * Panneau « Ton suivi » (F6 à F8, F29, F35) : état écrit en toutes lettres, bouton principal Vu (film) ou épisode suivant
  * (série), statut, puis l'accès rapide (retour de l'humain du 2026-12-08) : ta note écrite et un lien vers la carte
  * « Ta note » (#note-<id>, juste sous le haut de fiche, templates/avis/fiche.php), « Vu avec » ; enfin « Tout cocher » ou
- * « Revoir la série ». Titre de l'épisode suivant caché s'il n'a jamais été vu (F26).
+ * « Revoir la série ». Titre de l'épisode suivant toujours écrit (décision du 2026-12-09).
  * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
  * data-phrase-bloc et data-phrase-apres (zones.js) : phrase d'un geste dont le formulaire disparaît (Tout cocher, dernier
  * épisode) posée sous l'état, près du geste, avec JavaScript.
@@ -126,7 +126,7 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
 <?php elseif ($suivant !== null): ?>
     <div class="p10-panneau__suivant">
       <p class="p10-panneau__libelle"><?= $suivi['vus'] > 0 ? 'Prochain épisode à cocher' : 'Premier épisode à cocher' ?></p>
-      <p class="vedette__ep"><strong data-suivi-champ="code" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($suivant['code']) ?></strong> <span data-suivi-champ="titre" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($suivant['titre'] ?? 'Titre caché') ?></span> <span class="vedette__duree" data-suivi-champ="duree" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Format::duree((int) $suivant['duree'])) ?></span></p>
+      <p class="vedette__ep"><strong data-suivi-champ="code" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($suivant['code']) ?></strong> <span data-suivi-champ="titre" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e($suivant['titre'] ?? '') ?></span> <span class="vedette__duree" data-suivi-champ="duree" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Format::duree((int) $suivant['duree'])) ?></span></p>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true,
     'champs' => ['media' => 'serie', 'id' => $tmdb, 'portee' => 'episode', 'saison' => $suivant['saison'], 'episode' => $suivant['episode']],

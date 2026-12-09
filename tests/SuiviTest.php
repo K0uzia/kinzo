@@ -168,7 +168,7 @@ $r = Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 1));
 $e = Suivi::etatSerie($alex, $serie());
 $ok($r['etat'] === 'ok' && $nbVus($alex, 100) === 1 && $e['statut'] === 'en_cours', 'coche : un épisode coché, la série passe En cours');
 $ok($e['vus'] === 1 && $e['total'] === 4, 'progression : 1 / 4 (épisodes spéciaux et épisode pas encore diffusé hors du compte)');
-$ok($e['suivant']['code'] === 'S01 É02' && $e['suivant']['titre'] === null, 'épisode suivant : S01 É02, titre caché (jamais vu)');
+$ok($e['suivant']['code'] === 'S01 É02' && $e['suivant']['titre'] === 'Le secret', 'épisode suivant : S01 É02, son titre écrit même jamais vu (décision du 2026-12-09)');
 $ok($e['reste'] === 150 && Suivi::reste($e['reste']) === "reste\u{00A0}2\u{00A0}h\u{00A0}30", 'temps restant : 40 + 50 (durée manquante = moyenne) + 60 = reste 2 h 30');
 $ok(Suivi::cocher($alex, $d('serie', 100, 'episode', 1, 9))['etat'] === 'introuvable' && Suivi::cocher($alex, $d('serie', 999, 'episode', 1, 1))['etat'] === 'introuvable', 'coche : épisode ou œuvre inconnus refusés');
 $ok(Suivi::cocher($alex, $d('film', 100, 'episode', 1, 1))['etat'] === 'introuvable', 'coche : portée incohérente avec le genre refusée');
@@ -429,6 +429,8 @@ App\Membre\Preferences::enregistrer($lea, []);
 $ok(!str_contains($montre, 'episode__cache') && !str_contains($montre, 'Résumé caché') && preg_match('#<span class="sr">Épisode 2 : </span>Le secret</p>\s*<p class="episode__resume">Révélation\.</p>#u', $montre) === 1,
     'fiche : réglage « Cacher les spoilers » décoché, résumé d\'un épisode non vu montré directement, sans pastille ni « Résumé caché »');
 $ok(str_contains($html, 'id="t-suivi"') && str_contains($html, 'class="bouton-vu bouton-vu--grand"') && str_contains($html, 'Épisode 1 vu. Le marquer revu'), 'fiche : panneau « Ton suivi » rempli, coches des épisodes');
+$ok(substr_count($html, 'data-suivi-champ="titre" data-suivi-oeuvre="serie:100">Le secret<') === 2 && !str_contains($html, 'Titre caché'),
+    'fiche : « Ton suivi » et la barre du prochain épisode écrivent le titre de l\'épisode suivant, même jamais vu');
 $ok(!str_contains($html, 'statut-choix__bouton--vu') && str_contains($html, 'statut-choix__bouton--pause') && str_contains($html, 'Tout cocher la série'),
     'fiche : un seul « Vu » dans « Ton suivi » (pastille de statut « Vu » montrée seulement quand c\'est le statut actuel ; « Tout cocher la série » la remplace)');
 $ok(str_contains($html, 'class="prochain-barre"') && str_contains($html, 'Tout cocher la saison 1'), 'fiche : barre « Prochain épisode » et « Tout cocher la saison »');

@@ -375,7 +375,7 @@ final class SuiviController
                 'saison' => $s['saison'],
                 'episode' => $s['episode'],
                 'code' => $s['code'],
-                'titre' => $s['titre'] ?? 'Titre caché',
+                'titre' => $s['titre'] ?? '',
                 'duree' => Format::duree($s['duree']),
                 'nom' => ' : ' . $oeuvre['titre'] . ' ' . $s['code'],
             ],
