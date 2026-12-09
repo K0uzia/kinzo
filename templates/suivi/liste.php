@@ -73,14 +73,14 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
 </section>
 <?php else: ?>
 <div class="conteneur ma-liste" data-zone="liste" data-zone-json>
-  <div class="ma-liste__tete">
+  <div class="ma-liste__tete page-tete">
     <h1 id="t-liste">Ma liste</h1>
     <p class="ma-liste__total"><?= $total ?> titre<?= $total > 1 ? 's' : '' ?> suivi<?= $total > 1 ? 's' : '' ?></p>
   </div>
-  <nav class="ma-liste__statuts" aria-label="Statut">
+  <nav class="ma-liste__statuts onglets-filtre" aria-label="Statut">
     <ul>
 <?php foreach (Liste::ORDRE_STATUTS as $cle): $libelle = Suivi::STATUTS[$cle]; ?>
-      <li><a href="<?= e($lien(['statut' => $cle])) ?>"<?= $cle === $statut ? ' aria-current="page"' : '' ?><?= $parStatut[$cle] === 0 ? ' class="ma-liste__statut--vide"' : '' ?>><?= e($libelle) ?> <span class="ma-liste__nombre"><?= $parStatut[$cle] ?><span class="sr"> titre<?= $parStatut[$cle] > 1 ? 's' : '' ?></span></span></a></li>
+      <li><a href="<?= e($lien(['statut' => $cle])) ?>"<?= $cle === $statut ? ' aria-current="page"' : '' ?><?= $parStatut[$cle] === 0 ? ' class="onglets-filtre__vide"' : '' ?>><?= e($libelle) ?> <span class="onglets-filtre__nombre"><?= $parStatut[$cle] ?><span class="sr"> titre<?= $parStatut[$cle] > 1 ? 's' : '' ?></span></span></a></li>
 <?php endforeach ?>
     </ul>
   </nav>

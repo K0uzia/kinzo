@@ -123,9 +123,9 @@ $cote = static function () use ($formulaire, $bloquesBloc, $recues): void {
 </div>
 <?php else: ?>
 <div class="conteneur amis<?= $recues !== [] ? ' amis--demandes' : '' ?>" data-amis>
-  <header class="amis-tete">
+  <header class="amis-tete page-tete">
     <h1 id="t-amis">Amis</h1>
-    <p class="amis-tete__resume"><?php if ($nbAmis > 0): ?><?= e($nombre($nbAmis, 'ami', 'amis')) ?>.<?php else: ?>Pas encore d'ami.<?php endif ?><?php if ($nbRecues > 0): ?> <strong class="amis-tete__attente"><?= e($nombre($nbRecues, 'demande t\'attend', 'demandes t\'attendent')) ?>.</strong><?php endif ?></p>
+    <p class="page-tete__intro"><?php if ($nbAmis > 0): ?><?= e($nombre($nbAmis, 'ami', 'amis')) ?>.<?php else: ?>Pas encore d'ami.<?php endif ?><?php if ($nbRecues > 0): ?> <strong class="amis-tete__attente"><?= e($nombre($nbRecues, 'demande t\'attend', 'demandes t\'attendent')) ?>.</strong><?php endif ?></p>
 <?php if ($ajoutApres): ?>
     <a class="lien-fleche amis-tete__ajout" href="#ajout">Ajouter un ami<?php partial('icone', ['nom' => 'chevron']) ?></a>
 <?php endif ?>
@@ -158,9 +158,11 @@ $cote = static function () use ($formulaire, $bloquesBloc, $recues): void {
       <h2 id="t-mes-amis">Mes amis <span class="amis-mes__nombre"><?= $nbAmis ?></span></h2>
 <?php if ($nbAmis >= 3): ?>
       <nav class="amis-tri" aria-label="Trier tes amis" data-amis-tri>
+        <ul class="segment">
 <?php foreach (SocialController::TRIS as $cle => $libelle): ?>
-        <a class="amis-tri__choix" href="/amis/?tri=<?= e($cle) ?>" data-tri="<?= e($cle) ?>"<?= $cle === $tri ? ' aria-current="true"' : '' ?>><?= e($libelle) ?></a>
+          <li><a href="/amis/?tri=<?= e($cle) ?>" data-tri="<?= e($cle) ?>"<?= $cle === $tri ? ' aria-current="true"' : '' ?>><?= e($libelle) ?></a></li>
 <?php endforeach ?>
+        </ul>
       </nav>
 <?php endif ?>
     </div>

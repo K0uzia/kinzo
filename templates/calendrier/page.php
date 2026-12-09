@@ -92,9 +92,9 @@ $recapSection = static function () use ($recap, $prochainEnvoi, $message): void 
 <?php endif ?>
 <?php else: ?>
 <div class="conteneur calendrier">
-  <header class="calendrier__tete">
+  <header class="calendrier__tete page-tete">
     <h1 id="t-calendrier">Calendrier</h1>
-    <p class="calendrier__intro">Les sorties de la semaine, rien d'autre. <a class="lien" href="#recap">Récap par e-mail</a></p>
+    <p class="page-tete__intro calendrier__intro">Les sorties de la semaine, rien d'autre. <a class="lien" href="#recap">Récap par e-mail</a></p>
   </header>
   <div class="calendrier__corps">
     <div class="calendrier__principal">

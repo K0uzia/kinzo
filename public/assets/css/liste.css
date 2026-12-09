@@ -4,37 +4,18 @@
 
 /* Ma liste : tête, statuts en onglets-tuiles, réglages en commandes segmentées, grille d'affiches ou lignes. */
 .ma-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-block: var(--space-3) var(--space-6); }
+/* Tête commune (site.css, .page-tete), nombre de titres sur la ligne du titre. */
 .ma-liste__tete { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
-/* Titre du haut de page à la même échelle que les pages de Découvrir (listes.css), aligné à gauche ici. */
-.ma-liste__tete h1 { font-size: var(--titre-page-grand); }
 .ma-liste__total { font-weight: 600; color: var(--color-text-muted); }
 
-/* Statuts : onglets soulignés (libellé, nombre en Oswald à côté), comme le menu ; l'onglet courant porte le filet ambre,
-   un statut sans titre reste un lien, atténué. Les onglets passent à la ligne quand la place manque, jamais de défilement. */
+/* Statuts : onglets soulignés communs (site.css, .onglets-filtre). Les onglets passent à la ligne quand la place manque,
+   jamais de défilement. */
 .ma-liste__statuts { container-type: inline-size; }
-.ma-liste__statuts ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); border-bottom: 1px solid var(--color-line); }
 /* Les cinq statuts ne tiennent pas sur une rangée (téléphone) : trois puis deux, jamais un statut seul sur la seconde ;
    avec le texte agrandi, chacun prend la place de son texte. */
 @container (max-width: 28rem) {
   .ma-liste__statuts li { flex: 1 1 30%; }
 }
-.ma-liste__statuts a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-height: var(--target);
-  margin-bottom: -1px;
-  padding-block: var(--space-2) calc(var(--space-2) - 0.0625rem);
-  border-bottom: 0.1875rem solid transparent;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--color-text-muted);
-  transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
-}
-.ma-liste__statuts a:hover { border-bottom-color: var(--color-line-strong); color: var(--color-text); }
-.ma-liste__statuts a[aria-current="page"] { border-bottom-color: var(--color-marque-sur-fond); color: var(--color-text); }
-.ma-liste__nombre { font: 700 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text); }
-.ma-liste__statut--vide .ma-liste__nombre { font-weight: 400; color: var(--color-text-muted); }
 
 /* Réglages : commandes segmentées (vrais liens), choix courant en pastille claire dans un rail sombre. */
 .ma-liste__reglages { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-5); }
@@ -137,7 +118,8 @@
 .bienvenue__nom { font-size: var(--step-1); font-weight: 700; color: var(--color-text); }
 /* Côte à côte, l'un sous l'autre quand le texte agrandi ne laisse plus la place. */
 .bienvenue__actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-3); width: 100%; }
-.bienvenue__actions .bouton-secondaire, .bienvenue__actions .bouton-vu { width: 100%; min-height: 3.5rem; font-size: var(--step-0); }
+/* « Vu » à la taille du grand « Vu » des fiches (site.css, .bouton-vu--grand) ; « Pas vu » à côté, à la même taille. */
+.bienvenue__actions .bouton-secondaire, .bienvenue__actions .bouton-vu { width: 100%; min-height: 3.5rem; font-size: var(--step-1); }
 .bienvenue__vu { display: grid; }
 .bienvenue-fin__nombre { display: grid; justify-items: center; font-weight: 700; }
 

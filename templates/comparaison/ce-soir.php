@@ -106,10 +106,10 @@ $carte = static function (array $t, bool $vedette) use ($presents, $n): void {
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/ce-soir/', 'Ce soir']]]) ?>
 <?php partial('sous-nav', ['espace' => 'liste', 'courante' => '/ce-soir/', 'telephone' => true, 'centree' => true]) ?>
 <div class="conteneur ce-soir<?= $envoye ? ' ce-soir--envoye' : '' ?>">
-  <section class="ce-soir__tete" aria-labelledby="t-ce-soir">
+  <section class="ce-soir__tete page-tete" aria-labelledby="t-ce-soir">
     <h1 id="t-ce-soir">On regarde quoi ce soir&nbsp;?</h1>
 <?php if (!$envoye): ?>
-    <p class="ce-soir__intro">Coche qui est là et le temps que vous avez : Kinzo pioche dans vos listes À voir ce qui tient dans la soirée.</p>
+    <p class="page-tete__intro">Coche qui est là et le temps que vous avez : Kinzo pioche dans vos listes À voir ce qui tient dans la soirée.</p>
 <?php $formulaire() ?>
 <?php else: ?>
     <details class="ce-soir__reglage">

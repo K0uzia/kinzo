@@ -212,10 +212,10 @@ if ($candidats !== []) {
     </ol>
 <?php else: ?>
 <?php if ($total > 1): ?>
-    <nav class="liste-genre__filtres" aria-label="Filtrer les titres">
+    <nav class="liste-genre__filtres onglets-filtre" aria-label="Filtrer les titres">
       <ul>
 <?php foreach (L::FILTRES as $cle => $libelle): ?>
-        <li><a href="<?= e(L::adresse($liste, $cle)) ?>#titres"<?= $cle === $filtre ? ' aria-current="page"' : '' ?>><?= e($libelle) ?> <span class="liste-genre__nombre" data-listes-compte="<?= e($cle) ?>"><?= $compte[$cle] ?></span></a></li>
+        <li><a href="<?= e(L::adresse($liste, $cle)) ?>#titres"<?= $cle === $filtre ? ' aria-current="page"' : '' ?>><?= e($libelle) ?> <span class="onglets-filtre__nombre" data-listes-compte="<?= e($cle) ?>"><?= $compte[$cle] ?></span></a></li>
 <?php endforeach ?>
       </ul>
     </nav>

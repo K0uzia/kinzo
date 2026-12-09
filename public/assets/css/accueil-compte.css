@@ -77,7 +77,6 @@
     .reprise__nom { font: 700 clamp(1.75rem, 1rem + 2.5cqi, 2.75rem)/1.05 var(--font-titres); }
     .reprise__suivant { font-size: var(--step-1); }
     .reprise__meta { font-size: var(--step-0); }
-    .reprise__vu { min-height: 3.25rem; padding-inline: var(--space-4); font-size: var(--step-0); }
   }
 }
 @media (min-width: 64rem) {
@@ -137,7 +136,6 @@
 .semaine__grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-5) clamp(2rem, 5vw, 5rem); }
 .semaine__grille--seule { grid-template-columns: minmax(0, 1fr); }
 .semaine .titre-ligne { margin-bottom: var(--space-4); }
-.semaine h2, .avoir-bloc h2, .raccourcis h2, .reprise-bloc h2, .suivi-salut h2 { font-size: var(--step-1); }
 .suivi-semaine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
 .suivi-semaine div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); }
 .suivi-semaine div + div { padding-left: var(--space-4); border-left: 1px solid var(--color-line); }

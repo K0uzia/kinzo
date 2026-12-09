@@ -76,7 +76,6 @@
 
 /* Zone des résultats : titre et phrase d'état à gauche, affichage à droite. */
 .recherche__resultats { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
-.recherche__resultats h2 { font-size: var(--step-1); }
 .recherche__resultats[aria-busy="true"] .resultats { opacity: 0.6; transition: opacity var(--duration-fast) var(--ease); }
 .recherche__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3) var(--space-5); }
 .recherche__entete { display: grid; gap: var(--space-1); min-width: 0; }

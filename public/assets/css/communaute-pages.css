@@ -223,16 +223,11 @@
 }
 /* Un ou deux titres : affiches agrandies, centrées. */
 .favoris__affiches--peu > li { flex-basis: min(100%, 14rem); }
-.favoris__vide { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); margin: var(--space-4) auto 0; text-align: center; }
-.favoris__vide > * { margin: 0; }
-.favoris__vide p { color: var(--color-text-muted); }
-.favoris__vide-coeur { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: var(--radius-pill); color: var(--color-marque-sur-fond); background: var(--color-marque-soft); corner-shape: round; }
-.favoris__vide-coeur .ico { width: 3rem; height: 3rem; }
-.favoris__vide-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-5); }
+/* États vides : composant commun (site.css, .suivi-vide). */
 
 /* Explorer : tris en onglets, première liste en largeur, pages en vrais liens. */
 .explorer__conditions { font-size: var(--step--1); }
-.explorer__synthese { margin: 0; text-align: center; color: var(--color-text-muted); }
+.explorer__synthese { margin: 0; color: var(--color-text-muted); }
 .explorer__pages { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 /* Défis publics (Explorer) et défis en favori : cartes de /defis/, même écart que les cartes de listes voisines. */
 .explorer__defis { scroll-margin-top: calc(var(--entete-h) + var(--space-3)); }
@@ -279,13 +274,10 @@
 .explorer__numeros a { display: grid; place-items: center; min-width: var(--target); min-height: var(--target); border-radius: var(--radius); font-weight: 700; text-decoration: none; color: var(--color-text-muted); }
 .explorer__numeros a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .explorer__numeros a[aria-current] { color: var(--color-bouton-texte); background: var(--color-bouton); }
-.favoris__filtres ul { justify-content: center; }
 @media (max-width: 47.99rem) {
   .liste-gestion__outils > * { flex: 1 1 8rem; }
   .liste-gestion__ouvrir { justify-content: center; width: 100%; }
   .liste-gestion__volet--danger:not([open]) { margin-left: 0; }
-  .favoris__filtres ul { gap: 0 var(--space-3); }
-  .favoris__filtres .liste-genre__nombre { display: none; }
   .liste-perso-page__meta > span:last-child { flex-basis: 100%; }
   .liste-perso-page__meta > span:last-child::before { display: none; }
 

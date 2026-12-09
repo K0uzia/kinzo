@@ -35,9 +35,9 @@ $mosaique = static function (string $slug, string $type, string $classe) use ($a
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/incontournables/', 'Incontournables']]]) ?>
 <?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/incontournables/']) ?>
 <div class="conteneur listes">
-  <header class="listes__tete">
+  <header class="page-tete">
     <h1>Incontournables</h1>
-    <p class="listes__intro">Des listes toutes faites par genre. Coche ce que tu as vu, regarde où tu en es.</p>
+    <p class="page-tete__intro">Des listes toutes faites par genre. Coche ce que tu as vu, regarde où tu en es.</p>
   </header>
 <?php if ($commencees !== []):
     $vedette = (string) array_key_first($commencees);

@@ -36,7 +36,6 @@
 .vs-chiffres .profil-billet__chiffres .chiffre { display: flex; align-items: flex-end; min-height: clamp(3rem, 2.25rem + 3vw, 4.75rem); line-height: 1; }
 .vs-bloc { display: grid; gap: var(--space-3); }
 .vs-bloc .titre-ligne { margin-bottom: 0; }
-.vs-bloc h2 { font-size: var(--step-1); }
 /* Un des deux sans titre : une phrase centrée à la place du duel. */
 .vs-rien { justify-items: center; padding-block: var(--space-4); text-align: center; }
 .vs-rien p { max-width: 46ch; margin: 0; }
@@ -77,7 +76,6 @@
 /* Après « Trouver », la page s'ouvre sur son titre (ancre #t-ce-soir, sans le fil d'Ariane), sous l'en-tête collant :
    le formulaire replié laisse les idées juste dessous. */
 .ce-soir__tete h1 { scroll-margin-top: var(--space-3); }
-.ce-soir__intro { max-width: 46ch; margin: 0; }
 .ce-soir__formulaire { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); width: min(100%, 42rem); margin-top: var(--space-2); text-align: left; }
 .ce-soir__groupe { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
 .ce-soir__groupe legend { margin-bottom: var(--space-2); padding: 0; font: 700 var(--step-1)/1.2 var(--font-titres); }

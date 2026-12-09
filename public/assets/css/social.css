@@ -14,8 +14,7 @@
 /* Page Amis (refonte du 2026-12-06) : une colonne sur téléphone (tête, demandes, ajout, amis) ; sur grand écran,
    demandes et amis à gauche, ajout et membres bloqués dans une colonne à droite. */
 .amis { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
-.amis-tete { display: grid; gap: var(--space-2); }
-.amis-tete__resume { margin: 0; font-size: var(--step-1); color: var(--color-text-muted); }
+/* Tête : composant commun (site.css, .page-tete). */
 .amis-tete__attente { color: var(--color-marque-sur-fond); }
 .amis-tete__ajout { justify-self: start; min-height: var(--target); }
 
@@ -68,14 +67,10 @@ a.demande__pseudo:hover { text-decoration-color: currentColor; }
 /* Mes amis : titre, tri en boutons segmentés, recherche, grille de cartes. */
 .amis-mes { display: grid; gap: var(--space-3); }
 .amis-mes__tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
-.amis-mes h2 { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--step-1); }
+.amis-mes h2 { display: flex; align-items: baseline; gap: var(--space-2); }
 .amis-mes__nombre { font: 600 var(--step-0)/1 var(--font-ui); color: var(--color-text-muted); }
 .amis-mes__aide { max-width: var(--measure); margin: 0; }
 .amis-mes__rien { margin: 0; padding: var(--space-5) var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-grand); text-align: center; color: var(--color-text-muted); }
-.amis-tri { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-pill); }
-.amis-tri__choix { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 600; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
-.amis-tri__choix:hover { color: var(--color-text); }
-.amis-tri__choix[aria-current] { font-weight: 700; color: var(--color-text); background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
 .amis-filtre { display: grid; grid-template-columns: minmax(0, 24rem); gap: var(--space-1); }
 .amis-filtre[hidden] { display: none; }
 .amis-filtre__libelle { font-weight: 600; }
@@ -174,7 +169,7 @@ a.demande__pseudo:hover { text-decoration-color: currentColor; }
   .ami-carte__pied { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ami-carte, .ami-carte__pseudo a, a.demande__pseudo, .amis-tri__choix, .ami-menu__bouton, .ami-menu__entree, .amis-bloques__titre .ico { transition: none; }
+  .ami-carte, .ami-carte__pseudo a, a.demande__pseudo, .ami-menu__bouton, .ami-menu__entree, .amis-bloques__titre .ico { transition: none; }
   .ami-carte:hover, .ami-carte:focus-within { transform: none; }
   .ami-menu__panneau { animation: none; }
 }
@@ -213,4 +208,6 @@ a.demande__pseudo:hover { text-decoration-color: currentColor; }
 
 @media (max-width: 47.99rem) {
   .binome__rangee { grid-template-columns: minmax(0, 1fr); }
+  /* Tri sur toute la largeur, comme les autres commandes segmentées sur téléphone. */
+  .amis-tri { flex-basis: 100%; }
 }

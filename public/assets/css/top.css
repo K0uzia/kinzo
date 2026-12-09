@@ -6,14 +6,7 @@
 .top { display: grid; gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
 .top__tete { display: grid; gap: var(--space-3); }
 .top__tete .message { margin: 0; }
-/* Choix du top : quatre liens, page courante soulignée (jamais un fond derrière le lien). */
-.top-choix ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--color-line); }
-.top-choix a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); margin-bottom: -1px; padding-inline: var(--space-1); border-bottom: 3px solid transparent; font-weight: 700; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
-.top-choix a:hover { border-bottom-color: var(--color-line-strong); color: var(--color-text); }
-.top-choix a[aria-current="page"] { border-bottom-color: var(--color-marque-sur-fond); color: var(--color-text); }
-.top-choix__n { font-size: var(--step--1); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-.top-vide { margin-inline: auto; }
-.top-vide__titre { font-size: var(--step-1); }
+/* Choix du top (films, séries, anime, mixte) : commande segmentée commune (site.css, .segment). */
 .top-classement { display: grid; gap: var(--space-3); }
 .top-message { margin: 0; font-weight: 600; }
 .top-message[hidden] { display: none; }
@@ -110,7 +103,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .top-ligne, .top-ligne__affiche, .top-ligne__poignee, .top-ligne__bouton, .top-choix a { transition: none; }
+  .top-ligne, .top-ligne__affiche, .top-ligne__poignee, .top-ligne__bouton { transition: none; }
 }
 @media (forced-colors: active) {
   .top-ligne[data-reord-saisi], .top-ligne[data-reord-glisse] { outline: var(--filet-fort) solid Highlight; }

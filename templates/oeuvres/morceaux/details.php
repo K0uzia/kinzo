@@ -169,9 +169,9 @@ $rangee = static fn (array $titres, string $id, string $nom, string $niveau, str
 <?php endif ?>
 <?php if ($onglets): ?>
     <div class="liees" data-onglets>
-      <div class="liees__onglets" role="tablist" aria-label="Titres liés" hidden>
-        <button class="liees__onglet" type="button" role="tab" id="onglet-recommandes" aria-controls="panneau-recommandes" aria-selected="true">Si tu as aimé</button>
-        <button class="liees__onglet" type="button" role="tab" id="onglet-similaires" aria-controls="panneau-similaires" aria-selected="false" tabindex="-1">Dans le même esprit</button>
+      <div class="liees__onglets segment" role="tablist" aria-label="Titres liés" hidden>
+        <button type="button" role="tab" id="onglet-recommandes" aria-controls="panneau-recommandes" aria-selected="true">Si tu as aimé</button>
+        <button type="button" role="tab" id="onglet-similaires" aria-controls="panneau-similaires" aria-selected="false" tabindex="-1">Dans le même esprit</button>
       </div>
       <div class="liees__panneau" id="panneau-recommandes" data-onglet-panneau>
 <?= $rangee($recommandations, 't-recommandes', 'Si tu as aimé', 'h3', 'Ce que regardent aussi les personnes qui ont vu ' . $titre . '.') ?>

@@ -40,7 +40,7 @@ $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
 <?php endif ?>
 <?php if ($n === 0 && $moi): ?>
   <section class="listes-perso__accueil" aria-labelledby="t-premiere">
-    <span class="favoris__vide-coeur" aria-hidden="true"><?php partial('icone', ['nom' => 'listes']) ?></span>
+    <span class="suivi-vide__icone" aria-hidden="true"><?php partial('icone', ['nom' => 'listes']) ?></span>
     <h2 id="t-premiere">Range tes titres à ta façon</h2>
     <p>Une envie, un thème, un marathon à faire : une liste rien qu'à toi, à partager avec tes amis ou avec tous les membres. Par exemple <em>Marathon Ghibli</em>, <em>À voir à deux</em> ou <em>Les films de Noël</em>.</p>
   </section>

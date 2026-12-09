@@ -157,7 +157,7 @@ $ok(preg_match('#<li><a href="/">Accueil</a></li>\s*<li><a href="/liste/">Ma lis
 // ---------------------------------------------------------------- B : Défis rangé sous Découvrir
 foreach ([['/incontournables/', [ListesController::class, 'index'], 'Incontournables'], ['/explorer/', [CommunauteController::class, 'explorer'], 'Listes des membres'], ['/defis/', [DefisController::class, 'index'], 'Défis']] as [$adresse, $action, $nom]) {
     [$html, $e] = $page($adresse, $action);
-    $sous = $entre($html, '<nav class="conteneur sous-nav sous-nav--centree" aria-label="Découvrir">', '</nav>');
+    $sous = $entre($html, '<nav class="conteneur sous-nav" aria-label="Découvrir">', '</nav>');
     preg_match_all('#<a href="([^"]+)"#', $sous, $m);
     $ok($e === null && $m[1] === ['/incontournables/', '/explorer/', '/defis/'] && str_contains($sous, '<a href="' . $adresse . '" aria-current="page">' . $nom),
         $adresse . ' : sous-navigation Découvrir (Incontournables, Listes des membres, Défis), onglet courant marqué');
@@ -234,7 +234,7 @@ $_SESSION['geste'] = null;
 $suite = GesteAttente::appliquer($neuf);
 $ligne = Db::run('SELECT statut FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$neuf, 'film', 500])->fetchColumn();
 $ok($suite === '/film/500/' && $ligne === 'vu' && ($_SESSION['geste']['message'] ?? '') === 'C\'est noté : Le Film est coché.' && is_string($_SESSION['geste']['jeton'] ?? null)
-    && ($_SESSION['geste']['lien']['href'] ?? '') === '/bienvenue/', 'confirmation : film coché, retour sur sa fiche, « C\'est noté : Le Film est coché. », Annuler et Remplir ton historique');
+    && ($_SESSION['geste']['lien']['href'] ?? '') === '/bienvenue/', 'confirmation : film coché, retour sur sa fiche, « C\'est noté : Le Film est coché. », Annuler et Remplir ma liste');
 $ok(GesteAttente::appliquer($neuf) === null && (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ?', [$neuf])->fetchColumn() === 1, 'geste appliqué une seule fois');
 GesteAttente::garder('ajout', '/serie/100/');
 $_SESSION['membre-geste']['expire'] = time() - 1;

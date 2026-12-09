@@ -180,7 +180,7 @@ final class GesteAttente
         if (($r['etat'] ?? '') === 'ok' && $cible !== null && is_string($r['jeton'] ?? null)) {
             // Premier passage : la suite proposée dans la phrase, remplir son historique (Bienvenue).
             Geste::retenir($cible, 'C\'est noté : ' . ($coche ? $quoi . ' est coché.' : $titre . ' est dans Ma liste, dans « À voir ».'), (string) $r['jeton'], $g['retour'],
-                ['href' => '/bienvenue/', 'texte' => 'Remplir ton historique en 2 minutes', 'detail' => '']);
+                ['href' => '/bienvenue/', 'texte' => 'Remplir ma liste', 'detail' => '']);
         } elseif (($r['etat'] ?? '') === 'deja') {
             Session::flash('C\'est noté : ' . $quoi . ($coche ? ' est déjà coché.' : ' est déjà dans Ma liste.'), 'succes');
         } else {

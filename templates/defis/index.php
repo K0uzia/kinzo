@@ -29,9 +29,9 @@ $nombre = static fn (array $d, int $n): string => Defis::objectifTexte($d, $n);
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/defis/', 'Défis']]]) ?>
 <?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/defis/']) ?>
 <div class="conteneur defis">
-  <header class="listes__tete">
+  <header class="page-tete">
     <h1>Défis</h1>
-    <p class="listes__intro">Un thème, une période, tes amis. Coche ce que tu regardes, décroche des badges.</p>
+    <p class="page-tete__intro">Un thème, une période, tes amis. Coche ce que tu regardes, décroche des badges.</p>
     <p class="defis__lancer-haut"><a class="bouton-secondaire" href="/defis/?lancer=1#lancer" data-fenetre-volet="lancer"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Lancer un défi</a></p>
   </header>
 <?php if ($moisCourant !== null):

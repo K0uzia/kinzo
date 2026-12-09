@@ -47,9 +47,11 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
 <?php if (!$jamais): ?>
   <div class="stats-tete">
     <nav class="stats-periodes" aria-label="Période">
+      <ul class="segment">
 <?php foreach (Stats::PERIODES as $cle => $libelle): ?>
-      <a class="stats-periode" href="/stats/<?= $cle === 'tout' ? '' : '?periode=' . e($cle) ?>"<?= $cle === $periode ? ' aria-current="true"' : '' ?>><?= e($libelle) ?></a>
+        <li><a href="/stats/<?= $cle === 'tout' ? '' : '?periode=' . e($cle) ?>"<?= $cle === $periode ? ' aria-current="true"' : '' ?>><?= e($libelle) ?></a></li>
 <?php endforeach ?>
+      </ul>
     </nav>
   </div>
 <?php endif ?>

@@ -194,7 +194,7 @@ $liste = static function (string $nom, string $libelle, array $options, string $
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/recherche/', 'Recherche']]]) ?>
 <div class="conteneur recherche" data-recherche-page<?= $visiteur ? '' : ' data-membre' ?>>
-  <h1>Recherche</h1>
+  <header class="page-tete"><h1>Recherche</h1></header>
   <form class="recherche__formulaire" action="/recherche/" method="get" role="search" autocomplete="off" data-recherche-filtres>
     <label for="q">Titre d'un film, d'une série ou d'un anime</label>
     <div class="recherche__ligne">

@@ -34,7 +34,7 @@
 /* Sous-navigation d'un espace (partials/sous-nav) : un composant à elle, distinct des onglets soulignés des filtres et
    statuts de la page (revue visuelle du 2026-12-08) : pastilles à contour, la page courante à contour double ambre et
    texte plein, jamais en aplat (réservé aux segments et filtres de Ma liste, seconde revue du 2026-12-08) ; centrée
-   sous un titre centré (Découvrir). */
+   sous un titre centré (Ce soir). */
 .sous-nav { margin-block: var(--space-2) var(--space-3); }
 /* Pastilles de 36 px de haut (24 px au moins, WCAG 2.5.8), serrées : les trois de Découvrir tiennent sur une ligne dès 375 px (390 px mesuré). */
 .sous-nav ul { display: flex; flex-wrap: wrap; gap: 0.25rem; list-style: none; margin: 0; padding: 0; }

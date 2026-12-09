@@ -122,7 +122,7 @@
 .navigation-fiches__element--precedent .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(-0.25rem); }
 .navigation-fiches__element--suivant .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(0.25rem); }
 .navigation-fiches__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
-.navigation-fiches__sens { font-size: var(--step--1); font-weight: 600; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.navigation-fiches__sens { font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
 .navigation-fiches__titre { font-weight: 700; overflow-wrap: anywhere; }
 .fiche-section { padding-block: clamp(2.5rem, 1.5rem + 3vw, 4rem); }
 .fiche-section--bande { background: var(--color-surface); }
@@ -276,21 +276,9 @@
 .bande-annonce__note { color: var(--color-text-muted); }
 .liees { position: relative; margin-top: var(--space-5); }
 .fiche-tete + .liees { margin-top: 0; }
-.liees__onglets { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); padding-right: 6.5rem; }
+/* Onglets des titres liés : commande segmentée commune (site.css), à l'écart des flèches de la rangée (6,5 rem). */
+.liees__onglets { max-width: calc(100% - 6.5rem); margin-bottom: var(--space-3); }
 .liees__onglets[hidden], .liees__panneau[hidden] { display: none; }
-.liees__onglet {
-  min-height: var(--target);
-  padding: 0.5rem 1.125rem;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font: 700 var(--step-0)/1.2 var(--font-ui);
-  color: var(--color-text);
-  background: transparent;
-  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
-  cursor: pointer;
-}
-.liees__onglet:hover { border-color: var(--color-text); }
-.liees__onglet[aria-selected="true"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
 .liees[data-onglets-pret] .liee__titre { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
 .liees[data-onglets-pret] .fiche-tete--petite { position: absolute; top: 0; right: 0; margin: 0; }
 .liees__panneau:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
@@ -621,9 +609,8 @@
   .saisons-choix__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); overflow: visible; }
   .saison-pastille { grid-template-columns: minmax(0, 1fr); min-width: 0; }
   .saison-pastille__nom { flex-wrap: wrap; white-space: normal; }
-  .liees[data-onglets-pret] .liees__onglets { padding-right: 0; }
+  .liees[data-onglets-pret] .liees__onglets { max-width: 100%; }
   .liees[data-onglets-pret] .fiche-tete--petite { display: none; }
-  .liees__onglet { padding-inline: 0.875rem; font-size: var(--step--1); }
 }
 /* Épisode suivant (le prochain à regarder) : mis en avant par son cadre, son fond, l'étiquette « À suivre », son numéro
    aux couleurs de la marque et un titre plus grand ; sur téléphone, seule carte en colonne (miniature sur toute la largeur). */

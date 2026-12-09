@@ -45,21 +45,22 @@ $sectionDefis = static function () use ($defis, $participants, $apercusDefis, $m
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/explorer/', App\Navigation\Navigation::LISTES_MEMBRES]]]) ?>
 <?php partial('sous-nav', ['espace' => 'decouvrir', 'courante' => '/explorer/']) ?>
 <div class="conteneur explorer">
-  <header class="listes-perso__tete">
+  <header class="page-tete">
     <h1><?= e(App\Navigation\Navigation::LISTES_MEMBRES) ?></h1>
-    <p class="listes-perso__resume">Les listes<?= $defis !== [] ? ' et les défis publics' : ' publiques' ?> des membres de Kinzo. Vote pour <?= $defis !== [] ? 'ce qui te plaît' : 'celles qui te plaisent' ?>, signale ce qui n'a rien à faire ici.</p>
+    <p class="page-tete__intro">Les listes<?= $defis !== [] ? ' et les défis publics' : ' publiques' ?> des membres de Kinzo. Vote pour <?= $defis !== [] ? 'ce qui te plaît' : 'celles qui te plaisent' ?>, signale ce qui n'a rien à faire ici.</p>
     <p class="explorer__conditions"><a class="lien" href="/mentions/#publier">Conditions de publication</a></p>
   </header>
 <?php if ($total === 0): ?>
-  <section class="favoris__vide" aria-labelledby="t-vide">
+  <section class="suivi-vide" aria-labelledby="t-vide">
+    <span class="suivi-vide__icone" aria-hidden="true"><?php partial('icone', ['nom' => 'listes']) ?></span>
     <h2 id="t-vide">Aucune liste publique pour l'instant</h2>
-    <p>Rends une de tes listes publique pour ouvrir le bal : elle arrivera ici.</p>
-    <p class="favoris__vide-actions"><a class="bouton" href="/@<?= e(rawurlencode($pseudo)) ?>/listes/">Mes listes</a></p>
+    <p class="suivi-vide__texte">Rends une de tes listes publique pour ouvrir le bal : elle arrivera ici.</p>
+    <p class="actions"><a class="bouton" href="/@<?= e(rawurlencode($pseudo)) ?>/listes/">Mes listes</a></p>
   </section>
 <?php $sectionDefis() ?>
 <?php else: ?>
-  <nav class="liste-genre__filtres explorer__tris" aria-label="Classer les listes">
-    <ul>
+  <nav class="explorer__tris" aria-label="Classer les listes">
+    <ul class="segment">
 <?php foreach (C::TRIS as $cle => $libelle): ?>
       <li><a href="<?= e(C::adresse($cle)) ?>"<?= $cle === $tri ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
 <?php endforeach ?>

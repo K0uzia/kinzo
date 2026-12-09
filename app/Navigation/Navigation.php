@@ -111,14 +111,15 @@ final class Navigation
     /**
      * Sous-navigations : espace => [nom du repère, adresse => libellé, centrée, adresses montrées avec la barre du bas
      * seulement] ; onglets absents tant que leur migration n'est pas appliquée (Listes des membres : 490, Défis : 510).
-     * Centrée : sur les pages au titre centré.
+     * Centrée : sur les pages au titre centré (aucun espace aujourd'hui : têtes de page à gauche, site.css .page-tete ;
+     * Ce soir, au titre centré, le demande elle-même).
      * @return array<string, array{nom: string, liens: array<string, string>, centree: bool, telephone: list<string>}>
      */
     public static function sousNavigations(): array
     {
         $communaute = class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
         return [
-            'decouvrir' => ['nom' => 'Découvrir', 'centree' => true, 'telephone' => [], 'liens' => ['/incontournables/' => 'Incontournables']
+            'decouvrir' => ['nom' => 'Découvrir', 'centree' => false, 'telephone' => [], 'liens' => ['/incontournables/' => 'Incontournables']
                 + ($communaute ? ['/explorer/' => self::LISTES_MEMBRES] : [])
                 + (\App\Defis\Defis::actif() ? ['/defis/' => 'Défis'] : [])],
             'liste' => ['nom' => 'Ma liste', 'centree' => false, 'telephone' => ['/ce-soir/'],

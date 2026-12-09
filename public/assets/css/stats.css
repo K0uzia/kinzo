@@ -11,11 +11,8 @@
 .mes-stats__bloc { display: grid; gap: var(--space-3); padding-block: 0; }
 
 /* ------------------------------------------------------------ tête et période */
+/* Période : commande segmentée commune (site.css, .segment), comme tout choix exclusif d'une liste (tri, type, affichage). */
 .stats-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-3); }
-.stats-periodes { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
-.stats-periode { display: inline-flex; flex: 1 1 auto; justify-content: center; align-items: center; min-height: var(--target); padding: 0 var(--space-3); border-radius: var(--radius); font-weight: 600; text-decoration: none; text-align: center; color: var(--color-text); transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
-.stats-periode:hover { background: var(--color-surface-2); }
-.stats-periode[aria-current] { color: var(--color-bouton-texte); background: var(--color-bouton); }
 .stats > .stats-billet { margin-top: calc(var(--space-5) - var(--space-6)); }
 
 /* ------------------------------------------------------------ billet héros */
@@ -259,7 +256,6 @@
   .stats-billet__compte { font-size: var(--step-2); }
   .stats-tete { align-items: start; flex-direction: column; }
   .stats-periodes { width: 100%; }
-  .stats-periode { padding: 0 var(--space-2); font-size: var(--step--1); }
   .stats-classement__ligne { grid-template-columns: 2ch minmax(0, 1fr) auto; grid-template-areas: "rang nom duree" ". barre barre"; row-gap: var(--space-1); }
   .stats-classement__rang { grid-area: rang; }
   .stats-classement__nom { grid-area: nom; }

@@ -46,9 +46,9 @@ $messageEn = static fn (string $cle): bool => $message !== null && $message['cib
 <?php $montrees = array_filter(array_keys(Top::LISTES), static fn (string $cle): bool => $moi || $cle === $liste || ($comptes[$cle] ?? 0) > 0); ?>
 <?php if (count($montrees) > 1): ?>
     <nav class="top-choix" aria-label="Choix du top">
-      <ul>
+      <ul class="segment">
 <?php foreach (Top::LISTES as $cle => $libelle): if (!$moi && $cle !== $liste && ($comptes[$cle] ?? 0) === 0) continue; ?>
-        <li><a href="<?= e(AvisController::adresseTop($p, $cle)) ?>"<?= $cle === $liste ? ' aria-current="page"' : '' ?>><?= e($libelle) ?> <span class="top-choix__n"><?= $comptes[$cle] ?? 0 ?><span class="sr"> sur 10</span></span></a></li>
+        <li><a href="<?= e(AvisController::adresseTop($p, $cle)) ?>"<?= $cle === $liste ? ' aria-current="page"' : '' ?>><?= e($libelle) ?> <span class="segment__nombre"><?= $comptes[$cle] ?? 0 ?><span class="sr"> sur 10</span></span></a></li>
 <?php endforeach ?>
       </ul>
     </nav>
@@ -57,6 +57,7 @@ $messageEn = static fn (string $cle): bool => $message !== null && $message['cib
 <?php if ($titres === []): ?>
   <section class="suivi-vide top-vide" aria-labelledby="t-vide">
 <?php if ($moi): ?>
+    <span class="suivi-vide__icone" aria-hidden="true"><?php partial('icone', ['nom' => 'stats']) ?></span>
     <h2 class="top-vide__titre" id="t-vide">Ton top 10 <?= e($nom) ?> est vide.</h2>
     <p class="suivi-vide__texte">Ouvre la fiche d'un titre de ta liste : « Ajouter à mon top » le place ici, puis tu le ranges.</p>
     <a class="bouton" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a>

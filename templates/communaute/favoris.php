@@ -55,24 +55,24 @@ $adresse = static fn (string $t, bool $tout = false): string => $profilAdresse .
   <p class="listes-perso__resume favoris__resume"><?= $total ?> <?= $total > 1 ? 'favoris' : 'favori' ?> : <?= e(implode(', ', $parties)) ?>.<?php if ($chezMoi): ?> <?= $total > 1 ? 'Ils se' : 'Il se' ?> montre<?= $total > 1 ? 'nt' : '' ?> sur <a class="lien" href="<?= e($profilAdresse) ?>">ton profil</a>, à qui peut le voir.<?php endif ?></p>
 <?php endif ?>
 <?php if ($total === 0 && !$chezMoi): ?>
-  <section class="favoris__vide" aria-labelledby="t-vide">
-    <span class="favoris__vide-coeur" aria-hidden="true"><?= $coeur ?></span>
+  <section class="suivi-vide" aria-labelledby="t-vide">
+    <span class="suivi-vide__icone" aria-hidden="true"><?= $coeur ?></span>
     <h2 id="t-vide"><?= e((string) $profil['pseudo']) ?> n'a encore rien mis de côté</h2>
-    <p>Ses films, séries, anime, listes et défis en favori apparaîtront ici.</p>
+    <p class="suivi-vide__texte">Ses films, séries, anime, listes et défis en favori apparaîtront ici.</p>
   </section>
 <?php elseif ($total === 0): ?>
-  <section class="favoris__vide" aria-labelledby="t-vide">
-    <span class="favoris__vide-coeur" aria-hidden="true"><?= $coeur ?></span>
+  <section class="suivi-vide" aria-labelledby="t-vide">
+    <span class="suivi-vide__icone" aria-hidden="true"><?= $coeur ?></span>
     <h2 id="t-vide">Rien de côté pour l'instant</h2>
-    <p>Touche le cœur d'une fiche ou d'une liste pour la garder ici.</p>
-    <p class="favoris__vide-actions"><a class="bouton" href="/recherche/">Chercher un titre</a><a class="lien-fleche" href="/explorer/">Voir les listes des membres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
+    <p class="suivi-vide__texte">Touche le cœur d'une fiche ou d'une liste pour la garder ici.</p>
+    <p class="actions"><a class="bouton" href="/recherche/">Chercher un titre</a><a class="lien-fleche" href="/explorer/">Voir les listes des membres<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
   </section>
 <?php else: ?>
 <?php if (count($filtres) > 2): ?>
-    <nav class="liste-genre__filtres favoris__filtres" aria-label="Filtrer les favoris">
-      <ul>
+    <nav class="favoris__filtres" aria-label="Filtrer les favoris">
+      <ul class="segment">
 <?php foreach ($filtres as $cle => [$libelle, $n]): ?>
-        <li><a href="<?= e($adresse($cle)) ?>"<?= $cle === $type ? ' aria-current="page"' : '' ?>><?= e($libelle) ?> <span class="liste-genre__nombre"><?= $n ?></span></a></li>
+        <li><a href="<?= e($adresse($cle)) ?>"<?= $cle === $type ? ' aria-current="page"' : '' ?>><?= e($libelle) ?> <span class="segment__nombre"><?= $n ?></span></a></li>
 <?php endforeach ?>
       </ul>
     </nav>
