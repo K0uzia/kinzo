@@ -110,6 +110,35 @@
     });
   }
 
+  /** Mouvement réduit : préférence de l'appareil, ou réglage d'affichage du site (panneau, data-pref-mouvement). */
+  const reduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.prefMouvement === 'reduit';
+
+  /**
+   * Case d'une liste qui change de hauteur sans saut (« À cocher » de l'accueil : carte partie qui se referme sur la phrase
+   * du geste, carte revenue après « Annuler ») : son haut ne bouge pas, seul ce qui est dessous suit, en douceur
+   * (accueil-compte.css, data-case-bouge, moins de 300 ms). depuis : hauteur affichée juste avant. Aucun minuteur sur la
+   * phrase : seule la hauteur s'anime. Mouvement réduit : la nouvelle hauteur tout de suite.
+   */
+  function redimensionner(li, depuis) {
+    li.style.minHeight = '';
+    const vers = li.getBoundingClientRect().height;
+    if (Math.abs(vers - depuis) < 1 || reduit()) return;
+    li.style.height = `${depuis}px`;
+    li.getBoundingClientRect();
+    li.setAttribute('data-case-bouge', '');
+    li.style.height = `${vers}px`;
+    const fin = (e) => {
+      if (e && (e.target !== li || e.propertyName !== 'height')) return;
+      li.removeEventListener('transitionend', fin);
+      clearTimeout(filet);
+      li.removeAttribute('data-case-bouge');
+      li.style.height = '';
+    };
+    // Transition coupée (réglage changé entre-temps) : la hauteur est rendue quand même.
+    const filet = setTimeout(fin, 450);
+    li.addEventListener('transitionend', fin);
+  }
+
   /** Repère, dans la page actuelle, de l'élément de la page relue (zone, id ou classe unique). */
   function semblable(el) {
     if (el.dataset.zone) return document.querySelector(`[data-zone="${CSS.escape(el.dataset.zone)}"]`);
@@ -255,7 +284,7 @@
     // « À cocher » d'un défi), la phrase du geste prend sa place, dans une ligne à elle.
     const ligne = form && form.isConnected ? form.closest('li') : null;
     const place = ligne && ligne.parentElement.id && ligne.closest(ZONE)
-      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne), boite: ligne.getBoundingClientRect(), haut: hautDe(ligne) } : null;
+      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne), boite: ligne.getBoundingClientRect(), haut: hautDe(ligne), phrase: ligne.matches('.geste-ligne') } : null;
     // Zone du formulaire utilisé : son équivalent relu dans une autre zone, quand la sienne reste (série cochée dans
     // « À cocher » qui monte dans « Reprendre », hors de l'écran), n'est pas sa place : le formulaire compte comme parti,
     // sinon la page le suivrait et sauterait.
@@ -371,13 +400,17 @@
       const refait = defait && [...document.forms].find((f) => !f.hidden && f.matches('form[data-suivi]') && cleForm(f) === defait.cle);
       const envoi = refait && refait.querySelector('[type="submit"]');
       const porte = secours && document.getElementById(secours.id);
-      // Ligne de la phrase posée dans la case même de la carte partie (même place dans la grille, même largeur) : elle
-      // garde la hauteur et la place à l'écran de la carte jusqu'à l'action suivante ; rien ne bouge autour.
-      const caseRepli = repli && place && repli.matches('li') ? repli.getBoundingClientRect() : null;
-      const caseGardee = !!caseRepli && Math.abs(caseRepli.left - place.boite.left) < 1 && Math.abs(caseRepli.width - place.boite.width) < 1;
+      // Ligne de la phrase posée dans la case même de la carte partie (même place dans la grille, même largeur) : son haut
+      // garde la place à l'écran de la carte, puis la case se referme en douceur sur la phrase et « Annuler » (redimensionner).
+      const memeCase = (el) => { const r = el.getBoundingClientRect(); return Math.abs(r.left - place.boite.left) < 1 && Math.abs(r.width - place.boite.width) < 1; };
+      const caseGardee = !!(repli && place && repli.matches('li')) && memeCase(repli);
       if (caseGardee) repli.style.minHeight = `${place.boite.height}px`;
+      // « Annuler » depuis cette ligne : la carte revenue dans la même case garde son haut et regrandit en douceur.
+      const revenue = place && place.phrase && !repli ? (document.getElementById(place.liste) || { children: [] }).children[place.rang] : null;
+      const caseRevenue = !!revenue && !revenue.matches('.geste-ligne') && memeCase(revenue);
       const garde = envoi && envoi.getClientRects().length ? [envoi, defait.haut]
         : caseGardee ? [repli, place.haut]
+        : caseRevenue ? [revenue, place.haut]
         : cible && haut !== null && (cible === equivalent || (repli && repli.contains(cible))) ? [cible, haut]
           : (porte && porte.getClientRects().length ? [porte, secours.haut] : null);
       if (garde) {
@@ -385,6 +418,8 @@
         const ecart = hautDe(garde[0]) - garde[1];
         if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
       }
+      if (caseGardee) redimensionner(repli, place.boite.height);
+      if (caseRevenue) redimensionner(revenue, place.boite.height);
       if (cible) {
         cible.focus({ preventScroll: true });
         // Champ en erreur, ou rien de gardé (phrase posée ailleurs) : amené à l'écran s'il en sort, au plus près.

@@ -60,8 +60,13 @@
 .reprise__vu { gap: var(--space-2); white-space: nowrap; }
 /* Phrase du geste sous le bouton utilisé (alignée sur lui), sur toute la largeur de la carte pour avoir la place. */
 .reprise__corps > .geste { justify-content: flex-end; grid-row: 3; grid-column: 1 / -1; margin: 0; text-align: right; }
-/* Série cochée qui monte dans « Reprendre » (zones.js) : sa case garde la phrase du geste et « Annuler », au centre. */
-.reprise > .geste-ligne { display: grid; place-content: center; padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); text-align: center; }
+/* Série cochée qui monte dans « Reprendre » (zones.js) : sa case se referme en douceur sur une ligne compacte, la phrase
+   du geste et « Annuler » en haut (le haut de la case ne bouge pas, seul ce qui est dessous remonte) ; pas étirée à la
+   hauteur de sa rangée dans une grille. « Annuler » : la carte revenue regrandit de même (data-case-bouge). */
+.reprise > .geste-ligne { display: grid; align-self: start; place-content: start center; padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .reprise > [data-case-bouge] { transition: height var(--duration-sortie) var(--ease); overflow: hidden; }
+}
 .reprise > .geste-ligne > .geste { justify-content: center; margin: 0; }
 
 /* Disposition selon le nombre de séries (accueil.php) : une ; deux ; une en tête puis 2, 3 ou 4 colonnes. */
