@@ -69,7 +69,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Amis | `/amis/` | sans objet | sans objet |
 | Réglages | `/reglages/` | sans objet | sans objet |
 | Importer | `/reglages/import/` | sans objet (réservée aux comptes, noindex) | sans objet |
-| Bienvenue | `/bienvenue/` | sans objet | sans objet |
+| Remplir ma liste | `/bienvenue/` | sans objet | sans objet |
 | Ce soir | `/ce-soir/` | sans objet | sans objet |
 | Calendrier | `/calendrier/` | sans objet | sans objet |
 | Récap annuel | `/stats/recap/:annee/` | sans objet (réservée aux comptes, noindex) | sans objet |
@@ -167,6 +167,10 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-08 | Pellicule de l'accueil : recalée sous le menu du compte, style revu (plus de bande noire centrale), et elle court sur toute la hauteur de l'accueil comme fil conducteur | réponse de l'humain |
 | 2026-12-08 | Recherche : filtres d'année et d'ordre alphabétique (demandés à TMDB sans texte, appliqués à la page reçue avec un texte, phrase d'aide sur la page) et filtre par initiale (toujours sur la page reçue : TMDB ne cherche pas par initiale) ; pagination par blocs de 5 ; affichage en cartes, affiches ou liste, 2 à 5 titres par ligne, gardé dans l'adresse et le navigateur | demande de l'humain ; possibilités de l'API TMDB relues le 2026-12-08 |
 | 2026-12-08 | Réglages d'affichage (brique `panneau-accessibilite`) : seul bouton de l'en-tête pour l'affichage, thème compris (bouton de thème séparé retiré à la demande de l'humain le 2026-12-08) ; taille du texte, contraste renforcé, liens soulignés, espacement, mouvement réduit, police plus lisible, et le thème ; enregistrés avec le compte d'un membre (colonne `membres.preferences`, appliqués avant le premier affichage sur chaque appareil), dans le navigateur pour un visiteur ; confort seulement, jamais cité dans la déclaration d'accessibilité | demande de l'humain ; rule web-a11y |
+| 2026-12-09 | Page `/bienvenue/` nommée « Remplir ma liste » partout (titre d'onglet, fil d'Ariane, plan du site, premiers pas ; h1 « Tu l'as vu ? » gardé) ; l'étape des premiers pas est cochée à 5 titres | réponses de l'humain |
+| 2026-12-09 | « Ce soir » reste dans la navigation pour tous, même sans ami ; sur téléphone, Ce soir est un sous-onglet de Ma liste (barre du bas à 5 entrées) | réponses de l'humain |
+| 2026-12-09 | Section « Moi » : chaque page de la famille du profil (profil, stats, top, listes, favoris, comparaison) commence par le bandeau du profil (complet sur le profil et la comparaison, compact ailleurs avec le nom de la page), puis les mêmes onglets au même endroit ; fil d'Ariane Accueil › pseudo › page | réponse de l'humain |
+| 2026-12-09 | Visionnages importés sans date : marqués en base ; ils comptent dans les totaux, mais pas dans « 7 derniers jours », le calendrier, les défis ni les récaps par période ; précise la décision du 2026-12-07 (date du jour de l'import) | réponse de l'humain |
 | 2026-12-09 | Titres des épisodes affichés par défaut, même non vus (fin du « Titre caché » de F26) ; résumé et miniature d'un épisode non vu restent cachés ensemble : pastille « Afficher » au centre de la miniature floutée et ligne « Résumé caché » ; une fois révélé, « Masquer » devient une petite icône dans un coin de la miniature ; réglage « Cacher les spoilers des épisodes pas vus », coché par défaut, dans les préférences du compte ; numéro affiché « EP.01 » sur la miniature | demande de l'humain |
 | 2026-12-09 | Résumés des épisodes : quand TMDB n'a aucun résumé en français pour une saison, seconde lecture en anglais pour cette saison seulement, chaque résumé marqué « (en anglais) » (`lang="en"`) | réponse de l'humain (« anglais, marqué ») |
 | 2026-12-08 | Plan du site `/plan-du-site/`, lié depuis le pied de page court | demande de l'humain |
