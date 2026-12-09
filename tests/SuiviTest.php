@@ -419,7 +419,15 @@ $ok(!str_contains($html, 'Tout voir<span class="sr"> : séries en cours'), 'accu
 
 $_SERVER['REQUEST_URI'] = '/serie/100/';
 [$html] = $appeler(static fn () => O::serie('100'));
-$ok(str_contains($html, '<span class="sr">Épisode 1 : </span>Le début</p>') && preg_match('#<details class="episode__cache">\s*<summary><span class="sr">Épisode 2 : </span><span class="episode__voile">Titre caché</span>#u', $html) === 1, 'fiche : épisode vu visible, épisodes non vus cachés par défaut (anti-spoiler)');
+$ok(str_contains($html, '<span class="sr">Épisode 1 : </span>Le début</p>') && !str_contains((string) strstr((string) strstr($html, '<ol class="episodes'), '</ol>', true), 'Titre caché')
+    && preg_match('#<details class="episode__cache"><summary><span class="episode__afficher"><svg.*?</svg><span class="episode__mot">Afficher</span><span class="sr"> le résumé de l\'épisode 2</span></span><span class="episode__masquer"><svg.*?</svg><span class="sr">Masquer le résumé de l\'épisode 2</span></span></summary></details>\s*</div>\s*<div class="episode__corps">\s*<p class="episode__ligne">(?:(?!</p>).)*</p>\s*<p class="episode__titre"><span class="sr">Épisode 2 : </span>Le secret</p>\s*<p class="episode__resume-cache">Résumé caché</p>\s*<p class="episode__resume episode__resume--cache">Révélation\.</p>#us', $html) === 1
+    && preg_match('#<details class="episode__plus"><summary>Résumé<span class="sr"> de l\'épisode 1</span></summary><p class="episode__resume">Tout commence\.</p></details>#u', $html) === 1,
+    'fiche : titres visibles, vus ou non ; résumé d\'un épisode non vu caché derrière « Afficher » (anti-spoiler), celui d\'un épisode vu derrière « Résumé »');
+App\Membre\Preferences::enregistrer($lea, ['spoilers' => true]);
+[$montre] = $appeler(static fn () => O::serie('100'));
+App\Membre\Preferences::enregistrer($lea, []);
+$ok(!str_contains($montre, 'episode__cache') && !str_contains($montre, 'Résumé caché') && str_contains($montre, '<span class="sr">Épisode 2 : </span>Le secret</p>' . "\n" . '      <p class="episode__resume">Révélation.</p>'),
+    'fiche : réglage « Cacher les spoilers » décoché, résumé d\'un épisode non vu montré directement, sans pastille ni « Résumé caché »');
 $ok(str_contains($html, 'id="t-suivi"') && str_contains($html, 'class="bouton-vu bouton-vu--grand"') && str_contains($html, 'Épisode 1 vu. Le marquer revu'), 'fiche : panneau « Ton suivi » rempli, coches des épisodes');
 $ok(str_contains($html, 'class="prochain-barre"') && str_contains($html, 'Tout cocher la saison 1'), 'fiche : barre « Prochain épisode » et « Tout cocher la saison »');
 $ok(strpos($html, 'Saison 2') < strpos($html, 'Épisodes spéciaux'), 'fiche : épisodes spéciaux après les saisons numérotées');

@@ -469,11 +469,13 @@ $ok(!str_contains($html, 'image.tmdb.org') && !str_contains($html, 'themoviedb.o
 
 $_SERVER['REQUEST_URI'] = '/serie/95396/';
 [$html] = $appeler(static fn () => O::serie('95396'));
-$ok(str_contains($html, 'Titre caché') && str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert'), 'fiche série : titres cachés par défaut, texte de TMDB échappé');
+$ok(!str_contains((string) strstr((string) strstr($html, '<ol class="episodes'), '</ol>', true), 'Titre caché') && str_contains($html, '<span class="sr">Épisode 2 : </span>&lt;script&gt;alert(1)&lt;/script&gt;</p>') && !str_contains($html, '<script>alert')
+    && preg_match('#<div class="episode__media">\s*<div class="episode__vignette episode__vignette--image episode__vignette--cachee" aria-hidden="true">(?:(?!</div>).)*</div>\s*<details class="episode__cache"><summary><span class="episode__afficher"><svg[^>]*aria-hidden="true"[^>]*>.*?</svg><span class="episode__mot">Afficher</span><span class="sr"> l\'image et le résumé de l\'épisode 1</span></span><span class="episode__masquer"><svg[^>]*aria-hidden="true"[^>]*>.*?</svg><span class="sr">Masquer l\'image et le résumé de l\'épisode 1</span></span></summary></details>\s*</div>\s*<div class="episode__corps">\s*<p class="episode__ligne">(?:(?!</p>).)*</p>\s*<p class="episode__titre"><span class="sr">Épisode 1 : </span>Bonjour, Mme Cobel</p>\s*<p class="episode__resume-cache">Résumé caché</p>\s*<p class="episode__resume episode__resume--cache">Mark revient\.</p>#us', $html) === 1,
+    'fiche série : titres visibles ; pastille « Afficher » sur la miniature (hors du décor caché aux lecteurs d\'écran), « Résumé caché » sous le titre, « Masquer l\'image et le résumé » une fois ouvert ; texte de TMDB échappé');
 $ok(preg_match('#<li class="episode episode--suivant"[^>]*>(?:(?!</li>).)*?srcset="[^"]+e400\.webp[^"]+e600\.webp[^"]+" sizes="92px" data-sizes="\(min-width: 116\.28rem\) 30\.83rem, [^"]*\(min-width: 62rem\) 27\.75rem, [^"]*calc\(100vw - 3\.5rem\)"#s', $html) === 1,
     'fiche série : miniatures en grand (jusqu\'à 600 px, largeur des colonnes de la grille), celle de l\'épisode suivant sur toute la carte d\'un téléphone');
 $ok(preg_match('#<div class="episode__vignette episode__vignette--image episode__vignette--cachee" aria-hidden="true"><img src="/images/episode/\d+/e185\.webp\?v=[0-9a-f]{8}" srcset="[^"]+e300\.webp[^"]+" sizes="92px" data-sizes="[^"]+" alt="" width="300" height="169" loading="lazy"#', $html) === 1
-    && str_contains($html, '<div class="episode__vignette" aria-hidden="true"><span class="episode__num">02</span></div>'),
+    && str_contains($html, '<div class="episode__vignette" aria-hidden="true"><span class="episode__num">EP.02</span></div>'),
     'fiche série : miniature d\'un épisode pas vu floutée (classe), chargée à l\'approche en 185 px (vraie taille dans data-sizes, posée à l\'ouverture), cadre réservé ; sans image, le numéro seul');
 $ok(str_contains($html, '<p class="episode__ligne"><span class="episode__suivre">À suivre</span>'), 'fiche série : étiquettes, durée et date sur une ligne au-dessus du titre (aucune colonne fixe à côté)');
 $_SERVER['REQUEST_URI'] = '/film/438631/';
@@ -667,8 +669,8 @@ Catalogue::saison((array) $sr, 1);
 MembreAuth::deconnexion();
 $_SERVER['REQUEST_URI'] = '/serie/4242/saison/1/';
 [$html, $e] = $appeler(static fn () => O::saison('4242', '1'));
-$ok($e === null && str_contains($html, '<p class="episode__resume"><span lang="en">Mark returns.</span> (en anglais)</p>'), 'page : résumé anglais avec lang="en" et la mention « (en anglais) »');
-$ok(preg_match('#<details class="episode__cache">(?:(?!</details>).)*Mark returns\.#s', $html) === 1, 'page : résumé anglais d\'un épisode non vu caché comme les autres');
+$ok($e === null && str_contains($html, '<p class="episode__resume episode__resume--cache"><span lang="en">Mark returns.</span> (en anglais)</p>'), 'page : résumé anglais avec lang="en" et la mention « (en anglais) »');
+$ok(preg_match('#<details class="episode__cache">(?:(?!</li>).)*<p class="episode__resume-cache">Résumé caché</p>\s*<p class="episode__resume episode__resume--cache"><span lang="en">Mark returns\.#us', $html) === 1, 'page : résumé anglais d\'un épisode non vu caché comme les autres');
 Catalogue::$source = $source;
 
 // ---------------------------------------------------------------- base sans la migration 545 (colonne episodes.image)

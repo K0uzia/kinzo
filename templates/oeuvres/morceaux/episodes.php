@@ -2,16 +2,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Épisodes d'une saison avec leur coche (F7, F26, F29), refonte du 2026-12-06 (docs/maquettes/fiches.md, point 3).
- * Une carte par épisode : coche (premier élément, ordre du clavier), miniature 16:9 avec le numéro (le numéro en grand
- * sans image), puis une ligne d'étiquettes « À suivre » (épisode suivant, déplacée par suivi.js avec la classe
- * episode--suivant) et « À venir » (pas encore diffusé), durée et date, et dessous le titre. Disposition (oeuvres.css,
- * demande du 2026-12-09) : miniature en grand en haut de la carte, grille de deux ou trois cartes par rangée sur un
- * écran large ; miniature à gauche sur téléphone ; un résumé ouvert agrandit sa rangée vers le bas seulement.
- * Anti-spoiler : titre et résumé des épisodes jamais vus cachés par défaut, « Afficher » par épisode (details, sans
- * JavaScript) ; le texte caché est remplacé par « Titre caché », jamais seulement flouté. Épisodes déjà vus : titre visible.
+ * Une carte par épisode : coche (premier élément, ordre du clavier), miniature 16:9 avec le numéro (« EP.01 », décor : le
+ * titre porte « Épisode 1 » pour les lecteurs d'écran ; en grand sans image), puis une ligne d'étiquettes « À suivre »
+ * (épisode suivant, déplacée par suivi.js avec la classe episode--suivant) et « À venir » (pas encore diffusé), durée et
+ * date, et dessous le titre. Disposition (oeuvres.css, demande du 2026-12-09) : miniature en grand en haut de la carte,
+ * grille de deux ou trois cartes par rangée sur un écran large ; miniature à gauche sur téléphone ; un résumé ouvert
+ * agrandit sa rangée vers le bas seulement.
+ * Titres toujours visibles (choix de l'humain du 2026-12-09). Anti-spoiler : image et résumé d'un épisode jamais vu cachés
+ * par défaut ; pastille « Afficher » (œil) au centre de la miniature floutée (ou du cadre vide), « Résumé caché » sous le
+ * titre ; un clic révèle les deux, puis « Masquer » n'est plus qu'un petit bouton (œil barré) dans un coin de la miniature.
+ * Volet (details) sans contenu propre, à côté de la miniature (décor caché aux lecteurs d'écran) : état ouvert ou fermé
+ * lu par les lecteurs d'écran, marche sans JavaScript ; le résumé, posé sous le titre, se montre quand le volet est ouvert
+ * (oeuvres.css, :has). Réglage « Cacher les spoilers des épisodes pas vus » décoché (App\Membre\Preferences) : tout montré
+ * directement, sans pastille. Épisodes déjà vus : résumé derrière « Résumé ».
  * Miniature (image de l'épisode chez TMDB, copiée par Affiches, chargée à l'approche) : nette pour un épisode déjà vu,
- * floutée sinon (décision du 2026-12-08) ; « Afficher » la révèle avec le titre, un clic sur elle aussi (fiche.js), sans
- * rien cocher. Décor (alt vide, aria-hidden) : le titre dit tout.
+ * floutée sinon (décision du 2026-12-08) ; un clic sur elle la révèle aussi (fiche.js), sans rien cocher. Décor (alt vide,
+ * aria-hidden) : le titre dit tout.
  * Une coche = un formulaire POST ; recocher un épisode déjà vu demande « Tu l'as revu ? ». data-duree : minutes comptées
  * par suivi.js pour le temps restant de la saison après une coche sans rechargement.
  * @var list<array<string, mixed>> $episodes @var array<string, mixed> $suivi état de Suivi::etatSerie()
@@ -39,6 +45,15 @@ $aujourdhui = date('Y-m-d');
 ob_start();
 partial('icone', ['nom' => 'coche']);
 $iconeCoche = (string) ob_get_clean();
+ob_start();
+partial('icone', ['nom' => 'oeil']);
+$iconeOeil = trim((string) ob_get_clean());
+ob_start();
+partial('icone', ['nom' => 'oeil-barre']);
+$iconeOeilBarre = trim((string) ob_get_clean());
+// Réglage du compte « Cacher les spoilers des épisodes pas vus » décoché : tout montré dès le serveur. Visiteur (réglage du
+// navigateur, data-pref-spoilers posé par theme.js) : même rendu caché, montré par oeuvres.css et fiche.js.
+$spoilers = App\Membre\Preferences::spoilersVisibles();
 ?>
 <ol class="episodes episodes--suivi episodes--fiche" data-suivi-episodes="<?= e($cleOeuvre) ?>">
 <?php foreach ($episodes as $ep):
@@ -63,12 +78,20 @@ $iconeCoche = (string) ob_get_clean();
     // plus ; sa vraie taille dans data-sizes, posée par fiche.js quand le volet s'ouvre (« Afficher », clic, coche).
     // Sans JavaScript, une miniature révélée reste celle de 185 px, agrandie.
     $sizes = $estSuivant ? $sizesSuivant : $sizesCarte;
-    $cachee = !$dejaVu && isset($ep['id']) && is_string($ep['image'] ?? null);
+    $montre = $dejaVu || $spoilers;
+    $cachee = !$montre && isset($ep['id']) && is_string($ep['image'] ?? null);
     $image = isset($ep['id']) ? Affiches::attributs('episode', (int) $ep['id'], Affiches::EPISODE, is_string($ep['image'] ?? null) ? $ep['image'] : null, $cachee ? '92px' : $sizes) : null;
-    $cachee = $image !== null && !$dejaVu;
+    $cachee = $image !== null && !$montre;
     if ($cachee && str_contains($image, ' srcset="')) {
         $image .= ' data-sizes="' . e($sizes) . '"';
     }
+    // Ce que « Afficher » révèle d'un épisode jamais vu (fin du nom accessible du bouton) ; rien à révéler : pas de bouton.
+    $revele = $montre ? '' : match (true) {
+        $resume !== '' && $cachee => 'l\'image et le résumé',
+        $resume !== '' => 'le résumé',
+        $cachee => 'l\'image',
+        default => '',
+    };
 ?>
   <li class="<?= $classes ?>" data-duree="<?= $duree ?? (int) $dureeDefaut ?>" data-episode="<?= e($k) ?>">
 <?php if ($inscription !== null): ?>
@@ -82,26 +105,22 @@ $iconeCoche = (string) ob_get_clean();
     'contenu' => $iconeCoche,
 ]) ?>
 <?php endif ?>
-    <div class="episode__vignette<?= $image !== null ? ' episode__vignette--image' : '' ?><?= $cachee ? ' episode__vignette--cachee' : '' ?>" aria-hidden="true"><?php if ($image !== null): ?><img <?= $image ?> alt="" width="300" height="169" loading="lazy"><?php endif ?><span class="episode__num"><?= str_pad((string) $n, 2, '0', STR_PAD_LEFT) ?></span></div>
+    <div class="episode__media">
+      <div class="episode__vignette<?= $image !== null ? ' episode__vignette--image' : '' ?><?= $cachee ? ' episode__vignette--cachee' : '' ?>" aria-hidden="true"><?php if ($image !== null): ?><img <?= $image ?> alt="" width="300" height="169" loading="lazy"><?php endif ?><span class="episode__num">EP.<?= str_pad((string) $n, 2, '0', STR_PAD_LEFT) ?></span></div>
+<?php if ($revele !== ''): ?>
+      <details class="episode__cache"><summary><span class="episode__afficher"><?= $iconeOeil ?><span class="episode__mot">Afficher</span><span class="sr"> <?= $revele /* texte fixe ci-dessus */ ?> de l'épisode <?= $n ?></span></span><span class="episode__masquer"><?= $iconeOeilBarre ?><span class="sr">Masquer <?= $revele ?> de l'épisode <?= $n ?></span></span></summary></details>
+<?php endif ?>
+    </div>
     <div class="episode__corps">
       <p class="episode__ligne"><span class="episode__suivre">À suivre</span><?php if ($avenir): ?><span class="episode__avenir">À venir</span><?php endif ?><?php if ($meta !== []): ?><span class="episode__meta"><?= e(implode(' · ', $meta)) ?></span><?php endif ?></p>
-<?php if ($dejaVu && $titre !== ''): ?>
-      <p class="episode__titre"><span class="sr">Épisode <?= $n ?> : </span><?= e($titre) ?></p>
-<?php if ($resume !== ''): ?>
+      <p class="episode__titre"><?php if ($titre !== ''): ?><span class="sr">Épisode <?= $n ?> : </span><?= e($titre) ?><?php else: ?>Épisode <?= $n ?><?php endif ?></p>
+<?php if ($resume !== '' && $dejaVu): ?>
       <details class="episode__plus"><summary>Résumé<span class="sr"> de l'épisode <?= $n ?></span></summary><p class="episode__resume"><?= $resumeHtml ?></p></details>
-<?php endif ?>
-<?php elseif ($titre !== '' || $resume !== '' || $cachee): ?>
-      <details class="episode__cache">
-        <summary><span class="sr">Épisode <?= $n ?> : </span><span class="episode__voile"><?= $titre !== '' || $resume !== '' ? 'Titre caché' : 'Image cachée' ?></span> <span class="episode__bascule"><span class="episode__afficher">Afficher</span><span class="episode__masquer">Masquer</span></span></summary>
-<?php if ($titre !== ''): ?>
-        <p class="episode__titre"><?= e($titre) ?></p>
-<?php endif ?>
-<?php if ($resume !== ''): ?>
-        <p class="episode__resume"><?= $resumeHtml ?></p>
-<?php endif ?>
-      </details>
-<?php else: ?>
-      <p class="episode__titre">Épisode <?= $n ?></p>
+<?php elseif ($resume !== '' && $revele !== ''): ?>
+      <p class="episode__resume-cache">Résumé caché</p>
+      <p class="episode__resume episode__resume--cache"><?= $resumeHtml ?></p>
+<?php elseif ($resume !== ''): ?>
+      <p class="episode__resume"><?= $resumeHtml ?></p>
 <?php endif ?>
     </div>
   </li>

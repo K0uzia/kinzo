@@ -162,9 +162,21 @@ $ico = static fn (string $d): string => '<svg class="mbr-ico" viewBox="0 0 24 24
           <fieldset class="mbr-choix" aria-describedby="pref-confort-aide">
             <legend class="mbr-choix__titre">Confort de lecture</legend>
             <p class="champ-aide" id="pref-confort-aide">Sur toutes les pages. Le bouton Réglages d'affichage de l'en-tête les change aussi.</p>
-            <?php foreach (Preferences::OPTIONS as $nom => [, $libelle, $aide]): ?>
+            <?php foreach (array_diff_key(Preferences::OPTIONS, array_flip(Preferences::INVERSES)) as $nom => [, $libelle, $aide]): ?>
             <div class="mbr-case">
               <input type="checkbox" id="pref-<?= e($nom) ?>" name="<?= e($nom) ?>" value="1" data-affichage="<?= e($nom) ?>" aria-describedby="pref-<?= e($nom) ?>-aide"<?= $affichage[$nom] ? ' checked' : '' ?>>
+              <label for="pref-<?= e($nom) ?>"><?= e($libelle) ?></label>
+              <p class="champ-aide mbr-case__aide" id="pref-<?= e($nom) ?>-aide"><?= e($aide) ?></p>
+            </div>
+            <?php endforeach ?>
+          </fieldset>
+          <fieldset class="mbr-choix">
+            <legend class="mbr-choix__titre">Épisodes</legend>
+            <?php // Case à la forme « Cacher… » (Preferences::INVERSES) : cochée, elle envoie 0 après le champ caché à 1. ?>
+            <?php foreach (Preferences::INVERSES as $nom): [, $libelle, $aide] = Preferences::OPTIONS[$nom]; ?>
+            <div class="mbr-case">
+              <input type="hidden" name="<?= e($nom) ?>" value="1">
+              <input type="checkbox" id="pref-<?= e($nom) ?>" name="<?= e($nom) ?>" value="0" data-affichage="<?= e($nom) ?>" data-affichage-inverse aria-describedby="pref-<?= e($nom) ?>-aide"<?= $affichage[$nom] ? '' : ' checked' ?>>
               <label for="pref-<?= e($nom) ?>"><?= e($libelle) ?></label>
               <p class="champ-aide mbr-case__aide" id="pref-<?= e($nom) ?>-aide"><?= e($aide) ?></p>
             </div>

@@ -70,16 +70,19 @@ $page = static fn (): string => View::capture('layout', ['content' => '<h1>Essai
 // ---------------------------------------------------------------- liste blanche
 $ok(P::propre(null) === P::defaut() && P::defaut()['theme'] === 'dark' && P::defaut()['texte'] === '100', 'départ : thème sombre, texte normal, aucun réglage');
 $ok(P::propre(['theme' => '<script>', 'texte' => '999', 'contraste' => 'oui', 'liens' => 1, 'inconnu' => true]) === P::defaut(), 'valeurs inconnues : celles de départ, clé inconnue ignorée');
-$tout = ['theme' => 'light', 'texte' => '130', 'contraste' => true, 'liens' => true, 'espacement' => true, 'mouvement' => true, 'police' => true];
+$tout = ['theme' => 'light', 'texte' => '130', 'contraste' => true, 'liens' => true, 'espacement' => true, 'mouvement' => true, 'police' => true, 'spoilers' => true];
 $ok(P::propre($tout) === $tout && P::propre(['texte' => 115])['texte'] === '115', 'valeurs connues gardées (taille en nombre ou en texte)');
 $ok(P::depuisFormulaire(['texte' => '115', 'contraste' => '1', 'liens' => 'on'], ['theme' => 'light'])
-    === ['theme' => 'light', 'texte' => '115', 'contraste' => true, 'liens' => false, 'espacement' => false, 'mouvement' => false, 'police' => false],
+    === ['theme' => 'light', 'texte' => '115', 'contraste' => true, 'liens' => false, 'espacement' => false, 'mouvement' => false, 'police' => false, 'spoilers' => false],
     'formulaire : case cochée à « 1 » seulement, case absente décochée, thème absent gardé');
+$ok(P::defaut()['spoilers'] === false && P::depuisFormulaire(['spoilers' => '0'], [])['spoilers'] === false && P::depuisFormulaire(['spoilers' => '1'], [])['spoilers'] === true
+    && P::attributs(['spoilers' => true]) === ['data-theme' => 'dark', 'data-pref-spoilers' => 'visibles'] && P::attributs([]) === ['data-theme' => 'dark'],
+    'spoilers des épisodes : cachés au départ ; « Cacher » coché (0 après le champ caché à 1) les garde cachés, décoché (1) les montre');
 
 // ---------------------------------------------------------------- enregistrement et relecture
 $ok(P::lire($camille) === null, 'membre neuf : rien d\'enregistré (ce navigateur garde ses réglages)');
 P::enregistrer($camille, ['texte' => '130', 'police' => true, 'piege' => '<b>']);
-$ok(P::lire($camille) === ['theme' => 'dark', 'texte' => '130', 'contraste' => false, 'liens' => false, 'espacement' => false, 'mouvement' => false, 'police' => true]
+$ok(P::lire($camille) === ['theme' => 'dark', 'texte' => '130', 'contraste' => false, 'liens' => false, 'espacement' => false, 'mouvement' => false, 'police' => true, 'spoilers' => false]
     && !str_contains((string) Db::run('SELECT preferences FROM membres WHERE id = ?', [$camille])->fetchColumn(), 'piege'), 'enregistrés puis relus, nettoyés avant l\'écriture');
 Db::run('UPDATE membres SET preferences = ? WHERE id = ?', ['{pas du json', $noe]);
 $ok(P::lire($noe) === P::defaut(), 'valeur illisible en base : réglages de départ, jamais d\'erreur');
@@ -90,7 +93,7 @@ $ok(P::attributs(['theme' => 'light', 'texte' => '115', 'liens' => true]) === ['
 $ok(MembreAuth::connexion('camille@exemple.org', $mdp) === 'ok', 'connexion de Camille');
 $poster(['theme' => 'light', 'texte' => '115', 'contraste' => '1', 'espacement' => '1']);
 [, $e] = $appeler(static fn () => MembreController::affichage());
-$ok($e !== null && $e->location === '/reglages/#preferences' && P::lire($camille) === ['theme' => 'light', 'texte' => '115', 'contraste' => true, 'liens' => false, 'espacement' => true, 'mouvement' => false, 'police' => false],
+$ok($e !== null && $e->location === '/reglages/#preferences' && P::lire($camille) === ['theme' => 'light', 'texte' => '115', 'contraste' => true, 'liens' => false, 'espacement' => true, 'mouvement' => false, 'police' => false, 'spoilers' => false],
     'formulaire sans JavaScript : enregistré, retour sur la rubrique Préférences');
 $poster(['theme' => 'dark', 'texte' => '130', 'mouvement' => '1'], true, true);
 [$sortie] = $appeler(static fn () => MembreController::affichage());

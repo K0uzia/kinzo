@@ -9,7 +9,7 @@ use App\Core\Db;
 /**
  * Préférences d'affichage (brique composants/panneau-accessibilite) : thème, taille du texte, contraste renforcé, liens
  * soulignés, espacement du texte, mouvement réduit, police plus lisible. Un confort de lecture, jamais un argument de
- * conformité (rule web-a11y) : le site est lisible sans elles.
+ * conformité (rule web-a11y) : le site est lisible sans elles. Plus les spoilers des épisodes jamais vus (cachés au départ).
  * Membre : enregistrées avec le compte (membres.preferences, migration 540), posées par le serveur sur <html> avant le
  * premier affichage, sur chacun de ses appareils. Visiteur, ou membre qui n'a encore rien enregistré : gardées dans le
  * navigateur (clé kinzo-affichage, theme.js). Mêmes valeurs et mêmes attributs data-pref-* des deux côtés (affichage.js).
@@ -29,17 +29,33 @@ final class Preferences
         'espacement' => ['large', 'Espacer le texte', 'Plus d\'air entre les lignes, les mots et les lettres.'],
         'mouvement' => ['reduit', 'Réduire les animations', 'Ni mouvement ni effet animé, même si ton appareil ne le demande pas.'],
         'police' => ['lisible', 'Police plus lisible', 'Police de ton appareil, aux lettres plus ouvertes, titres compris.'],
+        // Vrai = spoilers montrés (data-pref-spoilers="visibles") ; la case dit l'inverse, « Cacher… », cochée au départ
+        // (demande de l'humain du 2026-12-09) : voir INVERSES.
+        'spoilers' => ['visibles', 'Cacher les spoilers des épisodes pas vus', 'Image et résumé d\'un épisode jamais vu cachés derrière « Afficher ».'],
     ];
 
-    /** @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool} */
+    /**
+     * Interrupteurs dont la case est cochée quand la valeur est fausse (libellé à la forme « Cacher… »). Sans JavaScript,
+     * leur case envoie « 0 » après un champ caché à « 1 » du même nom : décochée, la valeur vaut vrai.
+     */
+    public const INVERSES = ['spoilers'];
+
+    /** Spoilers des épisodes jamais vus montrés directement pour le membre connecté (réglage du compte). */
+    public static function spoilersVisibles(): bool
+    {
+        $membre = MembreAuth::current();
+        return $membre !== null && (self::lire((int) $membre['id'])['spoilers'] ?? false) === true;
+    }
+
+    /** @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool, spoilers: bool} */
     public static function defaut(): array
     {
-        return ['theme' => 'dark', 'texte' => '100', 'contraste' => false, 'liens' => false, 'espacement' => false, 'mouvement' => false, 'police' => false];
+        return ['theme' => 'dark', 'texte' => '100', 'contraste' => false, 'liens' => false, 'espacement' => false, 'mouvement' => false, 'police' => false, 'spoilers' => false];
     }
 
     /**
      * Valeurs en liste blanche : toute clé inconnue est ignorée, toute valeur inconnue revient à celle de départ.
-     * @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool}
+     * @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool, spoilers: bool}
      */
     public static function propre(mixed $brut): array
     {
@@ -65,7 +81,7 @@ final class Preferences
      * Une case absente vaut « non » (case décochée) ; un thème absent garde celui de $actuelles.
      * @param array<string, mixed> $saisie
      * @param array<string, mixed> $actuelles
-     * @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool}
+     * @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool, spoilers: bool}
      */
     public static function depuisFormulaire(array $saisie, array $actuelles): array
     {
@@ -78,7 +94,7 @@ final class Preferences
 
     /**
      * Préférences enregistrées avec le compte, null si le membre n'a encore rien enregistré.
-     * @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool}|null
+     * @return array{theme: string, texte: string, contraste: bool, liens: bool, espacement: bool, mouvement: bool, police: bool, spoilers: bool}|null
      */
     public static function lire(int $id): ?array
     {

@@ -11,7 +11,7 @@
      sont posés par le serveur (data-preferences="compte") et recopiés dans ce navigateur, qui les garde après la
      déconnexion ; sinon ceux du navigateur sont posés ici, avant le premier affichage (aucun saut). */
   var PREFS = 'kinzo-affichage';
-  var OPTIONS = { contraste: 'renforce', liens: 'souligne', espacement: 'large', mouvement: 'reduit', police: 'lisible' };
+  var OPTIONS = { contraste: 'renforce', liens: 'souligne', espacement: 'large', mouvement: 'reduit', police: 'lisible', spoilers: 'visibles' };
   try {
     if (racine.getAttribute('data-preferences') === 'compte') {
       var copie = { texte: racine.getAttribute('data-pref-texte') || '100' };

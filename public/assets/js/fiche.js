@@ -105,6 +105,13 @@
     const img = volet.closest('.episode')?.querySelector('img[data-sizes]');
     if (img) img.sizes = img.dataset.sizes;
   }, true);
+  // Spoilers montrés par le réglage du navigateur (data-pref-spoilers, theme.js et affichage.js ; visiteur) : toutes les
+  // miniatures à leur vraie taille, tout de suite et quand le réglage change.
+  const nettes = () => {
+    if (racine.hasAttribute('data-pref-spoilers')) document.querySelectorAll('.episode img[data-sizes]').forEach((img) => { img.sizes = img.dataset.sizes; });
+  };
+  nettes();
+  if ('MutationObserver' in window) new MutationObserver(nettes).observe(racine, { attributes: true, attributeFilter: ['data-pref-spoilers'] });
 
   // Choix d'une saison sur la fiche ([data-fiche-saisons], serie.php) : la fiche reste ouverte, seule la zone des
   // épisodes est relue (saisons.js, module demandé au premier choix, jamais avec la page) ; l'adresse suit (?saison=n,

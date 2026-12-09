@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Fenêtre « Réglages d'affichage » de l'en-tête (brique composants/panneau-accessibilite, adaptée à Kinzo) : thème, taille
-   du texte, police plus lisible, contraste renforcé, liens soulignés, espacement du texte, mouvement réduit, en quatre
-   groupes (Thème, Texte, Lecture, Mouvement). Seule commande du thème de l'en-tête.
+   du texte, police plus lisible, contraste renforcé, liens soulignés, espacement du texte, mouvement réduit, spoilers des
+   épisodes, en cinq groupes (Thème, Texte, Lecture, Mouvement, Épisodes). Seule commande du thème de l'en-tête.
    Chargé par theme.js au premier clic sur [data-affichage-ouvrir] (ou quand un membre change de thème) ; charge sa
    feuille (data-feuille du bouton) puis dessine la fenêtre, une seule fois, en DOM construit (aucun innerHTML) : dialog
    natif ouvert par showModal (focus gardé dedans, Échap et clic sur le fond la ferment, focus rendu au bouton).
@@ -26,9 +26,12 @@
     espacement: ['large', 'Espacer le texte', 'Plus d’air entre lignes, mots et lettres.'],
     mouvement: ['reduit', 'Réduire les animations', 'Aucun effet animé, quel que soit ton appareil.'],
     police: ['lisible', 'Police plus lisible', 'Celle de ton appareil, aux lettres plus ouvertes.'],
+    spoilers: ['visibles', 'Cacher les spoilers des épisodes pas vus', 'Image et résumé derrière « Afficher ».'],
   };
+  // Même liste que Preferences::INVERSES : case cochée quand la valeur est fausse (« Cacher… », cochée au départ).
+  const INVERSES = ['spoilers'];
   // Groupes de la fenêtre : légende => interrupteurs (la taille du texte ouvre le groupe Texte).
-  const GROUPES = [['Texte', ['police']], ['Lecture', ['contraste', 'liens', 'espacement']], ['Mouvement', ['mouvement']]];
+  const GROUPES = [['Texte', ['police']], ['Lecture', ['contraste', 'liens', 'espacement']], ['Mouvement', ['mouvement']], ['Épisodes', ['spoilers']]];
   const membre = Boolean(bouton.dataset.url && bouton.dataset.jeton);
   const media = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   let panneau = null;
@@ -131,11 +134,11 @@
       el('span', { class: 'affichage__texte' },
         el('span', { class: 'affichage__libelle', id: 'affichage-' + nom + '-nom' }, libelle),
         el('span', { class: 'affichage__aide', id: 'affichage-' + nom + '-aide' }, aide)),
-      el('input', { class: 'affichage__interrupteur', type: 'checkbox', role: 'switch', 'data-affichage': nom, 'aria-labelledby': 'affichage-' + nom + '-nom', 'aria-describedby': 'affichage-' + nom + '-aide' })));
+      el('input', { class: 'affichage__interrupteur', type: 'checkbox', role: 'switch', 'data-affichage': nom, 'data-affichage-inverse': INVERSES.includes(nom), 'aria-labelledby': 'affichage-' + nom + '-nom', 'aria-describedby': 'affichage-' + nom + '-aide' })));
   };
   const groupe = (legende, ...contenu) => el('fieldset', { class: 'affichage__groupe' }, el('legend', { class: 'affichage__legende' }, legende), ...contenu);
   const construire = () => {
-    const [texte, lecture, mouvement] = GROUPES.map(([, noms]) => el('ul', { class: 'affichage__options' }, ...noms.map(interrupteur)));
+    const [texte, lecture, mouvement, episodes] = GROUPES.map(([, noms]) => el('ul', { class: 'affichage__options' }, ...noms.map(interrupteur)));
     const p = el('dialog', { class: 'fenetre fenetre--affichage', id: 'affichage-panneau', 'aria-labelledby': 'affichage-titre', 'aria-describedby': 'affichage-intro' },
       el('div', { class: 'affichage__tete' },
         el('h2', { class: 'affichage__titre', id: 'affichage-titre' }, 'Réglages d’affichage'),
@@ -144,7 +147,8 @@
         groupe('Thème', rail('theme', THEMES)),
         groupe(GROUPES[0][0], el('fieldset', { class: 'affichage__sous-groupe' }, el('legend', { class: 'sr' }, 'Taille du texte'), rail('texte', TAILLES)), texte),
         groupe(GROUPES[1][0], lecture),
-        groupe(GROUPES[2][0], mouvement)),
+        groupe(GROUPES[2][0], mouvement),
+        groupe(GROUPES[3][0], episodes)),
       el('div', { class: 'affichage__pied' },
         el('p', { class: 'affichage__intro', id: 'affichage-intro' }, membre ? 'Enregistrés avec ton compte, sur tous tes appareils.' : 'Gardés dans ce navigateur, sans cookie.'),
         el('button', { class: 'bouton-secondaire', type: 'button', 'data-affichage-reinitialiser': true }, 'Réinitialiser'),
@@ -199,12 +203,12 @@
     const p = lire();
     document.querySelectorAll(COMMANDES).forEach((i) => {
       const nom = i.dataset.affichage;
-      i.checked = i.type === 'radio' ? i.value === p[nom] : p[nom] === true;
+      i.checked = i.type === 'radio' ? i.value === p[nom] : (p[nom] === true) !== i.hasAttribute('data-affichage-inverse');
     });
   };
   document.addEventListener('change', (e) => {
     const i = e.target instanceof HTMLInputElement && e.target.matches(COMMANDES) ? e.target : null;
-    if (i) changer(i.dataset.affichage, i.type === 'radio' ? i.value : i.checked);
+    if (i) changer(i.dataset.affichage, i.type === 'radio' ? i.value : i.checked !== i.hasAttribute('data-affichage-inverse'));
   });
   // Formulaire de Réglages : chaque choix s'applique et s'enregistre tout de suite, le bouton d'envoi ne sert plus.
   document.querySelectorAll('[data-affichage-formulaire] [data-affichage-envoyer]').forEach((b) => { b.remove(); });
