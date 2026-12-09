@@ -72,7 +72,9 @@
 }
 .recherche__annee input:hover { border-color: var(--color-text); }
 .recherche__annee input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-.recherche__appliquer[hidden], .resultats[hidden], .recherche__pages[hidden], .recherche__pages a[hidden], .recherche__groupe[hidden] { display: none; }
+/* « Appliquer » sert sans JavaScript ; avec, il est masqué dès le premier affichage (classe js posée avant), pas par
+   recherche.js une fois la page montrée : la rangée des filtres ne bouge plus au chargement (décalage de 0,004). */
+.js .recherche__appliquer, .recherche__appliquer[hidden], .resultats[hidden], .recherche__pages[hidden], .recherche__pages a[hidden], .recherche__groupe[hidden] { display: none; }
 
 /* Zone des résultats : titre et phrase d'état à gauche, affichage à droite. */
 .recherche__resultats { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
