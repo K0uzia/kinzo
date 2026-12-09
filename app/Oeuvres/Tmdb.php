@@ -127,6 +127,14 @@ final class Tmdb implements Source, SourceGroupee
         return $this->json('/tv/' . $serie . '/season/' . $numero, []);
     }
 
+    public function saisonEnLangue(int $serie, int $numero, string $langue): ?array
+    {
+        if (preg_match('/^[a-z]{2}-[A-Z]{2}$/', $langue) !== 1) {
+            throw new SourceIndisponible('Langue TMDB invalide.');
+        }
+        return $this->json('/tv/' . $serie . '/season/' . $numero, ['language' => $langue]);
+    }
+
     public function image(string $chemin, string $taille): ?string
     {
         return $this->images([$chemin], $taille)[$chemin] ?? null;
@@ -166,7 +174,7 @@ final class Tmdb implements Source, SourceGroupee
         } else {
             throw new SourceIndisponible('Clé TMDB absente (TMDB_API_READ ou TMDB_API_KEY dans le .env).');
         }
-        $params['language'] = $this->langue;
+        $params['language'] ??= $this->langue;
         [$statut, $corps] = $this->lirePlusieurs(['api' => $this->api . $chemin . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986)], $entetes)['api'];
         if ($statut === 404) {
             return null;

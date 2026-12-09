@@ -92,11 +92,12 @@ $transport = static function (array $adresses, array $entetes) use (&$lots, &$pa
                 'seasons' => [['season_number' => 0, 'episode_count' => 1], ['season_number' => 1, 'episode_count' => 3], ['season_number' => 2, 'episode_count' => 2]]];
             foreach ($ajouts as $a) {
                 if (preg_match('#^season/(\d+)$#', $a, $s) === 1) {
-                    $corps[$a] = ['name' => 'Saison ' . $s[1], 'episodes' => array_map(static fn (int $e): array => ['episode_number' => $e, 'name' => 'Épisode ' . $e], range(1, 3))];
+                    $corps[$a] = ['name' => 'Saison ' . $s[1], 'episodes' => array_map(static fn (int $e): array => ['episode_number' => $e, 'name' => 'Épisode ' . $e, 'overview' => 'Résumé.'], range(1, 3))];
                 }
             }
         } elseif (preg_match('#^/3/tv/(\d+)/season/(\d+)$#', $chemin, $m) === 1) {
-            $corps = ['name' => 'Saison ' . $m[2], 'episodes' => [['episode_number' => 1, 'name' => 'Seul']]];
+            // Résumés en français : aucune seconde lecture en anglais (couverte par OeuvresTest).
+            $corps = ['name' => 'Saison ' . $m[2], 'episodes' => [['episode_number' => 1, 'name' => 'Seul', 'overview' => 'Résumé.']]];
         } else {
             $sortie[$cle] = [404, '{}'];
             continue;

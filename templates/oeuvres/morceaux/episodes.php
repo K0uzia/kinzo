@@ -39,6 +39,8 @@ $iconeCoche = (string) ob_get_clean();
     $k = $saison . ':' . $n;
     $titre = is_string($ep['titre']) ? $ep['titre'] : '';
     $resume = is_string($ep['resume']) ? $ep['resume'] : '';
+    // Résumé repris de l'anglais faute de français (Catalogue::resumesDeSecours) : lang sur le texte, mention en français.
+    $resumeHtml = ($ep['resume_langue'] ?? null) === 'en' ? '<span lang="en">' . e($resume) . '</span> (en anglais)' : e($resume);
     $vuPassage = $suivi['vusPassage'][$k] ?? null;
     $dejaVu = isset($suivi['dejaVus'][$k]);
     $estSuivant = $suivant !== null && $suivant['saison'] === $saison && $suivant['episode'] === $n;
@@ -73,7 +75,7 @@ $iconeCoche = (string) ob_get_clean();
 <?php if ($dejaVu && $titre !== ''): ?>
       <p class="episode__titre"><span class="sr">Épisode <?= $n ?> : </span><?= e($titre) ?></p>
 <?php if ($resume !== ''): ?>
-      <details class="episode__plus"><summary>Résumé<span class="sr"> de l'épisode <?= $n ?></span></summary><p class="episode__resume"><?= e($resume) ?></p></details>
+      <details class="episode__plus"><summary>Résumé<span class="sr"> de l'épisode <?= $n ?></span></summary><p class="episode__resume"><?= $resumeHtml ?></p></details>
 <?php endif ?>
 <?php elseif ($titre !== '' || $resume !== '' || $cachee): ?>
       <details class="episode__cache">
@@ -82,7 +84,7 @@ $iconeCoche = (string) ob_get_clean();
         <p class="episode__titre"><?= e($titre) ?></p>
 <?php endif ?>
 <?php if ($resume !== ''): ?>
-        <p class="episode__resume"><?= e($resume) ?></p>
+        <p class="episode__resume"><?= $resumeHtml ?></p>
 <?php endif ?>
       </details>
 <?php else: ?>

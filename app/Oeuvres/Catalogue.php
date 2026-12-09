@@ -55,6 +55,25 @@ final class Catalogue
         return self::$imagesEpisodes;
     }
 
+    /** Langue TMDB relue quand une saison n'a aucun résumé d'épisode en français, et son code gardé (attribut lang). */
+    private const SECOURS_TMDB = 'en-US';
+    public const SECOURS_LANGUE = 'en';
+
+    private static ?bool $resumesLangue = null;
+
+    /** Vrai une fois la migration 550 appliquée (colonne episodes.resume_langue) ; sans elle, résumés en français seulement. */
+    public static function resumesLangue(): bool
+    {
+        if (self::$resumesLangue === null) {
+            try {
+                self::$resumesLangue = Db::run('SELECT 1 FROM schema_migrations WHERE name = ?', ['550_resume_langue.sql'])->fetchColumn() !== false;
+            } catch (\PDOException) {
+                self::$resumesLangue = false;
+            }
+        }
+        return self::$resumesLangue;
+    }
+
     /** @param list<int|string> $genres identifiants de genres TMDB */
     public static function estAnime(array $genres, ?string $langue): bool
     {
@@ -1215,7 +1234,9 @@ final class Catalogue
             throw new SourceIndisponible('Saison TMDB sans liste d\'épisodes.');
         }
         $images = self::imagesEpisodes();
-        Db::transaction(static function () use ($saisonId, $brut, $images): void {
+        $langues = self::resumesLangue();
+        $secours = $langues ? self::resumesDeSecours($saisonId, $brut) : [];
+        Db::transaction(static function () use ($saisonId, $brut, $images, $langues, $secours): void {
             // Un épisode relu garde sa ligne (même identifiant) et la copie de sa miniature (Affiches, genre episode) ;
             // image changée chez TMDB ou épisode retiré : la copie part. Migration 545 absente : ni image ni copie.
             $avant = [];
@@ -1229,24 +1250,28 @@ final class Catalogue
                 }
                 $n = $ep['episode_number'];
                 $vus[$n] = true;
-                $valeurs = [
-                    self::texte($ep['name'] ?? null, 300),
-                    self::texte($ep['overview'] ?? null, 5000),
-                    self::minutes($ep['runtime'] ?? null),
-                    self::date($ep['air_date'] ?? null),
-                    self::cheminImage($ep['still_path'] ?? null),
+                $resume = self::texte($ep['overview'] ?? null, 5000);
+                $v = [
+                    'titre' => self::texte($ep['name'] ?? null, 300),
+                    'resume' => $resume ?? ($secours[$n] ?? null),
+                    'duree' => self::minutes($ep['runtime'] ?? null),
+                    'date_diffusion' => self::date($ep['air_date'] ?? null),
                 ];
-                if (!$images) {
-                    array_pop($valeurs);
+                if ($images) {
+                    $v['image'] = self::cheminImage($ep['still_path'] ?? null);
                 }
+                if ($langues) {
+                    $v['resume_langue'] = $resume === null && isset($secours[$n]) ? self::SECOURS_LANGUE : null;
+                }
+                $colonnes = array_keys($v);
                 $ancien = $avant[$n] ?? null;
                 unset($avant[$n]);
                 if ($ancien === null) {
-                    Db::run('INSERT INTO episodes (saison_id, numero, titre, resume, duree, date_diffusion' . ($images ? ', image) VALUES (?, ?, ?, ?, ?, ?, ?)' : ') VALUES (?, ?, ?, ?, ?, ?)'), [$saisonId, $n, ...$valeurs]);
+                    Db::run('INSERT INTO episodes (saison_id, numero, ' . implode(', ', $colonnes) . ') VALUES (?, ?' . str_repeat(', ?', count($colonnes)) . ')', [$saisonId, $n, ...array_values($v)]);
                     continue;
                 }
-                Db::run('UPDATE episodes SET titre = ?, resume = ?, duree = ?, date_diffusion = ?' . ($images ? ', image = ?' : '') . ' WHERE id = ?', [...$valeurs, $ancien['id']]);
-                if ($images && $ancien['image'] !== $valeurs[4]) {
+                Db::run('UPDATE episodes SET ' . implode(', ', array_map(static fn (string $c): string => "$c = ?", $colonnes)) . ' WHERE id = ?', [...array_values($v), $ancien['id']]);
+                if ($images && $ancien['image'] !== $v['image']) {
                     Affiches::supprimer('episode', (int) $ancien['id']);
                 }
             }
@@ -1263,6 +1288,47 @@ final class Catalogue
                 $saisonId,
             ]);
         });
+    }
+
+    /**
+     * Saison sans aucun résumé d'épisode en français : un seul appel de plus, la même saison en anglais (même délai que
+     * les autres appels). Rend les résumés anglais non vides par numéro d'épisode ; titres jamais repris (ils restent ceux
+     * du français). Résumé français présent, source sans SourceGroupee ou TMDB muet : rien (la saison s'écrit sans).
+     * @param array<string, mixed> $brut réponse « season » de TMDB en français
+     * @return array<int, string>
+     */
+    private static function resumesDeSecours(int $saisonId, array $brut): array
+    {
+        $source = self::source();
+        $episodes = array_filter((array) $brut['episodes'], 'is_array');
+        if (!$source instanceof SourceGroupee || $episodes === []) {
+            return [];
+        }
+        foreach ($episodes as $ep) {
+            if (self::texte($ep['overview'] ?? null, 5000) !== null) {
+                return [];
+            }
+        }
+        $s = Db::run('SELECT s.numero, o.tmdb_id FROM saisons s JOIN oeuvres o ON o.id = s.oeuvre_id WHERE s.id = ?', [$saisonId])->fetch();
+        if (!$s) {
+            return [];
+        }
+        try {
+            $autre = $source->saisonEnLangue((int) $s['tmdb_id'], (int) $s['numero'], self::SECOURS_TMDB);
+        } catch (SourceIndisponible $e) {
+            error_log('Résumés de secours d\'une saison TMDB : ' . $e->getMessage());
+            return [];
+        }
+        $resumes = [];
+        foreach ((array) ($autre['episodes'] ?? []) as $ep) {
+            if (is_array($ep) && is_int($ep['episode_number'] ?? null) && !isset($resumes[$ep['episode_number']])) {
+                $texte = self::texte($ep['overview'] ?? null, 5000);
+                if ($texte !== null) {
+                    $resumes[$ep['episode_number']] = $texte;
+                }
+            }
+        }
+        return $resumes;
     }
 
     /** Lignes trouvées par $sql supprimées avec leurs images (saisons et épisodes en cascade). @param list<mixed> $params */

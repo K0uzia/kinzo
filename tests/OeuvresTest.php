@@ -7,7 +7,8 @@ declare(strict_types=1);
  * aucun appel réseau. php tests/OeuvresTest.php (code de sortie 1 si un cas échoue).
  * Couvre : classement film, série, anime ; cache en base ; rafraîchissement ; TMDB en panne ; 404 ; purge à 6 mois ;
  * identifiants invalides ; fiches ouvertes au visiteur sans donnée de membre ; conversion d'affiche en WebP (si GD le permet) ;
- * tendances de la semaine (cache d'un jour, panne, purge) et accueil public.
+ * tendances de la semaine (cache d'un jour, panne, purge) et accueil public ; résumés en anglais faute de français (vrai
+ * client et faux client HTTP), avec et sans la migration 550.
  */
 
 ob_start(); // la session et ses en-têtes en ligne de commande
@@ -31,6 +32,7 @@ use App\Oeuvres\Catalogue;
 use App\Oeuvres\OeuvresController as O;
 use App\Oeuvres\Source;
 use App\Oeuvres\SourceIndisponible;
+use App\Oeuvres\Tmdb;
 
 Migrator::run();
 Affiches::$dossier = $images;
@@ -590,6 +592,85 @@ if ($gd) {
     $source->images = [];
 }
 
+// ---------------------------------------------------------------- résumés en anglais faute de français (décision du 2026-12-09)
+// Vrai client (Tmdb) et faux client HTTP : chaque appel noté avec sa langue. Série 4242 : saison 1 sans aucun résumé en
+// français (anglais : épisode 1 seulement), saison 2 avec un résumé en français.
+$appelsHttp = [];
+$panneAnglais = false;
+$saisonFaite = static function (int $serie, int $n, string $langue) use (&$panneAnglais): array {
+    if ($langue === 'en-US' && $panneAnglais) {
+        throw new SourceIndisponible('Panne simulée de la lecture en anglais.');
+    }
+    $resumes = match (true) {
+        $n === 1 && $langue === 'en-US' => ['Mark returns.', ''],
+        $n === 1 => ['', '   '],
+        $langue === 'en-US' => ['In English.', 'In English too.'],
+        default => ['Un résumé.', ''],
+    };
+    return ['name' => 'Saison ' . $n, 'episodes' => array_map(static fn (int $e): array => [
+        'episode_number' => $e, 'name' => $langue === 'en-US' ? 'Episode title ' . $e : 'Épisode ' . $e, 'overview' => $resumes[$e - 1],
+    ], [1, 2])];
+};
+$transportResumes = static function (array $adresses, array $entetes) use (&$appelsHttp, $saisonFaite): array {
+    $sortie = [];
+    foreach ($adresses as $cle => $url) {
+        $chemin = (string) parse_url($url, PHP_URL_PATH);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $q);
+        $langue = (string) ($q['language'] ?? '');
+        $appelsHttp[] = $chemin . ' ' . $langue;
+        if (preg_match('#^/3/tv/(\d+)$#', $chemin, $m) === 1) {
+            $corps = ['id' => (int) $m[1], 'name' => 'Série ' . $m[1], 'first_air_date' => '2019-01-01', 'original_language' => 'en',
+                'seasons' => [['season_number' => 1, 'episode_count' => 2], ['season_number' => 2, 'episode_count' => 2]]];
+            foreach (explode(',', (string) ($q['append_to_response'] ?? '')) as $a) {
+                if (preg_match('#^season/(\d+)$#', $a, $s) === 1) {
+                    $corps[$a] = $saisonFaite((int) $m[1], (int) $s[1], $langue);
+                }
+            }
+        } elseif (preg_match('#^/3/tv/(\d+)/season/(\d+)$#', $chemin, $m) === 1) {
+            $corps = $saisonFaite((int) $m[1], (int) $m[2], $langue);
+        } else {
+            $sortie[$cle] = [404, '{}'];
+            continue;
+        }
+        $sortie[$cle] = [200, json_encode($corps, JSON_THROW_ON_ERROR)];
+    }
+    return $sortie;
+};
+$tmdbResumes = new Tmdb('jeton-de-test', '', 'https://api.exemple/3', 'https://img.exemple/t/p', 'fr-FR', 4.0, 3 * 1024 * 1024, $transportResumes);
+Catalogue::$source = $tmdbResumes;
+$ok(Catalogue::resumesLangue(), 'migration 550 appliquée : résumés de secours actifs');
+$sr = Catalogue::serie(4242);
+$appelsHttp = [];
+$sa = Catalogue::saison((array) $sr, 1);
+$ok($appelsHttp === ['/3/tv/4242/season/1 fr-FR', '/3/tv/4242/season/1 en-US'], 'saison sans aucun résumé en français : une seule seconde lecture, en anglais');
+$ok($sa['episodes'][0]['resume'] === 'Mark returns.' && $sa['episodes'][0]['resume_langue'] === 'en', 'résumé anglais gardé avec sa langue');
+$ok($sa['episodes'][0]['titre'] === 'Épisode 1', 'titre : celui du français, jamais remplacé par l\'anglais');
+$ok($sa['episodes'][1]['resume'] === null && $sa['episodes'][1]['resume_langue'] === null, 'épisode sans résumé dans les deux langues : rien, sans langue');
+$appelsHttp = [];
+$sa2 = Catalogue::saison((array) $sr, 2);
+$ok($appelsHttp === ['/3/tv/4242/season/2 fr-FR'], 'saison avec un résumé en français : aucun second appel');
+$ok($sa2['episodes'][0]['resume'] === 'Un résumé.' && $sa2['episodes'][0]['resume_langue'] === null && $sa2['episodes'][1]['resume'] === null, 'saison en français : épisode sans résumé laissé vide, jamais complété en anglais');
+// Saison jointe à la première lecture de la fiche : même règle.
+$appelsHttp = [];
+$sj = Catalogue::serie(4343, null, 1);
+$sja = Catalogue::saison((array) $sj, 1);
+$ok($appelsHttp === ['/3/tv/4343 fr-FR', '/3/tv/4343/season/1 en-US'] && $sja['episodes'][0]['resume_langue'] === 'en', 'saison jointe à la fiche sans résumé : complétée en anglais, un appel de plus');
+// Anglais muet : la saison s'écrit en français, sans résumé, sans erreur.
+$panneAnglais = true;
+Db::run('UPDATE saisons SET episodes_le = ? WHERE oeuvre_id = ? AND numero = 1', [date('Y-m-d H:i:s', time() - 8 * 86400), $sr['id']]);
+$sp = Catalogue::saison((array) $sr, 1);
+$ok($sp['episodes'][0]['resume'] === null && $sp['episodes'][0]['resume_langue'] === null && $sp['episodes_le'] >= date('Y-m-d', time() - 86400), 'lecture en anglais en panne : saison écrite en français, sans résumé ni erreur');
+$panneAnglais = false;
+Db::run('UPDATE saisons SET episodes_le = ? WHERE oeuvre_id = ? AND numero = 1', [date('Y-m-d H:i:s', time() - 8 * 86400), $sr['id']]);
+Catalogue::saison((array) $sr, 1);
+// Affichage : lang="en" et « (en anglais) », caché tant que l'épisode n'est pas vu (F26).
+MembreAuth::deconnexion();
+$_SERVER['REQUEST_URI'] = '/serie/4242/saison/1/';
+[$html, $e] = $appeler(static fn () => O::saison('4242', '1'));
+$ok($e === null && str_contains($html, '<p class="episode__resume"><span lang="en">Mark returns.</span> (en anglais)</p>'), 'page : résumé anglais avec lang="en" et la mention « (en anglais) »');
+$ok(preg_match('#<details class="episode__cache">(?:(?!</details>).)*Mark returns\.#s', $html) === 1, 'page : résumé anglais d\'un épisode non vu caché comme les autres');
+Catalogue::$source = $source;
+
 // ---------------------------------------------------------------- base sans la migration 545 (colonne episodes.image)
 // Serveur pas encore migré : la fiche s'affiche sans miniatures, jamais d'erreur fatale.
 $sans545 = sys_get_temp_dir() . '/oeuvres-migrations-' . bin2hex(random_bytes(4));
@@ -603,6 +684,7 @@ foreach (glob(ROOT . '/migrations/*.sql') ?: [] as $f) {
 $_ENV['DB_DSN'] = 'sqlite:' . $base . '-sans545';
 Migrator::run($sans545);
 (new ReflectionProperty(Catalogue::class, 'imagesEpisodes'))->setValue(null, null);
+(new ReflectionProperty(Catalogue::class, 'resumesLangue'))->setValue(null, null);
 $colonnes = array_column(Db::run('PRAGMA table_info(episodes)')->fetchAll(), 'name');
 $ok(!in_array('image', $colonnes, true) && !Catalogue::imagesEpisodes(), 'base sans la migration 545 : colonne image absente, détectée');
 MembreAuth::deconnexion();
@@ -619,6 +701,43 @@ $ok(Catalogue::purger() >= 0, 'sans la migration 545 : purge sans erreur');
 (new ReflectionProperty(Db::class, 'pdo'))->setValue(null, null);
 array_map('unlink', glob($sans545 . '/*.sql') ?: []);
 rmdir($sans545);
+
+// ---------------------------------------------------------------- base sans la migration 550 (colonne episodes.resume_langue)
+// Serveur pas encore migré : résumés en français seulement, aucun appel en anglais, jamais d'erreur fatale ; la migration
+// passée ensuite date du 2026-12-01 les saisons sans aucun résumé, relues à la visite suivante.
+$sans550 = sys_get_temp_dir() . '/oeuvres-migrations-' . bin2hex(random_bytes(4));
+mkdir($sans550);
+foreach (glob(ROOT . '/migrations/*.sql') ?: [] as $f) {
+    if (basename($f) < '550') {
+        copy($f, $sans550 . '/' . basename($f));
+    }
+}
+$_ENV['DB_DSN'] = 'sqlite:' . $base . '-sans550';
+Migrator::run($sans550);
+(new ReflectionProperty(Catalogue::class, 'imagesEpisodes'))->setValue(null, null);
+(new ReflectionProperty(Catalogue::class, 'resumesLangue'))->setValue(null, null);
+$colonnes = array_column(Db::run('PRAGMA table_info(episodes)')->fetchAll(), 'name');
+$ok(!in_array('resume_langue', $colonnes, true) && !Catalogue::resumesLangue() && Catalogue::imagesEpisodes(), 'base sans la migration 550 : colonne resume_langue absente, détectée');
+Catalogue::$source = $tmdbResumes;
+$sr = Catalogue::serie(4242);
+$appelsHttp = [];
+$sa = Catalogue::saison((array) $sr, 1);
+$ok($appelsHttp === ['/3/tv/4242/season/1 fr-FR'] && $sa['episodes'][0]['resume'] === null && !array_key_exists('resume_langue', $sa['episodes'][0]), 'sans la migration 550 : saison sans résumé écrite en français, aucun appel en anglais');
+$_SERVER['REQUEST_URI'] = '/serie/4242/saison/1/';
+[$html, $e] = $appeler(static fn () => O::saison('4242', '1'));
+$ok($e === null && !str_contains($html, '(en anglais)'), 'sans la migration 550 : page de la saison affichée sans erreur');
+Catalogue::saison((array) $sr, 2);
+Migrator::run();
+(new ReflectionProperty(Catalogue::class, 'resumesLangue'))->setValue(null, null);
+$dates = Db::run('SELECT numero, episodes_le FROM saisons WHERE oeuvre_id = ? ORDER BY numero', [$sr['id']])->fetchAll(PDO::FETCH_KEY_PAIR);
+$ok($dates[1] === '2026-12-01 00:00:00' && $dates[2] > '2026-12-01 00:00:00', 'migration 550 : saison sans aucun résumé datée pour être relue, saison avec résumé inchangée');
+$appelsHttp = [];
+$sa = Catalogue::saison((array) $sr, 1);
+$ok(count($appelsHttp) === 2 && $sa['episodes'][0]['resume_langue'] === 'en', 'après la migration 550 : saison relue à la visite suivante, complétée en anglais');
+Catalogue::$source = $source;
+(new ReflectionProperty(Db::class, 'pdo'))->setValue(null, null);
+array_map('unlink', glob($sans550 . '/*.sql') ?: []);
+rmdir($sans550);
 
 // ---------------------------------------------------------------- nettoyage
 // Base temporaire : sous Windows, encore ouverte par PDO jusqu'à la fin du processus ; son effacement y est seulement tenté.

@@ -6,7 +6,8 @@ namespace App\Oeuvres;
 
 /**
  * Source qui sait regrouper ses lectures : saison jointe à la fiche d'une série (un appel au lieu de deux), images lues
- * en parallèle. Facultative : une source qui ne l'a pas (fausses sources des tests) est lue appel par appel.
+ * en parallèle ; et relire une saison dans une autre langue. Facultative : une source qui ne l'a pas (fausses sources
+ * des tests) est lue appel par appel, en français seulement.
  */
 interface SourceGroupee
 {
@@ -25,4 +26,10 @@ interface SourceGroupee
      * @return array<string, ?string>
      */
     public function images(array $chemins, string $taille): array;
+
+    /**
+     * Saison comme Source::saison(), dans la langue $langue (ex. en-US) au lieu de celle de la configuration.
+     * @return ?array<string, mixed>
+     */
+    public function saisonEnLangue(int $serie, int $numero, string $langue): ?array;
 }
