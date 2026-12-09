@@ -159,7 +159,7 @@ $lienRecap = static fn (int $a): string => $moi ? '/stats/recap/' . $a . '/' : $
       <?= App\Core\Csrf::field() ?>
       <label for="talon-qui">Qui le voit</label>
       <select id="talon-qui" name="recap_visibilite">
-<?php foreach (App\Recap\Recap::VISIBILITES as $valeur => [$libelle]): ?>
+<?php foreach (App\Recap\Recap::VISIBILITES_COURTES as $valeur => $libelle): ?>
         <option value="<?= e($valeur) ?>"<?= $valeur === $recapVu ? ' selected' : '' ?>><?= e($libelle) ?></option>
 <?php endforeach ?>
       </select>

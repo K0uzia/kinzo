@@ -66,6 +66,8 @@ final class Recap
         'membres' => ['Tous les membres', 'Tout membre connecté de Kinzo peut ouvrir ton récap. Il reste invisible des moteurs de recherche.'],
     ];
     public const VISIBILITE_DEFAUT = 'moi';
+    /** Libellés courts du raccourci « Qui le voit » du talon (étroit : 320 px, texte à 200 %). */
+    public const VISIBILITES_COURTES = ['moi' => 'Moi seul', 'amis' => 'Mes amis', 'membres' => 'Les membres'];
 
     /** Réglage « Qui voit mon récap » du membre (valeur inconnue ou absente : moi seul). */
     public static function visibilite(int $membre): string
