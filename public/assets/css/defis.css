@@ -26,7 +26,7 @@
 .defi-vedette__meta, .defi-carte__meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-weight: 600; }
 .defi-vedette__compte { font-size: var(--step-1); font-weight: 700; color: var(--color-text-muted); }
 .defi-vedette__chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-marque-sur-fond); }
-.defi-vedette .listes-barre { width: min(100%, 26rem); padding-inline: 0; }
+.defi-vedette .listes-barre { width: min(100%, 24rem); padding-inline: 0; }
 .defi-vedette .message { margin: 0; }
 .defi-vedette__mosaique { align-self: stretch; }
 .defi-vedette__rang { margin-left: var(--space-3); font-size: var(--step--1); font-weight: 600; }

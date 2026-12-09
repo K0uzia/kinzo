@@ -91,20 +91,10 @@
   .ce-soir__amis label { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-1); padding-block: var(--space-1); }
 }
 .ce-soir__amis .avatar { width: 2.25rem; height: 2.25rem; }
-/* Durées : boutons radio redessinés en squircles, cible de 44 px ; choix courant en contour ambre dans les deux thèmes
-   (le seul aplat ambre reste « Trouver »). 4 sur une ligne, 2 x 2 sur téléphone. */
-.ce-soir__temps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: var(--space-2); }
-.ce-soir__duree { position: relative; }
-.ce-soir__duree input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.ce-soir__duree label { display: flex; justify-content: center; align-items: center; gap: var(--space-1); min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line-strong); border-radius: var(--radius); font-weight: 700; text-align: center; color: var(--color-text); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); cursor: pointer; }
-.ce-soir__duree:hover label { border-color: var(--color-accent); transform: translateY(-1px); }
-/* Choix coché : même rendu que les autres choix en cartes (visibilité d'une liste, avatar, thème des réglages). */
-.ce-soir__duree input:checked + label { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
-.ce-soir__coche { display: none; }
-.ce-soir__coche .ico { width: 1em; height: 1em; }
-/* Choix courant : coche en plus de la couleur (WCAG 1.4.1). */
-.ce-soir__duree input:checked + label .ce-soir__coche { display: inline-flex; }
-.ce-soir__duree input:focus-visible + label { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* Durées : commande segmentée commune (site.css, .segment, boutons radio), sur toute la largeur du formulaire, quatre
+   parts égales. */
+.ce-soir__temps { width: 100%; }
+.ce-soir__temps > * { flex: 1 1 0; }
 .ce-soir__trouver { justify-self: center; min-width: min(10rem, 100%); }
 
 /* Après l'envoi : le formulaire replié en une ligne de résumé, « Modifier » le rouvre (details, sans script). */
@@ -190,8 +180,8 @@
   .vs-chiffres .profil-billet__chiffres div + div { padding-left: 0; border-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vs-tete__lien, .ce-soir__duree label, .ce-soir__idee, .ce-soir__affiche .affiche, .ce-soir__modifier .ico, .ce-soir__paysage .image169 { transition: none; }
-  .ce-soir__duree:hover label, .ce-soir__affiche:hover .affiche, .ce-soir__paysage:hover .image169 { transform: none; }
+  .vs-tete__lien, .ce-soir__idee, .ce-soir__affiche .affiche, .ce-soir__modifier .ico, .ce-soir__paysage .image169 { transition: none; }
+  .ce-soir__affiche:hover .affiche, .ce-soir__paysage:hover .image169 { transform: none; }
 }
 
 /* Cartes : zones de texte de hauteur fixe, rangées à hauteur égale (règle du socle, site.css « Cartes de titres »). */

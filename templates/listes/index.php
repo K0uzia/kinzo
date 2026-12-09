@@ -52,7 +52,7 @@ $mosaique = static function (string $slug, string $type, string $classe) use ($a
         <p class="listes-vedette__sur">La plus avancée</p>
         <h3 id="t-vedette"><?= e((string) $definitions[$vedette]['nom']) ?></h3>
         <p class="listes-vedette__compte"><span class="listes-vedette__chiffre"><?= $pv['vus'] ?></span> / <?= $pv['total'] ?> vus</p>
-<?= View::capture('listes/barre', ['vus' => $pv['vus'], 'total' => $pv['total'], 'grande' => true]) ?>
+<?= View::capture('listes/barre', ['vus' => $pv['vus'], 'total' => $pv['total']]) ?>
         <p class="p10-sous"><?= $palier['prochain'] === null ? 'Liste complétée. Bravo !' : e('Prochain palier : ' . $palier['prochain'] . "\u{00A0}%, encore " . $palier['reste'] . ($palier['reste'] > 1 ? ' titres.' : ' titre.')) ?></p>
         <a class="bouton" href="<?= e(ListesController::adresse($vedette, 'pas-vus')) ?>">Continuer<span class="sr"> : <?= e((string) $definitions[$vedette]['nom']) ?></span></a>
       </div>

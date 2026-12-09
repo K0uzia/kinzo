@@ -79,7 +79,7 @@ $carte = static function (array $l, int $i, string $forme) use ($apercus, $progr
     };
     return View::capture('communaute/carte-liste', ['liste' => $l, 'nombre' => (int) $l['nb'], 'apercu' => $apercus[$l['id']] ?? [], 'progression' => $progressions[$l['id']] ?? null,
         'sur' => $sur, 'score' => (int) $l['score'], 'auteur' => true, 'moi' => $l['membre_id'] === $moi, 'gestion' => false,
-        'grande' => $forme === 'vedette', 'podium' => $forme === 'podium', 'top' => $forme === 'top', 'dense' => $forme === 'dense', 'jauge' => true, 'surDiscret' => $tri === 'recentes' && $forme !== 'vedette',
+        'grande' => $forme === 'vedette', 'podium' => $forme === 'podium', 'top' => $forme === 'top', 'dense' => $forme === 'dense', 'surDiscret' => $tri === 'recentes' && $forme !== 'vedette',
         'titre' => $forme === 'vedette' ? 'h2' : 'h3', 'prioritaire' => $forme === 'vedette',
         'rang' => $chiffre ? $place : null]);
 };

@@ -51,7 +51,7 @@ $sur = $tri === 'avancees' ? 'La plus avancée' : 'Modifiée en dernier';
 <?php // Sans liste : le formulaire directement, sans volet (un seul appel à créer). ?>
   <<?= $n === 0 ? 'div class="liste-nouvelle" id="nouvelle"' : 'details class="liste-nouvelle" id="nouvelle" data-fenetre-titre="Nouvelle liste"' . ($ouvert ? ' open' : '') ?>>
 <?php if ($n > 0): ?>
-    <summary class="liste-nouvelle__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Nouvelle liste</summary>
+    <summary class="bouton-secondaire liste-nouvelle__ouvrir"><?= View::capture('communaute/icone', ['nom' => 'ajout']) ?>Nouvelle liste</summary>
 <?php endif ?>
     <form class="formulaire liste-form" method="post" action="/suivi/listes/creer/">
 <?= Csrf::field() ?>

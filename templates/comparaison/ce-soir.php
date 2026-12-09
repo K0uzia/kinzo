@@ -50,9 +50,9 @@ $formulaire = static function () use ($amis, $caches, $presents, $choisi): void 
       </fieldset>
       <fieldset class="ce-soir__groupe">
         <legend>Combien de temps&nbsp;?</legend>
-        <div class="ce-soir__temps">
+        <div class="ce-soir__temps segment">
 <?php foreach (CeSoir::TEMPS as $valeur => [, $libelle]): $id = 'cs-temps-' . $valeur; ?>
-          <span class="ce-soir__duree"><input id="<?= e($id) ?>" type="radio" name="temps" value="<?= e((string) $valeur) ?>"<?= (string) $valeur === $choisi ? ' checked' : '' ?>><label for="<?= e($id) ?>"><span class="ce-soir__coche"><?php partial('icone', ['nom' => 'coche']) ?></span><?= e($libelle) ?></label></span>
+          <span><input id="<?= e($id) ?>" type="radio" name="temps" value="<?= e((string) $valeur) ?>"<?= (string) $valeur === $choisi ? ' checked' : '' ?>><label for="<?= e($id) ?>"><?= e($libelle) ?></label></span>
 <?php endforeach ?>
         </div>
       </fieldset>
