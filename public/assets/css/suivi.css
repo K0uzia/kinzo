@@ -184,6 +184,25 @@ form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]:not(.stat
    .p10-carte, titre h3, écart de .avis-moi) et un espace. Avec JavaScript, fiche.js place la carte au pixel. */
 .avis-note .etoiles-saisie { scroll-margin-top: calc(1px + 1.5rem + 1.1 * var(--step-1) + 2 * var(--space-3)); }
 
+/* « Vu avec… » du panneau « Ton suivi » (F23) : amis marqués, puis le volet du formulaire, ouvert dans la fenêtre commune
+   des formulaires avec JavaScript, déplié dans le panneau sans lui (une ligne entière). */
+.vu-avec-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-width: 0; }
+.vu-avec-ligne__texte { margin: 0; }
+.vu-avec-ligne__message { flex-basis: 100%; margin-top: 0; font-size: var(--step--1); }
+.vu-avec-volet { min-width: 0; font-size: var(--step--1); }
+.vu-avec-volet[open] { flex-basis: 100%; }
+.vu-avec-volet__ouvrir { display: inline-flex; align-items: center; list-style: none; min-height: var(--target); text-decoration: underline; color: var(--color-text); cursor: pointer; }
+.vu-avec-volet__ouvrir::-webkit-details-marker { display: none; }
+.vu-avec-volet__ouvrir:hover { text-decoration-thickness: 2px; }
+.vu-avec-volet__form, .fenetre .vu-avec-volet__form { display: grid; gap: var(--space-3); min-width: 0; font-size: var(--step-0); }
+.vu-avec-volet__amis { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.vu-avec-volet__question { margin-bottom: var(--space-1); padding: 0; font-weight: 600; }
+.vu-avec-volet__ami { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); font-weight: 700; overflow-wrap: anywhere; background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
+.vu-avec-volet__ami:hover { border-color: var(--color-line-strong); }
+.vu-avec-volet__ami:has(input:checked) { border-color: var(--color-marque-sur-fond); }
+.vu-avec-volet__ami input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-accent); }
+.vu-avec-volet__aide, .vu-avec-volet__actions { margin: 0; }
+
 /* « Vu quand ? » d'une coche en lot (décision du 2026-12-09) : choix dans le formulaire sans JavaScript ; avec, montrés
    dans la fenêtre commune des formulaires par suivi.js, sauf la variante en ligne de Remplir ma liste. */
 .suivi-quand { display: grid; gap: var(--space-1); min-width: 0; margin: 0 0 var(--space-2); padding: 0; border: 0; text-align: start; }

@@ -146,20 +146,33 @@ final class VuAvec
     // ---------------------------------------------------------------- morceaux de pages du suivi
 
     /**
-     * Ligne « Vu avec… » du panneau « Ton suivi » d'une fiche (titre de la liste) : les amis marqués et un lien vers le
-     * formulaire. Rien si le membre n'a pas d'ami. Appelée par templates/partials/suivi/note.php.
+     * Ligne « Vu avec… » du panneau « Ton suivi » d'une fiche (titre de la liste) : les amis marqués et le formulaire
+     * dans un volet (fenêtre commune des formulaires avec JavaScript), avec la confirmation du dernier envoi. Rien si le
+     * membre n'a pas d'ami. Appelée par templates/partials/oeuvres/une.php.
      */
     public static function ligne(string $media, int $tmdb, string $retour, string $titre): string
     {
         $m = MembreAuth::current();
-        if ($m === null || Amis::liste((int) $m['id']) === []) {
+        $amis = $m !== null ? Amis::liste((int) $m['id']) : [];
+        if ($amis === []) {
             return '';
         }
+        usort($amis, static fn (array $x, array $y): int => strcmp($x['pseudo'], $y['pseudo']));
         return View::capture('social/vu-avec-ligne', [
             'avec' => array_column(self::amisDuTitre((int) $m['id'], $media, $tmdb), 'pseudo'),
-            'lien' => self::adresse($media, $tmdb, $retour),
+            'amis' => array_column($amis, 'pseudo'),
+            'media' => $media,
+            'tmdb' => $tmdb,
+            'retour' => $retour,
             'titre' => $titre,
+            'message' => \App\Communaute\Blocs::message(self::cible($media, $tmdb)),
         ]);
+    }
+
+    /** Repère de la confirmation d'un envoi, posée sous la ligne « Vu avec… » de la fiche (App\Communaute\Blocs::poser). */
+    public static function cible(string $media, int $tmdb): string
+    {
+        return 'vu-avec-' . $media . '-' . $tmdb;
     }
 
     /** Bloc « Ton binôme de canapé » de Mes stats. Rien sans ami. Appelée par templates/suivi/stats.php. */

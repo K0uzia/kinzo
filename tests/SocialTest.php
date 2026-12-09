@@ -339,7 +339,12 @@ $ok($e !== null && $e->status === 400, 'vu avec : champ mal formé, 400');
 Session::takeFlashes();
 // Ligne posée dans « Ton suivi » (la note est dans la carte « Ta note et ton avis » depuis le 2026-12-08).
 $note = VuAvec::ligne('film', 500, '/film/500/', 'Le Film');
-$ok(str_contains($note, 'Vu avec sam.') && str_contains($note, 'href="/suivi/vu-avec/?media=film&amp;id=500&amp;retour=%2Ffilm%2F500%2F"'), 'fiche : ligne « Vu avec sam », lien Modifier vers le formulaire');
+$ok(str_contains($note, 'Vu avec sam.') && preg_match('~<details class="vu-avec-volet" id="vu-avec-film-500" data-fenetre-titre="Vu avec qui \?">\s*<summary class="lien vu-avec-volet__ouvrir">Modifier<span class="sr"> avec qui tu as vu Le Film</span></summary>\s*<form class="vu-avec-volet__form" method="post" action="/suivi/vu-avec/">~', $note) === 1
+    && str_contains($note, 'name="retour" value="/film/500/"') && str_contains($note, 'value="sam" checked') && str_contains($note, 'value="lea">') && !str_contains($note, 'href="/suivi/vu-avec/'),
+    'fiche : ligne « Vu avec sam », formulaire dans un volet ouvert en fenêtre (une case par ami, cochée si marqué), sans changer de page');
+$ok(str_contains($note, '<p class="message message--fait vu-avec-ligne__message" role="status" tabindex="-1" autofocus>') && str_contains($note, 'C&#039;est noté : vu avec sam.</p>') && Session::takeFlashes() === [],
+    'vu avec : confirmation posée sous la ligne de la fiche (retour sur la fiche), pas sous le titre de la page');
+$ok(!str_contains(VuAvec::ligne('film', 500, '/film/500/', 'Le Film'), 'est noté'), 'vu avec : confirmation lue une seule fois');
 $get('/stats/');
 [$html] = $appeler([App\Suivi\PagesController::class, 'stats']);
 $ok(str_contains($html, 'Ton binôme de canapé') && str_contains($html, 'href="' . asset('/assets/css/social.css') . '"'), 'Mes stats : bloc du binôme de canapé');

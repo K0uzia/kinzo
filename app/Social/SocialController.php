@@ -238,7 +238,14 @@ final class SocialController
         if ($r['etat'] === 'refuse') {
             throw new HttpException(400, $r['message']);
         }
-        Session::flash($r['message'], 'succes');
+        // Retour sur la fiche du titre : la phrase se pose sous la ligne « Vu avec… » du panneau (vu-avec-ligne), à côté de
+        // ce qu'elle confirme ; ailleurs, sous le titre de la page.
+        $fiches = $media === 'film' ? [Catalogue::lien('film', $tmdb)] : [Catalogue::lien('serie', $tmdb), Catalogue::lien('anime', $tmdb)];
+        if (in_array(parse_url($retour, PHP_URL_PATH), $fiches, true)) {
+            \App\Communaute\Blocs::poser($r['message'], 'succes', VuAvec::cible($media, $tmdb));
+        } else {
+            Session::flash($r['message'], 'succes');
+        }
         throw HttpException::redirect($retour);
     }
 
