@@ -105,7 +105,7 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
       <li><a class="bouton-secondaire"<?= $invite('ajout') ?>>Ajouter à Ma liste<span class="sr"> : <?= e($titre) ?>, crée ton compte</span></a></li>
       <li><a class="bouton-secondaire"<?= $invite('note') ?>>Noter<span class="sr"> <?= e($titre) ?>, crée ton compte</span></a></li>
     </ul>
-    <p class="invitation__bas">Gratuit, sans pub, sans pistage. Déjà un compte ? <a class="lien" href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
+    <p class="invitation__bas">Gratuit, sans pub, sans pistage. Déjà un compte&nbsp;? <a class="lien" href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
   </section>
 <?php else: ?>
   <section class="p10-panneau suivi-panneau" aria-labelledby="t-suivi" data-phrase-bloc>

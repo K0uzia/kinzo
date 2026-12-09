@@ -8,7 +8,8 @@
  * Saison de plus de 12 épisodes : 10 seulement, à partir du dernier vu avant l'épisode suivant ; la liste entière est
  * sur la page de la saison (lien « Voir les N épisodes »).
  * Zones (data-zone, zones.js) : haut de fiche et « Ton suivi », épisodes, notes et avis ; relues après une action sans
- * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action »).
+ * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
+ * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
  * Choix d'une saison (data-fiche-saisons, fiche.js puis saisons.js) : avec JavaScript, la fiche reste ouverte, seule la zone des épisodes
  * est relue (?saison=n, adresse suivie dans l'historique) et l'affiche de la saison passe en haut de fiche en portrait ;
  * sans JavaScript, les pastilles mènent à la page de la saison. Facultatif : ?array $choisie (saison demandée par ?saison=n).
@@ -48,7 +49,7 @@ if ($borne) {
 }
 $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 ?>
-<div data-zone="haut">
+<div data-zone="haut"<?= $visiteur ? '' : ' data-suivi-script="' . e(asset('/assets/js/suivi.js')) . '" data-zones-script="' . e(asset('/assets/js/zones.js')) . '"' ?>>
 <?php partial('oeuvres/une', ['oeuvre' => $oeuvre, 'meta' => $meta, 'suivi' => $suivi, 'retour' => $retour, 'visiteur' => $visiteur, 'entrees' => $entrees,
     'saisonAffiche' => isset($choisie) && is_array($choisie) && is_string($choisie['affiche']) && $choisie['affiche'] !== '' ? $choisie : null,
     'etapes' => [['/', 'Accueil'], ...($visiteur ? [] : [['/liste/', 'Ma liste']]), [current_path(), (string) $oeuvre['titre']]]]) ?>
@@ -92,6 +93,3 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
 <?php endif ?>
 <?= App\Avis\Blocs::fiche($oeuvre, 0, $retour) ?>
 <?= View::capture('oeuvres/morceaux/details', ['oeuvre' => $oeuvre, 'riche' => $riche]) ?>
-<?php if (!$visiteur): ?>
-<script src="<?= e(asset('/assets/js/zones.js')) ?>" defer></script>
-<?php endif ?>

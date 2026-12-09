@@ -6,7 +6,8 @@
  * bool $erreur (page d'erreur ; la session n'est lue que si la base répond),
  * list<string> $styles et $scripts (chemins de public/ ; ['src' => …, 'module' => true] pour un module),
  * ?array $prochain (barre « Prochain épisode » d'une fiche, F28 : partials/suivi/prochain),
- * bool $sansOnglets (page sans distraction, Bienvenue : pas d'onglets du bas),
+ * bool $sansOnglets (page sans distraction, Bienvenue : pas d'onglets du bas), bool $suiviAuGeste (fiches : suivi.js
+ * chargé par fiche.js au premier geste),
  * bool $heros (la page commence par un haut de page plein cadre : l'en-tête collant se pose dessus, transparent tant
  * qu'on n'a pas défilé, avec JavaScript seulement ; sans JavaScript il garde son fond plein).
  * Fenêtres (site.js) : la loupe ouvre la recherche (partials/recherche/fenetre), « Se connecter » et les liens vers la
@@ -51,7 +52,10 @@ $flashes = \App\Core\Session::takeFlashes();
 $suivi = array_values(array_intersect(['/assets/css/suivi.css', '/assets/css/accueil-compte.css'], $styles));
 $styles = [...array_values(array_diff($styles, $suivi)), ...$suivi];
 if ($compte) {
-    $scripts[] = '/assets/js/suivi.js';
+    // Fiches : suivi.js demandé au premier geste par fiche.js ($suiviAuGeste, data-suivi-script), jamais avec la page.
+    if (empty($suiviAuGeste)) {
+        $scripts[] = '/assets/js/suivi.js';
+    }
     $scripts[] = '/assets/js/raccourcis.js';
 }
 $heros = !empty($heros);

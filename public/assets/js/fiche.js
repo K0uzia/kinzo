@@ -8,6 +8,43 @@
   racine.dataset.fichePret = '1';
   const doux = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Coche sans rechargement (suivi.js) et zones relues après une action (zones.js), membre (data-suivi-script,
+  // data-zones-script) : demandés au premier geste sur la page (appui, touche, focus), jamais avec elle (environ 9 Ko de
+  // moins). Un envoi ou un lien « Noter » utilisé avant leur arrivée attend les scripts puis repart, avec le même bouton ;
+  // script en échec : l'envoi suit son cours, comme sans JavaScript.
+  const gestes = document.querySelector('[data-zones-script]');
+  if (gestes) {
+    let pret = false;
+    let attente = null;
+    const script = (src) => new Promise((fini) => {
+      if (!src) { fini(); return; }
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = s.onerror = () => fini();
+      document.head.append(s);
+    });
+    const charger = () => attente || (attente = Promise.all([
+      window.kinzoZones ? null : script(gestes.dataset.zonesScript),
+      racine.dataset.suiviPret ? null : script(gestes.dataset.suiviScript),
+    ]).then(() => { pret = true; }));
+    ['pointerdown', 'keydown', 'focusin', 'touchstart'].forEach((t) => document.addEventListener(t, charger, { capture: true, once: true, passive: true }));
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (pret || e.defaultPrevented || !(form instanceof HTMLFormElement) || form.method !== 'post') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const bouton = e.submitter && e.submitter.form === form ? e.submitter : null;
+      charger().then(() => { if (form.isConnected) form.requestSubmit(bouton); });
+    }, true);
+    document.addEventListener('click', (e) => {
+      const lien = !pret && e.target instanceof Element ? e.target.closest('a.geste__lien') : null;
+      if (!lien || lien.pathname !== location.pathname || !lien.hash || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      charger().then(() => lien.click());
+    }, true);
+  }
+
   const defileurs = [];
   document.querySelectorAll('[data-defileur]').forEach((boite) => {
     const rangee = document.getElementById(boite.dataset.defileur);

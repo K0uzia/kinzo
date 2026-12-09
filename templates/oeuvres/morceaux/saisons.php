@@ -4,7 +4,8 @@
  * Choix de la saison (docs/maquettes/fiches.md, point 3) : pastilles en liens réels vers la page de chaque saison, la
  * saison affichée marquée (aria-current), avec la progression du membre sous le nom (« 4 / 10 ») et une barre fine ;
  * saison finie : coche. Jusqu'à 7 saisons, une rangée de pastilles ; au-delà, un sélecteur repliable (details) qui ouvre
- * la grille des mêmes pastilles (règle « choix nombreux »), sans JavaScript. Sur la fiche, avec JavaScript, une pastille
+ * la grille des mêmes pastilles (règle « choix nombreux »), sans JavaScript. Saison choisie : contour marqué et fond teinté,
+ * comme le statut choisi de « Ton suivi » (plus de carte claire en thème sombre). Sur la fiche, avec JavaScript, une pastille
  * (data-saison) relit la zone des épisodes sans quitter la fiche (fiche.js) ; facultatif : bool $fiche (pastilles de la
  * fiche, jamais préchargées : avec JavaScript, elles ne mènent pas à la page de la saison).
  * @var array<string, mixed> $oeuvre saisons déjà dans l'ordre (OeuvresController::ordreSaisons) @var ?int $ouverte
@@ -31,10 +32,16 @@ $chevron = (string) ob_get_clean();
 $nombre = count($saisons);
 $numerotees = count(array_filter($saisons, static fn (array $s): bool => (int) $s['numero'] > 0));
 $surFiche = !empty($fiche);
-$pastilles = static function () use ($saisons, $vus, $visiteur, $ouverte, $id, $coche, $surFiche): void {
+// Membre : compte sur les épisodes déjà diffusés, comme le haut de fiche et la saison ouverte (« 3 / 5 », pas « 3 / 8 »
+// d'une saison en cours de diffusion) ; saison dont les épisodes ne sont pas encore lus : son nombre d'épisodes.
+$diffuses = $suivi['diffusesSaison'] ?? [];
+$pastilles = static function () use ($saisons, $vus, $visiteur, $ouverte, $id, $coche, $surFiche, $diffuses): void {
     foreach ($saisons as $s):
         $n = (int) $s['numero'];
         $nb = $s['nb_episodes'] !== null ? (int) $s['nb_episodes'] : 0;
+        if (!$visiteur && isset($diffuses[$n])) {
+            $nb = (int) $diffuses[$n];
+        }
         $v = min($vus[$n] ?? 0, $nb);
         $fini = !$visiteur && $nb > 0 && $v >= $nb;
 ?>

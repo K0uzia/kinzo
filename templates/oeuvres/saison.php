@@ -7,7 +7,8 @@
  * puis les épisodes à cocher (anti-spoiler) avec les pastilles des saisons, « Tout cocher la saison », notes et avis,
  * saisons voisines (épisodes spéciaux en dernier).
  * Zones (data-zone, zones.js) : progression du haut, épisodes, notes et avis ; relues après une action sans
- * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action »).
+ * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
+ * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
  * @var array<string, mixed> $oeuvre @var array<string, mixed> $saison @var ?int $precedente @var ?int $suivante
  * @var array<string, mixed> $suivi état de Suivi::etatSerie() @var string $retour
  * @var bool $visiteur visiteur sans compte (aucune progression, cases en liens vers la création de compte) @var array{inscription: string, connexion: string} $entrees
@@ -63,7 +64,7 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
 <?php endif ?>
 <?= View::capture('oeuvres/morceaux/progression', ['oeuvre' => $oeuvre, 'saison' => $saison, 'suivi' => $suivi, 'visiteur' => $visiteur, 'dureeDefaut' => $dureeDefaut, 'sansMeta' => true]) ?>
 <?php if ($visiteur): ?>
-        <p class="fiche-heros__invite">Kinzo ne diffuse rien : tu regardes où tu veux, puis tu coches ici. <a href="<?= e($entrees['inscription']) ?>">Crée ton compte gratuit</a> pour cocher tes épisodes et garder tes heures. Déjà un compte ? <a href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
+        <p class="fiche-heros__invite">Kinzo ne diffuse rien : tu regardes où tu veux, puis tu coches ici. <a href="<?= e($entrees['inscription']) ?>">Crée ton compte gratuit</a> pour cocher tes épisodes et garder tes heures. Déjà un compte&nbsp;? <a href="<?= e($entrees['connexion']) ?>">Se connecter</a></p>
 <?php endif ?>
 <?php if ($resume !== ''): ?>
         <p class="fiche-heros__resume<?= mb_strlen($resume) > 180 ? ' fiche-heros__resume--long' : '' ?>" id="resume"><?= e($resume) ?></p>
@@ -75,7 +76,7 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
     </div>
   </div>
 </section>
-<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes">
+<section class="fiche-section fiche-episodes" id="episodes" aria-labelledby="t-episodes" data-zone="episodes"<?= $visiteur ? '' : ' data-suivi-script="' . e(asset('/assets/js/suivi.js')) . '" data-zones-script="' . e(asset('/assets/js/zones.js')) . '"' ?>>
   <div class="conteneur">
     <div class="fiche-tete" data-apparition>
       <h2 class="oeuvre-saison__titre-episodes" id="t-episodes">Épisodes</h2>
@@ -102,6 +103,3 @@ $voisine = static fn (?int $n): ?array => $n === null ? null : ['url' => '/serie
 <div class="fiche-voisines">
 <?php partial('oeuvres/voisines', ['precedent' => $voisine($precedente), 'suivant' => $voisine($suivante), 'nom' => 'Autres saisons']) ?>
 </div>
-<?php if (!$visiteur): ?>
-<script src="<?= e(asset('/assets/js/zones.js')) ?>" defer></script>
-<?php endif ?>

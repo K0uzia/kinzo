@@ -157,6 +157,7 @@ final class Suivi
         $vus = 0;
         $reste = 0;
         $suivant = null;
+        $diffusesSaison = [];
         foreach (self::saisonsNumerotees($oeuvre) as $s) {
             $n = (int) $s['numero'];
             $vusSaison = count(array_filter(array_keys($vusPassage), static fn (string $k): bool => str_starts_with($k, $n . ':')));
@@ -171,11 +172,13 @@ final class Suivi
                 }
             }
             if ($episodes !== null) {
+                $diffusesSaison[$n] = 0;
                 foreach ($episodes as $ep) {
                     if (is_string($ep['date_diffusion']) && $ep['date_diffusion'] > $aujourdhui) {
                         continue; // pas encore diffusé
                     }
                     $total++;
+                    $diffusesSaison[$n]++;
                     $k = $n . ':' . (int) $ep['numero'];
                     if (isset($vusPassage[$k])) {
                         $vus++;
@@ -213,6 +216,8 @@ final class Suivi
             'complet' => $total > 0 && $vus >= $total,
             'dejaVus' => $dejaVus,
             'vusPassage' => $vusPassage,
+            // Épisodes déjà diffusés par saison, pour les saisons dont les épisodes sont connus (pastilles des saisons).
+            'diffusesSaison' => $diffusesSaison,
         ];
     }
 

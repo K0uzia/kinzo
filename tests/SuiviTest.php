@@ -426,9 +426,11 @@ $ok(str_contains($html, '<span class="sr">Épisode 1 : </span>Le début</p>') &&
 App\Membre\Preferences::enregistrer($lea, ['spoilers' => true]);
 [$montre] = $appeler(static fn () => O::serie('100'));
 App\Membre\Preferences::enregistrer($lea, []);
-$ok(!str_contains($montre, 'episode__cache') && !str_contains($montre, 'Résumé caché') && str_contains($montre, '<span class="sr">Épisode 2 : </span>Le secret</p>' . "\n" . '      <p class="episode__resume">Révélation.</p>'),
+$ok(!str_contains($montre, 'episode__cache') && !str_contains($montre, 'Résumé caché') && preg_match('#<span class="sr">Épisode 2 : </span>Le secret</p>\s*<p class="episode__resume">Révélation\.</p>#u', $montre) === 1,
     'fiche : réglage « Cacher les spoilers » décoché, résumé d\'un épisode non vu montré directement, sans pastille ni « Résumé caché »');
 $ok(str_contains($html, 'id="t-suivi"') && str_contains($html, 'class="bouton-vu bouton-vu--grand"') && str_contains($html, 'Épisode 1 vu. Le marquer revu'), 'fiche : panneau « Ton suivi » rempli, coches des épisodes');
+$ok(!str_contains($html, 'statut-choix__bouton--vu') && str_contains($html, 'statut-choix__bouton--pause') && str_contains($html, 'Tout cocher la série'),
+    'fiche : un seul « Vu » dans « Ton suivi » (pastille de statut « Vu » montrée seulement quand c\'est le statut actuel ; « Tout cocher la série » la remplace)');
 $ok(str_contains($html, 'class="prochain-barre"') && str_contains($html, 'Tout cocher la saison 1'), 'fiche : barre « Prochain épisode » et « Tout cocher la saison »');
 $ok(strpos($html, 'Saison 2') < strpos($html, 'Épisodes spéciaux'), 'fiche : épisodes spéciaux après les saisons numérotées');
 $ok(str_contains($html, '<title>La Série · Kinzo</title>'), 'titre d\'onglet : « · Kinzo » à la fin');
@@ -452,11 +454,11 @@ $_SERVER['REQUEST_METHOD'] = 'GET';
 $_GET = [];
 $_SERVER['REQUEST_URI'] = '/film/500/';
 [$html] = $appeler(static fn () => O::film('500'));
-$ok(str_contains($html, '<div data-zone="haut">') && str_contains($html, 'data-zone="avis"') && str_contains($html, 'zones.js?v='),
-    'fiche film : zones du haut et des avis, zones.js chargé pour un membre');
+$ok(preg_match('#<div data-zone="haut" data-suivi-script="[^"]*/suivi\.js\?v=\w+" data-zones-script="[^"]*/zones\.js\?v=\w+">#', $html) === 1 && str_contains($html, 'data-zone="avis"') && !preg_match('#<script src="[^"]*(?:zones|suivi)\.js#', $html),
+    'fiche film : zones du haut et des avis ; pour un membre, suivi.js et zones.js demandés au premier geste (fiche.js), jamais avec la page');
 $_SERVER['REQUEST_URI'] = '/serie/100/';
 [$html] = $appeler(static fn () => O::serie('100'));
-$ok(str_contains($html, '<div data-zone="haut">') && str_contains($html, 'data-zone="episodes"') && str_contains($html, 'data-zone="prochain"') && substr_count($html, 'data-zone="haut"') === 1,
+$ok(str_contains($html, '<div data-zone="haut" data-suivi-script="') && str_contains($html, 'data-zone="episodes"') && str_contains($html, 'data-zone="prochain"') && substr_count($html, 'data-zone="haut"') === 1,
     'fiche série : zones du haut, des épisodes et de la barre du prochain épisode, chacune une fois');
 $_SERVER['REQUEST_URI'] = '/serie/100/saison/1/';
 [$html] = $appeler(static fn () => O::saison('100', '1'));

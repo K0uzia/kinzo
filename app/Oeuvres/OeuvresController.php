@@ -471,8 +471,10 @@ final class OeuvresController
             // (cartes « Ta note » et « Ton avis », déjà là quand le bloc des avis la redemande) et suivi.css (formulaires de
             // suivi, confirmations). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
             'styles' => $fiche ? ['/assets/css/oeuvres.css', ...($visiteur ? [] : ['/assets/css/avis.css', '/assets/css/suivi.css'])] : ['/assets/css/recherche.css', '/assets/css/suivi.css'],
-            // Fiches : flèches des rangées et onglets des titres liés (amélioration progressive).
+            // Fiches : flèches des rangées et onglets des titres liés (amélioration progressive) ; pour un membre, suivi.js
+            // et zones.js demandés par fiche.js au premier geste (data-suivi-script, data-zones-script), pas avec la page.
             'scripts' => $fiche ? ['/assets/js/fiche.js'] : [],
+            'suiviAuGeste' => $fiche,
             'visiteur' => $visiteur,
             'entrees' => self::entrees((string) ($donnees['retour'] ?? '/')),
         ], (string) config('app.layout', 'layout'));

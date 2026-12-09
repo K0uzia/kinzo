@@ -63,7 +63,7 @@ $parMail = static function (array $p) use ($contact, $base, $oeuvre, $saison): s
     <p class="avis-publics__suite"><a class="bouton-secondaire" href="<?= e($lien($tri, true)) ?>">Tout afficher<span class="sr"> : les <?= $total ?> avis publics</span></a></p>
 <?php endif ?>
 <?php if (!$membre): ?>
-    <p class="avis-publics__invite"><a class="bouton-secondaire" href="<?= e($inscription) ?>">Écrire un avis<span class="sr"> : crée ton compte</span></a> <span>Crée ton compte gratuit pour écrire le tien et noter ce titre. Déjà un compte ? <a class="lien" href="<?= e($connexion) ?>">Se connecter</a></span></p>
+    <p class="avis-publics__invite"><a class="bouton-secondaire" href="<?= e($inscription) ?>">Écrire un avis<span class="sr"> : crée ton compte</span></a> <span>Crée ton compte gratuit pour écrire le tien et noter ce titre. Déjà un compte&nbsp;? <a class="lien" href="<?= e($connexion) ?>">Se connecter</a></span></p>
 <?php endif ?>
   </div>
 </section>
