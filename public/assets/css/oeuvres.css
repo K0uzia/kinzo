@@ -548,37 +548,14 @@
 .fiche-voisines:not(:has(nav)) { display: none; }
 .statut-choix { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .statut-choix__legende { padding: 0; font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-/* Statuts dans la commande segmentée commune (.segment de site.css, choix exclusifs du site) : ses boutons d'envoi
-   (aria-pressed, un clic suffit) prennent le dessin des liens du composant, choisi en aplat ; la pastille de couleur du
-   statut reste devant le mot. */
-.statut-choix__bouton {
-  --statut: var(--color-text-muted);
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--target);
-  padding: var(--space-1) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-small);
-  font: inherit;
-  font-size: var(--step--1);
-  font-weight: 600;
-  text-align: center;
-  overflow-wrap: anywhere;
-  color: var(--color-text-muted);
-  background: transparent;
-  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort);
-  cursor: pointer;
-}
+/* Statuts dans la commande segmentée commune (.segment de site.css : boutons d'envoi, aria-pressed, un clic suffit) ;
+   seule la pastille de couleur du statut, devant le mot, est propre aux fiches. */
+.statut-choix__bouton { --statut: var(--color-text-muted); }
 .statut-choix__bouton::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--statut); }
 .statut-choix__bouton--a_voir { --statut: var(--color-statut-a-voir); }
 .statut-choix__bouton--en_cours { --statut: var(--color-statut-en-cours); }
 .statut-choix__bouton--vu { --statut: var(--color-statut-vu); }
 .statut-choix__bouton--abandon { --statut: var(--color-statut-abandonne); }
-.statut-choix__bouton:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.statut-choix__bouton:active { transform: scale(0.96); }
-.statut-choix__bouton[aria-pressed="true"] { color: var(--color-bg); background: var(--color-text); box-shadow: 0 0.25rem 0.75rem -0.375rem color-mix(in srgb, var(--color-ombre) 80%, transparent); }
 .suivi-statut[aria-busy="true"] .statut-choix__bouton { opacity: 0.6; }
 @media (min-width: 64rem) {
   

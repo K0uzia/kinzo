@@ -677,7 +677,7 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 .onglets-filtre__vide .onglets-filtre__nombre { font-weight: 400; color: var(--color-text-muted); }
 
 .segment { display: flex; flex-wrap: wrap; gap: 0.25rem; width: fit-content; max-width: 100%; padding: 0.25rem; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
-.segment :is(a, [role="tab"], label) {
+.segment :is(a, button, label) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -698,8 +698,8 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
   cursor: pointer;
 }
 .segment :is(a, label) { width: 100%; }
-.segment :is(a, [role="tab"], label):hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
-.segment :is(a[aria-current], [aria-selected="true"], input:checked + label) { color: var(--color-bg); background: var(--color-text); box-shadow: 0 0.25rem 0.75rem -0.375rem color-mix(in srgb, var(--color-ombre) 80%, transparent); }
+.segment :is(a, button, label):hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.segment :is(a[aria-current], [aria-selected="true"], [aria-pressed="true"], input:checked + label) { color: var(--color-bg); background: var(--color-text); box-shadow: 0 0.25rem 0.75rem -0.375rem color-mix(in srgb, var(--color-ombre) 80%, transparent); }
 .segment .ico { flex: none; }
 /* Boutons radio d'un formulaire : le champ, transparent, couvre son libellé (clic et clavier natifs). */
 .segment > :has(> input) { position: relative; display: flex; }
@@ -710,7 +710,7 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 @media (max-width: 47.99rem) {
   .segment { width: auto; }
   .segment > * { flex: 1 1 auto; }
-  .segment :is(a, [role="tab"], label) { padding-inline: var(--space-2); }
+  .segment :is(a, button, label) { padding-inline: var(--space-2); }
 }
 
 @media (max-width: 63.99rem) {
