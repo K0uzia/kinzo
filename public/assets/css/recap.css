@@ -790,7 +790,9 @@ html.recap-immersif { overflow: hidden; }
 
 @media (min-width: 40rem) {
   .recap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
-  .recap--story { width: calc(100% - 2rem); }
+  /* Largeur du mode story dès le premier affichage quand JavaScript est là (classe js de theme.js) : la scène ne
+     bouge pas quand recap.js passe en mode story. */
+  .recap--story, .js .recap { width: calc(100% - 2rem); }
   .recap__ecran { border-radius: var(--radius-grand); }
   .recap--story .recap__scene { border-radius: var(--radius-grand); }
   .recap--immersif .recap__scene { border-radius: 0; }
