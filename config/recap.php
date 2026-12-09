@@ -20,6 +20,23 @@ return [
     'acteur_titres' => 2,
     // Année de sortie la plus regardée : au moins ce nombre de titres.
     'annee_titres' => 2,
+    // Son du récap (décision du 2026-12-09) : coupé au départ, chargé au premier clic (recap.js). Fichiers sous CC0 1.0
+    // seulement, licence lue sur la page de chaque son (lu_le) ; aperçu MP3 de Freesound réencodé (modif). Source unique
+    // des fichiers servis (templates/recap/recap.php), de /credits/ et de NOTICE (à tenir à jour ensemble).
+    'sons' => [
+        'ambiance' => ['fichier' => '/assets/son/ambiance.mp3', 'role' => 'Musique d\'ambiance', 'titre' => 'Dusty rhodes neo soul loop 75bpm.aif',
+            'auteur' => 'modcam.music', 'source' => 'https://freesound.org/people/modcam.music/sounds/676586/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-09', 'modif' => 'volume baissé de 5,5 dB, MP3 64 kbit/s'],
+        'rideau' => ['fichier' => '/assets/son/rideau.mp3', 'role' => 'Rideau', 'titre' => 'Curtains Opening or Closing 3 Short.wav',
+            'auteur' => 'RutgerMuller', 'source' => 'https://freesound.org/people/RutgerMuller/sounds/51139/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-09', 'modif' => 'fondu de fin, mono, MP3 48 kbit/s'],
+        'projecteur' => ['fichier' => '/assets/son/projecteur.mp3', 'role' => 'Projecteur', 'titre' => 'Cinema-Projector.wav',
+            'auteur' => 'Dr. Macak', 'source' => 'https://freesound.org/people/Dr.%20Macak/sounds/253758/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-09', 'modif' => 'démarrage seul (3 s), fondus, mono, MP3 48 kbit/s'],
+        'billet' => ['fichier' => '/assets/son/billet.mp3', 'role' => 'Billet déchiré', 'titre' => 'tearing paper4.wav',
+            'auteur' => 'keweldog', 'source' => 'https://freesound.org/people/keweldog/sounds/181773/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-09', 'modif' => 'déchirure seule, fondu, mono, MP3 48 kbit/s'],
+    ],
     'equivalences' => [
         // Paris (point zéro, parvis de Notre-Dame, 48.8534, 2.3488) à Huelgoat (place Aristide-Briand, 48.3636, -3.7469)
         // à pied : 527,9 km, 423 735 s de marche (117 h 42), itinéraire piéton d'OpenStreetMap (moteur FOSSGIS OSRM, profil

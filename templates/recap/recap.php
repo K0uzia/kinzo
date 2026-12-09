@@ -4,7 +4,8 @@
  * Récap annuel (F19 ; maquette docs/maquettes/recap.md). Sans JavaScript : les écrans les uns sous les autres, en cartes
  * portrait. Avec JavaScript (recap.js) : un écran à la fois ; Commencer (sur l'ouverture) ouvre le plein écran (croix
  * Quitter) et lance la lecture : chaque écran défile seul (durée de l'écran : data-duree, calculée par Recap::duree, plus
- * sa mise en scène), barre de progression qui se remplit, bouton Pause et Lecture, toucher à gauche ou à droite, flèches
+ * sa mise en scène), barre de progression qui se remplit, bouton Pause et Lecture (anneau qui se remplit pendant l'écran),
+ * bouton Son (coupé au départ, rien ne se charge avant un clic : recap.js), toucher à gauche ou à droite, flèches
  * du clavier, boutons Précédent et Suivant ; mouvement réduit : écrans manuels, sans bouton Pause. Mise en scène
  * (recap.css) : rideau, volet, iris ou montée entre deux écrans, un faisceau de projecteur pour toute la scène, titre en
  * amorce, chiffres marqués data-recap-compte qui comptent, enfants d'un data-recap-cascade qui arrivent l'un après l'autre.
@@ -71,7 +72,12 @@ $miroir = false;
 <?php endforeach ?>
         <li class="recap__barre"><span class="recap__remplie"></span></li>
       </ol>
+      <button class="recap__lecture recap__son" type="button" hidden aria-pressed="false" data-recap-son data-sons="<?= e((string) json_encode(array_map(static fn (array $s): string => (string) $s['fichier'], (array) config('recap.sons', [])), JSON_UNESCAPED_SLASHES)) ?>" data-son-module="<?= e(asset('/assets/js/recap-son.js')) ?>">
+        <svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 9.5 H7 L11.5 5.5 V18.5 L7 14.5 H3.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path class="recap__son-coupe" d="M15.5 9.5 L20.5 14.5 M20.5 9.5 L15.5 14.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="recap__son-ondes" d="M15 9 Q17 12 15 15 M18 6.5 Q21.5 12 18 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span class="sr">Son</span>
+      </button>
       <button class="recap__lecture" type="button" hidden data-recap-lecture>
+        <span class="recap__minuteur" aria-hidden="true" data-recap-minuteur><span><span></span></span><span><span></span></span></span>
         <svg class="ico recap__lecture-pause" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 5 V19 M15.5 5 V19" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
         <svg class="ico recap__lecture-joue" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5 L19 12 L8 19 Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         <span class="sr" data-recap-lecture-nom>Mettre en pause</span>

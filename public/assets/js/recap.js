@@ -2,7 +2,8 @@
 // Récap annuel (F19) : passe la page en mode story, un écran à la fois. Le bouton Commencer ouvre le récap en plein
 // écran (le reste de la page devient inerte ; Échap ou la croix en sortent) et lance la lecture automatique : chaque
 // écran reste affiché le temps de sa durée (data-duree, calculée par le serveur d'après son texte et ses visuels, plus le
-// temps de sa mise en scène) ; sa barre de progression se remplit pendant ce temps. Bouton Pause et Lecture toujours
+// temps de sa mise en scène) ; sa barre de progression et l'anneau autour de Pause se remplissent pendant ce temps.
+// Bouton Son, coupé au départ (plus bas, « son »). Bouton Pause et Lecture toujours
 // visible pendant la lecture (WCAG 2.2.2) ; pause aussi tant que le doigt reste posé, que le focus clavier est dans le
 // récap ou que l'onglet est caché ; une pause termine les entrées en cours (tout devient lisible) et fige l'ambiance.
 // Navigation manuelle gardée : toucher à gauche ou à droite, flèches du clavier, Début et Fin, boutons Précédent et
@@ -33,6 +34,8 @@
   const commencer = racine.querySelector('[data-recap-commencer]');
   const departBloc = racine.querySelector('[data-recap-depart]');
   const quitter = racine.querySelector('[data-recap-quitter]');
+  const boutonSon = racine.querySelector('[data-recap-son]');
+  const minuteur = racine.querySelector('[data-recap-minuteur]');
   const rideau = scene.querySelector('.recap__rideau');
   const projecteur = scene.querySelector('[data-recap-projecteur]');
   const compteur = racine.querySelector('[data-recap-compteur]');
@@ -164,6 +167,36 @@
     enfants.forEach((el, k) => el.style.setProperty('--retard', Math.round(k * intervalle) + 'ms'));
   });
 
+  // ------------------------------------------------------------ son
+  // Coupé au départ (décision du 2026-12-09) : rien ne se charge ni ne joue avant un clic, sur Son ou sur Commencer quand
+  // le son a déjà été mis (choix gardé dans le navigateur) ; recap-son.js et les sons arrivent alors. La musique joue
+  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie ; les bruitages (rideau, projecteur,
+  // billet) suivent la mise en scène, jamais en mouvement réduit (rien d'automatique).
+  const CLE_SON = 'kinzo-recap-son';
+  let sonVoulu = false;
+  try { sonVoulu = localStorage.getItem(CLE_SON) === '1'; } catch { /* stockage refusé : son coupé */ }
+  let audioCtx = null;
+  let son = null;
+  const audible = () => sonVoulu && immersif && !document.hidden && (!auto || joue || courant === dernier);
+  const regler = () => {
+    boutonSon.setAttribute('aria-pressed', String(sonVoulu));
+    if (son) son.regler(audible());
+    else if (audioCtx && !audible()) audioCtx.suspend().catch(() => null);
+  };
+  const bruit = (nom, volume) => { if (son && auto && audible()) son.bruit(nom, volume); };
+  const chargerSon = () => {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (audioCtx || !Ctx) return;
+    audioCtx = new Ctx(); // né dans le clic : le navigateur le laisse jouer
+    const c = audioCtx;
+    import(boutonSon.dataset.sonModule).then((m) => {
+      if (c !== audioCtx) return;
+      son = m.creer(c, JSON.parse(boutonSon.dataset.sons || '{}'));
+      regler();
+      son.pret('projecteur').then(() => { if (scene.classList.contains('recap--decompte')) bruit('projecteur', 0.9); });
+    }).catch(() => null);
+  };
+
   // ------------------------------------------------------------ lecture automatique
   // Écran plus haut que la scène (texte agrandi, petit écran) : il défile, donc il prend le focus au clavier pour défiler
   // aux flèches haut et bas (WCAG 2.1.1) et reste une fois et demie plus longtemps ; sinon il reste hors de la tabulation.
@@ -190,6 +223,7 @@
     prec.hidden = !immersif && courant === 0;
     suiv.hidden = prec.hidden;
     compteur.hidden = prec.hidden;
+    regler();
   };
   // Pause : les entrées en cours (recap-e-*) se terminent, le compte aussi ; tout l'écran devient lisible.
   const terminerEntrees = () => {
@@ -203,11 +237,14 @@
       b.classList.remove('recap__barre--courante');
       b.classList.toggle('recap__barre--faite', k < cible || (k === cible && (!auto || cible === dernier)));
     });
+    minuteur.classList.remove('recap__minuteur--court');
     if (!auto || cible === dernier) return;
     const remplie = barres[cible].firstElementChild;
     remplie.style.setProperty('--duree', Math.round(duree(cible)) + 'ms');
+    minuteur.style.setProperty('--duree', Math.round(duree(cible)) + 'ms');
     void remplie.offsetWidth; // nouvelle animation, même si la barre était déjà la courante
     barres[cible].classList.add('recap__barre--courante');
+    minuteur.classList.add('recap__minuteur--court');
   };
 
   // Mise en scène de l'écran qui arrive : son entrée (rideau au départ et un écran sur quatre, sinon volet et iris en
@@ -234,7 +271,9 @@
       rideau.classList.remove('recap__rideau--joue');
       void rideau.offsetWidth;
       rideau.classList.add('recap__rideau--joue');
+      bruit('rideau', 0.7);
     }
+    if (k === dernier) bruit('billet');
     // Projecteur : son balayage repart à chaque écran (deux animations identiques en alternance : le faisceau reste
     // affiché, il n'est jamais redessiné) ; il s'éteint sur la carte de fin.
     projecteur.style.setProperty('--duree', Math.round(duree(k)) + 'ms');
@@ -366,6 +405,7 @@
   const entrer = () => {
     if (immersif) return;
     immersif = true;
+    if (sonVoulu) chargerSon();
     for (let n = racine; n.parentElement && n !== document.body; n = n.parentElement) {
       [...n.parentElement.children].forEach((s) => {
         // Cachée en plus d'inerte : la page sous le récap n'est plus dessinée à chaque image (mesuré à 1920 px : 26
@@ -430,6 +470,7 @@
       scene.classList.add('recap--decompte');
       finDecompte = setTimeout(passerDecompte, 2400);
       appliquer();
+      bruit('projecteur', 0.9);
     } else aller(k, { force: true });
     (auto ? lecture : suiv).focus({ preventScroll: true });
   };
@@ -444,6 +485,7 @@
 
   racine.classList.add('recap--story');
   racine.querySelector('[data-recap-haut]').hidden = false;
+  boutonSon.hidden = false;
   prec.hidden = false;
   suiv.hidden = false;
   racine.querySelectorAll('[data-recap-debut]').forEach((el) => { el.hidden = false; });
@@ -473,8 +515,8 @@
   };
   document.addEventListener('visibilitychange', () => pause('cache', document.hidden));
   // Focus clavier dans le récap (écran qui défile, lien, bouton) : pause, pour que rien ne disparaisse sous le focus.
-  // Les boutons Pause et Quitter n'arrêtent rien : ils disent ce qu'ils font.
-  racine.addEventListener('focusin', (ev) => pause('focus', ev.target !== lecture && ev.target !== quitter && ev.target.matches(':focus-visible')));
+  // Les boutons Son, Pause et Quitter n'arrêtent rien : ils disent ce qu'ils font.
+  racine.addEventListener('focusin', (ev) => pause('focus', ev.target !== lecture && ev.target !== quitter && ev.target !== boutonSon && ev.target.matches(':focus-visible')));
   racine.addEventListener('focusout', (ev) => { if (!racine.contains(ev.relatedTarget)) pause('focus', false); });
 
   // Doigt posé (ou bouton de souris tenu) : pause ; relâché après un appui long, le toucher ne change pas d'écran.
@@ -526,6 +568,15 @@
   });
   lecture.addEventListener('click', basculer);
   quitter.addEventListener('click', sortir);
+  boutonSon.addEventListener('click', () => {
+    sonVoulu = !sonVoulu;
+    try { localStorage.setItem(CLE_SON, sonVoulu ? '1' : '0'); } catch { /* choix gardé pour cette page seulement */ }
+    if (sonVoulu) chargerSon();
+    regler();
+    annonce.textContent = sonVoulu ? (immersif ? 'Son mis.' : 'Son mis : il joue pendant la lecture.') : 'Son coupé.';
+  });
+  // Page quittée (lien, retour, fermeture) : plus aucun son, contexte audio rendu.
+  addEventListener('pagehide', () => { if (audioCtx) { audioCtx.close().catch(() => null); audioCtx = null; son = null; } });
   commencer.addEventListener('click', () => demarrer(0, true));
   prec.addEventListener('click', () => { if (!passerDecompte()) aller(courant - 1); });
   suiv.addEventListener('click', () => { if (!passerDecompte()) aller(courant + 1); });

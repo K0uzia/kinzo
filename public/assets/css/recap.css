@@ -491,7 +491,9 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 @keyframes recap-barre { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .recap__barre--courante .recap__remplie { animation: recap-barre var(--duree, 7s) linear both; transition: none; }
 .recap--arret .recap__barre--courante .recap__remplie { animation-play-state: paused; }
+/* Boutons ronds (Son, Pause, Quitter) : vrai cercle, pas le squircle de la charte (corner-shape: round). */
 .recap__lecture {
+  position: relative;
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
@@ -504,6 +506,34 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
   background: color-mix(in srgb, var(--r-fond) 72%, transparent);
   transition: transform var(--duration-fast) var(--ease-ressort), border-color var(--duration-fast) var(--ease);
   cursor: pointer;
+  corner-shape: round;
+}
+/* Minuteur de l'écran autour de Pause : un anneau qui se remplit pendant la durée de l'écran (--duree, recap.js), en
+   transform seulement (deux moitiés d'anneau qui tournent, chacune vue dans sa moitié du bouton : net à toute taille,
+   rien à repeindre). Il s'arrête avec la lecture (recap--arret), vide hors lecture et sur le dernier écran. */
+.recap__minuteur { --m-trait: 0.25rem; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none; corner-shape: round; }
+.recap__minuteur::before { position: absolute; inset: 0; content: ""; border: var(--m-trait) solid color-mix(in srgb, var(--r-texte) 22%, transparent); border-radius: 50%; corner-shape: round; }
+.recap__minuteur > span { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+.recap__minuteur > span + span { clip-path: inset(0 50% 0 0); }
+.recap__minuteur > span > span { position: absolute; inset: 0; border: var(--m-trait) solid var(--r-accent); border-radius: 50%; clip-path: inset(0 50% 0 0); transform: rotate(0deg); corner-shape: round; }
+.recap__minuteur > span + span > span { clip-path: inset(0 0 0 50%); }
+@keyframes recap-minuteur-a { from { transform: rotate(0deg); } 50%, to { transform: rotate(180deg); } }
+@keyframes recap-minuteur-b { from, 50% { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+.recap__minuteur--court > span:first-child > span { animation: recap-minuteur-a var(--duree, 7s) linear both; }
+.recap__minuteur--court > span + span > span { animation: recap-minuteur-b var(--duree, 7s) linear both; }
+.recap--arret .recap__minuteur--court > span > span { animation-play-state: paused; }
+/* Son : haut-parleur barré tant qu'il est coupé (aria-pressed="false"), avec ses ondes une fois mis. */
+.recap__son[aria-pressed="false"] .recap__son-ondes, .recap__son[aria-pressed="true"] .recap__son-coupe { display: none; }
+.recap__son[aria-pressed="true"] { border-color: var(--r-accent); }
+/* Scène étroite au regard du texte (texte agrandi à 200 % sur téléphone) : Son, Pause et Quitter restent sur la ligne
+   de la progression, dans la scène (boutons bornés à sa largeur, 38 px au moins à 320 px), progression resserrée. Sans
+   effet à la taille de texte normale (17 rem : 272 px, sous la plus petite scène). */
+@container scene (max-width: 17rem) {
+  .recap__haut { gap: min(0.5rem, 2cqi); }
+  .recap__progres { gap: 1px; padding-inline: min(0.625rem, 2cqi); }
+  .recap__lecture { width: min(var(--target), 12cqi); height: min(var(--target), 12cqi); }
+  .recap__lecture .ico { width: 55%; height: 55%; }
+  .recap__minuteur { --m-trait: min(0.25rem, 1.2cqi); }
 }
 .recap__lecture[hidden] { display: none; }
 .recap__lecture:hover { border-color: var(--r-accent); transform: scale(1.06); }

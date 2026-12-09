@@ -256,6 +256,18 @@ $ok(preg_match('/<button class="bouton" type="button" hidden aria-haspopup="dial
 $ok(str_contains($html, 'value="story" checked') && str_contains($html, 'value="carre"') && str_contains($html, 'data-recap-partager') && str_contains($html, 'data-recap-copier'), 'partage : formats story et carré, partager, télécharger, copier');
 $ok(preg_match('/<script[^>]+src="(https?:)?\/\//', $html) !== 1 && preg_match('/<iframe|share(r|Article)|twitter\.com|facebook\.com|intent\/tweet/i', $html) !== 1, 'partage : aucun script ni bouton tiers');
 $ok(str_contains($html, 'data-site="' . parse_url((string) config('legal.url'), PHP_URL_HOST) . '"') && !str_contains($html, 'data-site="http'),'partage : seule l\'adresse du site accompagne l\'image (jamais celle du récap)');
+// Son (décision du 2026-12-09) : bouton caché sans JavaScript, coupé au départ, aucun lecteur ni fichier chargé par la
+// page ; chaque fichier existe, en CC0, cité sur /credits/ et dans NOTICE.
+$ok(preg_match('/<button class="recap__lecture recap__son" type="button" hidden aria-pressed="false" data-recap-son data-sons="([^"]+)" data-son-module="[^"]*\/recap-son\.js[^"]*">/', $html, $m) === 1
+    && preg_match('/<audio|<video|\.mp3"[^>]*rel="preload"/', $html) !== 1, 'son : bouton Son caché sans JavaScript, coupé, aucun lecteur ni préchargement');
+$fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
+$sons = (array) config('recap.sons');
+$notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
+$credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');
+$ok(is_array($fichiers) && count($fichiers) === 4 && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
+    || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > 500 * 1024 || $s['licence'] !== 'CC0 1.0' || !str_starts_with($s['source'], 'https://freesound.org/')
+    || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
+    && str_contains($credits, "config('recap.sons'"), 'son : 4 fichiers présents, sous 500 Ko, CC0, source Freesound, date de lecture, cités dans NOTICE et sur /credits/');
 foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));
     $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');
@@ -270,6 +282,23 @@ MembreAuth::deconnexion();
 $ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
 [$html, $e] = $appeler(static fn () => R::ami('alex', '2026'));
 $ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'âme sœur') && !str_contains($html, 'binôme'), 'page : lea voit le récap de son ami alex (profil « amis »), sans l\'âme sœur d\'alex');
+// Visibilité du récap : celle du profil (décision du 2026-12-07 ; retour de l'humain du 2026-12-09). Un ami voit le lien
+// du récap sur le profil ; un profil public s'ouvre à tout membre ; « amis » reste fermé aux autres ; « toi seul », à tous.
+[$html, $e] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
+$ok($e === null && str_contains($html, 'href="/@alex/recap/2026/"') && !str_contains($html, 'href="/stats/recap/'), 'profil : lea voit le lien du récap 2026 de son ami alex, vers /@alex/recap/2026/');
+$max = Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['max@exemple.org', 'max', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now(), 'public']);
+$voir($max, 'film', 10, null, null, '2026-06-01 20:00:00');
+[$html, $e] = $appeler(static fn () => R::ami('max', '2026'));
+$ok($e === null && str_contains($html, 'Le récap de max'), 'page : lea ouvre le récap de max, profil public, sans être son amie');
+[$html, $e] = $appeler(static fn () => \App\Social\SocialController::profil('max'));
+$ok($e === null && str_contains($html, 'href="/@max/recap/2026/"'), 'profil : lea voit le lien du récap de max, profil public');
+MembreAuth::deconnexion();
+$ok(MembreAuth::connexion('max@exemple.org', $mdp) === 'ok', 'compte max connecté');
+[, $e] = $appeler(static fn () => R::ami('alex', '2026'));
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : max, pas ami d\'alex (profil « amis »), même 404 qu\'un pseudo inconnu');
+[, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
+$ok($e !== null && $e->status === 404, 'page : profil « toi seul » de zoe fermé à max');
 MembreAuth::deconnexion();
 [, $e] = $appeler(static fn () => R::moi('2026'));
 $ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/compte/connexion/'), 'accès : sans session, renvoi vers la connexion');
