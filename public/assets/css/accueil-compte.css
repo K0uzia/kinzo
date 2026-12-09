@@ -60,11 +60,14 @@
 .reprise__vu { gap: var(--space-2); white-space: nowrap; }
 /* Phrase du geste sous le bouton utilisé (alignée sur lui), sur toute la largeur de la carte pour avoir la place. */
 .reprise__corps > .geste { justify-content: flex-end; grid-row: 3; grid-column: 1 / -1; margin: 0; text-align: right; }
+/* Série cochée qui monte dans « Reprendre » (zones.js) : sa case garde la phrase du geste et « Annuler », au centre. */
+.reprise > .geste-ligne { display: grid; place-content: center; padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); text-align: center; }
+.reprise > .geste-ligne > .geste { justify-content: center; margin: 0; }
 
 /* Disposition selon le nombre de séries (accueil.php) : une ; deux ; une en tête puis 2, 3 ou 4 colonnes. */
 @media (min-width: 48rem) {
   .reprise--grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .reprise__carte--une { grid-column: 1 / -1; }
+  .reprise__carte--une, .reprise--grille > .geste-ligne:first-child { grid-column: 1 / -1; }
   /* Deux colonnes : la dernière carte seule sur sa rangée passe en largeur (la première est en tête). */
   .reprise--grille > .reprise__carte:last-child:nth-child(even) { grid-column: 1 / -1; }
   @container (min-width: 36rem) {
@@ -106,6 +109,7 @@
   .reprise__surtitre { display: none; }
   .reprise__coche { align-self: center; grid-row: 1 / 3; grid-column: 3; }
   .reprise__corps > .geste { grid-row: 3; }
+  .reprise > .geste-ligne { border-width: 0 0 1px; border-radius: 0; }
   .reprise__lien:is(:hover, :focus-visible) .barre-suivi { translate: none; }
   /* La série en tête garde son rang de point focal : image sur toute la largeur, puis titre, épisode et « Vu ». */
   .reprise__carte--une .reprise__corps { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; padding-top: 0; }

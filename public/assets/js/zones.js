@@ -255,7 +255,15 @@
     // « À cocher » d'un défi), la phrase du geste prend sa place, dans une ligne à elle.
     const ligne = form && form.isConnected ? form.closest('li') : null;
     const place = ligne && ligne.parentElement.id && ligne.closest(ZONE)
-      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne) } : null;
+      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne), boite: ligne.getBoundingClientRect(), haut: hautDe(ligne) } : null;
+    // Zone du formulaire utilisé : son équivalent relu dans une autre zone, quand la sienne reste (série cochée dans
+    // « À cocher » qui monte dans « Reprendre », hors de l'écran), n'est pas sa place : le formulaire compte comme parti,
+    // sinon la page le suivrait et sauterait.
+    const zoneForm = form && form.isConnected && form.closest(ZONE) ? form.closest(ZONE).dataset.zone : null;
+    const ici = (el) => {
+      const z = el && zoneForm ? el.closest(ZONE) : null;
+      return z && z.dataset.zone !== zoneForm && document.querySelector(`[data-zone="${CSS.escape(zoneForm)}"]`) ? null : el;
+    };
     // Formulaire qui disparaît d'un bloc qui le prévoit (Tout cocher, dernier épisode : panneau « Ton suivi ») : la phrase
     // se pose après son repère [data-phrase-apres], près du geste, plutôt que sous le titre où elle pousserait la page.
     const bloc = form && form.isConnected && form.closest('[data-phrase-bloc]');
@@ -311,7 +319,7 @@
       }
       let repli = null;
       if (phrase && !phrase.isConnected) {
-        const lieu = form && retrouver({ form: cleForm(form) });
+        const lieu = form && ici(retrouver({ form: cleForm(form) }));
         const liste = !lieu && place ? document.getElementById(place.liste) : null;
         const abri = !lieu && !liste && bloc && document.querySelector('[data-phrase-apres]');
         const porteur = !lieu && !liste && !abri && contenant ? document.querySelector(contenant) : null;
@@ -339,7 +347,7 @@
       const erreur = document.querySelector(`${ZONE} [aria-invalid="true"]`);
       // Équivalent caché (volet fermé, display: none) : ni repère ni focus.
       const trouve = retrouver(focus);
-      const equivalent = trouve && trouve.getClientRects().length ? trouve : null;
+      const equivalent = trouve && trouve.getClientRects().length && (ailleurs || ici(trouve)) ? trouve : null;
       let cible = erreur || equivalent;
       if (!cible && phrase && phrase.isConnected) {
         cible = phrase.querySelector('button') || phrase;
@@ -351,7 +359,13 @@
       const refait = defait && [...document.forms].find((f) => !f.hidden && f.matches('form[data-suivi]') && cleForm(f) === defait.cle);
       const envoi = refait && refait.querySelector('[type="submit"]');
       const porte = secours && document.getElementById(secours.id);
+      // Ligne de la phrase posée dans la case même de la carte partie (même place dans la grille, même largeur) : elle
+      // garde la hauteur et la place à l'écran de la carte jusqu'à l'action suivante ; rien ne bouge autour.
+      const caseRepli = repli && place && repli.matches('li') ? repli.getBoundingClientRect() : null;
+      const caseGardee = !!caseRepli && Math.abs(caseRepli.left - place.boite.left) < 1 && Math.abs(caseRepli.width - place.boite.width) < 1;
+      if (caseGardee) repli.style.minHeight = `${place.boite.height}px`;
       const garde = envoi && envoi.getClientRects().length ? [envoi, defait.haut]
+        : caseGardee ? [repli, place.haut]
         : cible && haut !== null && (cible === equivalent || (repli && repli.contains(cible))) ? [cible, haut]
           : (porte && porte.getClientRects().length ? [porte, secours.haut] : null);
       if (garde) {

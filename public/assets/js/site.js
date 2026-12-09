@@ -150,6 +150,12 @@
   const srcSuivi = (document.querySelector('[data-suivi-script]') || { dataset: {} }).dataset.suiviScript;
   const srcZones = (document.querySelector('[data-zones-script]') || { dataset: {} }).dataset.zonesScript;
   const srcMoments = principal.dataset.momentsScript;
+  // Entrée au défilement (plus bas) encore en cours autour d'un bouton utilisé : finie tout de suite, sinon sa fin le
+  // déplacerait juste après le geste (suivi.js, puis l'envoi qui attend ses scripts : la page garde le bouton où il était).
+  window.kinzoFinirEntree = (el) => {
+    const a = el.closest('.apparition');
+    if (a) { a.classList.add('apparu'); a.getAnimations().forEach((x) => { if (x.transitionProperty) x.finish(); }); }
+  };
   if (srcSuivi || srcZones) {
     let pret = false;
     let attente = null;
@@ -174,6 +180,11 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       const bouton = e.submitter && e.submitter.form === form ? e.submitter : null;
+      const el = bouton || form;
+      const vu = el.getBoundingClientRect().top;
+      window.kinzoFinirEntree(el);
+      const ecart = Math.round(el.getBoundingClientRect().top - vu);
+      if (ecart) (defile && defile.contains(el) && getComputedStyle(defile).overflowY === 'auto' ? defile : document.scrollingElement).scrollBy(0, ecart);
       charger().then(() => { if (form.isConnected) form.requestSubmit(bouton); });
     }, true);
     if (srcSuivi) {

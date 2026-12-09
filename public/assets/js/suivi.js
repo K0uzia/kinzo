@@ -460,6 +460,8 @@
     // Hauteur à l'écran du bouton utilisé, mesurée avant de retirer la phrase du geste précédent (au-dessus, elle ferait
     // remonter le bouton) : gardée tout de suite, puis par la page relue (zones.js).
     const haut = hautDe(bouton || form);
+    // Entrée au défilement encore en cours autour du bouton (site.js) : finie tout de suite, garder le remet où il a été vu.
+    if (window.kinzoFinirEntree) window.kinzoFinirEntree(bouton || form);
     oublierGestes();
     garder(bouton || form, haut);
     const question = form.dataset.suiviConfirmer;
