@@ -408,6 +408,16 @@ Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, passage, vu_le) VAL
 $get('/@alex/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
 $ok(str_contains($html, 'href="/@alex/recap/2025/"') && str_contains($html, 'Son récap 2025'), 'profil d\'un ami : lien vers son récap d\'une année passée avec des données');
+$ok(!str_contains($html, 'profil-talon'), 'profil d\'un ami sans récap de l\'année : pas de talon');
+$anneeCourante = (int) date('Y');
+Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, passage, vu_le) VALUES (?, ?, ?, 2, ?)', [$alex, 'film', 500, $anneeCourante . '-01-02 20:00:00']);
+$get('/@alex/');
+[$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
+$ok(App\Recap\Recap::etat($anneeCourante) === 'ouvert'
+    ? str_contains($html, 'class="conteneur profil-scene profil-scene--talon"') && preg_match('#<a class="profil-talon__lien" href="/@alex/recap/' . $anneeCourante . '/">.*?Son récap.*?' . $anneeCourante . '#s', $html) === 1
+        && str_contains($html, 'Avant : <span class="profil-talon__an"><a href="/@alex/recap/2025/">') && !str_contains($html, 'class="profil-scene__recap"')
+    : !str_contains($html, 'profil-talon') && str_contains($html, 'Son récap 2025'),
+    'profil d\'un ami : récap de l\'année ouvert en talon du billet, années passées dedans (sinon le lien des années passées)');
 $get('/@tom/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'tom');
 $ok($html !== '' && !str_contains($html, '/recap/'), 'profil sans visionnage : aucun lien de récap');

@@ -42,17 +42,23 @@
 .sous-nav a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.625rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--step--1); font-weight: 700; text-decoration: none; color: var(--color-text-muted); transition: color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease); }
 .sous-nav a:not([aria-current]):hover { border-color: var(--color-text); color: var(--color-text); }
 .sous-nav a[aria-current] { border-color: var(--color-marque-sur-fond); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-marque-sur-fond); }
-/* Téléphone : cinq onglets au plus (Listes, V3) ; chez soi, libellés courts (« Listes ») pour tenir sur une rangée. */
+/* Téléphone : chez soi, libellés courts (« Listes ») ; texte un cran plus petit et onglets répartis sur la largeur :
+   les cinq (chez soi) ou six (chez un ami, avec Comparer) tiennent sur une rangée dès 360 px (mesuré le 2026-12-09 :
+   272 px de texte pour 328 px de place), au lieu de trois et trois. */
 .profil-onglets__court { display: none; }
 @media (max-width: 47.99rem) {
-  .profil-onglets ul { gap: 0 var(--space-3); }
+  .profil-onglets ul { justify-content: space-between; gap: 0 var(--space-2); }
+  .profil-onglets a { padding-inline: 0; font-size: var(--step--1); }
   .profil-onglets__long { display: none; }
   .profil-onglets__court { display: inline; }
 }
-/* Six onglets (profil d'un ami, avec Comparer) trop larges pour une rangée (téléphone) : trois et trois, jamais un onglet
-   seul sur la seconde ; avec le texte agrandi, chacun prend la place de son texte. */
+/* Rangée plus étroite (360 px) : onglets serrés à gauche. Encore plus étroite (320 px, texte agrandi à 200 %) : six
+   onglets en trois et trois, jamais un onglet seul sur la seconde ; chacun prend la place de son texte. */
 .profil-onglets { container-type: inline-size; }
-@container (max-width: 28rem) {
+@container (max-width: 21rem) {
+  .profil-onglets ul { justify-content: flex-start; }
+}
+@container (max-width: 19rem) {
   .profil-onglets ul:has(> li:nth-child(6)) > li { flex: 1 1 30%; }
 }
 @media (prefers-reduced-motion: reduce) {

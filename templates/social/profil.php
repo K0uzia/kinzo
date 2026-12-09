@@ -3,7 +3,8 @@
 /**
  * Profil /@pseudo/ (F2, F11, F37 à F39 ; maquette docs/maquettes/refonte-parcours/@pseudo.md, petits changements du
  * 2026-12-08), montré seulement à qui peut le voir (sinon 404 identique à un pseudo inconnu). Haut compact rouge fauteuil :
- * avatar, pseudo, lien avec le lecteur, chiffres sur une ligne (lien vers les stats), récap, et l'action selon le lien
+ * avatar, pseudo, lien avec le lecteur, chiffres sur une ligne (lien vers les stats), récap de l'année en talon du billet
+ * (à partir du 1er décembre, sinon années passées en lien), et l'action selon le lien
  * (Modifier, Comparer et menu « … », Accepter, Ajouter en ami) ; onglets du profil ; « En ce moment » (séries en cours
  * puis derniers vus, chez soi comme pour qui voit le profil : décision du 2026-12-08, G) ; son top 10 (App\Avis\Blocs::profil) ; « Vous
  * deux » chez un ami ; ses derniers avis ; listes et favoris (App\Communaute\Blocs::profil) ; défis et badges.
@@ -75,8 +76,17 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
         . '<span class="profil-titre__texte"><span class="carte-affiche__nom">' . e((string) $t['titre']) . '</span>' . $dessous . '</span></a>';
 };
 ?>
+<?php
+// Récap annuel (F19) : années ouvertes avec des données (Recap::annees) ; ce profil est déjà visible du lecteur
+// (Profils::visible). Récap de l'année ouvert (à partir du 1er décembre) : talon du billet du haut, années passées dedans ;
+// sinon les années passées en lien secondaire sous les chiffres.
+$recaps = App\Recap\Recap::annees($profil['id']);
+$talon = $recaps !== [] && $recaps[0] === (int) date('Y') ? $recaps[0] : null;
+$passees = $talon !== null ? array_slice($recaps, 1, 3) : [];
+$lienRecap = static fn (int $a): string => $moi ? '/stats/recap/' . $a . '/' : $adresse . 'recap/' . $a . '/';
+?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p]]]) ?>
-<section class="conteneur profil-scene" aria-labelledby="t-profil">
+<section class="conteneur profil-scene<?= $talon !== null ? ' profil-scene--talon' : '' ?>" aria-labelledby="t-profil">
   <div class="profil-scene__grille">
   <span class="avatar profil-scene__avatar"><?php partial('avatar', ['avatar' => $profil['avatar']]) ?></span>
   <div class="profil-scene__texte">
@@ -94,10 +104,8 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
 <?php endif ?>
     </a>
 <?php endif ?>
-<?php // Récap annuel (F19) : années ouvertes avec des données (Recap::annees) ; ce profil est déjà visible du lecteur (Profils::visible). ?>
-<?php $recaps = App\Recap\Recap::annees($profil['id']); ?>
-<?php if ($recaps !== []): ?>
-    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($moi ? '/stats/recap/' . $recaps[0] . '/' : $adresse . 'recap/' . $recaps[0] . '/') ?>"><?= $moi ? 'Ton récap ' : 'Son récap ' ?><?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($moi ? '/stats/recap/' . $a . '/' : $adresse . 'recap/' . $a . '/') ?>"><span class="sr">Récap </span><?= $a ?></a><?php endforeach ?></p>
+<?php if ($talon === null && $recaps !== []): ?>
+    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($lienRecap($recaps[0])) ?>"><?= $moi ? 'Ton récap ' : 'Son récap ' ?><?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?php endforeach ?></p>
 <?php endif ?>
   </div>
   <div class="profil-scene__relation">
@@ -129,6 +137,21 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
     </div>
   </div>
   </div>
+<?php if ($talon !== null): ?>
+<?php // Talon du billet : le récap de l'année, détachable, dans l'univers du récap (billet, faisceau du projecteur). Demande
+// reçue ou profil sans lien : talon du rouge du billet, Accepter ou Ajouter en ami reste le seul appel plein. ?>
+  <div class="profil-talon<?= in_array($relation, ['recue', 'aucun'], true) ? ' profil-talon--calme' : '' ?>">
+    <span class="profil-talon__faisceau" aria-hidden="true"></span>
+    <a class="profil-talon__lien" href="<?= e($lienRecap($talon)) ?>">
+      <span class="profil-talon__sur"><?= $moi ? 'Ton récap' : 'Son récap' ?></span>
+      <strong class="profil-talon__annee"><?= $talon ?></strong>
+      <span class="profil-talon__phrase"><?= $moi ? 'Ton année' : 'Son année' ?>, écran par écran<?php partial('icone', ['nom' => 'chevron']) ?></span>
+    </a>
+<?php if ($passees !== []): ?>
+    <p class="profil-talon__passees">Avant : <?php foreach ($passees as $i => $a): ?><span class="profil-talon__an"><a href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?= $i < count($passees) - 1 ? ',' : '' ?></span> <?php endforeach ?></p>
+<?php endif ?>
+  </div>
+<?php endif ?>
 </section>
 <?= View::capture('social/profil-onglets', ['pseudo' => $p, 'moi' => $moi, 'ami' => $relation === 'amis', 'courante' => 'profil']) ?>
 <?php if ($moi && $profil['visibilite'] === 'prive'): ?>

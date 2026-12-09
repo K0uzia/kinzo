@@ -7,7 +7,7 @@
 /* Anneau de compatibilité (pourcentage écrit au centre, jamais la couleur seule). Le chiffre se borne à la largeur du rond
    (unités cqi) : il tient entier dans le trait à toute taille et texte agrandi, « 100 % » compris (mesuré le 2026-12-08). */
 .anneau { display: grid; flex: none; justify-items: center; gap: var(--space-1); margin: 0; }
-.anneau__rond { position: relative; display: grid; place-items: center; width: 5.25rem; height: 5.25rem; container-type: inline-size; }
+.anneau__rond { position: relative; display: grid; place-items: center; container-type: inline-size; width: 5.25rem; height: 5.25rem; }
 .anneau__dessin { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
 .anneau__fond, .anneau__part { fill: none; stroke-width: 2.5; }
 .anneau__fond { stroke: var(--color-line-strong); }
@@ -37,7 +37,7 @@
 
 /* Haut compact (refonte des parcours, 2026-12-08, maquette refonte-parcours/@pseudo.md) : avatar crème, pseudo, lien avec
    le lecteur, chiffres sur une ligne (lien vers les stats), lien avec le lecteur à droite ; onglets dans le premier écran. */
-.profil-scene { container-type: inline-size; margin-top: var(--space-2); padding: clamp(1rem, 0.75rem + 1vw, 1.75rem) clamp(1rem, 0.5rem + 2vw, 2.5rem); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
+.profil-scene { --scene-pad: clamp(1rem, 0.75rem + 1vw, 1.75rem) clamp(1rem, 0.5rem + 2vw, 2.5rem); container-type: inline-size; margin-top: var(--space-2); padding: var(--scene-pad); border-radius: var(--radius-grand); color: var(--color-marque-2-texte); background: var(--color-marque-2); }
 .profil-scene__grille { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) clamp(1rem, 2.5vw, 2.5rem); }
 .profil-scene :focus-visible { outline-color: var(--color-marque-2-texte); }
 .profil-scene__avatar { width: 5rem; height: 5rem; border-radius: var(--radius-grand); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
@@ -69,6 +69,52 @@
 .anneau--scene .anneau__part { stroke: var(--color-marque-2-texte); }
 .anneau--scene .anneau__chiffre { --anneau-chiffre: var(--step-1); color: inherit; }
 .anneau--scene .anneau__libelle { font-size: var(--step--1); color: inherit; }
+
+/* Talon du billet (récap de l'année ouvert) : le bandeau est le corps, le récap son talon ambre détachable, encoches de
+   part et d'autre de la perforation ; à droite dès 48 rem, en bas sur téléphone. Une entrée, pas un bouton plein. */
+.profil-scene--talon { --encoche: 0.75rem; --trou: var(--color-bg) 0 var(--encoche), transparent calc(var(--encoche) + 1px); --coin: 100% 0; --talon-coin: 0 100%; --rayon-corps: var(--radius-grand) 0 0 var(--radius-grand); --rayon-talon: 0 var(--radius-grand) var(--radius-grand) 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(10.5rem, 6rem + 8vw, 17rem); padding: 0; background: none; }
+.profil-scene--talon > .profil-scene__grille { padding: var(--scene-pad); border-radius: var(--rayon-corps); background: radial-gradient(circle at var(--coin), var(--trou)), radial-gradient(circle at 100% 100%, var(--trou)), var(--color-marque-2); }
+.profil-talon { --perf: color-mix(in srgb, var(--color-marque-texte) 45%, transparent); --perforation: linear-gradient(var(--perf) 50%, transparent 0) 0 0 / var(--filet-fort) 0.625rem repeat-y; --talon-fond: var(--color-marque); --faisceau-repos: 0.5; --faisceau-fort: 1; --talon-depart: translateX(1.5rem) rotate(6deg); --talon-survol: translateX(0.25rem) rotate(2deg); position: relative; display: flex; flex-direction: column; border-radius: var(--rayon-talon); color: var(--color-marque-texte); background: radial-gradient(circle at 0 0, var(--trou)), radial-gradient(circle at var(--talon-coin), var(--trou)), var(--perforation), var(--talon-fond); transform-origin: 0 50%; }
+/* Demande reçue, profil sans lien : talon du rouge du billet, texte crème, faisceau plus faible (Accepter ou Ajouter en
+   ami reste le seul appel plein du haut). */
+.profil-talon--calme { --perf: color-mix(in srgb, var(--color-marque-2-texte) 45%, transparent); --talon-fond: var(--color-marque-2); --faisceau-repos: 0.08; --faisceau-fort: 0.15; color: var(--color-marque-2-texte); }
+.profil-talon.profil-talon--calme :focus-visible { outline-color: var(--color-marque-2-texte); }
+/* Grand écran : l'anneau au-dessus de son libellé, la place gagnée garde les chiffres sur une ligne à côté du talon. */
+@media (min-width: 64rem) {
+  .profil-scene--talon .anneau--scene { grid-auto-flow: row; justify-items: center; text-align: center; }
+  .profil-scene--talon .anneau--scene .anneau__libelle { max-width: 8rem; }
+}
+/* Faisceau du projecteur (décor) : balaie le talon à l'arrivée et au survol ; contraste du texte mesuré au plus fort. */
+.profil-talon__faisceau { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.profil-talon__faisceau::before { position: absolute; inset: -60% -80% 0; content: ""; background: conic-gradient(from 160deg at 50% 0, transparent 0deg, color-mix(in srgb, var(--color-marque-2-texte) 45%, transparent) 13deg 27deg, transparent 40deg); opacity: var(--faisceau-repos); transform: rotate(-14deg); transform-origin: 50% 0; }
+.profil-talon__lien { position: relative; display: grid; flex: 1; align-content: center; justify-items: center; gap: var(--space-1); padding: var(--space-4) var(--space-3); text-align: center; text-decoration: none; color: inherit; }
+.profil-talon :focus-visible { outline-color: var(--color-marque-texte); outline-offset: -0.375rem; }
+.profil-talon__sur { font-weight: 700; }
+.profil-talon__annee { font: 700 clamp(2.75rem, 2rem + 2.5vw, 4.25rem)/0.9 var(--font-titres); font-variant-numeric: tabular-nums; }
+.profil-talon__phrase { font-size: var(--step--1); font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.profil-talon__phrase .ico { display: inline-block; vertical-align: -0.25em; margin-left: var(--space-1); }
+.profil-talon__passees { position: relative; margin: calc(-1 * var(--space-2)) 0 0; padding: 0 var(--space-3) var(--space-2); font-size: var(--step--1); font-weight: 600; text-align: center; }
+.profil-talon__an { white-space: nowrap; }
+.profil-talon__passees a { display: inline-block; padding-block: var(--space-2); text-decoration: underline; text-underline-offset: 0.2em; color: inherit; }
+.profil-talon__lien:hover .profil-talon__phrase { text-decoration: underline; text-underline-offset: 0.2em; }
+/* Survol ou focus clavier : le talon se détache le long de la perforation et le faisceau le balaie (moment fort). */
+.profil-talon:has(.profil-talon__lien:is(:hover, :focus-visible)) .profil-talon__faisceau::before { opacity: var(--faisceau-fort); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .profil-talon { transition: transform var(--duration-base) var(--ease-ressort); }
+  .profil-talon__faisceau::before { transition: opacity var(--duration-base) var(--ease), transform 900ms var(--ease); }
+  .profil-talon__phrase .ico { transition: transform var(--duration-fast) var(--ease); }
+  .profil-talon:has(.profil-talon__lien:is(:hover, :focus-visible)) { transform: var(--talon-survol); }
+  .profil-talon:has(.profil-talon__lien:is(:hover, :focus-visible)) .profil-talon__faisceau::before { transform: rotate(14deg); }
+  .profil-talon__lien:is(:hover, :focus-visible) .ico { transform: translateX(0.25rem); }
+}
+/* Arrivée : le talon se pose après le corps du billet, le faisceau le traverse, l'année frappe. Une fois. */
+@media (prefers-reduced-motion: no-preference) {
+  .profil-talon { animation: profil-talon 800ms var(--ease-ressort) 380ms backwards; }
+  .profil-talon__faisceau::before { animation: profil-faisceau 1400ms var(--ease) 600ms backwards; }
+  .profil-talon__annee { animation: moment-frappe 700ms var(--ease-ressort) 760ms backwards; }
+}
+@keyframes profil-talon { from { opacity: 0; transform: var(--talon-depart); } }
+@keyframes profil-faisceau { from { opacity: 0; transform: rotate(-50deg); } }
 
 /* Onglets du profil : profil-onglets.css, chargée juste après celle-ci. */
 
@@ -145,9 +191,6 @@
 .profil-types__film { fill: var(--color-type-film); }
 .profil-types__serie { fill: var(--color-type-serie); }
 .profil-types__anime { fill: var(--color-type-anime); }
-.profil-types__legende { display: grid; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
-.profil-types__legende li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); }
-.profil-types__legende strong + span { color: var(--color-text-muted); }
 .profil-types__point { flex: none; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--color-type-film); }
 .profil-types__point--serie { background: var(--color-type-serie); }
 .profil-types__point--anime { background: var(--color-type-anime); }
@@ -240,16 +283,28 @@
 @media (max-width: 47.99rem) {
   /* Téléphone : avatar à gauche du pseudo et du lien avec le lecteur ; chiffres, récap et actions dessous, sur toute la
      largeur (le bloc de texte s'efface : ses lignes se rangent dans la grille du haut). */
-  .profil-scene { padding: var(--space-3); }
+  .profil-scene { --scene-pad: var(--space-3); }
   .profil-scene__grille { gap: var(--space-2) var(--space-3); }
   .profil-scene__texte { display: contents; }
   .profil-scene__avatar { grid-row: span 2; width: 4rem; height: 4rem; }
   .profil-scene :is(h1, .profil-scene__lien) { grid-column: 2; }
   .profil-scene :is(.profil-scene__chiffres, .profil-scene__recap) { grid-column: 1 / -1; }
-  .profil-scene__relation { min-width: 0; }
-  /* Menu « … » : panneau calé sur le bord gauche du bloc (aligné à droite, il sortait de l'écran à 390 px). */
-  .profil-scene__menu .ami-menu__panneau { right: auto; left: 0; }
+  /* Rangée du lien : l'anneau à gauche, les actions au bord droit (le menu « … » dans le coin, son panneau calé sur ce
+     bord, dans l'écran) ; à la ligne quand elles ne tiennent pas. */
+  .profil-scene__relation { justify-self: stretch; justify-content: space-between; min-width: 0; }
   .anneau--scene { flex: 0 1 auto; min-width: 0; }
+  /* Talon en bas du billet : encoches à gauche et à droite de la perforation, « Ton récap » et la phrase à gauche, l'année à droite. */
+  .profil-scene--talon { --encoche: 0.625rem; --coin: 0 100%; --talon-coin: 100% 0; --rayon-corps: var(--radius-grand) var(--radius-grand) 0 0; --rayon-talon: 0 0 var(--radius-grand) var(--radius-grand); grid-template-columns: minmax(0, 1fr); }
+  .profil-talon { --perforation: linear-gradient(90deg, var(--perf) 50%, transparent 0) 0 0 / 0.625rem var(--filet-fort) repeat-x; --talon-depart: translateY(1rem) rotate(-3deg); --talon-survol: translateY(0.25rem); transform-origin: 50% 0; }
+  /* Accepter et Refuser, Ajouter en ami : une rangée à eux, sur toute la largeur, boutons de même largeur. */
+  .profil-scene__actions:has(> form) { flex: 1 1 100%; }
+  .profil-scene__actions > form { flex: 1 1 0; }
+  .profil-scene__actions > form > button { width: 100%; }
+  .profil-talon__lien { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "sur annee" "phrase annee"; justify-items: start; align-items: center; gap: 0 var(--space-3); padding: var(--space-3) var(--space-4); text-align: left; }
+  .profil-talon__sur { grid-area: sur; }
+  .profil-talon__annee { grid-area: annee; font-size: 2.75rem; }
+  .profil-talon__phrase { grid-area: phrase; }
+  .profil-talon__passees { margin-top: calc(-1 * var(--space-2)); padding: 0 var(--space-4) var(--space-1); text-align: left; }
   .profil-scene__chiffres { font-size: var(--step--1); }
   .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
   .anneau--scene .anneau__chiffre { --anneau-chiffre: var(--step-0); }
@@ -264,6 +319,12 @@
   .profil-scene__grille { grid-template-columns: minmax(0, 1fr); }
   .profil-scene__avatar { grid-row: auto; }
   .profil-scene :is(h1, .profil-scene__lien) { grid-column: 1; }
+  /* Anneau au-dessus de son libellé, boutons resserrés, talon en une colonne (l'année sous « Ton récap »). */
+  .profil-scene__relation, .profil-scene__actions { justify-content: flex-start; }
+  .anneau--scene { grid-auto-flow: row; justify-items: start; }
+  .profil-scene .bouton { padding-inline: var(--space-3); }
+  .profil-talon__lien { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sur" "annee" "phrase"; row-gap: var(--space-2); }
+  .profil-talon__annee { font-size: var(--step-3); }
 }
 /* Colonne étroite (texte agrandi à 200 % sur téléphone) : deux affiches par rangée, barres sous leur genre. */
 .profil-section, .profil-stats { container-type: inline-size; }
@@ -310,6 +371,10 @@
 @container (max-width: 20rem) {
   .profil-titre__date { white-space: normal; }
   .profil-rail .carte-affiche__nom { display: block; -webkit-line-clamp: none; line-clamp: none; }
+  /* Un à trois titres en cartes : l'affiche au-dessus du titre (côte à côte, la carte débordait de 80 px). */
+  .profil-rail:is(.profil-rail--n1, .profil-rail--n2, .profil-rail--n3) { grid-template-columns: minmax(0, 1fr); }
+  .profil-rail:is(.profil-rail--n1, .profil-rail--n2, .profil-rail--n3) .profil-titre { grid-template-columns: minmax(0, 1fr); }
+  .profil-rail:is(.profil-rail--n1, .profil-rail--n2, .profil-rail--n3) .profil-titre__affiche { width: min(100%, 9rem); }
 }
 
 /* Lien vers le récap annuel (F19), dans le bandeau : couleur du bandeau, soulignement au survol ; années passées à côté. */

@@ -5,7 +5,7 @@ Références : Letterboxd (profil : 4 favoris en tête, activité récente, ongl
 
 1. En-tête, barre du bas, pied de page : socle (navigation.md, pied-de-page.md) ; « Moi » courant chez soi, « Amis » courant chez un ami.
 2. Fil d'Ariane : « Accueil › lea » (chez un ami « Accueil › Amis › lea »).
-3. Haut du profil (compact, toujours le point focal mais plus bas) : aplat rouge fauteuil gardé ; avatar 5 rem (4 rem sur téléphone) à gauche ; pseudo en Oswald ; ligne du lien (« C'est toi, tel que tes amis te voient », « Ami depuis déc. 2026 », « Veut être ton ami », « Demande envoyée », « Pas dans tes amis ») ; chiffres sur une ligne (jours devant l'écran, films, séries, épisodes), la ligne entière est un lien vers l'onglet Stats ; « Son récap 2026 » en petit lien s'il existe. À droite (dessous sur téléphone) :
+3. Haut du profil (compact, toujours le point focal mais plus bas) : aplat rouge fauteuil gardé ; avatar 5 rem (4 rem sur téléphone) à gauche ; pseudo en Oswald ; ligne du lien (« C'est toi, tel que tes amis te voient », « Ami depuis déc. 2026 », « Veut être ton ami », « Demande envoyée », « Pas dans tes amis ») ; chiffres sur une ligne (jours devant l'écran, films, séries, épisodes), la ligne entière est un lien vers l'onglet Stats ; récap de l'année en talon du billet (section « Récap et options du haut » plus bas), années passées en petit lien. À droite (dessous sur téléphone) :
    - ami : anneau « 25 % en commun », bouton plein « Comparer », menu « … » (Retirer, Bloquer) ;
    - demande reçue : « Accepter » (plein), « Refuser » ;
    - aucun lien (profil public) : « Ajouter en ami » (plein) ;
@@ -44,3 +44,16 @@ Retiré de la vue d'ensemble : « En bref » (genres et types : déjà en tête 
 
 Masqué faute de donnée : chaque section vide (sauf l'état du profil vide) ; « Vous deux » sans titre en commun ni À voir commun ; récap sans année ouverte.
 Liens entrants : menu du compte, barre du bas « Moi », Amis, comparaison, classements des listes, avis sur les fiches  ·  liens sortants : onglets, fiches, comparaison, Ma liste, Défis, réglages.
+
+## Récap et options du haut (2026-12-09)
+
+Demande de l'humain : « mettre le bouton du récap plus stylisé, en avant dans le profil ; revois la mise en page et le design des options ».
+
+Ce que j'ai compris par « options » : tout ce qui, dans le haut du profil et juste dessous, sert à agir plutôt qu'à lire. Chez soi : « Modifier mon profil », le lien du récap, la ligne des chiffres (lien vers les stats) et les onglets. Chez un ami : le menu « … » (Retirer de mes amis, Bloquer) et l'onglet Comparer. Demande reçue : Accepter, Refuser. Profil public sans lien : Ajouter en ami. Demande envoyée : l'état « Demande envoyée ». Relevé avant (captures du 2026-12-09) : récap en simple lien souligné dans le bandeau ; sur téléphone, menu « … » posé au milieu du bandeau, à côté de l'anneau, et son panneau calé à gauche ; six onglets d'un ami en trois et trois, étirés comme une grille.
+
+Ce qui change :
+- Récap : quand le récap de l'année est ouvert (à partir du 1er décembre) et a des données, il devient le talon du billet du haut, dans l'univers du récap (billet de fin) : talon ambre détachable, perforation pointillée et encoches rondes de part et d'autre, « Ton récap » (« Son récap » chez un autre), l'année en grand, « Ton année, écran par écran » ; années passées dans le talon (« Avant : 2025, 2024 »). À droite du bandeau dès 48 rem, en bas du billet sur téléphone. Mouvement au niveau des moments forts : le talon se pose après le bandeau, le faisceau du projecteur le traverse, l'année frappe ; au survol ou au focus clavier, il se détache le long de la perforation et le faisceau le balaie ; rien en mouvement réduit. Le reste de l'année : les années passées en lien secondaire sous les chiffres (inchangé). Chez un autre membre, le talon suit ce que le lecteur peut voir de son profil (même règle que la page du récap).
+- Place face aux autres actions : le talon est une entrée, pas un bouton ; le seul bouton plein du haut reste celui du lien (Accepter, Ajouter en ami). Chez soi, « Modifier mon profil » reste secondaire (contour crème), à droite du bandeau ; le talon est l'entrée la plus visible du haut en décembre. Les onglets restent sous le billet, à la même place sur toute la famille du profil.
+- Rangée du lien sur téléphone : l'anneau « % en commun » à gauche, les actions au bord droit (menu « … » dans le coin, panneau calé sur ce bord et dans l'écran ; Accepter et Refuser à la ligne quand ils ne tiennent pas) ; sur ordinateur, inchangé (anneau puis actions, à droite du bandeau).
+- Onglets sur téléphone : une seule rangée, répartie sur la largeur, texte un cran plus petit (cinq chez soi, six chez un ami avec Comparer, tenus dès 360 px) ; trois et trois seulement quand la rangée est trop étroite (320 px, texte à 200 %).
+- Texte à 200 % à 320 px : talon en une colonne, anneau au-dessus de son libellé, boutons resserrés, cartes « En ce moment » à un à trois titres avec l'affiche au-dessus du titre (elles débordaient de 80 px).
