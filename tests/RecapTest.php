@@ -5,7 +5,8 @@ declare(strict_types=1);
 /**
  * Tests du récap annuel (F19) et des stats absurdes (F18) : ouverture au 1er décembre, écrans sautés faute de donnée,
  * équivalences sourcées (rien à 0 heure), binge (coche en lot écartée), série la plus longue terminée, pays, année et
- * acteur seulement d'après le cache, cimetière et pile, ami le plus compatible, visibilité et accès des pages.
+ * acteur seulement d'après le cache, cimetière et pile, ami le plus compatible, accès des pages (récap personnel) et
+ * lien partagé.
  * Base SQLite temporaire, fiches posées à la main dans le cache. php tests/RecapTest.php (code 1 si un cas échoue).
  */
 
@@ -25,9 +26,9 @@ use App\Core\Migrator;
 use App\Membre\MembreAuth;
 use App\Recap\Absurdes;
 use App\Recap\Blocs;
+use App\Recap\Liens;
 use App\Recap\Recap;
 use App\Recap\RecapController as R;
-use App\Social\Amis;
 use App\Social\Profils;
 
 Migrator::run();
@@ -275,70 +276,100 @@ foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));
     $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');
 }
+// Récap personnel (décision du 2026-12-09) : visible de son seul membre ; /@pseudo/recap/ d'un autre, même 404 qu'un
+// pseudo inconnu ; partage par un lien secret (App\Recap\Liens), en lecture, avec ou sans compte.
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
 $ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/', 'page : son propre pseudo renvoie vers /stats/recap/2026/');
 [, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
-$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : récap de zoe (son amie), réglage de départ « moi seul », même 404 qu\'un pseudo inconnu');
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : récap de zoe (son amie), même 404 qu\'un pseudo inconnu');
 [, $e2] = $appeler(static fn () => R::ami('personne', '2026'));
 $ok($e2 !== null && $e2->status === 404 && $e2->getMessage() === $e->getMessage(), 'page : pseudo inconnu, même réponse');
-
-// « Qui voit mon récap » (décision du 2026-12-09 : le récap est personnel) : moi seul au départ, mes amis, tous les
-// membres ; indépendant de la visibilité du profil. Talon et page /@pseudo/recap/ seulement si le réglage les ouvre.
-$ok(Recap::visibilite($alex) === 'moi' && Recap::visibilite($lea) === 'moi', 'réglage : « moi seul » au départ');
-$ok(!Recap::choisirVisibilite($alex, 'public') && !Recap::choisirVisibilite($alex, null) && Recap::visibilite($alex) === 'moi', 'réglage : valeur hors liste refusée, rien ne change');
-$ok(App\Membre\Profil::valider(['recap_visibilite' => 'amis'])[0] === ['recap_visibilite' => 'amis'] && isset(App\Membre\Profil::valider(['recap_visibilite' => 'x'])[1]['recap_visibilite']),
-    'Réglages : « Qui voit ton récap » en liste blanche, enregistré avec le profil');
-$ok(MembreAuth::majProfil($alex, ['pseudo' => 'alex', 'recap_visibilite' => 'amis']) === [] && Recap::visibilite($alex) === 'amis'
-    && MembreAuth::majProfil($alex, ['pseudo' => 'alex', 'recap_visibilite' => 'moi']) === [] && Recap::visibilite($alex) === 'moi', 'Réglages : le formulaire du profil enregistre le réglage');
+$ok(Liens::actif() && str_contains($html, 'action="/stats/recap/2026/lien/"') && str_contains($html, '>Partager le lien</button>')
+    && preg_match('/data-recap-lien-montre hidden>/', $html) === 1 && preg_match('/data-recap-lien-etat hidden>/', $html) === 1 && str_contains($html, 'value=""'),
+    'fin du récap : « Partager le lien », sans lien ni « Couper le lien » au départ');
+[$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
+$ok(str_contains($html, '/stats/recap/2026/') && !str_contains($html, '/@alex/recap/') && !str_contains($html, 'recap/visibilite') && !str_contains($html, 'Qui le voit'),
+    'profil : chez soi, le récap mène à /stats/recap/, sans réglage « Qui le voit »');
+$compte = static fn (): int => (int) Db::run('SELECT COUNT(*) FROM recap_liens WHERE membre_id = ?', [$alex])->fetchColumn();
 \App\Core\Csrf::$onReject = static function (int $statut, string $message): void {
     throw new HttpException($statut, $message);
 };
 $_SERVER['HTTP_ORIGIN'] = 'https://site.exemple';
-$_POST = ['recap_visibilite' => 'membres', '_csrf' => \App\Core\Csrf::token()];
-[, $e] = $appeler(static fn () => R::visibilite());
-$ok($e !== null && $e->status === 303 && $e->location === '/@alex/#recap' && Recap::visibilite($alex) === 'membres', 'raccourci du talon : réglage enregistré, retour sur le talon');
-$_POST = ['recap_visibilite' => 'moi'];
-[, $e] = $appeler(static fn () => R::visibilite());
-$ok($e !== null && $e->status === 403 && Recap::visibilite($alex) === 'membres', 'raccourci du talon : sans jeton, refusé');
-$_POST = ['recap_visibilite' => 'moi', '_csrf' => \App\Core\Csrf::token()];
-$appeler(static fn () => R::visibilite());
 $_POST = [];
-[$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$enAvant = Recap::enAvant() === 2026;
-$ok(!$enAvant || (str_contains($html, 'action="/stats/recap/visibilite/"') && preg_match('/<option value="moi" selected>Moi seul<\/option>/', $html) === 1),
-    'profil : chez soi, raccourci « Qui le voit » dans le talon (' . ($enAvant ? 'récap 2026 mis en avant' : 'hors de la fenêtre, pas de talon') . ')');
+[, $e] = $appeler(static fn () => R::creerLien('2026'));
+$ok($e !== null && $e->status === 403 && $compte() === 0, 'lien : POST sans jeton CSRF refusé (403), aucun lien créé');
+$_POST = ['_csrf' => \App\Core\Csrf::token()];
+[, $e] = $appeler(static fn () => R::creerLien('2099'));
+$ok($e !== null && $e->status === 404 && $compte() === 0, 'lien : année future refusée');
+[, $e] = $appeler(static fn () => R::creerLien('2026'));
+$ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/#ecran-fin' && $compte() === 1, 'lien : créé, retour sur la fin du récap');
+$_POST = [];
+[$html] = $appeler(static fn () => R::moi('2026'));
+$jeton1 = preg_match('#value="https://site\.exemple/recap/([A-Za-z0-9_-]{24})/"#', $html, $m) === 1 ? $m[1] : '';
+$ok($jeton1 !== '' && preg_match('/data-recap-lien-creer hidden>/', $html) === 1 && preg_match('/data-recap-lien-etat>/', $html) === 1 && str_contains($html, 'il ne s\'affichera plus ici'),
+    'lien : sans JavaScript, l\'adresse s\'affiche une fois dans la page (https://site.exemple/recap/…/), avec « Couper le lien »');
+$ok((int) Db::run('SELECT COUNT(*) FROM recap_liens WHERE jeton_hash = ?', [hash('sha256', $jeton1)])->fetchColumn() === 1
+    && (int) Db::run('SELECT COUNT(*) FROM recap_liens WHERE jeton_hash = ?', [$jeton1])->fetchColumn() === 0, 'lien : seul le SHA-256 du jeton est en base (jeton de 144 bits)');
+[$html] = $appeler(static fn () => R::moi('2026'));
+$ok(!str_contains($html, $jeton1) && str_contains($html, '>Nouveau lien</button>') && str_contains($html, 'Lien actif depuis le ') && preg_match('/data-recap-lien-etat>/', $html) === 1,
+    'lien : page suivante, l\'adresse n\'est plus montrée ; « Nouveau lien » et « Couper le lien »');
 MembreAuth::deconnexion();
+$_SERVER['REQUEST_URI'] = '/recap/' . $jeton1 . '/';
+[$html, $e] = $appeler(static fn () => R::partage($jeton1));
+$ok($e === null && str_contains($html, 'Le récap de alex') && str_contains($html, 'L\'année de alex 2026</h2>') && str_contains($html, '<meta name="robots" content="noindex">'),
+    'lien : un visiteur sans compte ouvre le récap d\'alex, en noindex');
+$ok(!str_contains($html, 'data-recap-ouvrir') && !str_contains($html, 'data-recap-partage') && !str_contains($html, 'data-recap-lien') && !str_contains($html, '/lien/')
+    && !str_contains($html, 'recap-duo') && !str_contains($html, 'meilleure note') && str_contains($html, 'Découvrir Kinzo'),
+    'lien : en lecture, sans partage de l\'image ni du lien, sans l\'ami le plus compatible ni la meilleure note');
+$ok(str_contains($html, 'href="/compte/connexion/"') && !str_contains($html, 'retour=%2Frecap%2F') && !str_contains($html, 'value="/recap/'),
+    'lien : le jeton ne part dans aucune autre adresse (connexion, inscription sans « retour »)');
+[, $e] = $appeler(static fn () => R::ami('alex', '2026'));
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : un visiteur sur /@alex/recap/2026/, même 404 qu\'un pseudo inconnu');
+foreach (['', 'abc', str_repeat('a', 24), substr($jeton1, 0, 23), $jeton1 . 'x', '..%2F..%2Fetc', strtoupper($jeton1) === $jeton1 ? strtolower($jeton1) : strtoupper($jeton1)] as $faux) {
+    [, $e] = $appeler(static fn () => R::partage($faux));
+    $ok($e !== null && $e->status === 404 && $e->getMessage() === 'Page introuvable.', 'lien : faux jeton « ' . $faux . ' », 404');
+}
 $ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connecté');
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : lea, amie d\'alex, réglage « moi seul » : même 404 qu\'un pseudo inconnu');
+$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : lea, amie d\'alex, même 404 qu\'un pseudo inconnu');
 [$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'recap/2026/') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du récap');
-Recap::choisirVisibilite($alex, 'amis');
-[$html, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'âme sœur') && !str_contains($html, 'binôme'), 'page : réglage « mes amis », lea ouvre le récap d\'alex, sans l\'âme sœur d\'alex');
-[$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$ok(str_contains($html, 'href="/@alex/recap/2026/"') && !str_contains($html, 'href="/stats/recap/') && !str_contains($html, 'action="/stats/recap/visibilite/"'),
-    'profil : réglage « mes amis », lea voit le lien vers /@alex/recap/2026/, sans le raccourci du réglage');
-$max = Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ['max@exemple.org', 'max', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now(), 'public']);
-$voir($max, 'film', 10, null, null, '2026-06-01 20:00:00');
-[, $e] = $appeler(static fn () => R::ami('max', '2026'));
-[$html] = $appeler(static fn () => \App\Social\SocialController::profil('max'));
-$ok($e !== null && $e->status === 404 && str_contains($html, '<h1') && !str_contains($html, 'recap/2026/'), 'profil public de max, récap « moi seul » : profil visible de lea, récap fermé');
-Recap::choisirVisibilite($max, 'membres');
-[$html, $e] = $appeler(static fn () => R::ami('max', '2026'));
-$ok($e === null && str_contains($html, 'Le récap de max'), 'page : réglage « tous les membres », lea ouvre le récap de max sans être son amie');
+$ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'recap/20') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du récap');
+[$html, $e] = $appeler(static fn () => R::partage($jeton1));
+$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'data-recap-lien') && str_contains($html, 'Retour à l&#039;accueil'), 'lien : lea, connectée, l\'ouvre aussi en lecture');
 MembreAuth::deconnexion();
-$ok(MembreAuth::connexion('max@exemple.org', $mdp) === 'ok', 'compte max connecté');
-[, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : réglage « mes amis » d\'alex, max (pas son ami) reçoit la même 404 qu\'un pseudo inconnu');
-Recap::choisirVisibilite($zoe, 'membres');
-[$html, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
-$ok($e === null && str_contains($html, 'Le récap de zoe') && !str_contains($html, 'href="/@zoe/"') && str_contains($html, 'Retour à l&#039;accueil'),
-    'page : profil privé de zoe mais récap ouvert à tous : max l\'ouvre, sans lien vers le profil fermé');
-Amis::bloquer($zoe, $max);
-[, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
-$ok($e !== null && $e->status === 404, 'page : bloqué par zoe, max ne voit plus son récap ouvert à tous');
+$ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
+$_POST = ['_csrf' => \App\Core\Csrf::token()];
+$appeler(static fn () => R::creerLien('2026'));
+$_POST = [];
+[$html] = $appeler(static fn () => R::moi('2026'));
+$jeton2 = preg_match('#/recap/([A-Za-z0-9_-]{24})/"#', $html, $m) === 1 ? $m[1] : '';
+[, $e] = $appeler(static fn () => R::partage($jeton1));
+[$html2, $e2] = $appeler(static fn () => R::partage($jeton2));
+$ok($jeton2 !== '' && $jeton2 !== $jeton1 && $compte() === 1 && $e !== null && $e->status === 404 && $e2 === null && str_contains($html2, 'Le récap de alex'),
+    'lien : recréé, l\'ancien ne marche plus (404), le nouveau ouvre le récap ; un seul lien par année');
+$_POST = [];
+[, $e] = $appeler(static fn () => R::couperLien('2026'));
+$ok($e !== null && $e->status === 403 && $compte() === 1, 'lien : « Couper le lien » sans jeton CSRF refusé (403), le lien reste');
+$_POST = ['_csrf' => \App\Core\Csrf::token()];
+[, $e] = $appeler(static fn () => R::couperLien('2026'));
+$_POST = [];
+[, $e2] = $appeler(static fn () => R::partage($jeton2));
+$ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/#ecran-fin' && $compte() === 0 && $e2 !== null && $e2->status === 404, 'lien : coupé, il ne s\'ouvre plus (404)');
+[$html] = $appeler(static fn () => R::moi('2026'));
+$ok(str_contains($html, '>Partager le lien</button>') && str_contains($html, 'Lien coupé : il ne s&#039;ouvre plus.') && preg_match('/data-recap-lien-etat hidden>/', $html) === 1,
+    'lien : sans JavaScript, la phrase « Lien coupé » dans la fin du récap, « Partager le lien » revient');
+$_POST = ['_csrf' => \App\Core\Csrf::token()];
+$appeler(static fn () => R::creerLien('2025'));
+$_POST = [];
+$ok(App\Recap\Liens::duMembre($alex) !== [] && array_column(App\Recap\Liens::duMembre($alex), 'annee') === [2025], 'lien : dans l\'export des données (année et date, jamais le jeton)');
+// Base sans la migration 580 : aucun lien, aucune erreur.
+$actif = new ReflectionProperty(Liens::class, 'actif');
+$actif->setValue(null, false);
+[$html, $e] = $appeler(static fn () => R::moi('2026'));
+[, $e2] = $appeler(static fn () => R::partage($jeton2));
+$ok($e === null && str_contains($html, 'data-recap') && !str_contains($html, 'data-recap-lien') && Liens::duMembre($alex) === [] && $e2 !== null && $e2->status === 404,
+    'sans la migration 580 : récap servi sans « Partager le lien », lien en 404');
+$actif->setValue(null, null);
 MembreAuth::deconnexion();
 
 // Mise en avant : du 1er décembre au 15 janvier inclus (talon, accueil, Mes stats), sinon rien.

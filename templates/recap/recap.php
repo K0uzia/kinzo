@@ -11,8 +11,10 @@
  * amorce, chiffres marqués data-recap-compte qui comptent, enfants d'un data-recap-cascade qui arrivent l'un après l'autre.
  * Plein écran sur ordinateur aussi : chaque écran est composé pour l'écran large (recap.css), sur le décor tiré des titres
  * du membre (Recap::calculer, decor).
- * Dernier écran : partage de l'image (API Web Share du navigateur), sinon téléchargement et texte à copier ; aucun lien
- * vers le récap (réservé aux comptes), aucun script ni bouton tiers.
+ * Dernier écran, son propre récap seulement : partage de l'image (API Web Share du navigateur), sinon téléchargement et
+ * texte à copier ; « Partager le lien » (App\Recap\Liens : lien secret, un par année, que le membre peut couper ;
+ * recap-partage.js le crée sans recharger, puis le partage ou le copie ; sans JavaScript, le lien s'affiche dans la page).
+ * Récap ouvert par un lien partagé ($retour) : en lecture, sans partage ni lien. Aucun script ni bouton tiers.
  * Chaque écran a sa composition (App\Recap\Recap::MISE) : le sur-titre est son titre (h1 pour l'ouverture, h2 ensuite),
  * le grand chiffre et la phrase se lisent dans cet ordre ; tout visuel est décoratif (aria-hidden), les proportions
  * sont dessinées en SVG (aucun style en ligne : CSP). Images : affiches et fonds servis par Kinzo
@@ -20,16 +22,16 @@
  * @var string $etat ouvert|bientot @var int $annee @var bool $moi @var string $pseudo
  * @var array{ecrans: list<array<string, mixed>>, fin: ?array<string, mixed>, minutes: int} $recap
  * @var list<array{0: string, 1: string}> $ariane
+ * @var ?array{annee: int, adresse: ?string, depuis: ?string} $lien lien secret (son propre récap, migration 580 appliquée)
+ * @var ?array{0: string, 1: string} $retour récap ouvert par un lien partagé : lien de retour
  */
 use App\Oeuvres\Affiches;
 use App\Recap\Recap;
 
 $ecrans = $recap['ecrans'];
 $fin = $recap['fin'];
-// Récap d'un autre dont le profil est fermé au lecteur : fil d'Ariane sans le profil, retour à l'accueil.
-$versProfil = !$moi && count($ariane) > 2;
-$retour = $moi ? '/stats/' : ($versProfil ? $ariane[1][0] : '/');
-$retourNom = $moi ? 'Retour à mes stats' : ($versProfil ? 'Retour au profil de ' . $pseudo : 'Retour à l\'accueil');
+$lien ??= null;
+[$retour, $retourNom] = $moi ? ['/stats/', 'Retour à mes stats'] : ($retour ?? ['/', 'Retour à l\'accueil']);
 /** Affiche d'un titre (décorative). */
 $affiche = static function (?array $o, string $classe, string $sizes, array $formats = Affiches::AFFICHE, bool $tot = false): string {
     if ($o === null) {
@@ -380,8 +382,11 @@ $miroir = false;
       <p class="recap-fin__billet"><span class="recap-fin__temps"><span class="recap-fin__heures" data-recap-compte><?= e((string) $fin['heures']) ?></span> <span class="recap-fin__legende">devant l'écran</span></span> <span class="recap-fin__talon"><span class="recap-fin__legende">soit</span> <span class="recap-fin__jours" data-recap-compte><?= e($joursNombre) ?></span> <span class="recap-fin__legende"><?= e($joursUnite) ?></span></span></p>
       </div>
       <div class="recap__actions" data-recap-actions>
+<?php if ($moi): ?>
         <button class="bouton" type="button" hidden aria-haspopup="dialog" data-recap-ouvrir>Partager l'image</button>
         <p class="recap__note" data-recap-sans-js>Partager ou télécharger l'image demande JavaScript : sans lui, une capture d'écran fera l'affaire.</p>
+<?= $lien !== null ? App\Core\View::capture('recap/lien', ['lien' => $lien]) : '' ?>
+<?php endif ?>
         <p class="recap__liens"><a class="lien" href="#ecran-ouverture" hidden data-recap-debut>Revoir depuis le début</a> <a class="lien" href="<?= e($retour) ?>"><?= e($retourNom) ?></a></p>
       </div>
     </section>
@@ -390,12 +395,13 @@ $miroir = false;
   <p class="recap__compteur" hidden aria-hidden="true" data-recap-compteur></p>
   <button class="recap__fleche recap__fleche--suiv" type="button" hidden data-recap-suiv><span>Suivant</span><?php partial('icone', ['nom' => 'chevron']) ?></button>
   <p class="sr" aria-live="polite" data-recap-annonce></p>
+<?php if ($moi): ?>
   <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-partage-module="<?= e(asset('/assets/js/recap-partage.js')) ?>" data-recap-partage>
     <div class="recap-partage__haut">
-      <h2 class="fenetre__titre" id="rp-titre"><?= $moi ? 'Partager ton récap' : 'Partager le récap de ' . e($pseudo) ?></h2>
+      <h2 class="fenetre__titre" id="rp-titre">Partager ton récap</h2>
       <button class="icone-bouton" type="button" data-fenetre-fermer aria-label="Fermer"><?php partial('icone', ['nom' => 'fermer']) ?></button>
     </div>
-    <p class="fenetre__intro">Une image, sans lien : le récap reste réservé aux comptes. Elle se prépare dans ton navigateur, rien ne part sans toi.</p>
+    <p class="fenetre__intro">Une image, sans lien vers ton récap. Elle se prépare dans ton navigateur, rien ne part sans toi.</p>
     <fieldset class="recap-format">
       <legend class="recap-format__titre">Format de l'image</legend>
       <label class="recap-format__choix"><input type="radio" name="recap-format" value="story" checked> Story <span class="recap-format__taille">1080 × 1920</span></label>
@@ -409,6 +415,7 @@ $miroir = false;
     </p>
     <p class="recap__statut" role="status" data-recap-statut></p>
   </dialog>
+<?php endif ?>
 </div>
 </div>
 <?php endif ?>

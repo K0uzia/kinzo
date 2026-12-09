@@ -16,9 +16,9 @@
 // une copie décorative, les noms arrivent lettre à lettre dans une copie décorative : le vrai texte reste lisible par
 // les lecteurs d'écran du début à la fin.
 // Dernier écran : image PNG (story 1080 x 1920 ou carré 1080 x 1080) dessinée dans un canvas avec les polices et
-// l'affiche servies par Kinzo, partagée par l'API Web Share du navigateur (aucun script ni bouton tiers, aucun lien vers
-// le récap, réservé aux comptes), sinon téléchargée, avec un texte court à copier (recap-partage.js, chargé à la
-// demande).
+// l'affiche servies par Kinzo, partagée par l'API Web Share du navigateur (aucun script ni bouton tiers), sinon
+// téléchargée, avec un texte court à copier ; et le lien secret du récap, créé, partagé ou coupé sans recharger
+// (recap-partage.js, chargé à la demande).
 // Sans JavaScript : les écrans restent les uns sous les autres (recap.css).
 (() => {
   const racine = document.querySelector('[data-recap]:not([data-recap-pret])');

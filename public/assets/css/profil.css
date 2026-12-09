@@ -77,10 +77,6 @@
 .profil-scene--talon { --encoche: 0.75rem; --trou: var(--color-bg) 0 var(--encoche), transparent calc(var(--encoche) + 1px); --coin: 100% 0; --talon-coin: 0 100%; --rayon-corps: var(--radius-grand) 0 0 var(--radius-grand); --rayon-talon: 0 var(--radius-grand) var(--radius-grand) 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(10.5rem, 6rem + 8vw, 17rem); padding: 0; background: none; }
 .profil-scene--talon > .profil-scene__grille { padding: var(--scene-pad); border-radius: var(--rayon-corps); background: radial-gradient(circle at var(--coin), var(--trou)), radial-gradient(circle at 100% 100%, var(--trou)), var(--color-marque-2); }
 .profil-talon { --perf: color-mix(in srgb, var(--color-marque-texte) 45%, transparent); --perforation: linear-gradient(var(--perf) 50%, transparent 0) 0 0 / var(--filet-fort) 0.625rem repeat-y; --talon-fond: var(--color-marque); --faisceau-repos: 0.5; --faisceau-fort: 1; --talon-depart: translateX(1.5rem) rotate(6deg); --talon-survol: translateX(0.25rem) rotate(2deg); position: relative; display: flex; flex-direction: column; border-radius: var(--rayon-talon); color: var(--color-marque-texte); background: radial-gradient(circle at 0 0, var(--trou)), radial-gradient(circle at var(--talon-coin), var(--trou)), var(--perforation), var(--talon-fond); transform-origin: 0 50%; }
-/* Demande reçue, profil sans lien : talon du rouge du billet, texte crème, faisceau plus faible (Accepter ou Ajouter en
-   ami reste le seul appel plein du haut). */
-.profil-talon--calme { --perf: color-mix(in srgb, var(--color-marque-2-texte) 45%, transparent); --talon-fond: var(--color-marque-2); --faisceau-repos: 0.08; --faisceau-fort: 0.15; color: var(--color-marque-2-texte); }
-.profil-talon.profil-talon--calme :focus-visible { outline-color: var(--color-marque-2-texte); }
 /* Grand écran : l'anneau au-dessus de son libellé, la place gagnée garde les chiffres sur une ligne à côté du talon. */
 @media (min-width: 64rem) {
   .profil-scene--talon .anneau--scene { grid-auto-flow: row; justify-items: center; text-align: center; }
@@ -98,13 +94,6 @@
 .profil-talon__passees { position: relative; margin: calc(-1 * var(--space-2)) 0 0; padding: 0 var(--space-3) var(--space-2); font-size: var(--step--1); font-weight: 600; text-align: center; }
 .profil-talon__an { white-space: nowrap; }
 .profil-talon__passees a { display: inline-block; padding-block: var(--space-2); text-decoration: underline; text-underline-offset: 0.2em; color: inherit; }
-/* Raccourci « Qui le voit » (chez soi) : une ligne sous le talon, choix et OK au contour de la couleur du texte. */
-.profil-talon__qui { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; padding: 0 var(--space-3) var(--space-3); font-size: var(--step--1); font-weight: 600; }
-.profil-talon__qui :is(select, button) { min-height: 2.25rem; padding: 0 var(--space-2); border: 1px solid currentColor; border-radius: var(--radius-small); font: inherit; color: inherit; background: transparent; }
-.profil-talon__qui select { min-width: 0; max-width: 100%; }
-.profil-talon__qui option { color: var(--color-text); background: var(--color-bg); }
-.profil-talon__qui button { font-weight: 700; transition: background-color var(--duration-fast) var(--ease); cursor: pointer; }
-.profil-talon__qui button:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 .profil-talon__lien:hover .profil-talon__phrase { text-decoration: underline; text-underline-offset: 0.2em; }
 /* Survol ou focus clavier : le talon se détache le long de la perforation et le faisceau le balaie (moment fort). */
 .profil-talon:has(.profil-talon__lien:is(:hover, :focus-visible)) .profil-talon__faisceau::before { opacity: var(--faisceau-fort); }
@@ -309,7 +298,6 @@
   .profil-talon__annee { grid-area: annee; font-size: 2.75rem; }
   .profil-talon__phrase { grid-area: phrase; }
   .profil-talon__passees { margin-top: calc(-1 * var(--space-2)); padding: 0 var(--space-4) var(--space-1); text-align: left; }
-  .profil-talon__qui { justify-content: flex-start; padding-inline: var(--space-4); }
   .profil-scene__chiffres { font-size: var(--step--1); }
   .anneau--scene .anneau__rond { width: 3.5rem; height: 3.5rem; }
   .anneau--scene .anneau__chiffre { --anneau-chiffre: var(--step-0); }
@@ -328,9 +316,6 @@
   .profil-scene .bouton { padding-inline: var(--space-3); }
   .profil-talon__lien { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sur" "annee" "phrase"; row-gap: var(--space-2); }
   .profil-talon__annee { font-size: var(--step-3); }
-  /* « Qui le voit » : libellé, liste et OK l'un sous l'autre, sur la largeur du talon. */
-  .profil-talon__qui { flex-direction: column; align-items: stretch; padding-inline: var(--space-2); }
-  .profil-talon__qui select { padding-inline: var(--space-1); }
 }
 /* Colonne étroite (texte agrandi à 200 % sur téléphone) : deux affiches par rangée, barres sous leur genre. */
 .profil-section, .profil-stats { container-type: inline-size; }

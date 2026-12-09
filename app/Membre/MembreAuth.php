@@ -277,7 +277,7 @@ final class MembreAuth
         if ($erreurs !== []) {
             return $erreurs;
         }
-        // Noms de colonnes tirés des seules clés de Profil::valider (avatar, visibilite, recap_visibilite), jamais de la saisie.
+        // Noms de colonnes tirés des seules clés de Profil::valider (avatar, visibilite), jamais de la saisie.
         $colonnes = ['pseudo' => $profil['pseudo']] + $choix + ['maj_le' => now()];
         $affectations = implode(', ', array_map(static fn (string $c): string => "$c = ?", array_keys($colonnes)));
         try {
@@ -385,7 +385,7 @@ final class MembreAuth
                 'pseudo' => (string) $m['pseudo'],
                 'avatar' => Profil::avatar($m['avatar'] ?? null, (int) $m['id']),
                 'visibilite' => Profil::visibilite($m['visibilite'] ?? null),
-                'qui_voit_mon_recap' => \App\Recap\Recap::visibilite($id),
+                'liens_de_partage_du_recap' => \App\Recap\Liens::duMembre($id),
                 'age_confirme_le' => (string) $m['age_confirme_le'],
                 'cree_le' => (string) $m['cree_le'],
                 'confirme_le' => $m['confirme_le'] !== null ? (string) $m['confirme_le'] : null,

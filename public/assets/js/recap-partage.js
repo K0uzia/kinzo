@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Récap annuel, partage du dernier écran (recap.js) : image PNG (story 1080 x 1920 ou carré 1080 x 1080) dessinée dans
    un canvas avec les polices et les couleurs du site, partagée (API Web Share) ou téléchargée, avec un texte court à
-   copier. Module demandé par recap.js à l'arrivée sur le dernier écran ou au premier clic sur « Partager l'image »,
-   jamais avec la page (data-partage-module). */
+   copier ; lien secret du récap (lien(), plus bas). Module demandé par recap.js à l'arrivée sur le dernier écran ou au
+   premier clic sur « Partager l'image », jamais avec la page (data-partage-module). */
 
 /** Fenêtre du partage : { preparer, ouvrir }. quitterPlein() : le récap sort du plein écran du navigateur (recap.js). */
 export function partage({ racine, fin, fenetre, quitterPlein }) {
@@ -26,7 +26,7 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
 
   const format = () => (choix.querySelector('input:checked') || {}).value === 'carre' ? 'carre' : 'story';
   const nomFichier = (f) => 'kinzo-recap-' + racine.dataset.annee + (f === 'carre' ? '-carre' : '') + '.png';
-  // Texte court qui accompagne l'image : aucun lien vers le récap (il demande un compte), l'adresse du site seule.
+  // Texte court qui accompagne l'image : l'adresse du site seule (le lien secret du récap se partage à part).
   const texteCourt = () => {
     const parts = [d.heures + " devant l'écran"];
     const films = Number(d.films);
@@ -259,5 +259,90 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
       dire('Le texte n\'a pas pu être copié : ' + texteCourt());
     }
   }));
+  lien(fin.querySelector('[data-recap-lien]'), racine.dataset.annee, occupe);
   return { preparer, ouvrir };
+}
+
+/* Lien secret du récap (templates/recap/lien.php) : créé ou coupé sans recharger (réponse JSON), puis partagé par le
+   navigateur (navigator.share) ou copié ; la confirmation reste sur le bouton jusqu'à l'action suivante, jamais dans une
+   bulle. Ce module arrive avec le dernier écran : avant lui, les deux formulaires s'envoient tels quels. */
+function lien(bloc, annee, occupe) {
+  if (!bloc || bloc.hasAttribute('data-recap-lien-pret')) return;
+  bloc.setAttribute('data-recap-lien-pret', '');
+  const creer = bloc.querySelector('[data-recap-lien-creer]');
+  const couper = bloc.querySelector('[data-recap-lien-couper]');
+  const bouton = bloc.querySelector('[data-recap-lien-bouton]');
+  const montre = bloc.querySelector('[data-recap-lien-montre]');
+  const champ = bloc.querySelector('[data-recap-lien-adresse]');
+  const etat = bloc.querySelector('[data-recap-lien-etat]');
+  const phrase = bloc.querySelector('[data-recap-lien-phrase]');
+  const statut = bloc.querySelector('[data-recap-lien-statut]');
+  let url = champ.value;
+  // Lien tout juste créé sans JavaScript : son adresse est connue, le bouton la partage.
+  creer.hidden = false;
+  // L'adresse ne s'affiche que si ni le partage ni la copie n'ont marché (transmettre) : l'écran de fin reste court.
+  const montrer = (u) => {
+    url = u;
+    champ.value = u;
+    if (!u) montre.hidden = true;
+    etat.hidden = !u;
+    phrase.textContent = u ? bloc.dataset.phraseNouveau : '';
+    bouton.textContent = 'Partager le lien';
+  };
+  const envoyer = async (form) => {
+    const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || !j.ok) throw new Error('refus');
+    return j;
+  };
+  const dire = (t) => { statut.textContent = t; };
+  // Partage du navigateur, sinon presse-papiers, sinon l'adresse sélectionnée dans son champ.
+  const transmettre = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ url, title: 'Mon récap ' + annee + ' sur Kinzo' });
+        bouton.textContent = 'Lien partagé';
+        dire('');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      bouton.textContent = 'Lien copié';
+      dire('Colle-le où tu veux.');
+    } catch {
+      montre.hidden = false;
+      champ.focus();
+      champ.select();
+      dire('Copie le lien ci-dessus pour le partager.');
+    }
+  };
+  creer.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    occupe(bouton, async () => {
+      dire('');
+      if (!url) {
+        try { montrer((await envoyer(creer)).url); } catch {
+          dire('Le lien n\'a pas pu être créé. Réessaie dans un instant.');
+          return;
+        }
+      }
+      await transmettre();
+    });
+  });
+  couper.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    occupe(couper.querySelector('button'), async () => {
+      try {
+        const j = await envoyer(couper);
+        montrer('');
+        dire(j.message);
+        bouton.focus();
+      } catch {
+        dire('Le lien n\'a pas pu être coupé. Réessaie dans un instant.');
+      }
+    });
+  });
 }

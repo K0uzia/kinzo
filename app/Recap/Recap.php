@@ -57,52 +57,6 @@ final class Recap
     }
 
     /**
-     * Qui voit le récap d'un membre (décision du 2026-12-09 : le récap est personnel), indépendant de la visibilité du
-     * profil ; valeur enregistrée => libellé et phrase des Réglages. Même liste que la contrainte de migrations/570.
-     */
-    public const VISIBILITES = [
-        'moi' => ['Moi seul', 'Ton récap reste pour toi. C\'est le réglage de départ.'],
-        'amis' => ['Mes amis', 'Tes amis voient ton récap et son talon sur ton profil.'],
-        'membres' => ['Tous les membres', 'Tout membre connecté de Kinzo peut ouvrir ton récap. Il reste invisible des moteurs de recherche.'],
-    ];
-    public const VISIBILITE_DEFAUT = 'moi';
-    /** Libellés courts du raccourci « Qui le voit » du talon (étroit : 320 px, texte à 200 %). */
-    public const VISIBILITES_COURTES = ['moi' => 'Moi seul', 'amis' => 'Mes amis', 'membres' => 'Les membres'];
-
-    /** Réglage « Qui voit mon récap » du membre (valeur inconnue ou absente : moi seul). */
-    public static function visibilite(int $membre): string
-    {
-        $v = Db::run('SELECT recap_visibilite FROM membres WHERE id = ?', [$membre])->fetchColumn();
-        return is_string($v) && isset(self::VISIBILITES[$v]) ? $v : self::VISIBILITE_DEFAUT;
-    }
-
-    /** $lecteur peut ouvrir le récap de $proprietaire : lui-même toujours ; un autre selon son réglage, jamais après un blocage. */
-    public static function peutVoir(int $lecteur, int $proprietaire): bool
-    {
-        if ($lecteur === $proprietaire) {
-            return true;
-        }
-        if (Amis::bloque($lecteur, $proprietaire)) {
-            return false;
-        }
-        return match (self::visibilite($proprietaire)) {
-            'membres' => true,
-            'amis' => Amis::sontAmis($lecteur, $proprietaire),
-            default => false,
-        };
-    }
-
-    /** Enregistre le réglage ; valeur hors liste refusée (false). */
-    public static function choisirVisibilite(int $membre, mixed $valeur): bool
-    {
-        if (!is_string($valeur) || !isset(self::VISIBILITES[$valeur])) {
-            return false;
-        }
-        Db::run('UPDATE membres SET recap_visibilite = ? WHERE id = ?', [$valeur, $membre]);
-        return true;
-    }
-
-    /**
      * Année dont le récap est mis en avant (talon du profil, lien de l'accueil, carte de Mes stats) : celle en cours à
      * partir de son ouverture (1er décembre), puis encore jusqu'au 15 janvier suivant (config recap.mise_en_avant_fin) ;
      * null le reste de l'année. Hors de cette fenêtre, les récaps restent ouverts depuis Mes stats.

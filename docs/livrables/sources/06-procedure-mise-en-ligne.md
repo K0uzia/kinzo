@@ -113,6 +113,7 @@ Publications suivantes : avant d'envoyer la nouvelle version, Scripts `scripts/s
 | Cache : CSS et JS 7 jours, images 30 jours, woff2 1 an, HTML sans cache | images des œuvres : l'application (30 jours) ; pages privées : `no-store` ; fichiers de `public/assets/` : aucun `Cache-Control` | **manque**, bloc proposé |
 | `.user.ini` | lu par PHP-FPM dans `public/` ; les tailles d'envoi sont fixées par le pool du hub (`php_admin_value`, prioritaire) ; les réglages de session sont déjà dans la configuration du CT | sans effet nuisible |
 | Page 404 du site pour un `.php` absent | nginx `try_files $fastcgi_script_name =404` renvoie la page 404 de nginx, pas celle du site | écart (rule `web-code`), correction proposée |
+| Aucun jeton dans les journaux (rule `lecons-securite`) | Kinzo n'écrit aucun journal de requêtes ; le `access_log` de nginx du hub est au format par défaut : adresse complète et `Referer` en clair, donc le jeton du lien du récap (`/recap/{jeton}/`, repris dans le `Referer` des fichiers que la page charge) et celui de la désinscription (`/calendrier/desinscription/?jeton=`) | **manque**, masquage proposé ci-dessous (syntaxe non essayée ici) |
 
 ### Bloc à demander au hub
 
@@ -153,7 +154,7 @@ Publications suivantes : avant d'envoyer la nouvelle version, Scripts `scripts/s
     }
 ```
 
-Et deux retouches des règles existantes :
+Et trois retouches des règles existantes :
 
 ```nginx
     # Liste des fichiers refusés, complétée :
@@ -161,6 +162,21 @@ Et deux retouches des règles existantes :
 
     # Dans location ~ \.php$ : un .php absent passe par l'application (page 404 du site) au lieu de la page de nginx.
         try_files $fastcgi_script_name /index.php?$query_string;
+
+    # Journal sans jeton : les map au niveau http (une fois pour le CT), le format au niveau server à la place du
+    # access_log actuel. Segment après /recap/ et toute chaîne de requête remplacés, dans l'adresse comme dans le Referer.
+    map $request_uri $kinzo_adresse {
+        ~^/recap/[^/?]+(?<suite>/[^?]*)?  /recap/[masqué]$suite;
+        ~^(?<chemin>[^?]*)\?              $chemin?[masqué];
+        default                           $request_uri;
+    }
+    map $http_referer $kinzo_referer {
+        ~^(?<site>https?://[^/]+)/recap/  $site/recap/[masqué]/;
+        ~^(?<debut>[^?]*)\?               $debut?[masqué];
+        default                           $http_referer;
+    }
+    log_format kinzo '$remote_addr - [$time_local] "$request_method $kinzo_adresse $server_protocol" $status $body_bytes_sent "$kinzo_referer" "$http_user_agent"';
+    access_log ${paths.sitesDir}/${spec.slug}/logs/nginx-access.log kinzo;
 ```
 
 Brotli (facultatif) : si le paquet `nginx-mod-http-brotli` existe dans le dépôt community d'Alpine (`apk search nginx-mod-http-brotli`, non vérifié ici), l'ajouter à `install.sh`, puis à côté de `gzip` :

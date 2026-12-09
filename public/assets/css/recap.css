@@ -409,13 +409,25 @@
   .recap-fin__billet { grid-template-columns: minmax(0, 1fr); }
   .recap-fin__talon { justify-items: start; padding: var(--space-2) 0 0; border-top: var(--filet-fort) dashed color-mix(in srgb, var(--e-texte) 30%, transparent); border-left: 0; }
 }
-.recap__actions { display: grid; justify-items: center; gap: var(--space-1); width: 100%; }
+/* Boutons de fin sur une rangée (Partager l'image, Partager le lien), le reste en lignes pleines dessous. */
+.recap__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-1) var(--space-2); width: 100%; }
 .recap__actions > *, .recap__liens a { max-width: 100%; text-align: center; }
+.recap__actions > :is(.recap__note, .recap__liens), .recap-lien > :not(.recap-lien__creer) { flex-basis: 100%; }
 .recap__note { max-width: 30ch; margin: 0; font-size: var(--step--1); color: color-mix(in srgb, var(--e-texte) 82%, var(--e-fond)); }
 .recap__liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); margin: 0; font-size: var(--step--1); }
 .recap__liens a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--e-texte); }
 /* Sans JavaScript, le bouton garde hidden : .bouton (display: inline-flex) l'emporterait sinon. */
 .recap__actions [hidden] { display: none; }
+/* Lien secret (templates/recap/lien.php) : bouton, adresse en lecture seule une fois créée, « Couper le lien » en lien. */
+.recap-lien { display: contents; }
+.recap-lien form { margin: 0; }
+.recap-lien__champ { display: grid; gap: 0.25rem; max-width: 24rem; margin: 0 auto; font-size: var(--step--1); font-weight: 600; text-align: left; }
+.recap-lien__etat { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 var(--space-2); font-size: var(--step--1); color: color-mix(in srgb, var(--e-texte) 82%, var(--e-fond)); }
+.recap-lien__champ input { width: 100%; min-height: 2.75rem; padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--e-texte) 45%, transparent); border-radius: var(--radius-small); font: inherit; font-weight: 400; color: var(--e-texte); background: var(--e-fond); }
+.recap-lien__champ input:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.recap-lien__bouton-couper { min-height: 2rem; padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; color: var(--e-texte); background: none; cursor: pointer; }
+.recap-lien [data-recap-occupe] { opacity: 0.7; cursor: progress; }
+.recap-lien [data-recap-lien-statut]:empty { display: none; }
 
 /* ------------------------------------------------------------ fenêtre de partage (recap.js) : format, aperçu, actions */
 .recap-partage { width: min(100% - 2rem, 28rem); }

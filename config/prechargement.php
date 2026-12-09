@@ -8,12 +8,12 @@ declare(strict_types=1);
  * (aucun script en ligne permis, aucun mot-clé inconnu des autres navigateurs).
  * À l'intention seulement (pointeur posé sur un lien, ou appui qui commence) : fiches rendues d'avance (prerender), autres
  * pages en HTML seul (prefetch). site.js retire et repose les règles à chaque envoi (aucune page préchargée périmée).
- * Jamais : une page qui agit ou qui lit un jeton (compte, suivi, désinscription), un export, une image, la recherche
- * (elle interroge TMDB), un nouvel onglet, un téléchargement, un lien marqué data-sans-prechargement.
+ * Jamais : une page qui agit ou qui lit un jeton (compte, suivi, désinscription, récap partagé), un export, une image, la
+ * recherche (elle interroge TMDB), un nouvel onglet, un téléchargement, un lien marqué data-sans-prechargement.
  */
 $compte = rtrim((string) ((require __DIR__ . '/membres.php')['base'] ?? '/compte'), '/');
 
-$exclus = [$compte . '/*', '/suivi/*', '/recherche/*', '/calendrier/desinscription/*', '/images/*', '/*\.(json|csv|xml|txt)'];
+$exclus = [$compte . '/*', '/suivi/*', '/recherche/*', '/calendrier/desinscription/*', '/recap/*', '/images/*', '/*\.(json|csv|xml|txt)'];
 $jamais = ['not' => ['selector_matches' => '[target], [download], [rel~="nofollow"], [data-sans-prechargement]']];
 
 return json_encode([

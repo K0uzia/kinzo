@@ -4,23 +4,25 @@ declare(strict_types=1);
 
 namespace App\Recap;
 
-use App\Avis\Avis;
 use App\Core\Csrf;
 use App\Core\HttpException;
-use App\Core\Session;
 use App\Core\View;
 use App\Membre\MembreAuth;
 use App\Membre\MembreController;
 use App\Membre\MembreMails;
-use App\Social\Amis;
 use App\Social\Profils;
 
 /**
- * Pages du récap annuel (F19) : /stats/recap/{annee}/ (le membre) et /@{pseudo}/recap/{annee}/ (un autre membre, selon
- * son réglage « Qui voit mon récap » : Recap::peutVoir, moi seul au départ, indépendant du profil ; décision du
- * 2026-12-09). Réservées aux comptes (visiteur renvoyé vers la connexion), noindex, jamais en cache. Année : quatre
- * chiffres ; une année future est une 404. Récap fermé au lecteur : même 404 que /@pseudo/ (Profils::INTROUVABLE), rien
- * ne révèle le compte. POST /stats/recap/visibilite/ : le réglage, depuis le talon du profil.
+ * Pages du récap annuel (F19). Le récap d'un membre n'est visible que de lui (décision du 2026-12-09) :
+ * - /stats/recap/{annee}/ : le sien, réservé aux comptes (visiteur renvoyé vers la connexion) ;
+ * - /@{pseudo}/recap/{annee}/ : ancienne adresse ; son propre pseudo renvoie vers /stats/recap/, tout autre cas (autre
+ *   membre, pseudo inconnu, visiteur) reçoit la même 404 qu'un profil introuvable, rien ne révèle le compte ;
+ * - /recap/{jeton}/ : lien secret créé par le membre à la fin de son récap (App\Recap\Liens), en lecture pour qui le
+ *   reçoit, avec ou sans compte, sans aucune action (ni partage, ni lien) ; faux jeton, lien coupé ou remplacé : 404 ;
+ * - POST /stats/recap/{annee}/lien/ et /stats/recap/{annee}/lien/couper/ : créer (l'ancien ne marche plus) ou couper
+ *   le lien ; jeton CSRF et origine vérifiés ; JSON pour le script (recap-partage.js), sinon retour sur la fin du récap.
+ * Toutes en noindex et jamais en cache (security.private_prefixes : /stats, /@, /recap). Année : quatre chiffres ; une
+ * année future est une 404.
  */
 final class RecapController
 {
@@ -29,53 +31,86 @@ final class RecapController
     {
         $membre = self::membre();
         $a = self::annee($annee);
-        self::page((int) $membre['id'], (string) $membre['pseudo'], $a, true, true,
-            [['/', 'Accueil'], ['/stats/', 'Mes stats'], ['/stats/recap/' . $a . '/', 'Récap ' . $a]]);
+        $id = (int) $membre['id'];
+        $lien = null;
+        if (Liens::actif()) {
+            $garde = Liens::reprendre($a);
+            $lien = ['annee' => $a, 'adresse' => $garde['jeton'] !== null ? Liens::adresse($garde['jeton']) : null, 'depuis' => Liens::depuis($id, $a), 'message' => $garde['message']];
+        }
+        self::page($id, (string) $membre['pseudo'], $a, true, true,
+            [['/', 'Accueil'], ['/stats/', 'Mes stats'], ['/stats/recap/' . $a . '/', 'Récap ' . $a]], $lien);
     }
 
-    /** GET /@{pseudo}/recap/{annee}/ */
+    /** GET /@{pseudo}/recap/{annee}/ : son propre récap seulement (renvoi), sinon 404 identique à un pseudo inconnu. */
     public static function ami(string $pseudo, string $annee): void
     {
-        $membre = self::membre();
-        $lecteur = (int) $membre['id'];
-        // Le segment arrive décodé : seule la forme exacte d'un pseudo est cherchée. Récap fermé au lecteur (son réglage,
-        // indépendant du profil) : même 404 qu'un pseudo inconnu.
-        $p = preg_match(Amis::PSEUDO, $pseudo) === 1 ? Amis::membre($pseudo) : null;
-        if ($p === null || !Recap::peutVoir($lecteur, $p['id'])) {
+        self::prive();
+        $membre = MembreAuth::current();
+        if ($membre === null || $pseudo !== (string) $membre['pseudo']) {
             throw HttpException::notFound(Profils::INTROUVABLE);
         }
-        $a = self::annee($annee);
-        if ($p['id'] === $lecteur) {
-            throw HttpException::redirect('/stats/recap/' . $a . '/');
-        }
-        $profil = '/@' . rawurlencode($p['pseudo']) . '/';
-        // Profil fermé au lecteur (récap ouvert à tous, profil privé) : le fil d'Ariane ne mène pas vers une 404.
-        $ariane = Profils::peutVoir($lecteur, $p['id'], $p['visibilite'])
-            ? [['/', 'Accueil'], [$profil, $p['pseudo']], [$profil . 'recap/' . $a . '/', 'Récap ' . $a]]
-            : [['/', 'Accueil'], [$profil . 'recap/' . $a . '/', 'Récap ' . $a . ' de ' . $p['pseudo']]];
-        self::page($p['id'], $p['pseudo'], $a, false, Avis::peutLire($lecteur, $p['id'], $p['visibilite']), $ariane);
+        throw HttpException::redirect('/stats/recap/' . self::annee($annee) . '/');
     }
 
-    /** POST /stats/recap/visibilite/ (raccourci du talon, sur son profil) : « Qui voit mon récap ». Retour sur le talon. */
-    public static function visibilite(): void
+    /** GET /recap/{jeton}/ : récap partagé par son membre, en lecture. */
+    public static function partage(string $jeton): void
+    {
+        self::prive();
+        // Page ouverte par un lien à jeton : le jeton ne part jamais vers un autre site par le Referer (rule lecons-securite).
+        header('Referrer-Policy: same-origin');
+        $l = Liens::lire($jeton);
+        if ($l === null || Recap::etat($l['annee']) !== 'ouvert') {
+            throw HttpException::notFound();
+        }
+        $membre = MembreAuth::current();
+        $retour = $membre !== null ? ['/', 'Retour à l\'accueil'] : ['/', 'Découvrir Kinzo'];
+        // Ni l'ami le plus compatible ni les notes (réservées aux amis) : seulement ce que le récap dit de son membre.
+        self::page($l['id'], $l['pseudo'], $l['annee'], false, false,
+            [['/', 'Accueil'], [Liens::CHEMIN . $jeton . '/', 'Récap ' . $l['annee'] . ' de ' . $l['pseudo']]], null, $retour);
+    }
+
+    /** POST /stats/recap/{annee}/lien/ : nouveau lien secret (l'ancien ne marche plus). */
+    public static function creerLien(string $annee): void
+    {
+        [$id, $a] = self::envoi($annee);
+        $jeton = Liens::creer($id, $a);
+        if (wants_json()) {
+            json_response(['ok' => true, 'url' => Liens::adresse($jeton), 'message' => 'Lien créé.']);
+        }
+        Liens::garder($a, $jeton);
+        throw HttpException::redirect('/stats/recap/' . $a . '/#ecran-fin');
+    }
+
+    /** POST /stats/recap/{annee}/lien/couper/ : le lien ne marche plus. */
+    public static function couperLien(string $annee): void
+    {
+        [$id, $a] = self::envoi($annee);
+        Liens::couper($id, $a);
+        if (wants_json()) {
+            json_response(['ok' => true, 'message' => 'Lien coupé : il ne s\'ouvre plus.']);
+        }
+        Liens::garder($a, null, 'Lien coupé : il ne s\'ouvre plus.');
+        throw HttpException::redirect('/stats/recap/' . $a . '/#ecran-fin');
+    }
+
+    /** Envoi d'un formulaire du lien : jeton CSRF et origine d'abord (403 générique), puis session et année ouverte. @return array{0: int, 1: int} */
+    private static function envoi(string $annee): array
     {
         Csrf::check();
         $membre = self::membre();
-        $choix = $_POST['recap_visibilite'] ?? null;
-        if (Recap::choisirVisibilite((int) $membre['id'], $choix)) {
-            Session::flash(match ($choix) {
-                'amis' => 'C\'est noté : tes amis voient ton récap.',
-                'membres' => 'C\'est noté : tous les membres peuvent voir ton récap.',
-                default => 'C\'est noté : ton récap reste pour toi.',
-            });
-        } else {
-            Session::flash('Choisis qui voit ton récap : toi seul, tes amis ou tous les membres.', 'error');
+        $a = self::annee($annee);
+        if (!Liens::actif() || Recap::etat($a) !== 'ouvert') {
+            throw HttpException::notFound('Ce récap n\'existe pas.');
         }
-        throw HttpException::redirect('/@' . rawurlencode((string) $membre['pseudo']) . '/#recap');
+        return [(int) $membre['id'], $a];
     }
 
-    /** @param list<array{0: string, 1: string}> $ariane */
-    private static function page(int $membre, string $pseudo, int $annee, bool $moi, bool $notes, array $ariane): void
+    /**
+     * @param list<array{0: string, 1: string}> $ariane
+     * @param ?array{annee: int, adresse: ?string, depuis: ?string} $lien lien secret (son propre récap seulement)
+     * @param ?array{0: string, 1: string} $retour lien de retour d'un récap partagé
+     */
+    private static function page(int $membre, string $pseudo, int $annee, bool $moi, bool $notes, array $ariane, ?array $lien = null, ?array $retour = null): void
     {
         $etat = Recap::etat($annee);
         $recap = $etat === 'ouvert' ? Recap::calculer($membre, $annee, $moi, $notes, $pseudo) : ['ecrans' => [], 'fin' => null, 'minutes' => 0];
@@ -91,6 +126,8 @@ final class RecapController
             'moi' => $moi,
             'pseudo' => $pseudo,
             'recap' => $recap,
+            'lien' => $lien,
+            'retour' => $retour,
         ], (string) config('app.layout', 'layout'));
     }
 
@@ -102,11 +139,16 @@ final class RecapController
         return (int) $brut;
     }
 
-    /** @return array<string, mixed> membre connecté, sinon redirection vers la connexion (retour sur cette page) */
-    private static function membre(): array
+    private static function prive(): void
     {
         header('Cache-Control: no-store');
         header('X-Robots-Tag: noindex');
+    }
+
+    /** @return array<string, mixed> membre connecté, sinon redirection vers la connexion (retour sur cette page) */
+    private static function membre(): array
+    {
+        self::prive();
         $membre = MembreAuth::current();
         if ($membre !== null) {
             return $membre;

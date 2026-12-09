@@ -4,7 +4,7 @@
  * Profil /@pseudo/ (F2, F11, F37 à F39 ; maquette docs/maquettes/refonte-parcours/@pseudo.md, petits changements du
  * 2026-12-08), montré seulement à qui peut le voir (sinon 404 identique à un pseudo inconnu). Haut compact rouge fauteuil :
  * avatar, pseudo, lien avec le lecteur, chiffres sur une ligne (lien vers les stats), récap de l'année en talon du billet
- * (du 1er décembre au 15 janvier, sinon années en lien ; selon « Qui voit mon récap », raccourci chez soi), et l'action selon le lien
+ * (du 1er décembre au 15 janvier, sinon années en lien ; chez soi seulement), et l'action selon le lien
  * (Modifier, Comparer et menu « … », Accepter, Ajouter en ami) ; onglets du profil ; « En ce moment » (séries en cours
  * puis derniers vus, chez soi comme pour qui voit le profil : décision du 2026-12-08, G) ; son top 10 (App\Avis\Blocs::profil) ; « Vous
  * deux » chez un ami ; ses derniers avis ; listes et favoris (App\Communaute\Blocs::profil) ; défis et badges.
@@ -77,17 +77,15 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
 };
 ?>
 <?php
-// Récap annuel (F19) : années ouvertes avec des données (Recap::annees), montrées seulement si le réglage « Qui voit mon
-// récap » du membre l'ouvre au lecteur (moi seul au départ, indépendant du profil ; Recap::peutVoir, décision du
-// 2026-12-09). Récap mis en avant (du 1er décembre au 15 janvier, Recap::enAvant) : talon du billet du haut, autres
-// années dedans, et chez soi le raccourci du réglage ; sinon les années en lien secondaire sous les chiffres.
-$recapVu = App\Recap\Recap::visibilite($profil['id']);
-$recapOuvert = $moi || $recapVu === 'membres' || ($recapVu === 'amis' && $relation === 'amis');
-$recaps = $recapOuvert ? App\Recap\Recap::annees($profil['id']) : [];
+// Récap annuel (F19) : années ouvertes avec des données (Recap::annees), montrées sur son propre profil seulement (le
+// récap n'est visible que de son membre, qui peut le partager par un lien secret : décision du 2026-12-09). Récap mis en
+// avant (du 1er décembre au 15 janvier, Recap::enAvant) : talon du billet du haut, autres années dedans ; sinon les
+// années en lien secondaire sous les chiffres.
+$recaps = $moi ? App\Recap\Recap::annees($profil['id']) : [];
 $enAvant = App\Recap\Recap::enAvant();
 $talon = $enAvant !== null && in_array($enAvant, $recaps, true) ? $enAvant : null;
 $passees = $talon !== null ? array_slice(array_values(array_diff($recaps, [$talon])), 0, 3) : [];
-$lienRecap = static fn (int $a): string => $moi ? '/stats/recap/' . $a . '/' : $adresse . 'recap/' . $a . '/';
+$lienRecap = static fn (int $a): string => '/stats/recap/' . $a . '/';
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p]]]) ?>
 <section class="conteneur profil-scene<?= $talon !== null ? ' profil-scene--talon' : '' ?>" aria-labelledby="t-profil">
@@ -109,7 +107,7 @@ $lienRecap = static fn (int $a): string => $moi ? '/stats/recap/' . $a . '/' : $
     </a>
 <?php endif ?>
 <?php if ($talon === null && $recaps !== []): ?>
-    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($lienRecap($recaps[0])) ?>"><?= $moi ? 'Ton récap ' : 'Son récap ' ?><?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?php endforeach ?></p>
+    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($lienRecap($recaps[0])) ?>">Ton récap <?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?php endforeach ?></p>
 <?php endif ?>
   </div>
   <div class="profil-scene__relation">
@@ -142,29 +140,16 @@ $lienRecap = static fn (int $a): string => $moi ? '/stats/recap/' . $a . '/' : $
   </div>
   </div>
 <?php if ($talon !== null): ?>
-<?php // Talon du billet : le récap de l'année, détachable, dans l'univers du récap (billet, faisceau du projecteur). Demande
-// reçue ou profil sans lien : talon du rouge du billet, Accepter ou Ajouter en ami reste le seul appel plein. ?>
-  <div class="profil-talon<?= in_array($relation, ['recue', 'aucun'], true) ? ' profil-talon--calme' : '' ?>" id="recap">
+<?php // Talon du billet (son propre profil) : le récap de l'année, détachable, dans l'univers du récap (billet, faisceau du projecteur). ?>
+  <div class="profil-talon">
     <span class="profil-talon__faisceau" aria-hidden="true"></span>
     <a class="profil-talon__lien" href="<?= e($lienRecap($talon)) ?>">
-      <span class="profil-talon__sur"><?= $moi ? 'Ton récap' : 'Son récap' ?></span>
+      <span class="profil-talon__sur">Ton récap</span>
       <strong class="profil-talon__annee"><?= $talon ?></strong>
-      <span class="profil-talon__phrase"><?= $moi ? 'Ton année' : 'Son année' ?>, écran par écran<?php partial('icone', ['nom' => 'chevron']) ?></span>
+      <span class="profil-talon__phrase">Ton année, écran par écran<?php partial('icone', ['nom' => 'chevron']) ?></span>
     </a>
 <?php if ($passees !== []): ?>
     <p class="profil-talon__passees">Avant : <?php foreach ($passees as $i => $a): ?><span class="profil-talon__an"><a href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?= $i < count($passees) - 1 ? ',' : '' ?></span> <?php endforeach ?></p>
-<?php endif ?>
-<?php if ($moi): // Raccourci du réglage « Qui voit mon récap » (le même dans les Réglages, rubrique Profil). ?>
-    <form class="profil-talon__qui" method="post" action="/stats/recap/visibilite/">
-      <?= App\Core\Csrf::field() ?>
-      <label for="talon-qui">Qui le voit</label>
-      <select id="talon-qui" name="recap_visibilite">
-<?php foreach (App\Recap\Recap::VISIBILITES_COURTES as $valeur => $libelle): ?>
-        <option value="<?= e($valeur) ?>"<?= $valeur === $recapVu ? ' selected' : '' ?>><?= e($libelle) ?></option>
-<?php endforeach ?>
-      </select>
-      <button type="submit">OK<span class="sr"> : enregistrer qui voit ton récap</span></button>
-    </form>
 <?php endif ?>
   </div>
 <?php endif ?>

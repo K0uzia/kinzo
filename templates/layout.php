@@ -75,7 +75,8 @@ if (preg_match('#\sdata-(?:monte|moment-nouveau)[\s=>]#', (string) $content) ===
 $heros = !empty($heros);
 // Fenêtre du compte : visiteur, hors des pages du compte (leurs formulaires sont déjà dans la page).
 $fenetreCompte = $compte === null && empty($erreur) && !str_starts_with($chemin, \App\Membre\MembreMails::chemin(''));
-$retourPage = \App\Membre\MembreController::retour(\App\Suivi\SuiviController::retourCourant());
+// Récap ouvert par un lien secret (/recap/{jeton}/) : le jeton ne part jamais dans une autre adresse (connexion, inscription).
+$retourPage = str_starts_with($chemin, \App\Recap\Liens::CHEMIN) ? null : \App\Membre\MembreController::retour(\App\Suivi\SuiviController::retourCourant());
 if ($fenetreCompte) {
     $styles[] = '/assets/css/espace-membre.css';
     $scripts[] = '/assets/js/mot-de-passe.js';
