@@ -467,13 +467,13 @@
 :root[data-pref-spoilers] .episode .episode__vignette--cachee { cursor: auto; }
 .case .ico { opacity: 0; }
 .case:not(.case--faite) { color: var(--color-text-muted); }
-.case:hover .ico { opacity: 0.6; }
+.case:is(:hover, [data-survol]) .ico { opacity: 0.6; }
 .case--faite .ico { opacity: 1; }
 .fiche-episodes .episodes--fiche .case { transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease-ressort); }
 .fiche-episodes .episodes--fiche .case .ico { scale: 0.6; transition: opacity var(--duration-fast) var(--ease), scale var(--duration-base) var(--ease-ressort); }
 .fiche-episodes .episodes--fiche .case--faite { border-color: var(--color-success); color: var(--color-success); background: color-mix(in srgb, var(--color-success) 16%, transparent); }
 /* Survol d'une case vide : la coche apparaît à sa taille (celle d'un épisode coché), en transparence. */
-.fiche-episodes .episodes--fiche :is(.case--faite, .case:hover) .ico { scale: 1; }
+.fiche-episodes .episodes--fiche :is(.case--faite, .case:hover, .case[data-survol]) .ico { scale: 1; }
 .fiche-episodes .episodes--fiche .episode--suivant .case:not(.case--faite) { border-color: var(--color-marque-sur-fond); }
 .fiche-episodes .episodes--fiche .episode--suivant :focus-visible { outline-color: color-mix(in srgb, var(--color-focus) 85%, var(--color-text)); }
 /* Colonnes de la liste, lues de gauche à droite (01 02 03, 04 05 06) dans l'ordre du clavier : deux dès 34 rem, trois

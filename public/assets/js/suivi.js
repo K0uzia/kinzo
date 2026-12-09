@@ -149,7 +149,7 @@
     const ecart = hautDe(el) - haut;
     if (Math.abs(ecart) < 0.5) return;
     const boite = defileur(el);
-    boite.scrollTo({ top: Math.round(boite.scrollTop + ecart), behavior: 'instant' });
+    boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
   }
 
   /** Retire la phrase du geste précédent (action suivante sur la page). */

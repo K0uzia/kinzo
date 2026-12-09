@@ -71,8 +71,8 @@
 .episodes--suivi .episode { grid-template-columns: 2.75rem 3rem minmax(0, 1fr) auto; padding-inline: 0.75rem; border-radius: var(--radius-small); }
 .case .ico { opacity: 0; transition: opacity var(--duration-fast) var(--ease); }
 .case:not(.case--faite) { color: var(--color-text-muted); }
-.case:hover .ico { opacity: 0.6; }
-.case--faite .ico, .case--faite:hover .ico { opacity: 1; }
+.case:is(:hover, [data-survol]) .ico { opacity: 0.6; }
+.case--faite .ico, .case--faite:is(:hover, [data-survol]) .ico { opacity: 1; }
 .case--faite { color: var(--color-bouton-texte); }
 .episode--vu .episode__num { color: var(--color-text); }
 .episode__plus summary { width: fit-content; min-height: 1.5rem; padding-block: 0.125rem; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text-muted); cursor: pointer; }

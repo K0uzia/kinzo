@@ -331,7 +331,8 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   transition: transform var(--duration-fast) var(--ease-ressort);
   cursor: pointer;
 }
-.case:hover { border-color: var(--color-accent); transform: scale(1.05); }
+/* data-survol : survol reporté sur la case relue après une coche (zones.js), le temps que le navigateur la survole. */
+.case:is(:hover, [data-survol]) { border-color: var(--color-accent); transform: scale(1.05); }
 .case--faite { border-color: var(--color-accent); background: var(--color-accent); }
 .episode--suivant .case { border-color: var(--color-accent); }
 /* Case à cocher : squircle de la charte là où corner-shape existe ; ailleurs (Firefox) un carré aux coins très

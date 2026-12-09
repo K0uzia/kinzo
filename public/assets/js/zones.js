@@ -2,8 +2,10 @@
 /* Zones d'une page relues après une action sans rechargement (docs/maquettes/fiches.md, « Mise à jour après une
    action »). Une zone ([data-zone], nom unique dans la page) dépend de l'état du membre ; après l'action, la page est
    relue au serveur (même adresse, GET) et chaque zone est remplacée par la sienne. Gardés : hauteur à l'écran de
-   l'élément utilisé, focus (élément équivalent, sinon la phrase du geste), volets ouverts, saisie en cours, images déjà
-   chargées. Zone data-zone-json : tenue à jour par le JSON d'une coche (suivi.js), relue seulement s'il ne suffit pas.
+   l'élément utilisé, survol et retour du geste du bouton utilisé (reportés sur son équivalent), focus (élément
+   équivalent, sinon la phrase du geste, posée à la place du formulaire disparu), volets ouverts, saisie en cours, images
+   déjà chargées. Zone data-zone-json : tenue à jour par le JSON d'une coche (suivi.js), relue seulement s'il ne suffit
+   pas.
    Les formulaires POST d'une zone sans data-suivi (avis, top) et « Annuler » partent aussi sans rechargement : la page
    rendue après la redirection fournit les zones ; un formulaire [data-zone-seule] (cœur) n'y reprend que lui-même.
    Échec ou autre page : envoi classique. Aucun script de la page relue
@@ -35,10 +37,11 @@
     return form ? { form: cleForm(form), nom: el.name || '', valeur: el.name ? el.value : '' } : null;
   }
 
-  function retrouver(r) {
+  /** Équivalent d'un repère dans la page (racine : document), ou dans une zone relue pas encore posée. */
+  function retrouver(r, racine = document) {
     if (!r) return null;
-    if (r.id) return document.getElementById(r.id);
-    const form = [...document.forms].find((f) => cleForm(f) === r.form);
+    if (r.id) return racine.querySelector(`#${CSS.escape(r.id)}`);
+    const form = [...racine.querySelectorAll('form')].find((f) => cleForm(f) === r.form);
     if (!form) return null;
     return (r.nom && form.querySelector(`[name="${CSS.escape(r.nom)}"][value="${CSS.escape(r.valeur)}"]`)) || form.querySelector('[type="submit"]');
   }
@@ -116,6 +119,15 @@
     return l.length === 1 ? l[0] : null;
   }
 
+  /** Sélecteur qui retrouve un bloc de la page après la relecture (zone, id, ou classe seule de son genre), sinon null. */
+  function selecteur(el) {
+    if (!el || el === document.body) return null;
+    if (el.dataset.zone) return `[data-zone="${CSS.escape(el.dataset.zone)}"]`;
+    if (el.id) return `#${CSS.escape(el.id)}`;
+    const s = el.classList[0] && `${el.tagName}.${CSS.escape(el.classList[0])}`;
+    return s && document.querySelectorAll(s).length === 1 ? s : null;
+  }
+
   /** Zone apparue (journal, barre du prochain épisode) : posée à côté d'un voisin connu, sinon laissée. */
   function inserer(neuve, copie) {
     for (let v = neuve.previousElementSibling; v; v = v.previousElementSibling) {
@@ -134,10 +146,47 @@
   const cleCompte = (c) => c.dataset.compte || c.dataset.saisonVus || c.dataset.suiviOeuvre || 'liste';
 
   /**
-   * Remplace les zones ; renvoie les éléments [data-moment] apparus (absents de l'ancienne zone : badge, défi réussi) et
-   * les compteurs changés, avec leur valeur d'avant.
+   * État du bouton utilisé reporté sur son équivalent dans la zone relue (pas encore posée) : un nouveau bouton
+   * repartirait à l'échelle 1, sans survol (le navigateur ne le survole qu'au mouvement suivant du pointeur) et sans le
+   * retour du geste en cours, puis regrossirait (la case d'un épisode bougeait de 1 à 2 px). Survol : data-survol (mêmes
+   * styles que :hover) jusqu'au prochain mouvement du pointeur, ou un défilement qui l'éloigne de la place du bouton
+   * utilisé (centre relevé dans etat ; le défilement qui garde le bouton en place le laisse) ; retour du geste :
+   * data-geste-fait, ses animations reprises au même instant. Renvoie la suite à jouer une fois la zone posée, ou null.
    */
-  function echanger(doc, envoye) {
+  function reporter(bouton, etat, copie) {
+    const neuf = bouton && etat ? retrouver(repere(bouton), copie) : null;
+    if (!neuf || neuf.tagName !== bouton.tagName || (!etat.survol && !etat.jeu.length)) return null;
+    if (etat.survol) neuf.setAttribute('data-survol', '');
+    if (etat.jeu.length) neuf.setAttribute('data-geste-fait', '');
+    return () => {
+      neuf.getAnimations({ subtree: true }).forEach((a) => {
+        const t = etat.jeu.find(([nom]) => nom === a.animationName);
+        if (t && t[1] !== null) a.currentTime = t[1];
+      });
+      if (etat.jeu.length) setTimeout(() => neuf.removeAttribute('data-geste-fait'), 400);
+      if (etat.survol) tenirSurvol(neuf, etat.centre);
+    };
+  }
+
+  /** data-survol tenu sur el jusqu'au prochain mouvement du pointeur, ou un défilement qui l'éloigne de centre. */
+  function tenirSurvol(el, centre) {
+    el.setAttribute('data-survol', '');
+    const fin = (e) => {
+      if (e.type === 'scroll' && el.isConnected) {
+        const r = el.getBoundingClientRect();
+        if (Math.abs(r.left + r.width / 2 - centre[0]) <= 1 && Math.abs(r.top + r.height / 2 - centre[1]) <= 1) return;
+      }
+      el.removeAttribute('data-survol');
+      ['pointermove', 'scroll'].forEach((t) => document.removeEventListener(t, fin, true));
+    };
+    ['pointermove', 'scroll'].forEach((t) => document.addEventListener(t, fin, { capture: true, passive: true }));
+  }
+
+  /**
+   * Remplace les zones ; renvoie les éléments [data-moment] apparus (absents de l'ancienne zone : badge, défi réussi) et
+   * les compteurs changés, avec leur valeur d'avant. bouton, etat : bouton utilisé et son état (reporter).
+   */
+  function echanger(doc, envoye, bouton, etat) {
     const neuves = new Map(hautes(doc).map((z) => [z.dataset.zone, z]));
     const apparus = [];
     const comptes = [];
@@ -157,7 +206,9 @@
       const copie = document.importNode(neuve, true);
       preparer(copie, vieille, envoye);
       moments(copie, vieille);
+      const suite = bouton && vieille.contains(bouton) ? reporter(bouton, etat, copie) : null;
       vieille.replaceWith(copie);
+      if (suite) suite();
     });
     neuves.forEach((neuve) => {
       const copie = document.importNode(neuve, true);
@@ -208,6 +259,14 @@
     // Formulaire qui disparaît d'un bloc qui le prévoit (Tout cocher, dernier épisode : panneau « Ton suivi ») : la phrase
     // se pose après son repère [data-phrase-apres], près du geste, plutôt que sous le titre où elle pousserait la page.
     const bloc = form && form.isConnected && form.closest('[data-phrase-bloc]');
+    // Formulaire qui disparaît sans autre repère (Tout cocher la saison qui fait passer la fiche à la saison suivante) :
+    // la phrase se pose dans le bloc qui le portait (zone, id, ou classe seule de son genre dans la page), juste après
+    // ce qui occupe son rang, et son bouton (Annuler) prend la place du bouton utilisé à l'écran et le focus.
+    const contenant = form && form.isConnected && form.closest(ZONE) ? selecteur(form.parentElement) : null;
+    const rang = contenant ? [...form.parentElement.children].indexOf(form) : -1;
+    // Bouton utilisé : son survol et son retour de geste passent à son équivalent relu (reporter).
+    const utilise = actif && actif !== document.body && actif.matches('button, [type="submit"]') ? actif
+      : (form && form.isConnected ? form.querySelector('[type="submit"]') : null);
     let doc = docRecu;
     if (!doc) {
       try {
@@ -224,11 +283,23 @@
     if (n !== tour) return true;
     if (!hautes(doc).length) return null;
     let resultat = null;
+    const survol = !!(utilise && utilise.isConnected && utilise.matches(':hover'));
     const poser = async () => {
       const geste = options.geste || null;
+      // État du bouton utilisé, relevé avant que la phrase du geste parte (le retour du geste, site.css, tient à elle) :
+      // survol, centre à l'écran (une mise à l'échelle centrée ne le bouge pas), animations en cours (CSS seulement) et
+      // leur instant.
+      const cadre = utilise && utilise.isConnected ? utilise.getBoundingClientRect() : null;
+      const etat = cadre ? {
+        survol,
+        centre: [cadre.left + cadre.width / 2, cadre.top + cadre.height / 2],
+        jeu: utilise.getAnimations({ subtree: true }).filter((a) => a.animationName).map((a) => [a.animationName, a.currentTime]),
+      } : null;
       if (geste) geste.remove();
       const dehors = [...doc.querySelectorAll('[data-geste]')].find((g) => !g.closest(ZONE));
-      const { apparus, comptes } = echanger(doc, form);
+      const { apparus, comptes } = echanger(doc, form, utilise, etat);
+      // Bouton utilisé resté en place (hors des zones relues) : son survol tenu jusqu'au mouvement suivant.
+      if (survol && etat && utilise.isConnected) tenirSurvol(utilise, etat.centre);
       if (window.kinzoCompte) comptes.forEach(([c, a]) => window.kinzoCompte(c, a));
       let phrase = geste || document.querySelector('[data-geste]');
       // Phrase du geste reposée (déjà montrée avant la relecture) : sans nouvelle entrée (site.css, data-repose).
@@ -243,6 +314,7 @@
         const lieu = form && retrouver({ form: cleForm(form) });
         const liste = !lieu && place ? document.getElementById(place.liste) : null;
         const abri = !lieu && !liste && bloc && document.querySelector('[data-phrase-apres]');
+        const porteur = !lieu && !liste && !abri && contenant ? document.querySelector(contenant) : null;
         const h1 = document.querySelector('main h1');
         if (lieu) {
           lieu.form.after(phrase);
@@ -254,6 +326,9 @@
           repli.dataset.geste = '';
           repli.append(phrase);
           liste.insertBefore(repli, liste.children[place.rang] || null);
+        } else if (porteur && porteur.getClientRects().length) {
+          porteur.insertBefore(phrase, porteur.children[rang + 1] || null);
+          repli = phrase;
         } else if (h1) {
           h1.after(phrase);
         }
@@ -270,8 +345,9 @@
         cible = phrase.querySelector('button') || phrase;
         if (cible === phrase) phrase.tabIndex = -1;
       }
-      // Place gardée à l'écran : le bouton du geste défait (Annuler), l'élément retrouvé, sinon le bloc de secours ; arrondi
-      // au pixel (aucun reste d'un demi).
+      // Place gardée à l'écran : le bouton du geste défait (Annuler), l'élément retrouvé, sinon le bloc de secours ; écart
+      // arrondi au pixel (aucun reste d'un demi), ajouté à la position du défilement telle quelle (Firefox la garde en
+      // fraction de pixel : l'arrondir déplaçait toute la page d'un demi-pixel).
       const refait = defait && [...document.forms].find((f) => !f.hidden && f.matches('form[data-suivi]') && cleForm(f) === defait.cle);
       const envoi = refait && refait.querySelector('[type="submit"]');
       const porte = secours && document.getElementById(secours.id);
@@ -281,7 +357,7 @@
       if (garde) {
         const boite = defileur(garde[0]);
         const ecart = hautDe(garde[0]) - garde[1];
-        if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: Math.round(boite.scrollTop + ecart), behavior: 'instant' });
+        if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
       }
       if (cible) {
         cible.focus({ preventScroll: true });
@@ -299,7 +375,9 @@
       if (window.kinzoMoment) apparus.forEach((m, i) => setTimeout(() => window.kinzoMoment(m, m.dataset.momentSorte), i * 220));
     };
     // Transition de vue (fondu du socle, 200 ms) quand le navigateur la connaît et que le mouvement n'est pas réduit ;
-    // les clics restent reçus par la page pendant le fondu.
+    // les clics restent reçus par la page pendant le fondu. Elle retire le survol à toute la page : celui du bouton
+    // utilisé est tenu par data-survol dès maintenant, puis reporté sur son équivalent relu (reporter).
+    if (survol) utilise.setAttribute('data-survol', '');
     if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       await document.startViewTransition(poser).updateCallbackDone.catch(() => (resultat === null ? poser() : null));
     } else {
@@ -329,7 +407,7 @@
     if (equivalent && haut !== null) {
       const boite = defileur(equivalent);
       const ecart = hautDe(equivalent) - haut;
-      if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: Math.round(boite.scrollTop + ecart), behavior: 'instant' });
+      if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
     }
     const phrase = copie.querySelector('[data-geste]');
     const cible = phrase || (equivalent && equivalent.querySelector('[type="submit"]'));
