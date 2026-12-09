@@ -20,8 +20,8 @@
  * Zones (zones.js) : « À cocher » et « Cette semaine » (data-zone-json) tenues à jour tout de suite par le JSON d'une
  * coche (cartes, data-suivi-semaine) ; « Reprendre » sans data-zone-json : la page est relue après chaque coche, la série
  * cochée dans « À cocher » devient la plus récente et monte dans le haut, comme au rechargement.
- * Lien « avec tes amis » vers Ce soir : seulement avec un ami. Récap de l'année : pas pendant les premiers pas d'un compte
- * neuf (rien à raconter), sauf après un import.
+ * Lien vers Ce soir pour tous (décision du 2026-12-09), « avec tes amis » seulement avec un ami. Récap de l'année : pas
+ * pendant les premiers pas d'un compte neuf (rien à raconter), sauf après un import.
  * @var string $pseudo @var string $retour
  * @var list<array{oeuvre: array<string, mixed>, raison: string}> $pourToi
  * @var list<array{oeuvre: array<string, mixed>, etat: array<string, mixed>}> $encours
@@ -80,9 +80,7 @@ ob_start();
 </div>
 <?php endif ?>
 <p class="heros__intro">Trouvés d'après ce que tu regardes, jamais un titre déjà dans ta liste.</p>
-<?php if (!$sansAmi): ?>
-<p><a class="lien-fleche" href="/ce-soir/">Que regarder ce soir avec tes amis<?= $iconeChevron ?></a></p>
-<?php endif ?>
+<p><a class="lien-fleche" href="/ce-soir/">Que regarder ce soir<?= $sansAmi ? '' : ' avec tes amis' ?><?= $iconeChevron ?></a></p>
 <?= $premiersPas === null || $premiersPas['importer'] ? App\Recap\Recap::raccourci($iconeChevron) : '' ?>
 <?php endif ?>
 <?php

@@ -387,8 +387,8 @@ $ok(!str_contains($html, 'Par quoi tu commences ?') && str_contains($html, 'Rien
 $pas = App\Suivi\PremiersPas::accueil($lea);
 $html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => [], 'premiersPas' => $pas, 'sansAmi' => true] + Suivi::accueil($lea));
 $ok($pas === ['remplir' => false, 'ami' => false, 'importer' => false] && str_contains($html, '0 sur 3 fait') && str_contains($html, '<h3 class="premiers-pas__nom">Remplir ma liste</h3>')
-    && !str_contains($html, 'avec tes amis') && !str_contains($html, 'Ton récap'),
-    'premiers pas : un seul titre (celui gardé du visiteur) ne remplit pas la liste ; sans ami ni historique, ni « Ce soir avec tes amis » ni récap');
+    && str_contains($html, 'href="/ce-soir/">Que regarder ce soir<') && !str_contains($html, 'avec tes amis') && !str_contains($html, 'Ton récap'),
+    'premiers pas : un seul titre (celui gardé du visiteur) ne remplit pas la liste ; sans ami ni historique, lien vers Ce soir gardé (sans « avec tes amis »), pas de récap');
 foreach ([501, 502, 503, 504] as $i) {
     Db::run('INSERT INTO suivis (membre_id, media, tmdb_id, statut, maj_le) VALUES (?, ?, ?, ?, ?)', [$lea, 'film', $i, 'a_voir', now()]);
 }

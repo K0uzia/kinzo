@@ -423,13 +423,21 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 .menu-compte__panneau ul { padding-block: 0.25rem; border-bottom: 1px solid var(--color-line); }
 .menu-compte__panneau :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius-small); font: 600 var(--step-0)/1.2 var(--font-ui); text-align: left; text-decoration: none; color: inherit; background: transparent; cursor: pointer; }
 .menu-compte__panneau form { margin-top: 0.25rem; }
-.menu-compte__panneau :is(a, button):hover, .menu-compte__panneau a[aria-current="page"] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
+.menu-compte__panneau :is(a, button):hover, .menu-compte__panneau a[aria-current] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
 .menu-compte[open] .menu-compte__panneau { transform-origin: top; animation: panneau-entre var(--duration-fast) var(--ease) both; }
+/* Fermé, le panneau n'a aucune boîte : Chromium lui en gardait une, placée ailleurs qu'à l'ouverture et hors de l'écran
+   (58 px de trop à 390 px, mesuré). */
+.menu-compte:not([open]) .menu-compte__panneau { display: none; }
 
 /* Barre d'onglets du bas (navigation.md, point 3), téléphone et tablette : sous 56 rem (le menu de six liens tient dès
    50 rem environ, mesuré dans Chromium : 246 px de reste à 1 024 px ; marge gardée pour les autres moteurs et les polices
    de repli) ; en rem, suit aussi le texte agrandi. Jamais une largeur sans l'un ni l'autre. */
 .onglets { display: none; }
+/* Ce soir, sous-onglet de Ma liste avec la barre du bas seulement (décision du 2026-12-09, partials/sous-nav) : sur grand
+   écran, l'en-tête a son entrée. */
+@media (min-width: 56rem) {
+  .sous-nav__telephone, .sous-nav--telephone { display: none; }
+}
 
 @media (max-width: 55.99rem) {
   html { scroll-padding-bottom: 5rem; }

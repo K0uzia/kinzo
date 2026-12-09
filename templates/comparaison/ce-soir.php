@@ -5,7 +5,8 @@
  * temps disponible, « Trouver »), puis les propositions tirées des listes À voir, chacune avec « On lance » (POST).
  * Propositions masquées tant que le formulaire n'est pas envoyé. Après l'envoi, le formulaire se replie en une ligne
  * de résumé (details, sans script) et la première proposition passe en vedette, « On lance » en bouton principal.
- * Sans ami : Kinzo pioche dans la seule liste du membre.
+ * Sans ami : Kinzo pioche dans la seule liste du membre. Avec la barre du bas (téléphone), Ce soir est un sous-onglet de
+ * Ma liste (décision du 2026-12-09) : sous-navigation Ma liste, centrée comme le titre ; sur grand écran, l'en-tête suffit.
  * @var list<array{id: int, pseudo: string, avatar: string, visibilite: string, depuis: string}> $amis amis qu'on peut cocher
  * @var int $caches amis au profil privé, absents @var list<string> $presents pseudos cochés @var ?string $temps
  * @var ?array{titres: list<array{id: int, media: string, type: string, tmdb_id: int, titre: string, affiche: ?string, fond: ?string, duree: int, episodes: ?int, listes: int, qui: list<string>}>, total: int, listes: int, vides: bool, communs: int} $propositions
@@ -103,6 +104,7 @@ $carte = static function (array $t, bool $vedette) use ($presents, $n): void {
 };
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/ce-soir/', 'Ce soir']]]) ?>
+<?php partial('sous-nav', ['espace' => 'liste', 'courante' => '/ce-soir/', 'telephone' => true, 'centree' => true]) ?>
 <div class="conteneur ce-soir<?= $envoye ? ' ce-soir--envoye' : '' ?>">
   <section class="ce-soir__tete" aria-labelledby="t-ce-soir">
     <h1 id="t-ce-soir">On regarde quoi ce soir&nbsp;?</h1>

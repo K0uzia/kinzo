@@ -6,7 +6,9 @@ declare(strict_types=1);
  * Refonte des parcours, gros changements (décision du 2026-12-08, docs/maquettes/refonte-parcours/) sur une base SQLite
  * temporaire, sans appel réseau. php tests/RefonteTest.php (code de sortie 1 si un cas échoue).
  * Couvre : en-tête de 5 entrées et lien direct vers la recherche, plus de volet « Menu » ; barre du bas (Accueil, Ma
- * liste, Découvrir, Amis, Moi) ; entrée de l'espace courante sur toutes ses pages ; sous-navigation Ma liste.
+ * liste, Découvrir, Amis, Moi) ; entrée de l'espace courante sur toutes ses pages ; sous-navigation Ma liste ; Ce soir
+ * pour tous et sous-onglet de Ma liste avec la barre du bas (décision du 2026-12-09) ; menu du compte courant sur les
+ * sous-pages de son rattachement.
  */
 
 ob_start(); // session et en-têtes en ligne de commande
@@ -111,6 +113,40 @@ $ok(str_contains($html, '<body class="avec-onglets">') && strpos($html, '<body c
     'barre du bas : mise en page du téléphone marquée sur le body dès le début de la page (les onglets arrivent en fin de page)');
 $ok(str_contains($html, '<summary class="avatar" aria-label="Menu du compte">') && str_contains($html, '>Mon profil</a>') && str_contains($html, '>Se déconnecter</button>'),
     'menu du compte de l\'avatar gardé');
+
+// ---------------------------------------------------------------- Ce soir pour tous, sous-onglet de Ma liste (2026-12-09)
+$ok(App\Social\Amis::ids((int) Db::run('SELECT id FROM membres WHERE pseudo = ?', ['alex'])->fetchColumn()) === [] &&str_contains($menu, '<a href="/ce-soir/">Ce soir'), 'en-tête : Ce soir pour un membre sans ami');
+[$html, $e] = $page('/ce-soir/', [App\Comparaison\ComparaisonController::class, 'ceSoir']);
+$ok($e === null && str_contains($entre($html, '<nav class="menu"', '</nav>'), '<a href="/ce-soir/" aria-current="page">Ce soir')
+    && !str_contains($entre($html, '<nav class="menu"', '</nav>'), '<a href="/liste/" aria-current'),
+    '/ce-soir/ : « Ce soir » courante dans l\'en-tête du grand écran, « Ma liste » non');
+$ok(str_contains($entre($html, '<nav class="onglets"', '</nav>'), '<a href="/liste/" aria-current="true">'), '/ce-soir/ : « Ma liste » courante dans la barre du bas');
+$sous = $entre($html, '<nav class="conteneur sous-nav sous-nav--centree sous-nav--telephone" aria-label="Ma liste">', '</nav>');
+preg_match_all('#<a href="([^"]+)"#', $sous, $m);
+$ok($m[1] === ['/liste/', '/calendrier/', '/ce-soir/'] && str_contains($sous, '<li class="sous-nav__telephone"><a href="/ce-soir/" aria-current="page">Ce soir</a>'),
+    '/ce-soir/ : sous-navigation Ma liste (avec la barre du bas seulement), centrée, Ce soir courant');
+[$html] = $page('/calendrier/', [CalendrierController::class, 'page']);
+$ok(str_contains($html, '<li class="sous-nav__telephone"><a href="/ce-soir/">Ce soir</a></li>') && str_contains($entre($html, '<nav class="onglets"', '</nav>'), '<a href="/liste/" aria-current="true">'),
+    'calendrier : sous-onglet Ce soir (barre du bas seulement), « Ma liste » courante dans la barre du bas');
+
+// ---------------------------------------------------------------- menu du compte : rattachement par entrée
+$compte = static fn (string $html): string => $entre($html, '<nav aria-label="Mon compte">', '</nav>');
+[$html] = $page('/compte/suppression/', [App\Membre\MembreController::class, 'suppression']);
+$ok(str_contains($compte($html), '<a href="/reglages/" aria-current="true">Réglages</a>') && !str_contains($compte($html), '<a href="/@alex/" aria-current'),
+    '/compte/suppression/ : « Réglages » courante dans le menu du compte');
+$ok(str_contains($entre($html, '<nav class="onglets"', '</nav>'), '<a href="/@alex/" aria-current="true">'), '/compte/suppression/ : « Moi » courante dans la barre du bas');
+[$html] = $page('/stats/', [App\Suivi\PagesController::class, 'stats']);
+$ok(str_contains($compte($html), '<a href="/@alex/" aria-current="true">Mon profil</a>') && !str_contains($compte($html), '<a href="/reglages/" aria-current'),
+    '/stats/ : « Mon profil » courante dans le menu du compte');
+$ok(App\Navigation\Navigation::rubrique('/@alex/top/', 'alex') === 'profil' && App\Navigation\Navigation::rubrique('/stats/recap/2026/', 'alex') === 'profil'
+    && App\Navigation\Navigation::rubrique('/@lea/top/', 'alex') === 'amis' && App\Navigation\Navigation::rubrique('/reglages/import/', 'alex') === 'reglages'
+    && App\Navigation\Navigation::rubrique('/admin/signalements/', 'alex') === 'signalements' && App\Navigation\Navigation::rubrique('/mentions/', 'alex') === null,
+    'rubriques : section Moi (top, récap) au profil, profil d\'un ami dans Amis, import aux Réglages, Signalements à part, pages légales sans rubrique');
+App\Communaute\Moderation::poserAdmin('alex', true);
+[$html, $e] = $page('/admin/signalements/', [App\Communaute\ModerationController::class, 'page']);
+$ok($e === null && str_contains($compte($html), '<a href="/admin/signalements/" aria-current="page">Signalements</a>') && substr_count($compte($html), 'aria-current') === 1,
+    '/admin/signalements/ : « Signalements » courante, seule, dans le menu du compte de l\'administrateur');
+App\Communaute\Moderation::poserAdmin('alex', false);
 
 [$html] = $page('/calendrier/', [CalendrierController::class, 'page']);
 $ok(str_contains($entre($html, '<nav class="menu"', '</nav>'), '<a href="/liste/" aria-current="true">Ma liste'), 'calendrier : « Ma liste » courante dans l\'en-tête (même espace)');

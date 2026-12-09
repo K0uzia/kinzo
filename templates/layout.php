@@ -26,14 +26,19 @@ try {
     $compte = null;
 }
 $chemin = current_path();
-$courant = static fn (string $href): bool => $href === '/' ? $chemin === '/' : str_starts_with($chemin, $href);
-// Navigation en quatre espaces (App\Navigation\Navigation, décision du 2026-12-08) : l'entrée de l'espace reste courante
-// sur toutes ses pages (Découvrir sur Incontournables, Listes des membres et Défis ; Ma liste sur le Calendrier…).
-// Contenu des membres (V3) : Signalements dans le menu du compte pour l'administrateur, après la migration 490.
+// Navigation en quatre espaces (App\Navigation\Navigation, décision du 2026-12-08) : chaque entrée (en-tête, barre du bas,
+// menu du compte) reste courante sur toutes les pages de son rattachement (Découvrir sur Incontournables, Listes des
+// membres et Défis ; Ma liste sur le Calendrier, et sur Ce soir dans la barre du bas ; Réglages sur la suppression du
+// compte…). Contenu des membres (V3) : Signalements dans le menu du compte pour l'administrateur, après la migration 490.
 $communaute = $compte && class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
-$espace = $compte ? \App\Navigation\Navigation::espace($chemin, (string) $compte['pseudo']) : null;
+$rubrique = $compte ? \App\Navigation\Navigation::rubrique($chemin, (string) $compte['pseudo']) : null;
+$ariaCourant = static function (string $href, array $rattachement) use ($chemin, $rubrique): string {
+    $valeur = \App\Navigation\Navigation::courant($href, $rattachement, $chemin, $rubrique);
+    return $valeur !== null ? ' aria-current="' . $valeur . '"' : '';
+};
 $menu = $compte ? \App\Navigation\Navigation::menu() : [];
 $onglets = $compte && empty($sansOnglets) ? \App\Navigation\Navigation::onglets($compte) : [];
+$menuCompte = $compte ? \App\Navigation\Navigation::compte($compte, $communaute && \App\Communaute\Moderation::estAdmin((int) $compte['id'])) : [];
 $credit = config('credit');
 // Trait de la page courante (menu du haut, onglets du bas) : élément à part pour glisser d'un lien à l'autre pendant la
 // transition entre pages (view-transition-name dans site.css) ; décor seul.
@@ -182,8 +187,8 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 <?php if ($menu): ?>
     <nav class="menu" aria-label="Menu principal">
       <ul>
-<?php foreach ($menu as $href => [$libelle, $sien]): $ici = $sien === $espace; ?>
-        <li<?= $sien === 'recherche' ? ' class="menu__recherche"' : '' ?>><a href="<?= e($href) ?>"<?= $ici ? ' aria-current="' . ($href === $chemin ? 'page' : 'true') . '"' : '' ?>><?= e($libelle) ?><?= $ici ? $trait : '' ?></a></li>
+<?php foreach ($menu as $href => [$libelle, $rattachement]): $ici = $ariaCourant($href, $rattachement); ?>
+        <li<?= $href === '/recherche/' ? ' class="menu__recherche"' : '' ?>><a href="<?= e($href) ?>"<?= $ici ?>><?= e($libelle) ?><?= $ici !== '' ? $trait : '' ?></a></li>
 <?php endforeach ?>
       </ul>
     </nav>
@@ -202,11 +207,9 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
           <p class="menu-compte__qui"><?= e((string) $compte['pseudo']) ?></p>
           <nav aria-label="Mon compte">
             <ul>
-              <li><a href="<?= e('/@' . rawurlencode((string) $compte['pseudo']) . '/') ?>"<?= $courant('/@' . rawurlencode((string) $compte['pseudo']) . '/') ? ' aria-current="page"' : '' ?>>Mon profil</a></li>
-              <li><a href="<?= e(App\Membre\MembreMails::page()) ?>"<?= $courant(App\Membre\MembreMails::page()) ? ' aria-current="page"' : '' ?>>Réglages</a></li>
-<?php if ($communaute && \App\Communaute\Moderation::estAdmin((int) $compte['id'])): ?>
-              <li><a href="/admin/signalements/"<?= $courant('/admin/signalements/') ? ' aria-current="page"' : '' ?>>Signalements</a></li>
-<?php endif ?>
+<?php foreach ($menuCompte as $href => [$libelle, $rattachement]): ?>
+              <li><a href="<?= e($href) ?>"<?= $ariaCourant($href, $rattachement) ?>><?= e($libelle) ?></a></li>
+<?php endforeach ?>
             </ul>
           </nav>
           <form method="post" action="<?= e(\App\Membre\MembreMails::chemin('deconnexion/')) ?>" data-deconnexion>
@@ -268,8 +271,8 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 <?php if ($onglets): ?>
 <nav class="onglets" aria-label="Navigation rapide">
   <ul>
-<?php foreach ($onglets as $href => [$libelle, $icone, $sien]): $ici = $sien === $espace; ?>
-    <li><a href="<?= e($href) ?>"<?= $ici ? ' aria-current="' . ($href === $chemin ? 'page' : 'true') . '"' : '' ?>><?= $ici ? $trait : '' ?><?php if ($icone !== null): partial('icone', ['nom' => $icone]); else: ?><span class="avatar onglets__avatar" aria-hidden="true"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></span><?php endif ?><span><?= e($libelle) ?></span></a></li>
+<?php foreach ($onglets as $href => [$libelle, $icone, $rattachement]): $ici = $ariaCourant($href, $rattachement); ?>
+    <li><a href="<?= e($href) ?>"<?= $ici ?>><?= $ici !== '' ? $trait : '' ?><?php if ($icone !== null): partial('icone', ['nom' => $icone]); else: ?><span class="avatar onglets__avatar" aria-hidden="true"><?php partial('avatar', ['avatar' => (string) ($compte['avatar'] ?? '')]) ?></span><?php endif ?><span><?= e($libelle) ?></span></a></li>
 <?php endforeach ?>
   </ul>
 </nav>
