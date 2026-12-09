@@ -28,10 +28,35 @@ export const ouvrirVolet = (() => {
     if (volet) { volet.append(...contenu.childNodes); volet.open = false; }
     volet = null;
   };
+  // Fondu de sortie : le contenu repart tout de suite dans son volet (zones.js et l'envoi l'y retrouvent), une copie
+  // inerte, sans identifiants, tient la fenêtre pendant le fondu et part à sa fin (transitionend, repli par minuteur) ;
+  // sans fondu (mouvement réduit, transition nulle), aucune copie.
+  const copieSortie = () => {
+    const duree = parseFloat(getComputedStyle(fen).transitionDuration) || 0;
+    if (!(duree > 0) || !contenu.firstChild) return null;
+    const copie = document.createElement('div');
+    copie.inert = true;
+    copie.setAttribute('aria-hidden', 'true');
+    copie.style.display = 'contents';
+    copie.append(...[...contenu.childNodes].map((n) => n.cloneNode(true)));
+    copie.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    let minuteur = 0;
+    const fin = (e) => {
+      if (e && (e.target !== fen || e.propertyName !== 'opacity')) return;
+      clearTimeout(minuteur);
+      fen.removeEventListener('transitionend', fin);
+      copie.remove();
+    };
+    fen.addEventListener('transitionend', fin);
+    minuteur = setTimeout(fin, duree * 1000 + 150);
+    return copie;
+  };
   fen.addEventListener('close', () => {
     // Déclencheur remplacé pendant que la fenêtre était ouverte (zone relue) : le résumé du volet relu le remplace.
     const repli = volet && volet.isConnected ? volet.querySelector(':scope > summary') : null;
+    const copie = copieSortie();
     rendre();
+    if (copie) contenu.append(copie);
     const cible = origine && origine.isConnected ? origine : repli;
     if (cible) cible.focus();
     origine = null;
@@ -47,7 +72,8 @@ export const ouvrirVolet = (() => {
     origine = declencheur;
     titre.textContent = v.dataset.fenetreTitre;
     const resume = v.querySelector(':scope > summary');
-    contenu.append(...[...v.childNodes].filter((n) => n !== resume));
+    // Copie d'un fondu de sortie pas encore fini : remplacée par le vrai contenu.
+    contenu.replaceChildren(...[...v.childNodes].filter((n) => n !== resume));
     fen.showModal();
     const premier = contenu.querySelector('textarea, input:not([type="hidden"]), select');
     if (premier) premier.focus();

@@ -12,7 +12,9 @@
 .profil-entete__avatar { flex: none; width: clamp(3.5rem, 3rem + 2vw, 5rem); height: clamp(3.5rem, 3rem + 2vw, 5rem); color: var(--color-marque-2); background: var(--color-marque-2-texte); }
 .profil-entete__texte { display: grid; flex: 1 1 10rem; justify-items: start; gap: var(--space-1); min-width: 0; }
 .profil-entete__action { flex: none; }
-.profil-entete h1 { overflow-wrap: anywhere; }
+/* Même titre que le bandeau complet (profil.css) : en rem, il double avec le texte agrandi (le --titre-page commun,
+   borné par la largeur de l'écran, n'y gagnait que 20 % à 320 px). */
+.profil-entete h1 { font-size: clamp(2rem, 1.5rem + 2vw, 2.75rem); overflow-wrap: anywhere; }
 .profil-entete .message { color: inherit; }
 .profil-entete__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin: 0; font-weight: 600; }
 .profil-entete__pourcent { font: 700 var(--step-1)/1 var(--font-titres); }
