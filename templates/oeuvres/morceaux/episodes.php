@@ -18,7 +18,8 @@
  * Miniature (image de l'épisode chez TMDB, copiée par Affiches, chargée à l'approche) : nette pour un épisode déjà vu,
  * floutée sinon (décision du 2026-12-08) ; un clic sur elle la révèle aussi (fiche.js), sans rien cocher. Décor (alt vide,
  * aria-hidden) : le titre dit tout.
- * Une coche = un formulaire POST ; recocher un épisode déjà vu demande « Tu l'as revu ? ». data-duree : minutes comptées
+ * Une coche = un formulaire POST ; recocher un épisode déjà vu demande « Tu l'as revu ? », avec « Pas vu, le décocher »
+ * (Suivi::retirer, retour de l'humain du 2026-12-09 ; sans JavaScript, sur la page de la question). data-duree : minutes comptées
  * par suivi.js pour le temps restant de la saison après une coche sans rechargement.
  * @var list<array<string, mixed>> $episodes @var array<string, mixed> $suivi état de Suivi::etatSerie()
  * @var int $tmdb @var int $saison numéro de la saison @var string $retour @var int $dureeDefaut durée d'un épisode sans durée
@@ -101,7 +102,7 @@ $spoilers = App\Membre\Preferences::spoilersVisibles();
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'episode__coche',
     'champs' => ['media' => 'serie', 'id' => $tmdb, 'portee' => 'episode', 'saison' => $saison, 'episode' => $n],
     'bouton' => 'case' . ($vuPassage !== null ? ' case--faite' : ''),
-    'etiquette' => $vuPassage !== null ? 'Épisode ' . $n . ' vu. Le marquer revu' : 'Marquer l\'épisode ' . $n . ' comme vu',
+    'etiquette' => $vuPassage !== null ? 'Épisode ' . $n . ' vu. Le revoir ou le décocher' : 'Marquer l\'épisode ' . $n . ' comme vu',
     'contenu' => $iconeCoche,
 ]) ?>
 <?php endif ?>

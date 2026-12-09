@@ -124,6 +124,10 @@ $adressePage = static fn (int $k): string => '/serie/' . $id . '/saison/' . $num
     'confirmer' => SuiviController::toutCocher($numero) . ' ?', 'date' => 'le-saison-' . $numero,
     'bouton' => 'bouton-secondaire', 'contenu' => e(SuiviController::toutCocher($numero)),
 ]) ?>
+<?php $vusSaison = count(array_filter(array_keys($suivi['vusPassage']), static fn (string $k): bool => str_starts_with($k, $numero . ':'))); ?>
+<?php if ($vusSaison > 0): ?>
+<?php partial('suivi/retirer', ['tmdb' => $id, 'portee' => 'saison', 'saison' => $numero, 'nombre' => $vusSaison, 'retour' => $retour, 'titre' => (string) $oeuvre['titre']]) ?>
+<?php endif ?>
     </div>
 <?php endif ?>
 <?php else: ?>

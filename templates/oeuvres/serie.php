@@ -89,6 +89,10 @@ $dureeDefaut = (int) ($oeuvre['duree'] ?? 45);
     'confirmer' => SuiviController::toutCocher((int) $saison['numero']) . ' ?', 'date' => 'le-saison-' . (int) $saison['numero'],
     'bouton' => 'bouton-secondaire', 'contenu' => e(SuiviController::toutCocher((int) $saison['numero'])),
 ]) ?>
+<?php $vusSaison = count(array_filter(array_keys($suivi['vusPassage']), static fn (string $k): bool => str_starts_with($k, (int) $saison['numero'] . ':'))); ?>
+<?php if ($vusSaison > 0): ?>
+<?php partial('suivi/retirer', ['tmdb' => $id, 'portee' => 'saison', 'saison' => (int) $saison['numero'], 'nombre' => $vusSaison, 'retour' => $retour, 'titre' => (string) $oeuvre['titre']]) ?>
+<?php endif ?>
 <?php endif ?>
       <a class="lien-fleche fiche-episodes__page" href="/serie/<?= $id ?>/saison/<?= (int) $saison['numero'] ?>/<?= $pageSuivant > 1 ? '?page=' . $pageSuivant . '#episodes' : '' ?>"><?= $borne ? 'Voir les ' . $total . ' épisodes' . ((int) $saison['numero'] === 0 ? ' spéciaux' : ' de la saison ' . (int) $saison['numero']) : ((int) $saison['numero'] === 0 ? 'Page des épisodes spéciaux' : 'Page de la saison ' . (int) $saison['numero']) ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
     </div>

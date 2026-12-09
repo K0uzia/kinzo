@@ -45,6 +45,24 @@ final class SuiviController
         self::repondre($membre, $r, $retour, $d, '/suivi/vu/');
     }
 
+    /**
+     * POST /suivi/retirer/ : retirer un visionnage à tout moment (« Pas vu », « Retirer ce visionnage », « Tout décocher
+     * la saison » ; Suivi::retirer). Même réponse qu'une coche : « Annuler » à côté du bouton, page relue.
+     */
+    public static function retirer(): void
+    {
+        $membre = self::membrePost();
+        $retour = self::retour($_POST['retour'] ?? null);
+        // Champs d'une coche réutilisés tels quels (bouton « Pas vu » de la question « Tu l'as revu ? ») : le jour et
+        // « Vu quand ? » ne servent pas ici.
+        $d = self::demande(array_diff_key($_POST, ['le' => true, 'quand' => true, 'revu' => true]));
+        if ($d === null) {
+            self::erreur(400, 'Demande invalide. Recharge la page et recommence.');
+        }
+        $r = self::sansPanne(static fn (): array => Suivi::retirer($membre, $d));
+        self::repondre($membre, $r, $retour, $d + ['retire' => true], '/suivi/retirer/');
+    }
+
     /** POST /suivi/statut/ : À voir, En cours, Vu, En pause, Abandonné (F6). */
     public static function statut(): void
     {
@@ -292,7 +310,7 @@ final class SuiviController
                 throw HttpException::redirect($retour);
             case 'confirmer':
                 if ($json) {
-                    json_response(['ok' => false, 'confirmer' => ['question' => $r['question'], 'bouton' => $r['bouton'], 'texte' => $r['texte']]]);
+                    json_response(['ok' => false, 'confirmer' => ['question' => $r['question'], 'bouton' => $r['bouton'], 'texte' => $r['texte'], 'retirer' => $r['retirer'] ?? null]]);
                 }
                 $d ??= [];
                 throw HttpException::redirect('/suivi/revu/?' . http_build_query(array_filter([
@@ -306,7 +324,7 @@ final class SuiviController
                 throw HttpException::redirect($retour);
         }
         $cible = Geste::cible($action, $_POST, self::champ($_POST, 'suivant') === '1', self::champ($_POST, 'lieu'));
-        $noter = $d !== null && $d['media'] === 'film' ? self::noter($membre, $d['tmdb']) : null;
+        $noter = $d !== null && $d['media'] === 'film' && empty($d['retire']) ? self::noter($membre, $d['tmdb']) : null;
         $message = (string) $r['message'] . ($noter !== null ? ' Tu lui mets combien ?' : '');
         if ($json && $d !== null) {
             // Sans rechargement : suivi.js pose la phrase et « Annuler » à côté du bouton ; rien n'est gardé pour la page suivante.
@@ -367,7 +385,8 @@ final class SuiviController
             'total' => $e['total'],
             'part' => $e['total'] > 0 ? (int) round(100 * $e['vus'] / $e['total']) : 0,
             'reste' => Suivi::reste($e['reste']),
-            'coche' => $d['saison'] !== null && $d['episode'] !== null ? $d['saison'] . ':' . $d['episode'] : null,
+            // Épisode coché (suivi.js le marque vu) ; rien pour un retrait (Suivi::retirer), relu avec la page.
+            'coche' => empty($d['retire']) && $d['saison'] !== null && $d['episode'] !== null ? $d['saison'] . ':' . $d['episode'] : null,
             // Série vue en entier (moment fort de suivi.js) ; une série en cours de diffusion à jour n'en est pas une.
             'complet' => !empty($e['complet']),
             'suivant' => $s === null ? null : [

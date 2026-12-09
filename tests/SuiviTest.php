@@ -428,7 +428,7 @@ App\Membre\Preferences::enregistrer($lea, ['spoilers' => true]);
 App\Membre\Preferences::enregistrer($lea, []);
 $ok(!str_contains($montre, 'episode__cache') && !str_contains($montre, 'Résumé caché') && preg_match('#<span class="sr">Épisode 2 : </span>Le secret</p>\s*<p class="episode__resume">Révélation\.</p>#u', $montre) === 1,
     'fiche : réglage « Cacher les spoilers » décoché, résumé d\'un épisode non vu montré directement, sans pastille ni « Résumé caché »');
-$ok(str_contains($html, 'id="t-suivi"') && str_contains($html, 'class="bouton-vu bouton-vu--grand"') && str_contains($html, 'Épisode 1 vu. Le marquer revu'), 'fiche : panneau « Ton suivi » rempli, coches des épisodes');
+$ok(str_contains($html, 'id="t-suivi"') && str_contains($html, 'class="bouton-vu bouton-vu--grand"') && str_contains($html, 'Épisode 1 vu. Le revoir ou le décocher'), 'fiche : panneau « Ton suivi » rempli, coches des épisodes');
 $ok(substr_count($html, 'data-suivi-champ="titre" data-suivi-oeuvre="serie:100">Le secret<') === 2 && !str_contains($html, 'Titre caché'),
     'fiche : « Ton suivi » et la barre du prochain épisode écrivent le titre de l\'épisode suivant, même jamais vu');
 $ok(!str_contains($html, 'statut-choix__bouton--vu') && str_contains($html, 'statut-choix__bouton--pause') && str_contains($html, 'Tout cocher la série'),
@@ -557,6 +557,105 @@ $_SESSION['geste'] = null;
 $ok(GesteAttente::appliquer($neo) === '/serie/100/saison/1/' && (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND tmdb_id = 100 AND saison = 1 AND episode = 3', [$neo])->fetchColumn() === 1
     && ($_SESSION['geste']['message'] ?? '') === 'C\'est noté : S01 É03 de La Série est coché.' && Suivi::ligne($neo, 'serie', 100)['statut'] === 'en_cours',
     'confirmation : l\'épisode est coché, retour sur la page de sa saison, « C\'est noté : S01 É03 de La Série est coché. », série dans En cours');
+$_SERVER['REQUEST_METHOD'] = 'POST';
+
+// ---------------------------------------------------------------- retirer un visionnage à tout moment (retour du 2026-12-09)
+Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)', ['zoe@exemple.org', 'zoe', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+$zoe = (int) Db::run('SELECT id FROM membres WHERE pseudo = ?', ['zoe'])->fetchColumn();
+$etatFilm = static fn (): array => Suivi::etatFilm($zoe, Catalogue::film(500));
+Suivi::cocher($zoe, $d('film', 500, 'film') + ['le' => '2025-03-01']);
+Suivi::cocher($zoe, $d('film', 500, 'film', null, null, true) + ['le' => '2026-11-20']);
+$r = Suivi::cocher($zoe, $d('film', 500, 'film'));
+$ok($r['etat'] === 'confirmer' && $r['retirer'] === 'Retirer le dernier visionnage', 'film vu deux fois, recoché : « Tu l\'as revu ? » propose aussi de retirer le dernier visionnage');
+$r = Suivi::retirer($zoe, $d('film', 500, 'film'));
+$f = $etatFilm();
+$ok($r['etat'] === 'ok' && $f['fois'] === 1 && $f['statut'] === 'vu' && $f['libelle'] === 'Vu' && substr($f['dates'][0], 0, 10) === '2025-03-01' && $r['message'] === 'Le Film : visionnage du ' . App\Oeuvres\Format::date('2026-11-20') . ' retiré (vu 1 fois).',
+    'film revu : « Retirer » enlève le dernier visionnage (le plus récent), « Vu » reste avec le premier');
+$a = Suivi::annuler($zoe, (string) $r['jeton']);
+$f = $etatFilm();
+$ok($a['etat'] === 'ok' && $f['fois'] === 2 && $f['libelle'] === 'Vu 2×' && substr($f['dates'][0], 0, 10) === '2026-11-20', '« Annuler » d\'un retrait : le visionnage revient à sa date, « Vu 2× »');
+Suivi::retirer($zoe, $d('film', 500, 'film'));
+$r = Suivi::retirer($zoe, $d('film', 500, 'film'));
+$f = $etatFilm();
+$ok($r['etat'] === 'ok' && $f['fois'] === 0 && $f['statut'] === 'a_voir' && $f['libelle'] === 'À voir' && $r['message'] === 'Le Film : visionnage retiré, de retour dans « À voir ».', 'film : dernier visionnage retiré, le film repasse dans « À voir » (reste dans Ma liste)');
+$ok(Suivi::retirer($zoe, $d('film', 500, 'film'))['etat'] === 'refuse', 'film : rien à retirer, refusé');
+$ok(Suivi::retirer($zoe, $d('film', 501, 'film'))['etat'] !== 'ok', 'film hors de la liste : rien n\'est retiré');
+$k = $cle();
+Suivi::cocher($zoe, $d('film', 500, 'film'));
+$ok(Suivi::retirer($zoe, $d('film', 500, 'film', null, null, false, $k))['etat'] === 'ok' && Suivi::retirer($zoe, $d('film', 500, 'film', null, null, false, $k))['etat'] === 'deja', 'retrait : double envoi de la même clé, un seul effet');
+// Série : épisode, saison, série entière, passage revu.
+$etatZoe = static fn (): array => Suivi::etatSerie($zoe, $serie());
+Suivi::cocher($zoe, $d('serie', 100, 'saison', 1));
+$r = Suivi::cocher($zoe, $d('serie', 100, 'episode', 1, 2));
+$ok($r['etat'] === 'confirmer' && $r['retirer'] === 'Pas vu, le décocher', 'épisode déjà coché, recoché : « Pas vu, le décocher » proposé avec « Tu l\'as revu ? »');
+$minutes = static fn (): int => array_sum(array_column(array_filter(App\Suivi\Durees::visionnages($zoe), static fn (array $v): bool => $v['tmdb_id'] === 100), 'duree'));
+$avantMinutes = $minutes();
+$r = Suivi::retirer($zoe, $d('serie', 100, 'episode', 1, 2));
+$e = $etatZoe();
+$ok($r['etat'] === 'ok' && $r['message'] === 'S01 É02 décoché.' && !isset($e['vusPassage']['1:2']) && isset($e['vusPassage']['1:1']) && $e['suivant']['code'] === 'S01 É02' && $e['vus'] === 2, 'épisode : « Pas vu » le décoche, progression et épisode suivant suivent');
+$ok($avantMinutes - $minutes() === 40, 'épisode retiré : ses 40 minutes quittent les heures et les stats');
+Suivi::cocher($zoe, $d('serie', 100, 'serie'));
+$e = $etatZoe();
+$ok($e['complet'] && $e['statut'] === 'vu' && $e['fois'] === 1, 'série cochée en entier : Vu');
+$r = Suivi::retirer($zoe, $d('serie', 100, 'episode', 2, 1));
+$e = $etatZoe();
+$ok($r['etat'] === 'ok' && !$e['complet'] && $e['statut'] === 'en_cours' && $e['fois'] === 0 && $e['libelle'] === 'En cours', 'série finie, un épisode décoché : de nouveau En cours, plus « Vu »');
+$r = Suivi::retirer($zoe, $d('serie', 100, 'saison', 1));
+$e = $etatZoe();
+$ok($r['etat'] === 'ok' && $r['message'] === 'Saison 1 décochée (3 épisodes).' && array_filter(array_keys($e['vusPassage']), static fn (string $k): bool => str_starts_with($k, '1:')) === [], 'saison : « Tout décocher la saison 1 » retire ses 3 épisodes');
+$ok(Suivi::retirer($zoe, $d('serie', 100, 'saison', 1))['etat'] === 'refuse', 'saison déjà décochée : rien à retirer, refusé');
+Suivi::cocher($zoe, $d('serie', 100, 'episode', 2, 1));
+Suivi::cocher($zoe, $d('serie', 100, 'episode', 0, 1));
+$r = Suivi::retirer($zoe, $d('serie', 100, 'serie'));
+$e = $etatZoe();
+$ok($r['etat'] === 'ok' && $r['message'] === 'La Série : tout décoché (2 épisodes).' && $e['vusPassage'] === [] && $e['vus'] === 0 && $nbVus($zoe, 100) === 0, 'série : « Tout décocher la série » retire tout le passage, spéciaux compris');
+$a = Suivi::annuler($zoe, (string) ($r['jeton'] ?? ''));
+$ok($a['etat'] === 'ok' && $nbVus($zoe, 100) === 2 && isset($etatZoe()['vusPassage']['0:1']), '« Annuler » de « Tout décocher la série » : les épisodes reviennent');
+Suivi::cocher($zoe, $d('serie', 100, 'serie'));
+Suivi::revoir($zoe, 100, $cle());
+Suivi::cocher($zoe, $d('serie', 100, 'episode', 1, 1));
+$avantPassage = $nbVus($zoe, 100);
+$r = Suivi::retirer($zoe, $d('serie', 100, 'serie'));
+$e = $etatZoe();
+$ok($r['etat'] === 'ok' && $e['passage'] === 1 && $e['statut'] === 'vu' && $e['fois'] === 1 && $e['libelle'] === 'Vu' && $e['complet'] && $nbVus($zoe, 100) === $avantPassage - 1,
+    '2e passage décoché en entier : retour au 1er passage, vu en entier, ses visionnages gardés');
+// Contrôleur : sans JavaScript, redirection 303, « Annuler » posé à côté de la case de l'épisode.
+$ok(MembreAuth::connexion('zoe@exemple.org', $mdp) === 'ok', 'compte zoe connecté');
+Suivi::revoir($zoe, 100, $cle());
+Suivi::cocher($zoe, $d('serie', 100, 'episode', 1, 1));
+$_SERVER['REQUEST_METHOD'] = 'POST';
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/', 'le' => '2025-01-01', 'quand' => 'inconnu'], [S::class, 'retirer']);
+$g = $_SESSION['geste'] ?? [];
+$ok($e !== null && $e->status === 303 && $e->location === '/serie/100/' && ($g['cible'] ?? '') === 'serie:100|retirer:episode:1:1|0|' && $g['message'] === 'S01 É01 décoché.' && !isset($etatZoe()['vusPassage']['1:1']),
+    'POST /suivi/retirer/ : épisode décoché (jour et « Vu quand ? » d\'un formulaire de coche ignorés), 303 vers la page, geste gardé');
+$html = $page();
+$ok(preg_match('#data-episode="1:1">\s*<form class="episode__coche".*?</form>\s*<form class="geste" method="post" action="/suivi/annuler/" data-geste>.*?S01 É01 décoché\.#s', $html) === 1, 'page suivante : « S01 É01 décoché. Annuler » sur la ligne de l\'épisode');
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => 'x', 'retour' => '/serie/100/'], [S::class, 'retirer']);
+$ok($e !== null && $e->status === 400, 'POST /suivi/retirer/ : demande invalide, 400');
+[, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/', '_csrf' => ''], [S::class, 'retirer']);
+$ok($e !== null && $e->status === 403, 'POST /suivi/retirer/ : sans jeton CSRF, 403');
+Suivi::cocher($zoe, $d('serie', 100, 'saison', 1));
+$html = $page();
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI'] = '/serie/100/saison/1/';
+[$saison1] = $appeler(static fn () => O::saison('100', '1'));
+$ok(str_contains($html, '<details class="suivi-retirer" id="retirer-100" data-fenetre-titre="Tout décocher la série ?">') && str_contains($html, '3 épisodes cochés repassent en pas vus')
+    && str_contains($html, '<dialog class="fenetre fenetre--formulaire" id="fenetre-avis"') && !str_contains($html, 'id="retirer-100-2"')
+    && str_contains($saison1, '<details class="suivi-retirer" id="retirer-100-1" data-fenetre-titre="Tout décocher la saison 1 ?">') && str_contains($saison1, 'name="portee" value="saison">'),
+    'fiche : « Tout décocher la série », page de la saison : « Tout décocher la saison 1 », volets de confirmation ouverts dans la fenêtre commune (rien pour une saison sans coche)');
+$_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI'] = '/film/500/';
+Suivi::cocher($zoe, $d('film', 500, 'film', null, null, true));
+[$html] = $appeler(static fn () => O::film('500'));
+$ok(str_contains($html, '<button class="lien suivi-retirer__ouvrir" type="submit">Pas vu ? Retirer ce visionnage<span class="sr"> : Le Film, vu le '), 'fiche film vu une fois : « Pas vu ? Retirer ce visionnage » dans « Ton suivi »');
+Suivi::cocher($zoe, $d('film', 500, 'film', null, null, true));
+[$html] = $appeler(static fn () => O::film('500'));
+$ok(preg_match('#<form class="suivi-retirer-film" method="post" action="/suivi/retirer/" data-suivi>.*?<button class="lien suivi-retirer__ouvrir" type="submit">Retirer le dernier visionnage<span class="sr"> : Le Film, vu le #s', $html) === 1,
+    'fiche film vu deux fois : « Retirer le dernier visionnage » dans « Ton suivi »');
+$_GET = ['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '2', 'retour' => '/serie/100/'];
+[$html] = $appeler([S::class, 'revu']);
+$ok(str_contains($html, '<form class="suivi-revu__actions" method="post" action="/suivi/retirer/">') && str_contains($html, '>Pas vu, le décocher</button>') && str_contains($html, '>Ne rien changer</a>'), 'sans JavaScript, « Tu l\'as revu ? » : « Pas vu, le décocher » en second formulaire');
+$_GET = [];
 $_SERVER['REQUEST_METHOD'] = 'POST';
 
 // ---------------------------------------------------------------- nettoyage

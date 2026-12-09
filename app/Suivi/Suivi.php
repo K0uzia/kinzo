@@ -27,6 +27,8 @@ use App\Oeuvres\SourceIndisponible;
  * - Annuler : le dernier geste sur un titre, dans les 10 minutes ; « Annuler » reste à côté du bouton utilisé jusqu'à
  *   l'action suivante ou au changement de page (décision du 2026-12-05, sans délai à l'écran) ; un geste plus récent
  *   sur le même titre ferme l'annulation du précédent.
+ * - Retirer (retirer()) : à tout moment, un épisode, une saison ou toute la série du passage en cours, ou le dernier
+ *   visionnage d'un film ; lui aussi s'annule.
  */
 final class Suivi
 {
@@ -279,7 +281,7 @@ final class Suivi
                 if ($d['media'] === 'film') {
                     $fois = (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$membre, 'film', $d['tmdb']])->fetchColumn();
                     if ($fois > 0 && !$d['revu']) {
-                        throw new Confirmer('Tu l\'as revu ?', 'Oui, je l\'ai revu (' . self::ordinal($fois + 1) . ' fois)', $titre . ' est déjà dans tes films vus.');
+                        throw new Confirmer('Tu l\'as revu ?', 'Oui, je l\'ai revu (' . self::ordinal($fois + 1) . ' fois)', $titre . ' est déjà dans tes films vus.', $fois > 1 ? 'Retirer le dernier visionnage' : 'Pas vu, le retirer');
                     }
                     [$le, $sansDate] = self::jour($d, $oeuvre['date_sortie'] ?? null);
                     self::visionnage($membre, 'film', $d['tmdb'], null, null, $fois + 1, $le, $action, $sansDate);
@@ -293,7 +295,7 @@ final class Suivi
                 if ($nouvelles === []) {
                     if (!$d['revu']) {
                         throw match ($d['portee']) {
-                            'episode' => new Confirmer('Tu l\'as revu ?', 'Oui, je l\'ai revu', self::code((int) $d['saison'], (int) $d['episode']) . ' de ' . $titre . ' est déjà coché.'),
+                            'episode' => new Confirmer('Tu l\'as revu ?', 'Oui, je l\'ai revu', self::code((int) $d['saison'], (int) $d['episode']) . ' de ' . $titre . ' est déjà coché.', 'Pas vu, le décocher'),
                             'saison' => new Confirmer('Tu as revu toute la saison ' . $d['saison'] . ' ?', 'Oui, je l\'ai revue', 'Tous les épisodes de cette saison sont déjà cochés.'),
                             default => new Confirmer('Tu as revu toute la série ?', 'Oui, je l\'ai revue (' . self::ordinal($passage + 1) . ' fois)', $titre . ' est déjà vue en entier.'),
                         };
@@ -326,8 +328,87 @@ final class Suivi
                 return ['message' => $message, 'recharger' => $d['portee'] !== 'episode' || $etat['complet']];
             });
         } catch (Confirmer $c) {
-            return ['etat' => 'confirmer', 'question' => $c->getMessage(), 'bouton' => $c->bouton, 'texte' => $c->texte, 'oeuvre' => $oeuvre];
+            return ['etat' => 'confirmer', 'question' => $c->getMessage(), 'bouton' => $c->bouton, 'texte' => $c->texte, 'retirer' => $c->retirer, 'oeuvre' => $oeuvre];
         }
+    }
+
+    /**
+     * Retirer un visionnage (retour de l'humain du 2026-12-09 : un « Vu » doit pouvoir s'enlever à tout moment, pas
+     * seulement pendant « Annuler »). $d : media, tmdb, portee (film, episode, saison, serie), saison, episode, cle.
+     * Film : le dernier visionnage (le plus récent ; un film revu se retire un visionnage à la fois, le journal « Mes
+     * visionnages » dit lequel part) ; plus aucun : de retour dans « À voir ». Série : les visionnages du passage en cours
+     * de l'épisode, de la saison ou de toute la série (les passages finis restent comptés) ; un passage revu décoché en
+     * entier (« Tout décocher la série ») : retour au passage d'avant, vu en entier. Statut et « Vu N× » recalculés ;
+     * les heures, Ma liste, les stats et les défis se lisent dans les visionnages. Visionnages retirés gardés dans
+     * l'action : « Annuler » les remet.
+     * Résultat : etat = ok, deja (double envoi), refuse (rien à retirer, titre hors de la liste), introuvable.
+     * @param array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, cle: string} $d
+     * @return array<string, mixed>
+     */
+    public static function retirer(int $membre, array $d): array
+    {
+        $oeuvre = $d['media'] === 'film' ? Catalogue::film($d['tmdb']) : Catalogue::serie($d['tmdb']);
+        if ($oeuvre === null || ($d['media'] === 'film') !== ($d['portee'] === 'film')) {
+            return ['etat' => 'introuvable'];
+        }
+        $titre = (string) $oeuvre['titre'];
+        return self::ecrire($membre, $d['cle'], $d['media'], $d['tmdb'], false, static function (?array $ligne, int $action) use ($membre, $d, $oeuvre, $titre): array {
+            if ($ligne === null) {
+                throw new Annulation('Ce titre n\'est pas dans ta liste.');
+            }
+            $colonnes = 'id, media, tmdb_id, saison, episode, passage, vu_le' . (Durees::marquesSansDate() ? ', date_inconnue' : '');
+            if ($d['media'] === 'film') {
+                $retires = Db::run('SELECT ' . $colonnes . ' FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ? ORDER BY vu_le DESC, id DESC LIMIT 1', [$membre, 'film', $d['tmdb']])->fetchAll();
+            } else {
+                $passage = (int) $ligne['passage'];
+                [$filtre, $valeurs] = match ($d['portee']) {
+                    'episode' => [' AND saison = ? AND episode = ?', [(int) $d['saison'], (int) $d['episode']]],
+                    'saison' => [' AND saison = ?', [(int) $d['saison']]],
+                    default => [' AND saison IS NOT NULL', []],
+                };
+                $retires = Db::run('SELECT ' . $colonnes . ' FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ? AND passage = ?' . $filtre, [$membre, 'serie', $d['tmdb'], $passage, ...$valeurs])->fetchAll();
+            }
+            if ($retires === []) {
+                throw new Annulation($d['media'] === 'film' ? 'Aucun visionnage à retirer : ' . $titre . ' n\'est pas coché.' : 'Rien à décocher : ce n\'est pas coché.');
+            }
+            // État d'avant et visionnages retirés gardés dans l'action : « Annuler » remet les deux (defaire).
+            Db::run('UPDATE suivi_actions SET avant = ? WHERE id = ?', [json_encode($ligne + ['retires' => $retires], JSON_THROW_ON_ERROR), $action]);
+            Db::run('DELETE FROM visionnages WHERE membre_id = ? AND id IN (' . implode(', ', array_fill(0, count($retires), '?')) . ')', [$membre, ...array_map(static fn (array $v): int => (int) $v['id'], $retires)]);
+            if ($d['media'] === 'film') {
+                $reste = (int) Db::run('SELECT COUNT(*) FROM visionnages WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$membre, 'film', $d['tmdb']])->fetchColumn();
+                $statut = $reste > 0 ? 'vu' : ($ligne['statut'] === 'vu' ? 'a_voir' : (string) $ligne['statut']);
+                self::poser($membre, 'film', $d['tmdb'], $statut, 1, $reste);
+                $jour = Format::date(substr((string) $retires[0]['vu_le'], 0, 10));
+                return ['message' => $reste > 0
+                    ? $titre . ' : visionnage du ' . $jour . ' retiré (vu ' . $reste . ' fois).'
+                    : $titre . ' : visionnage retiré, de retour dans « À voir ».', 'recharger' => true];
+            }
+            $passage = (int) $ligne['passage'];
+            $fois = (int) $ligne['fois'];
+            $statut = (string) $ligne['statut'];
+            $etat = self::etatSerie($membre, $oeuvre, false);
+            if ($d['portee'] === 'serie' && $etat['vusPassage'] === [] && $passage > 1) {
+                // Passage revu décoché en entier : retour au passage d'avant, fini (un épisode ou une saison décochés
+                // laissent le passage en cours ouvert, même vide).
+                $passage--;
+                $statut = 'vu';
+                $fois = max(1, min($fois, $passage));
+            } elseif ($etat['complet']) {
+                $statut = 'vu';
+            } else {
+                $fois = min($fois, $passage - 1);
+                if ($statut === 'vu') {
+                    $statut = $etat['vusPassage'] !== [] || $fois > 0 ? 'en_cours' : 'a_voir';
+                }
+            }
+            self::poser($membre, 'serie', $d['tmdb'], $statut, $passage, $fois);
+            $n = count($retires);
+            return ['message' => match ($d['portee']) {
+                'episode' => self::code((int) $d['saison'], (int) $d['episode']) . ' décoché.',
+                'saison' => ($d['saison'] === 0 ? 'Épisodes spéciaux décochés' : 'Saison ' . $d['saison'] . ' décochée') . ' (' . $n . ($n > 1 ? ' épisodes).' : ' épisode).'),
+                default => $titre . ' : tout décoché (' . $n . ($n > 1 ? ' épisodes).' : ' épisode).'),
+            }, 'recharger' => true];
+        });
     }
 
     /**
@@ -449,6 +530,12 @@ final class Suivi
             }
             Db::run('DELETE FROM visionnages WHERE action_id = ? AND membre_id = ?', [$id, $membre]);
             $avant = is_string($action['avant']) ? json_decode($action['avant'], true) : null;
+            // Visionnages retirés par cette action (retirer) : remis tels qu'ils étaient (jour, passage, sans date).
+            foreach (is_array($avant['retires'] ?? null) ? $avant['retires'] : [] as $v) {
+                $sansDate = Durees::marquesSansDate() && !empty($v['date_inconnue']);
+                Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, saison, episode, passage, vu_le' . ($sansDate ? ', date_inconnue' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?' . ($sansDate ? ', 1' : '') . ')',
+                    [$membre, (string) $action['media'], (int) $action['tmdb_id'], $v['saison'] !== null ? (int) $v['saison'] : null, $v['episode'] !== null ? (int) $v['episode'] : null, (int) $v['passage'], (string) $v['vu_le']]);
+            }
             if (is_array($avant)) {
                 self::poser($membre, (string) $action['media'], (int) $action['tmdb_id'], (string) $avant['statut'], (int) $avant['passage'], (int) $avant['fois'], (string) $avant['maj_le']);
             } else {

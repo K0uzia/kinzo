@@ -21,7 +21,7 @@ use App\Core\View;
  */
 final class Geste
 {
-    private const CIBLE = '/^(film|serie):[1-9][0-9]{0,9}\|(vu:(film|serie|saison:[0-9]{1,4}|episode:[0-9]{1,4}:[0-9]{1,4})|statut|revoir|note)\|[01]\|[a-z]{0,12}$/';
+    private const CIBLE = '/^(film|serie):[1-9][0-9]{0,9}\|((vu|retirer):(film|serie|saison:[0-9]{1,4}|episode:[0-9]{1,4}:[0-9]{1,4})|statut|revoir|note)\|[01]\|[a-z]{0,12}$/';
 
     private static bool $lu = false;
     /** @var ?array{message: string, cible: string, jeton: ?string, retour: string, lien: ?array{href: string, texte: string, detail: string}} */
@@ -38,7 +38,7 @@ final class Geste
         $v = static fn (string $k): string => isset($champs[$k]) && (is_string($champs[$k]) || is_int($champs[$k])) ? (string) $champs[$k] : '';
         $media = $v('media') !== '' ? $v('media') : 'serie';
         $geste = match ($action) {
-            '/suivi/vu/' => 'vu:' . match ($v('portee')) {
+            '/suivi/vu/', '/suivi/retirer/' => ($action === '/suivi/vu/' ? 'vu:' : 'retirer:') . match ($v('portee')) {
                 'episode' => 'episode:' . $v('saison') . ':' . $v('episode'),
                 'saison' => 'saison:' . $v('saison'),
                 default => $v('portee'),
@@ -104,11 +104,13 @@ final class Geste
         if ($oeuvre !== $gOeuvre) {
             return '';
         }
+        // Retrait (« Pas vu », « Tout décocher ») : sa phrase se pose aussi après le bouton qui coche la même chose.
+        $meme = $geste === $gGeste || str_replace('retirer:', 'vu:', $geste) === str_replace('retirer:', 'vu:', $gGeste);
         $poids = match (true) {
             // Bouton de l'épisode suivant utilisé : le même bouton (même lieu) passe avant la case de l'épisode coché.
             $gSuivant === '1' && $suivant === '1' && $lieu === $gLieu => 3,
-            $gSuivant === '0' && $suivant === '0' && $geste === $gGeste => 3,
-            $geste === $gGeste => 2,
+            $gSuivant === '0' && $suivant === '0' && $meme => 3,
+            $meme => 2,
             default => 0,
         };
         return $poids > 0 ? self::marque($poids, true) : '';

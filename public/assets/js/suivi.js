@@ -60,7 +60,7 @@
         const caseVu = li.querySelector('.case');
         if (caseVu) {
           caseVu.classList.add('case--faite');
-          caseVu.setAttribute('aria-label', `Épisode ${etat.coche.split(':')[1]} vu. Le marquer revu`);
+          caseVu.setAttribute('aria-label', `Épisode ${etat.coche.split(':')[1]} vu. Le revoir ou le décocher`);
         }
         const cache = li.querySelector('details.episode__cache');
         if (cache && !relire) cache.open = true;
@@ -203,8 +203,11 @@
     return bloc;
   }
 
-  /** Question en fenêtre native ; résout true sur « Oui ». Sans dialog : null (le serveur posera la question). */
-  function demander(question, detail, oui) {
+  /**
+   * Question en fenêtre native ; résout true sur « Oui », 'autre' sur le second choix (autre : son libellé, « Pas vu, le
+   * décocher » d'un épisode déjà coché), false sinon. Sans dialog : null (le serveur posera la question).
+   */
+  function demander(question, detail, oui, autre) {
     if (typeof HTMLDialogElement !== 'function') return Promise.resolve(null);
     const declencheur = document.activeElement;
     return new Promise((resoudre) => {
@@ -227,22 +230,30 @@
       const non = document.createElement('button');
       non.className = 'bouton-secondaire';
       non.value = 'non';
-      non.textContent = 'Non, annuler';
+      non.textContent = autre ? 'Ne rien changer' : 'Non, annuler';
       non.autofocus = true;
       const btnOui = document.createElement('button');
       btnOui.className = 'bouton';
       btnOui.value = 'oui';
       btnOui.textContent = oui;
-      actions.append(non, btnOui);
+      actions.append(non);
+      if (autre) {
+        const btnAutre = document.createElement('button');
+        btnAutre.className = 'bouton-secondaire';
+        btnAutre.value = 'autre';
+        btnAutre.textContent = autre;
+        actions.append(btnAutre);
+      }
+      actions.append(btnOui);
       fenetre.append(actions);
-      // Tab boucle entre les deux boutons, comme dans les fenêtres de recherche et du compte (site.js).
+      // Tab boucle entre le premier et le dernier bouton, comme dans les fenêtres de recherche et du compte (site.js).
       fenetre.addEventListener('keydown', (e) => {
         if (e.key !== 'Tab') return;
         const [premier, dernier] = e.shiftKey ? [btnOui, non] : [non, btnOui];
         if (document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
       });
       fenetre.addEventListener('close', () => {
-        resoudre(fenetre.returnValue === 'oui');
+        resoudre(fenetre.returnValue === 'oui' || (fenetre.returnValue === 'autre' ? 'autre' : false));
         fenetre.remove();
         if (declencheur && declencheur.isConnected) declencheur.focus();
       });
@@ -310,7 +321,8 @@
     form.append(champ);
   }
 
-  async function envoyer(form, revu, bouton, haut) {
+  /** Envoi d'un formulaire de suivi ; vers : autre adresse (/suivi/retirer/ : « Pas vu » de la question « Tu l'as revu ? »). */
+  async function envoyer(form, revu, bouton, haut, vers) {
     if (form.dataset.suiviEnvoi) return;
     form.dataset.suiviEnvoi = '1';
     form.setAttribute('aria-busy', 'true');
@@ -320,7 +332,7 @@
     if (revu) donnees.set('revu', '1');
     let reponse = null;
     try {
-      const r = await fetch(form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      const r = await fetch(vers || form.action, { method: 'POST', body: donnees, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       reponse = (r.headers.get('Content-Type') || '').includes('application/json') ? await r.json() : null;
     } catch (erreur) {
       reponse = null;
@@ -337,13 +349,15 @@
         form.append(champ);
       }
       porterBouton(form, bouton);
+      if (vers) form.action = vers;
       form.submit();
       return;
     }
     if (reponse.confirmer) {
-      const ok = await demander(reponse.confirmer.question, reponse.confirmer.texte, reponse.confirmer.bouton);
+      const ok = await demander(reponse.confirmer.question, reponse.confirmer.texte, reponse.confirmer.bouton, reponse.confirmer.retirer || null);
       if (ok === null) { porterBouton(form, bouton); form.submit(); return; }
-      if (ok) envoyer(form, true, bouton, haut);
+      if (ok === 'autre') envoyer(form, false, bouton, haut, '/suivi/retirer/');
+      else if (ok) envoyer(form, true, bouton, haut);
       return;
     }
     if (!reponse.ok) {

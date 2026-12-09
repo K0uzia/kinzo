@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * Routes du suivi (coches, statuts, note, annulation, « Tu l'as revu ? ») et pages du membre (Ma liste, Mes stats,
+ * Routes du suivi (coches, retraits, statuts, note, annulation, « Tu l'as revu ? ») et pages du membre (Ma liste, Mes stats,
  * Bienvenue, historique en CSV). Dans app/routes.php :
  *   (require __DIR__ . '/Suivi/routes.php')($router);
  * Réservées aux comptes, noindex (security.private_prefixes). Le suivi entre aussi dans l'export du compte.
@@ -17,6 +17,7 @@ use App\Suivi\SuiviController as S;
 
 return static function (Router $router): void {
     $router->post('/suivi/vu/', [S::class, 'vu']);
+    $router->post('/suivi/retirer/', [S::class, 'retirer']);
     $router->post('/suivi/statut/', [S::class, 'statut']);
     $router->post('/suivi/revoir/', [S::class, 'revoir']);
     $router->post('/suivi/annuler/', [S::class, 'annuler']);

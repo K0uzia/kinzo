@@ -12,6 +12,8 @@
  * (série), statut, puis l'accès rapide (retour de l'humain du 2026-12-08) : ta note écrite et un lien vers la carte
  * « Ta note » (#note-<id>, juste sous le haut de fiche, templates/avis/fiche.php), « Vu avec » ; enfin « Tout cocher » ou
  * « Revoir la série ». Titre de l'épisode suivant toujours écrit (décision du 2026-12-09).
+ * Retirer à tout moment (retour de l'humain du 2026-12-09) : film vu, « Retirer ce visionnage » (le dernier, s'il y en a
+ * plusieurs) ; série, « Tout décocher la série » (volet de confirmation, partials/suivi/retirer).
  * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
  * data-phrase-bloc et data-phrase-apres (zones.js) : phrase d'un geste dont le formulaire disparaît (Tout cocher, dernier
  * épisode) posée sous l'état, près du geste, avec JavaScript.
@@ -121,6 +123,11 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
 ]) ?>
 <?php if ($suivi['fois'] > 0): ?>
       <p class="p10-sous">Tu l'as revu ? Chaque visionnage s'ajoute à tes heures.</p>
+<?php partial('suivi/formulaire', [
+    'action' => '/suivi/retirer/', 'retour' => $retour, 'classe' => 'suivi-retirer-film', 'champs' => ['media' => 'film', 'id' => $tmdb, 'portee' => 'film'],
+    'bouton' => 'lien suivi-retirer__ouvrir',
+    'contenu' => e($suivi['fois'] > 1 ? 'Retirer le dernier visionnage' : 'Pas vu ? Retirer ce visionnage') . '<span class="sr"> : ' . e($titre) . ', vu le ' . e(Format::date(substr((string) $suivi['dates'][0], 0, 10))) . '</span>',
+]) ?>
 <?php endif ?>
     </div>
 <?php elseif ($suivant !== null): ?>
@@ -155,6 +162,9 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
     'confirmer' => 'Tout cocher ' . $titre . ' ?', 'date' => 'le-serie',
     'bouton' => 'lien suivi-tout__bouton', 'contenu' => 'Tout cocher la série',
 ]) ?>
+<?php endif ?>
+<?php if ($media === 'serie' && $suivi['vusPassage'] !== []): ?>
+<?php partial('suivi/retirer', ['tmdb' => $tmdb, 'portee' => 'serie', 'saison' => null, 'nombre' => count($suivi['vusPassage']), 'retour' => $retour, 'titre' => $titre]) ?>
 <?php endif ?>
 <?= App\Communaute\Blocs::fiche($oeuvre, $retour) ?>
 <?= App\Suivi\Geste::zone($cleOeuvre) ?>
