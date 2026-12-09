@@ -22,6 +22,8 @@
 
 /* Page /incontournables/ : tête commune (site.css, .page-tete), listes commencées en cartes, galerie de toutes les listes. */
 .listes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-3); }
+/* Tête de page (Incontournables, Défis) : même écart jusqu'au premier bloc que sur les autres pages (space-5). */
+:is(.listes, .defis) > .page-tete { margin-bottom: calc(var(--space-5) - var(--space-6)); }
 .listes__bloc { display: grid; gap: var(--space-4); }
 .listes__bloc .titre-ligne { margin: 0; }
 /* La liste la plus avancée en grand : point focal de la page, grande mosaïque, progression à paliers, « Continuer ». */
