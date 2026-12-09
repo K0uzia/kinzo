@@ -9,7 +9,7 @@
  * sur la page de la saison, par pages (lien « Voir les N épisodes » vers la page de l'épisode suivant).
  * Zones (data-zone, zones.js) : haut de fiche et « Ton suivi », épisodes, notes et avis ; relues après une action sans
  * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
- * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
+ * site.js (data-suivi-script, data-zones-script), jamais avec la page.
  * Choix d'une saison (data-fiche-saisons, fiche.js puis saisons.js) : avec JavaScript, la fiche reste ouverte, seule la zone des épisodes
  * est relue (?saison=n, adresse suivie dans l'historique) et l'affiche de la saison passe en haut de fiche en portrait ;
  * sans JavaScript, les pastilles mènent à la page de la saison. Facultatif : ?array $choisie (saison demandée par ?saison=n).

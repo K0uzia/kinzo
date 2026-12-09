@@ -139,98 +139,78 @@
     document.addEventListener('focusin', prevoir);
   }
 
+  /* ------------------------------------------------------------ suivi et zones, au premier geste */
+  // Coche sans rechargement (suivi.js) et zones relues après une action (zones.js), membre : déclarés par la page
+  // (data-suivi-script, data-zones-script, sur main ou sur le haut d'une fiche), demandés au premier geste (appui, touche,
+  // focus) s'ils y servent, jamais avec la page. Un envoi ou un lien « Noter » utilisé avant leur arrivée attend les
+  // scripts puis repart, avec le même bouton ; script en échec : l'envoi suit son cours, comme sans JavaScript.
+  // Moments forts et chiffres qui comptent (moments.js, main[data-moments-script]) : appelés par eux après une action,
+  // demandés en même temps.
+  const principal = document.getElementById('contenu') || { dataset: {}, hasAttribute: () => false };
+  const srcSuivi = (document.querySelector('[data-suivi-script]') || { dataset: {} }).dataset.suiviScript;
+  const srcZones = (document.querySelector('[data-zones-script]') || { dataset: {} }).dataset.zonesScript;
+  const srcMoments = principal.dataset.momentsScript;
+  if (srcSuivi || srcZones) {
+    let pret = false;
+    let attente = null;
+    const script = (src) => new Promise((fini) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = s.onerror = () => fini();
+      document.head.append(s);
+    });
+    const charger = () => attente || (attente = Promise.all([
+      !srcMoments || window.kinzoMoment ? null : script(srcMoments),
+      !srcZones || window.kinzoZones ? null : script(srcZones),
+      !srcSuivi || racine.dataset.suiviPret ? null : script(srcSuivi),
+    ]).then(() => { pret = true; }));
+    const pris = (form) => (srcSuivi && form.hasAttribute('data-suivi')) || (srcZones && (form.hasAttribute('data-geste') || !!form.closest('[data-zone]')));
+    const sert = [srcSuivi && 'form[data-suivi], a.geste__lien', srcZones && '[data-zone], form[data-geste]'].filter(Boolean).join(', ');
+    const geste = () => { if (document.querySelector(sert)) charger(); };
+    ['pointerdown', 'keydown', 'focusin', 'touchstart'].forEach((t) => document.addEventListener(t, geste, { capture: true, once: true, passive: true }));
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (pret || e.defaultPrevented || !(form instanceof HTMLFormElement) || form.method !== 'post' || !pris(form)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const bouton = e.submitter && e.submitter.form === form ? e.submitter : null;
+      charger().then(() => { if (form.isConnected) form.requestSubmit(bouton); });
+    }, true);
+    if (srcSuivi) {
+      document.addEventListener('click', (e) => {
+        const lien = !pret && e.target instanceof Element ? e.target.closest('a.geste__lien') : null;
+        if (!lien || lien.pathname !== location.pathname || !lien.hash || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        charger().then(() => lien.click());
+      }, true);
+    }
+    // Page à zones rendue depuis l'historique (main[data-zones-script]) : ses zones sont relues, comme zones.js le fait
+    // une fois chargé (compteurs et affiches à jour après une coche faite ailleurs).
+    if (srcZones && principal.hasAttribute('data-zones-script')) {
+      window.addEventListener('pageshow', (e) => {
+        if (!e.persisted || window.kinzoZones || !document.querySelector('[data-zone]')) return;
+        charger().then(() => { if (window.kinzoZones) window.kinzoZones.rafraichir({}); });
+      });
+    }
+  }
+
   /* ------------------------------------------------------------ recherche */
-  const fr = document.querySelector('[data-recherche-fenetre]');
+  // La loupe ouvre la fenêtre tout de suite, focus dans le champ pendant le geste (clavier du téléphone). Recherche pendant
+  // la frappe et flèches entre les résultats : recherche-fenetre.js (module, data-recherche-module), demandé au survol, au
+  // focus ou à l'appui de la loupe, au plus tard à l'ouverture, jamais avec la page.
+  const fr = document.querySelector('[data-recherche-fenetre][data-recherche-module]');
   if (fr) {
     const champ = fr.querySelector('[data-recherche-champ]');
-    const liste = fr.querySelector('[data-recherche-liste]');
-    const etat = fr.querySelector('[data-recherche-etat]');
-    const tout = fr.querySelector('[data-recherche-tout]');
-    const modele = fr.querySelector('template[data-recherche-modele]');
-    const MAX = 8;
-    let delai = 0;
-    let requete = null;
-    let derniere = '';
-
-    const dire = (texte) => { etat.textContent = texte; };
-    const vider = () => { liste.replaceChildren(); liste.hidden = true; };
-    const afficher = (donnees, texte) => {
-      const resultats = Array.isArray(donnees.resultats) ? donnees.resultats.slice(0, MAX) : [];
-      vider();
-      resultats.forEach((r) => {
-        const li = modele.content.firstElementChild.cloneNode(true);
-        const a = li.querySelector('a');
-        // Lien local seulement : jamais une adresse d'un autre site, jamais javascript:.
-        a.href = typeof r.lien === 'string' && /^\/(film|serie|anime)\/\d+\/$/.test(r.lien) ? r.lien : '/recherche/';
-        const nom = li.querySelector('.fenetre-recherche__titre');
-        nom.textContent = r.titre || '';
-        if (typeof r.langueTitre === 'string' && /^[a-z]{2,3}$/.test(r.langueTitre)) nom.lang = r.langueTitre;
-        li.querySelector('.fenetre-recherche__meta').textContent = [r.typeLibelle, r.annee, r.etat].filter(Boolean).join(' · ');
-        const img = li.querySelector('img');
-        if (r.affiche && typeof r.affiche.src === 'string' && r.affiche.src.startsWith('/images/')) {
-          img.src = r.affiche.src;
-          if (r.affiche.srcset) { img.srcset = r.affiche.srcset; img.sizes = '3rem'; }
-          img.hidden = false;
-        } else {
-          img.remove();
-        }
-        liste.append(li);
-      });
-      liste.hidden = resultats.length === 0;
-      const total = Number(donnees.total) || resultats.length;
-      if (resultats.length === 0) dire('Rien trouvé pour « ' + texte + ' ». Vérifie l\'orthographe ou essaie le titre original.');
-      else dire(total > resultats.length ? resultats.length + ' titres sur ' + total + '. Flèche bas pour les parcourir, Entrée pour tout voir.' : (resultats.length > 1 ? resultats.length + ' titres. Flèche bas pour les parcourir.' : '1 titre. Flèche bas pour l\'atteindre.'));
-    };
-    const chercher = () => {
-      const texte = champ.value.trim();
-      tout.href = texte.length > 0 ? '/recherche/?q=' + encodeURIComponent(texte) : '/recherche/';
-      if (texte === derniere) return;
-      derniere = texte;
-      if (requete) requete.abort();
-      if (texte.length < 2) {
-        vider();
-        dire('Tape au moins 2 lettres.');
-        return;
-      }
-      requete = new AbortController();
-      const signal = requete.signal;
-      fr.setAttribute('aria-busy', 'true');
-      fetch('/recherche/resultats.json?q=' + encodeURIComponent(texte), { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal })
-        .then((r) => {
-          if (r.status === 429) throw new Error('debit');
-          if (!r.ok) throw new Error('serveur');
-          return r.json();
-        })
-        .then((donnees) => { if (!signal.aborted) afficher(donnees, texte); })
-        .catch((err) => {
-          if (signal.aborted) return;
-          vider();
-          dire(err.message === 'debit' ? 'Beaucoup de recherches d\'un coup : attends une minute.' : 'La recherche passe par TMDB, qui ne répond pas pour le moment. Réessaie dans une minute.');
-          derniere = '';
-        })
-        .finally(() => { if (!signal.aborted) fr.removeAttribute('aria-busy'); });
-    };
-    champ.addEventListener('input', () => {
-      clearTimeout(delai);
-      delai = setTimeout(chercher, 220);
-    });
-    // Clavier : Échap ferme du premier coup (un champ de recherche le prendrait d'abord pour s'effacer) ;
-    // flèches entre le champ et les liens de résultats.
+    let module = null;
+    const charger = () => module || (module = import(fr.dataset.rechercheModule).then((m) => m.brancher(fr), (x) => { module = null; throw x; }));
+    const prevoir = (e) => { if (!module && e.target instanceof Element && e.target.closest('[data-recherche-ouvrir]')) charger().catch(() => {}); };
+    ['pointerover', 'pointerdown', 'focusin'].forEach((t) => document.addEventListener(t, prevoir, { passive: true }));
+    // Clavier : Échap ferme du premier coup (un champ de recherche le prendrait d'abord pour s'effacer).
     fr.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        fr.close();
-        return;
-      }
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      const liens = [...liste.querySelectorAll('a')];
-      if (liste.hidden || liens.length === 0) return;
-      const i = liens.indexOf(document.activeElement);
-      if (document.activeElement !== champ && i < 0) return;
+      if (e.key !== 'Escape') return;
       e.preventDefault();
-      if (e.key === 'ArrowDown') (i < 0 ? liens[0] : liens[Math.min(i + 1, liens.length - 1)]).focus();
-      else if (i <= 0) champ.focus();
-      else liens[i - 1].focus();
+      fr.close();
     });
     document.addEventListener('click', (e) => {
       const loupe = e.target.closest && e.target.closest('[data-recherche-ouvrir]');
@@ -239,6 +219,7 @@
         e.preventDefault();
         champ.focus();
         champ.select();
+        charger().catch(() => {});
       }
     });
   }
@@ -367,120 +348,9 @@
     });
   }
 
-  /* ------------------------------------------------------------ moments forts */
-  // docs/maquettes/animations.md : badge gagné, défi réussi, série terminée, palier d'une liste. kinzoMoment(el, sorte) :
-  // l'élément est salué une fois (site.css : data-moment-joue, sorte « texte » ou « point », sinon frappe) avec un éclat
-  // décoratif dessous, retiré à la fin. Appelé par zones.js (élément [data-moment] apparu dans une zone relue), listes.js
-  // et suivi.js ; au chargement, [data-moment-nouveau] (badge que le serveur vient d'attribuer) l'est à son arrivée à
-  // l'écran. Mouvement réduit ou sans JavaScript : rien, l'élément est déjà là.
-  const montre = () => (document.prerendering ? new Promise((ok) => document.addEventListener('prerenderingchange', ok, { once: true })) : Promise.resolve());
-  // Élément hors de l'écran : faire() à son arrivée, et true ; à l'écran : false, rien n'est posé.
-  const plusTard = (el, faire) => {
-    const r = el.getBoundingClientRect();
-    if ((r.bottom >= 0 && r.top <= window.innerHeight) || !('IntersectionObserver' in window)) return false;
-    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); faire(); } }, { rootMargin: '0px 0px -12% 0px' });
-    io.observe(el);
-    return true;
-  };
-  const moment = (el, sorte) => {
-    if (reduit || !(el instanceof Element) || !el.isConnected || el.hasAttribute('data-moment-joue')) return false;
-    // Hors de l'écran (zone relue plus bas) : salué à son arrivée.
-    if (!el.hasAttribute('data-moment-attente') && plusTard(el, () => { el.removeAttribute('data-moment-attente'); moment(el, sorte); })) {
-      el.setAttribute('data-moment-attente', '');
-      return true;
-    }
-    const eclat = document.createElement('span');
-    eclat.className = sorte === 'point' ? 'moment-eclat moment-eclat--point' : 'moment-eclat';
-    eclat.setAttribute('aria-hidden', 'true');
-    if (getComputedStyle(el).position === 'static') el.classList.add('moment-hote');
-    // Carte qui porte une médaille (badge, palier, « Réussi ») : seule la médaille frappe (site.css), l'éclat part d'elle.
-    const medaille = el.querySelector(':scope > .medaille');
-    if (medaille) {
-      const a = el.getBoundingClientRect();
-      const m = medaille.getBoundingClientRect();
-      eclat.style.setProperty('--mx', Math.round(m.left - a.left + m.width / 2) + 'px');
-      eclat.style.setProperty('--my', Math.round(m.top - a.top + m.height / 2) + 'px');
-    }
-    el.setAttribute('data-moment-joue', sorte || '');
-    el.prepend(eclat);
-    setTimeout(() => { eclat.remove(); el.removeAttribute('data-moment-joue'); el.classList.remove('moment-hote'); }, 1600);
-    return true;
-  };
-  window.kinzoMoment = moment;
-  const nouveaux = document.querySelectorAll('[data-moment-nouveau]');
-  // Plusieurs à la fois (paliers 25, 50 et 100 d'un coup) : l'un après l'autre.
-  if (nouveaux.length && !reduit) montre().then(() => nouveaux.forEach((el, i) => setTimeout(() => moment(el, el.dataset.momentNouveau), i * 220)));
-
-  /* ------------------------------------------------------------ chiffres qui montent */
-  // [data-monte] : le premier texte en chiffres de l'élément compte de 0 à sa valeur (900 ms, freinage) quand il arrive à
-  // l'écran, tout de suite s'il y est déjà. Reprise du récap : boîte à deux couches, le vrai texte garde la largeur et
-  // reste lu, la copie décorative compte. Plusieurs nombres (« 12 h 05 ») : chacun compte. Mouvement réduit : rien.
-  const NOMBRE = /\d{1,3}(?:[   ]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
-  const ecrireNombre = (modele, p) => modele.replace(NOMBRE, (m) => {
-    const sep = (m.match(/[   ]/) || [''])[0];
-    const [ent, dec = ''] = m.replace(/[   ]/g, '').split(',');
-    const [e2, d2 = ''] = (Number(ent + '.' + (dec || '0')) * p).toFixed(dec.length).split('.');
-    const groupe = sep ? e2.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : e2;
-    return dec ? groupe + ',' + d2 : groupe;
-  });
-  const montes = [...document.querySelectorAll('[data-monte]')];
-  if (montes.length && !reduit && !racine.hasAttribute('data-retour') && 'IntersectionObserver' in window) {
-    const compter = (el) => {
-      const n = [...el.childNodes].find((c) => c.nodeType === Node.TEXT_NODE && /\d/.test(c.data));
-      if (!n || /^\D*0\D*$/.test(n.data)) return;
-      const boite = document.createElement('span');
-      const vrai = document.createElement('span');
-      const vu = document.createElement('span');
-      boite.className = 'monte monte--en-cours';
-      vrai.className = 'monte__vrai';
-      vu.className = 'monte__vu';
-      vu.setAttribute('aria-hidden', 'true');
-      vrai.textContent = n.data;
-      vu.textContent = ecrireNombre(n.data, 0);
-      boite.append(vrai, vu);
-      n.replaceWith(boite);
-      const debut = performance.now() + (Number(el.dataset.monte) || 0);
-      const pas = (t) => {
-        const p = Math.max(0, Math.min(1, (t - debut) / 900));
-        vu.textContent = ecrireNombre(vrai.textContent, 1 - (1 - p) ** 3);
-        if (p < 1) requestAnimationFrame(pas);
-        else boite.classList.remove('monte--en-cours');
-      };
-      requestAnimationFrame(pas);
-    };
-    montre().then(() => {
-      const io = new IntersectionObserver((entrees) => entrees.forEach((e) => {
-        if (!e.isIntersecting) return;
-        io.unobserve(e.target);
-        compter(e.target);
-      }), { rootMargin: '0px 0px -8% 0px' });
-      montes.forEach((el) => { if (!el.closest('details:not([open])')) io.observe(el); });
-    });
-  }
-  // kinzoCompte(el, avant) : compteur dont le texte vient de changer (« 4 / 5 » après une coche, suivi.js, listes.js,
-  // zones.js) ; la copie posée dessus (site.css, data-compte-vu, jamais lue) compte de l'ancienne valeur à la nouvelle.
-  // Un seul nombre entier ; un compte en cours repart de la valeur affichée ; hors de l'écran (on a coché plus bas), il
-  // garde l'ancienne valeur et compte à son arrivée. Mouvement réduit : rien.
-  const enCompte = new WeakMap();
-  window.kinzoCompte = (el, avant) => {
-    const t = el.textContent;
-    const a = parseInt((el.getAttribute('data-compte-vu') || String(avant)).replace(/^\D+/, ''), 10);
-    const b = parseInt(t.replace(/^\D+/, ''), 10);
-    if (reduit || !/^\D*\d+\D*$/.test(t) || !(a >= 0) || a === b) return;
-    const jeton = {};
-    const poser = (n) => el.setAttribute('data-compte-vu', t.replace(/\d+/, n));
-    let debut = 0;
-    const pas = (now) => {
-      if (enCompte.get(el) !== jeton) return;
-      debut = debut || now;
-      const p = Math.min(1, (now - debut) / Math.min(900, 350 + 30 * Math.abs(b - a)));
-      if (p < 1 && el.isConnected) { poser(Math.round(a + (b - a) * (1 - (1 - p) ** 3))); requestAnimationFrame(pas); } else { el.removeAttribute('data-compte-vu'); enCompte.delete(el); }
-    };
-    enCompte.set(el, jeton);
-    poser(a);
-    const partir = () => requestAnimationFrame(pas);
-    if (!plusTard(el, partir)) partir();
-  };
+  /* ------------------------------------------------------------ moments forts et chiffres qui montent */
+  // moments.js (kinzoMoment, [data-monte], kinzoCompte) : avec la page qui en montre dès son arrivée, sinon demandé avec
+  // suivi.js et zones.js au premier geste (plus haut).
 
   /* ------------------------------------------------------------ envoi en cours */
   // POST classique (sur window : un script qui envoie lui-même a déjà annulé) : bouton en aria-busy, deuxième envoi refusé.

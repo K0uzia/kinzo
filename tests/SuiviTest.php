@@ -457,7 +457,7 @@ $_GET = [];
 $_SERVER['REQUEST_URI'] = '/film/500/';
 [$html] = $appeler(static fn () => O::film('500'));
 $ok(preg_match('#<div data-zone="haut" data-suivi-script="[^"]*/suivi\.js\?v=\w+" data-zones-script="[^"]*/zones\.js\?v=\w+">#', $html) === 1 && str_contains($html, 'data-zone="avis"') && !preg_match('#<script src="[^"]*(?:zones|suivi)\.js#', $html),
-    'fiche film : zones du haut et des avis ; pour un membre, suivi.js et zones.js demandés au premier geste (fiche.js), jamais avec la page');
+    'fiche film : zones du haut et des avis ; pour un membre, suivi.js et zones.js demandés au premier geste (site.js), jamais avec la page');
 $_SERVER['REQUEST_URI'] = '/serie/100/';
 [$html] = $appeler(static fn () => O::serie('100'));
 $ok(str_contains($html, '<div data-zone="haut" data-suivi-script="') && str_contains($html, 'data-zone="episodes"') && str_contains($html, 'data-zone="prochain"') && substr_count($html, 'data-zone="haut"') === 1,

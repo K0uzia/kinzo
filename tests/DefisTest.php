@@ -509,7 +509,13 @@ $carte = $zones($html)['defis-rejoints'] ?? '';
 $ok(str_contains($carte, 'defi-carte__chiffre">3<') && !str_contains($carte, '>Film 605<') && !str_contains($carte, '>Film 606<') && str_contains($carte, '>Film 609<') && str_contains($carte, '>Film 610<'),
     'retour sur /defis/ : page relue après deux coches, 3 sur 6, les deux films vus remplacés par d\'autres idées');
 $zonesJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/zones.js');
-$ok(preg_match('#src="/assets/[a-z/]*js/zones\.js#', $html) === 1 && str_contains($zonesJs, "window.addEventListener('pageshow', (e) => { if (e.persisted && hautes(document).length) rafraichir({}); });"),
+$siteJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/site.js');
+// zones.js demandé au premier geste (main[data-zones-script], site.js) ; page rendue depuis l'historique avant tout geste :
+// site.js le demande et relit les zones, comme zones.js le fait lui-même une fois chargé.
+$ok(preg_match('#<main id="contenu"[^>]* data-zones-script="/assets/[a-z/]*js/zones\.js#', $html) === 1 && !preg_match('#<script src="[^"]*zones\.js#', $html)
+    && str_contains($zonesJs, "window.addEventListener('pageshow', (e) => { if (e.persisted && hautes(document).length) rafraichir({}); });")
+    && str_contains($siteJs, "if (!e.persisted || window.kinzoZones || !document.querySelector('[data-zone]')) return;")
+    && str_contains($siteJs, 'charger().then(() => { if (window.kinzoZones) window.kinzoZones.rafraichir({}); });'),
     'retour sur /defis/ : compteur et affiches dans une zone, relue par zones.js quand le navigateur rend la page depuis son historique');
 MembreAuth::deconnexion();
 $ok($connecter('ben'), 'compte ben reconnecté');

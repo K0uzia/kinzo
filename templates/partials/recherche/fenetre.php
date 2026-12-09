@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Fenêtre de recherche, ouverte par la loupe de l'en-tête (site.js) : barre centrée sous l'en-tête, résultats en vrais
- * liens qui s'affichent pendant la frappe (point d'accès /recherche/resultats.json, mêmes données que la page).
+ * liens qui s'affichent pendant la frappe (recherche-fenetre.js, module demandé à l'approche de la loupe ; point d'accès
+ * /recherche/resultats.json, mêmes données que la page).
  * Clavier : flèche bas du champ vers le premier résultat, flèches haut et bas entre les résultats, flèche haut du premier
  * vers le champ ; Entrée dans le champ ouvre la page de recherche complète (formulaire GET réel) ; Échap ferme (natif) et
  * le focus revient à la loupe. Sans JavaScript, la loupe est un lien vers /recherche/ et ce dialog ne s'ouvre jamais.
@@ -12,7 +13,7 @@ ob_start();
 partial('icone', ['nom' => 'fermer']);
 $fermer = (string) ob_get_clean();
 ?>
-<dialog class="fenetre fenetre--recherche" id="fenetre-recherche" aria-labelledby="fr-titre" data-recherche-fenetre>
+<dialog class="fenetre fenetre--recherche" id="fenetre-recherche" aria-labelledby="fr-titre" data-recherche-fenetre data-recherche-module="<?= e(asset('/assets/js/recherche-fenetre.js')) ?>">
   <form class="fenetre-recherche" action="/recherche/" method="get" role="search">
     <h2 class="sr" id="fr-titre">Rechercher</h2>
     <label class="fenetre-recherche__libelle" for="fr-q">Un film, une série, un anime</label>

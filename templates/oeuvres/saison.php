@@ -8,7 +8,7 @@
  * saisons voisines (épisodes spéciaux en dernier).
  * Zones (data-zone, zones.js) : progression du haut, épisodes, notes et avis ; relues après une action sans
  * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
- * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
+ * site.js (data-suivi-script, data-zones-script), jamais avec la page.
  * Épisodes par pages de OeuvresController::EPISODES_PAR_PAGE (?page=n, retour des épisodes de 2026-12-09 : 61 épisodes
  * et plus d'un coup), précédente, bloc de 5 numéros et suivante comme la recherche, en vrais liens (#episodes : la liste
  * s'ouvre en haut de l'écran, sans JavaScript aussi). Avec JavaScript ([data-page-saison], fiche.js puis saisons.js),

@@ -6,7 +6,7 @@
  * notes et avis, puis ce que TMDB dit du film (oeuvres/morceaux/details).
  * Zones (data-zone, zones.js) : haut de fiche et « Ton suivi », journal, notes et avis ; relues après une action sans
  * rechargement (docs/maquettes/fiches.md, « Mise à jour après une action ») ; suivi.js et zones.js demandés au premier geste par
- * fiche.js (data-suivi-script, data-zones-script), jamais avec la page.
+ * site.js (data-suivi-script, data-zones-script), jamais avec la page.
  * @var array<string, mixed> $oeuvre @var array<string, mixed> $riche de OeuvresController::riche() @var array<string, mixed> $suivi état de Suivi::etatFilm() @var string $retour
  * @var bool $visiteur visiteur sans compte (suivi vide) @var array{inscription: string, connexion: string} $entrees
  */

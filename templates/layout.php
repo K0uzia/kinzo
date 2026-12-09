@@ -51,12 +51,26 @@ $flashes = \App\Core\Session::takeFlashes();
 // recherche, listes…) : posées après les feuilles propres à la page, à leur place d'origine dans la cascade.
 $suivi = array_values(array_intersect(['/assets/css/suivi.css', '/assets/css/accueil-compte.css'], $styles));
 $styles = [...array_values(array_diff($styles, $suivi)), ...$suivi];
+// Coche sans rechargement (suivi.js) et zones relues (zones.js), membre : demandés par site.js au premier geste, s'ils
+// servent dans la page (data-suivi-script, data-zones-script sur main), jamais avec elle. Fiches : déclarés par leur haut
+// ($suiviAuGeste).
+$auGeste = [];
 if ($compte) {
-    // Fiches : suivi.js demandé au premier geste par fiche.js ($suiviAuGeste, data-suivi-script), jamais avec la page.
     if (empty($suiviAuGeste)) {
-        $scripts[] = '/assets/js/suivi.js';
+        $auGeste['data-suivi-script'] = asset('/assets/js/suivi.js');
     }
+    if (in_array('/assets/js/zones.js', $scripts, true)) {
+        $auGeste['data-zones-script'] = asset('/assets/js/zones.js');
+    }
+    $scripts = array_values(array_filter($scripts, static fn ($s): bool => !in_array($s, ['/assets/js/suivi.js', '/assets/js/zones.js'], true)));
     $scripts[] = '/assets/js/raccourcis.js';
+}
+// Moments forts et chiffres qui comptent (moments.js) : avec la page qui en montre dès son arrivée ([data-monte],
+// [data-moment-nouveau]) ; sinon, membre, demandés avec suivi.js et zones.js (ils l'appellent après une action).
+if (preg_match('#\sdata-(?:monte|moment-nouveau)[\s=>]#', (string) $content) === 1) {
+    $scripts[] = '/assets/js/moments.js';
+} elseif ($compte) {
+    $auGeste['data-moments-script'] = asset('/assets/js/moments.js');
 }
 $heros = !empty($heros);
 // Fenêtre du compte : visiteur, hors des pages du compte (leurs formulaires sont déjà dans la page).
@@ -233,7 +247,7 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
     </div>
   </div>
 </header>
-<main id="contenu" tabindex="-1">
+<main id="contenu" tabindex="-1"<?php foreach ($auGeste as $nom => $valeur): ?> <?= $nom ?>="<?= e($valeur) ?>"<?php endforeach ?>>
 <?= $content ?>
 <?php if ($compte): ?>
 <p class="sr" role="status" data-suivi-annonce></p>
