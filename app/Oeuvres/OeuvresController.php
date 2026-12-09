@@ -475,10 +475,11 @@ final class OeuvresController
             'noindex' => true,
             // Fiche : oeuvres.css porte aussi les cases des épisodes pour le visiteur ; compte : avis.css dans le head
             // (cartes « Ta note » et « Ton avis », déjà là quand le bloc des avis la redemande) et suivi.css (formulaires de
-            // suivi, confirmations). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
-            'styles' => $fiche ? ['/assets/css/oeuvres.css', ...($visiteur ? [] : ['/assets/css/avis.css', '/assets/css/suivi.css'])] : ['/assets/css/recherche.css', '/assets/css/suivi.css'],
+            // suivi, confirmations). Page d'une saison : saison.css après oeuvres.css (haut de la saison, pages
+            // d'épisodes, saisons voisines). Recherche : sa feuille et suivi.css (état de chaque titre, « Vu », « Ajouter »).
+            'styles' => $fiche ? ['/assets/css/oeuvres.css', ...($gabarit === 'oeuvres/saison' ? ['/assets/css/saison.css'] : []), ...($visiteur ? [] : ['/assets/css/avis.css', '/assets/css/suivi.css'])] : ['/assets/css/recherche.css', '/assets/css/suivi.css'],
             // Fiches : flèches des rangées et onglets des titres liés (amélioration progressive) ; pour un membre, suivi.js
-            // et zones.js demandés par fiche.js au premier geste (data-suivi-script, data-zones-script), pas avec la page.
+            // et zones.js demandés par site.js au premier geste (data-suivi-script, data-zones-script), pas avec la page.
             'scripts' => $fiche ? ['/assets/js/fiche.js'] : [],
             'suiviAuGeste' => $fiche,
             'visiteur' => $visiteur,

@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Page d'une saison (saison.php), après oeuvres.css : haut de la saison, invitation du visiteur, pages des épisodes,
+   contenu relu sans rechargement (saisons.js), saisons voisines. Règles reprises telles quelles d'oeuvres.css, qui
+   n'en garde aucune : les fiches ne les chargent plus. */
+.fiche-heros__invite { color: var(--color-text-muted); }
+.fiche-heros__invite a { font-weight: 700; text-underline-offset: 0.2rem; color: var(--h-texte); }
+.fiche-heros--saison .fiche-heros__texte { padding-right: 0; }
+.fiche-heros--saison .oeuvre-saison { grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: 0; }
+.fiche-heros--saison .oeuvre-saison__serie a { color: inherit; }
+/* Affiche à la largeur de sa colonne : sinon boucle largeur et hauteur qui fait planter WebKit. */
+.fiche-heros--saison .oeuvre-saison__affiche { justify-self: stretch; }
+.navigation-fiches__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-4); }
+.navigation-fiches__element { min-width: 0; }
+.navigation-fiches__element--suivant { grid-column: -2 / -1; }
+.navigation-fiches__carte { display: flex; align-items: center; gap: var(--space-3); height: 100%; min-height: var(--target); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius); text-decoration: none; color: var(--color-text); background: var(--color-surface); transition: transform var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease); }
+.navigation-fiches__element--suivant .navigation-fiches__carte { justify-content: flex-end; text-align: end; }
+.navigation-fiches__carte:hover { border-color: var(--color-text); transform: translateY(-0.125rem); }
+.navigation-fiches__carte:active { transform: translateY(0); }
+.navigation-fiches__fleche { flex: none; transition: transform var(--duration-fast) var(--ease); }
+.navigation-fiches__element--precedent .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(-0.25rem); }
+.navigation-fiches__element--suivant .navigation-fiches__carte:hover .navigation-fiches__fleche { transform: translateX(0.25rem); }
+.navigation-fiches__texte { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.navigation-fiches__sens { font-size: var(--step--1); font-weight: 700; text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--color-text-muted); }
+.navigation-fiches__titre { font-weight: 700; overflow-wrap: anywhere; }
+/* Pages des épisodes d'une saison : comme la recherche, précédente, bloc de 5 numéros (page courante en aplat ambre),
+   suivante ; numéros au-dessus quand c'est étroit. */
+.episodes-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-5); }
+.episodes-pages__pas { display: inline-flex; align-items: center; gap: var(--space-1); text-decoration: none; }
+.episodes-pages__retour { display: inline-flex; }
+.episodes-pages__retour .ico { transform: rotate(180deg); }
+.episodes-pages__numeros { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.episodes-pages__numeros a {
+  display: grid;
+  place-items: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+.episodes-pages__numeros a:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.episodes-pages__numeros a[aria-current] { border-color: var(--color-bouton); color: var(--color-bouton-texte); background: var(--color-bouton); }
+@container fiche-episodes (max-width: 30rem) {
+  .episodes-pages__numeros { flex-basis: 100%; order: -1; }
+}
+/* Contenu d'une page de saison relu sans rechargement (saisons.js) : enveloppe sans boîte, la mise en page reste celle
+   de main ; data-relue sur elle : les entrées du haut de page ne rejouent pas. */
+.page-relue { display: contents; }
+.oeuvre-saison { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: end; gap: var(--space-5); margin-top: var(--space-4); }
+.oeuvre-saison__affiche { padding: 0; }
+.oeuvre-saison__affiche img { width: 100%; height: 100%; object-fit: cover; }
+.oeuvre-saison__texte { display: grid; gap: var(--space-2); }
+.oeuvre-saison__serie { font-weight: 700; }
+.oeuvre-saison__serie a { text-underline-offset: 0.2rem; }
+.fiche-voisines { padding-block: var(--space-5); background: var(--color-surface); }
+.fiche-voisines:not(:has(nav)) { display: none; }
+@media (max-width: 47.99rem) {
+  .fiche-heros--saison .oeuvre-saison { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .fiche-heros--saison .oeuvre-saison__affiche { width: 5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .episodes-pages__numeros a { transition: none; }
+}
