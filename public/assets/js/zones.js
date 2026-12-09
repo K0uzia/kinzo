@@ -305,6 +305,18 @@
       } : null;
       if (geste) geste.remove();
       const dehors = [...doc.querySelectorAll('[data-geste]')].find((g) => !g.closest(ZONE));
+      // « Annuler » d'une phrase posée hors des zones (sous le titre de la page) : aucune zone ne la remplace, elle laisse
+      // sa place à celle de la page rendue (« Annulé. »), sinon elle part ; jamais gardée telle quelle avec son « Annuler ».
+      if (form && form.isConnected && form.matches('[data-geste]') && !form.closest(ZONE)) {
+        if (dehors) {
+          const neuve = document.importNode(dehors, true);
+          neuve.removeAttribute('autofocus');
+          neuve.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));
+          form.replaceWith(neuve);
+        } else {
+          form.remove();
+        }
+      }
       const { apparus, comptes } = echanger(doc, form, utilise, etat);
       // Bouton utilisé resté en place (hors des zones relues) : son survol tenu jusqu'au mouvement suivant.
       if (survol && etat && utilise.isConnected) tenirSurvol(utilise, etat.centre);
@@ -401,28 +413,56 @@
   }
 
   /**
-   * Page sans zones (recherche) : « Annuler » remet la ligne du titre (li qui porte les boutons de suivi) telle que la
-   * page rendue après la redirection la donne, sans recharger ; le bouton qui revient garde sa place à l'écran. Résout
-   * la phrase du serveur (« Annulé. »), sinon ce bouton ; null si la ligne n'est pas retrouvée.
+   * Bloc hors des zones qui porte les boutons de suivi d'un titre et la phrase du geste : la ligne d'une liste (li,
+   * recherche), sinon le parent direct de la phrase (actions d'une diapositive du haut de l'accueil). null dans une zone.
+   */
+  function blocHorsZone(geste) {
+    if (geste.closest(ZONE)) return null;
+    const bloc = geste.closest('li') || geste.parentElement;
+    return bloc && bloc !== document.body && bloc.querySelector('form[data-suivi]') ? bloc : null;
+  }
+
+  /**
+   * « Annuler » hors des zones (ligne de la recherche, haut de l'accueil) : le bloc du titre (blocHorsZone) est remis tel
+   * que la page rendue après la redirection le donne, sans recharger ; ce que suivi.js avait changé sur place (« Dans Ma
+   * liste » montré, « Ajouter » caché) revient avec lui. Le bouton qui revient garde la place à l'écran de celui qu'il
+   * remplace. Résout la phrase du serveur (« Annulé. »), sinon ce bouton ; null si le bloc n'est pas retrouvé.
    */
   function remettre(geste, doc) {
-    const ligne = geste.closest('li');
-    const vieux = ligne ? [...ligne.querySelectorAll('form[data-suivi]')] : [];
+    const ligne = blocHorsZone(geste);
+    if (!ligne) return null;
+    const vieux = [...ligne.querySelectorAll('form[data-suivi]')];
     const cles = new Set(vieux.map(cleForm));
-    const neuve = [...doc.querySelectorAll('form[data-suivi]')].filter((f) => cles.has(cleForm(f))).map((f) => f.closest('li')).find(Boolean);
+    const enListe = ligne.matches('li');
+    const neuve = [...doc.querySelectorAll('form[data-suivi]')].filter((f) => cles.has(cleForm(f)))
+      .map((f) => (enListe ? f.closest('li') : f.parentElement)).find((b) => b && !b.closest(ZONE));
     if (!neuve) return null;
-    const repere = vieux.find((f) => !f.hidden && f.getClientRects().length);
-    const cle = repere ? cleForm(repere) : null;
-    const haut = repere ? hautDe(repere) : null;
+    // Élément visible du titre (bouton d'un formulaire, qui peut être en display: contents, ou « Dans Ma liste » posé à
+    // la place du formulaire caché), repéré par la clé de son formulaire.
+    const bouton = (f) => (f.getClientRects().length ? f : f.querySelector('[type="submit"]'));
+    const vu = (el) => !!el && !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0;
+    const visibleDe = (racine, cle) => {
+      const f = [...racine.querySelectorAll('form[data-suivi]')].find((x) => cleForm(x) === cle);
+      if (!f) return null;
+      const lien = f.previousElementSibling && f.previousElementSibling.matches('[data-suivi-dans-liste]') ? f.previousElementSibling : null;
+      return [bouton(f), lien].find(vu) || null;
+    };
+    const cle = vieux.map(cleForm).find((c) => visibleDe(ligne, c));
+    const haut = cle ? hautDe(visibleDe(ligne, cle)) : null;
     const copie = document.importNode(neuve, true);
     preparer(copie, ligne, geste);
+    const hauteur = ligne.getBoundingClientRect().height;
     ligne.replaceWith(copie);
-    const equivalent = cle ? [...copie.querySelectorAll('form[data-suivi]')].find((f) => !f.hidden && cleForm(f) === cle) : null;
-    if (equivalent && haut !== null) {
-      const boite = defileur(equivalent);
-      const ecart = hautDe(equivalent) - haut;
+    // Actions d'une légende calée en bas (haut de l'accueil) : la phrase « Annulé. », plus basse que celle du geste, ne fait
+    // pas redescendre les boutons ; le bloc garde sa hauteur (quelques pixels vides en bas, sur l'image) jusqu'au geste suivant.
+    if (!enListe && copie.getBoundingClientRect().height < hauteur) copie.style.minHeight = `${hauteur}px`;
+    const place = cle ? visibleDe(copie, cle) : null;
+    if (place && haut !== null) {
+      const boite = defileur(place);
+      const ecart = hautDe(place) - haut;
       if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
     }
+    const equivalent = cle ? [...copie.querySelectorAll('form[data-suivi]')].find((f) => !f.hidden && cleForm(f) === cle) : null;
     const phrase = copie.querySelector('[data-geste]');
     const cible = phrase || (equivalent && equivalent.querySelector('[type="submit"]'));
     if (phrase) phrase.tabIndex = -1;
@@ -495,14 +535,25 @@
         const doc = new DOMParser().parseFromString(html, 'text/html');
         form.removeAttribute('aria-busy');
         if (form.hasAttribute('data-zone-seule') && seul(form, doc, e.submitter || null)) return null;
-        if (!hautes(document).length) {
-          // « Annuler » sur une page sans zones (recherche) : la ligne du titre remise en place, sans rechargement.
+        if (!hautes(document).length || (form.hasAttribute('data-geste') && blocHorsZone(form))) {
+          // « Annuler » hors des zones (ligne de la recherche, haut de l'accueil) : le bloc du titre remis en place, sans
+          // rechargement ; puis les zones de la page (s'il y en a) relues dans la même page rendue, le bouton remis gardé
+          // à sa place à l'écran.
           const remis = remettre(form, doc);
           if (!remis) { location.assign(location.href); return null; }
           const annonce = document.querySelector('[data-suivi-annonce]');
           // Phrase qui a reçu le focus : déjà lue, pas annoncée une seconde fois.
           if (annonce && remis.matches('[data-geste]') && !remis.contains(document.activeElement)) { annonce.textContent = ''; setTimeout(() => { annonce.textContent = remis.textContent.trim(); }, 50); }
-          return null;
+          if (!hautes(document).length) return null;
+          const haut = hautDe(remis);
+          return rafraichir({ haut }, doc).then((fait) => {
+            if (!fait) { location.assign(location.href); return; }
+            if (!remis.isConnected) return;
+            const ecart = hautDe(remis) - haut;
+            const boite = defileur(remis);
+            if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
+            if (document.activeElement !== remis) remis.focus({ preventScroll: true });
+          });
         }
         const ancien = new Set([...document.querySelectorAll(`${ZONE} .message`)].map((m) => m.textContent));
         return rafraichir({ form }, doc).then((fait) => {

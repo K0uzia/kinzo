@@ -92,8 +92,10 @@
 .heros__titre { font-size: var(--step-2); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; text-shadow: 0 0.125rem 1rem var(--h-fond); }
 .heros__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .heros__phrase { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; color: color-mix(in srgb, var(--h-texte) 88%, var(--h-fond)); overflow: hidden; }
-.heros__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.25rem; }
-.heros__actions form { display: contents; }
+.heros__actions { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 0.75rem 1.5rem; margin-top: 0.25rem; }
+/* Formulaires des boutons fondus dans la rangée ; pas celui de la phrase du geste (« Annuler ») : une rangée à elle après
+   « Voir la fiche » (suivi.css), comme « Annulé. ». */
+.heros__actions form:not(.geste) { display: contents; }
 .heros .lien-fleche, .heros .bouton-secondaire { color: var(--h-texte); }
 .heros .bouton-secondaire { min-height: var(--target); border-color: color-mix(in srgb, var(--h-texte) 70%, transparent); background: color-mix(in srgb, var(--h-fond) 40%, transparent); }
 .heros .bouton-secondaire:hover { border-color: var(--h-texte); }
@@ -288,6 +290,9 @@ main:has(.heros__pellicule)::after {
 .heros__carrousel[data-bouge] .heros__diapo:not([inert]) .heros__legende > :nth-child(3) { animation-delay: 80ms; }
 .heros__carrousel[data-bouge] .heros__diapo:not([inert]) .heros__legende > :nth-child(n + 4) { animation-delay: 120ms; }
 @keyframes legende-entre { from { opacity: 0; transform: translateY(0.75rem); } }
+/* Actions d'une diapositive remises après « Annuler » (zones.js, data-relue) : ni l'entrée du chargement ni celle d'un
+   passage ne rejouent, le bouton revenu reste à la place mesurée (sélecteur plus fort que les deux entrées). */
+.heros__carrousel .heros__piste .heros__diapo .heros__bas .heros__legende > [data-relue] { animation: none; }
 
 /* Entrée du haut plein cadre au chargement (moment fort, docs/maquettes/animations.md) : l'image de la première diapositive
    recule vers sa place (jamais masquée : élément principal), l'accroche monte, puis la légende (raison, titre mot à mot,
