@@ -381,6 +381,43 @@ $_SERVER['REQUEST_URI'] = '/compte/mes-donnees.csv';
 });
 $ok($e === null && str_contains($sortie, "'@lea") && !str_contains($sortie, 'alex@exemple.org'), 'CSV : le membre connecté ne reçoit que ses données');
 
+// ---------------------------------------------------------------- « Vu quand ? » des coches en lot (décision du 2026-12-09)
+$zoe = Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+    ['zoe@exemple.org', 'zoe', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now()]);
+$q = static fn (array $src): ?array => S::demande($src + ['media' => 'serie', 'id' => '100', 'cle' => Suivi::cle()]);
+$ok(($q(['portee' => 'serie', 'quand' => 'sortie'])['quand'] ?? null) === 'sortie' && ($q(['portee' => 'saison', 'saison' => '1', 'quand' => 'inconnu'])['quand'] ?? null) === 'inconnu'
+    && $q(['portee' => 'serie'])['quand'] === null && $q(['portee' => 'serie', 'quand' => 'hier']) === null && $q(['portee' => 'episode', 'saison' => '1', 'episode' => '1', 'quand' => 'inconnu']) === null,
+    'Vu quand : accepté pour une saison ou une série, refusé pour un épisode seul ou une valeur inconnue');
+$dates = static fn (int $m, int $tmdb): array => Db::run('SELECT vu_le, date_inconnue FROM visionnages WHERE membre_id = ? AND tmdb_id = ? ORDER BY saison, episode, id', [$m, $tmdb])->fetchAll(PDO::FETCH_NUM);
+Suivi::cocher($zoe, ['quand' => 'sortie'] + $d('serie', 100, 'serie'));
+$ok($dates($zoe, 100) === [['2021-01-01 12:00:00', 0], ['2021-01-08 12:00:00', 0], ['2021-01-15 12:00:00', 0]], 'Vu quand, à la sortie : chaque épisode daté de sa diffusion');
+Suivi::cocher($zoe, ['quand' => 'inconnu'] + $d('serie', 200, 'saison', 1));
+$ok(array_column($dates($zoe, 200), 1) === [1, 1] && Durees::nombreSansDate($zoe) === 2, 'Vu quand, je ne sais plus : épisodes sans date');
+Suivi::cocher($zoe, ['quand' => 'sortie'] + $d('film', 500, 'film'));
+Suivi::cocher($zoe, ['quand' => 'aujourdhui'] + $d('film', 501, 'film'));
+$ok($dates($zoe, 500) === [['2020-01-01 12:00:00', 0]] && substr((string) $dates($zoe, 501)[0][0], 0, 10) === date('Y-m-d') && $dates($zoe, 501)[0][1] === 0,
+    'Vu quand d\'un film : à sa sortie (date de sortie), aujourd\'hui (maintenant)');
+Db::run('UPDATE oeuvres SET nb_saisons = ? WHERE media = ? AND tmdb_id = ?', [3, 'serie', 100]);
+$ok(Suivi::quandParDefaut('serie', 100) === 'inconnu' && Suivi::quandParDefaut('serie', 200) === 'aujourdhui' && Suivi::quandParDefaut('saison', 100) === 'aujourdhui' && Suivi::quandParDefaut('film', 500) === 'aujourdhui',
+    'Vu quand : « Je ne sais plus » coché d\'avance pour une série de plus d\'une saison, sinon « Aujourd\'hui »');
+$formulaire = static function (array $vars): string {
+    ob_start();
+    partial('suivi/formulaire', $vars + ['action' => '/suivi/vu/', 'retour' => '/serie/100/', 'bouton' => 'bouton', 'contenu' => 'Tout vu']);
+    return (string) ob_get_clean();
+};
+$lot = $formulaire(['champs' => ['media' => 'serie', 'id' => 100, 'portee' => 'serie']]);
+$ok(str_contains($lot, '<fieldset class="suivi-quand" data-suivi-quand data-fenetre-titre="Vu quand ?">') && str_contains($lot, '<legend class="suivi-quand__question">Vu quand ?</legend>')
+    && str_contains($lot, 'name="quand" value="inconnu" checked') && substr_count($lot, 'type="radio" name="quand"') === 3 && strpos($lot, 'suivi-quand') < strpos($lot, '<button'),
+    'Vu quand : boutons radio dans le formulaire de la coche en lot (sans JavaScript), avant le bouton, prêts pour la fenêtre');
+$ok(!str_contains($formulaire(['champs' => ['media' => 'serie', 'id' => 100, 'portee' => 'episode', 'saison' => 1, 'episode' => 1]]), 'suivi-quand')
+    && !str_contains($formulaire(['champs' => ['media' => 'film', 'id' => 500, 'portee' => 'film']]), 'suivi-quand'), 'Vu quand : jamais pour un épisode seul ni un film hors de Remplir ma liste');
+$bienvenue = $formulaire(['champs' => ['media' => 'film', 'id' => 500, 'portee' => 'film'], 'quand' => true, 'quandEnLigne' => true]);
+$ok(str_contains($bienvenue, '<fieldset class="suivi-quand suivi-quand--en-ligne">') && str_contains($bienvenue, 'À sa sortie') && str_contains($bienvenue, 'value="aujourdhui" checked'),
+    'Vu quand de Remplir ma liste : dans la carte, « À sa sortie » pour un film, « Aujourd\'hui » coché d\'avance');
+Db::run('UPDATE visionnages SET vu_le = ? WHERE membre_id = ? AND tmdb_id = 200', [date('Y-m-d H:i:s', time() + 60), $zoe]);
+$derniers = array_column(App\Social\Profils::derniersVus($zoe), 'vu_le', 'tmdb_id');
+$ok(($derniers[200] ?? null) === '' && ($derniers[100] ?? '') === '2021-01-15 12:00:00', 'derniers vus : aucun jour pour un titre vu sans date, le jour pour les autres');
+
 // ---------------------------------------------------------------- accès sans session
 MembreAuth::deconnexion();
 foreach (['liste', 'stats', 'bienvenue', 'csv'] as $page) {

@@ -217,7 +217,7 @@ $cote = static function () use ($formulaire, $bloquesBloc, $recues): void {
           </div>
 <?php endif ?>
 <?php if ($a['dernier'] !== null): $t = $a['dernier']; ?>
-          <p class="ami-carte__dernier"><span class="ami-carte__etiquette">Dernier vu</span> <a href="<?= e(Catalogue::lien($t['type'], $t['tmdb_id'])) ?>"><?= e($t['titre']) ?></a><span class="p10-sous">, <?= e($quand($t['vu_le'])) ?></span></p>
+          <p class="ami-carte__dernier"><span class="ami-carte__etiquette">Dernier vu</span> <a href="<?= e(Catalogue::lien($t['type'], $t['tmdb_id'])) ?>"><?= e($t['titre']) ?></a><?php if ($t['vu_le'] !== ''): ?><span class="p10-sous">, <?= e($quand($t['vu_le'])) ?></span><?php endif ?></p>
 <?php endif ?>
         </div>
         <div class="ami-carte__pied">

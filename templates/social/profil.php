@@ -157,7 +157,7 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
         $dessous = '<span class="profil-titre__date profil-titre__encours">En cours' . ($t['saison'] !== null ? '<span class="sr">, dernier épisode vu :</span> <span class="profil-titre__code">' . e(Suivi::code((int) $t['saison'], (int) $t['episode'])) . '</span>' : '') . '</span>';
     } else {
         $note = $notes[$t['media'] . ':' . $t['tmdb_id']] ?? null;
-        $dessous = '<span class="profil-titre__date"><span class="sr">Vu le </span>' . e(Format::date(substr($t['vu_le'], 0, 10))) . '</span>'
+        $dessous = ($t['vu_le'] !== '' ? '<span class="profil-titre__date"><span class="sr">Vu le </span>' . e(Format::date(substr($t['vu_le'], 0, 10))) . '</span>' : '')
             . ($note !== null ? '<span class="profil-eval">' . $etoile . '<span class="sr">' . ($moi ? 'Ta note' : 'Sa note') . ' : </span><strong>' . e(Avis::chiffre($note)) . '</strong><span class="profil-eval__sur"> sur 5</span></span>' : '');
     }
 ?>

@@ -251,6 +251,55 @@
     });
   }
 
+  /**
+   * « Vu quand ? » d'une coche en lot (décision du 2026-12-09) dans la fenêtre commune des formulaires
+   * (templates/partials/fenetre-formulaire.php) : les choix du formulaire y sont déplacés, puis remis avant l'envoi.
+   * Résout true sur « Cocher », false à la fermeture ; null sans fenêtre (envoi avec le choix coché d'avance).
+   */
+  function demanderQuand(choix, texte) {
+    const fen = document.querySelector('[data-avis-fenetre]');
+    const contenu = fen && fen.querySelector('[data-avis-fenetre-contenu]');
+    if (!fen || !contenu || fen.open || typeof fen.showModal !== 'function') return Promise.resolve(null);
+    const titre = fen.querySelector('.fenetre__titre');
+    const declencheur = document.activeElement;
+    const place = document.createComment('quand');
+    choix.before(place);
+    const noeuds = [];
+    if (texte) {
+      const p = document.createElement('p');
+      p.className = 'suivi-quand__lot';
+      p.textContent = texte;
+      noeuds.push(p);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'suivi-dialogue__actions';
+    const non = document.createElement('button');
+    non.type = 'button';
+    non.className = 'bouton-secondaire';
+    non.dataset.fenetreFermer = '';
+    non.textContent = 'Annuler';
+    const oui = document.createElement('button');
+    oui.type = 'button';
+    oui.className = 'bouton';
+    oui.textContent = 'Cocher';
+    actions.append(non, oui);
+    if (titre) titre.textContent = choix.dataset.fenetreTitre || 'Vu quand ?';
+    contenu.replaceChildren(...noeuds, choix, actions);
+    return new Promise((resoudre) => {
+      let ok = false;
+      oui.addEventListener('click', () => { ok = true; fen.close(); });
+      fen.addEventListener('close', () => {
+        place.replaceWith(choix);
+        contenu.replaceChildren();
+        resoudre(ok);
+        if (declencheur && declencheur.isConnected) declencheur.focus();
+      }, { once: true });
+      fen.showModal();
+      const coche = choix.querySelector('input:checked') || choix.querySelector('input');
+      if (coche) coche.focus();
+    });
+  }
+
   /** Champ caché qui porte la valeur du bouton utilisé, pour un envoi classique (form.submit() ne l'envoie pas). */
   function porterBouton(form, bouton) {
     if (!bouton || !bouton.name) return;
@@ -400,8 +449,13 @@
     oublierGestes();
     garder(bouton || form, haut);
     const question = form.dataset.suiviConfirmer;
-    if (question) {
-      const ok = await demander(question, 'Tous les épisodes pas encore cochés le seront. Tu pourras annuler.', 'Oui, tout cocher');
+    const detail = 'Tous les épisodes pas encore cochés le seront. Tu pourras annuler.';
+    const choix = form.querySelector('fieldset[data-suivi-quand]');
+    // Coche en lot : la fenêtre « Vu quand ? » sert aussi de confirmation ; sans elle, la question d'avant.
+    const quand = choix ? await demanderQuand(choix, question ? `${question} ${detail}` : '') : null;
+    if (quand === false) return;
+    if (quand === null && question) {
+      const ok = await demander(question, detail, 'Oui, tout cocher');
       if (ok === false) return;
     }
     envoyer(form, false, bouton, haut);

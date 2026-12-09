@@ -179,3 +179,18 @@ form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]:not(.stat
 .suivi-date input { min-height: var(--target); margin-top: var(--space-1); padding: var(--space-1) var(--space-2); border: 1px solid var(--color-border); border-radius: var(--radius-small); font: inherit; color: var(--color-text); background: var(--color-bg); }
 .suivi-date .p10-sous { margin-top: var(--space-1); }
 .suivi-tout .suivi-date { margin-top: var(--space-1); }
+
+/* « Vu quand ? » d'une coche en lot (décision du 2026-12-09) : choix dans le formulaire sans JavaScript ; avec, montrés
+   dans la fenêtre commune des formulaires par suivi.js, sauf la variante en ligne de Remplir ma liste. */
+.suivi-quand { display: grid; gap: var(--space-1); min-width: 0; margin: 0 0 var(--space-2); padding: 0; border: 0; text-align: start; }
+.js .suivi-quand:not(.suivi-quand--en-ligne) { display: none; }
+.js .fenetre .suivi-quand { display: grid; }
+.suivi-quand__question { margin-bottom: var(--space-1); padding: 0; font-weight: 600; }
+.fenetre .suivi-quand__question { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+.suivi-quand__choix { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target); cursor: pointer; }
+.suivi-quand__choix input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--color-accent); }
+.suivi-quand__aide { margin-top: 0; }
+.suivi-quand__lot { margin-bottom: var(--space-3); color: var(--color-text-muted); }
+/* Remplir ma liste : la question au-dessus de « Pas vu » et « Vu », sur toute la largeur. */
+.bienvenue__vu:has(.suivi-quand) { display: contents; }
+.bienvenue__actions .suivi-quand { grid-column: 1 / -1; order: -1; justify-self: center; margin: 0; }

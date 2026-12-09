@@ -6,7 +6,8 @@
  * « Vu » est un vrai POST vers /suivi/vu/ (film vu, ou série cochée en entier) qui revient sur le titre suivant ; « Pas vu »
  * est un lien vers le titre suivant ; « Passer » mène à la fin. Avec JavaScript (bienvenue.js), ni l'un ni l'autre ne
  * recharge la page : seule la carte [data-bienvenue] est remplacée ; flèche droite = Vu, flèche gauche = Pas vu.
- * Sans barre d'onglets du bas (écran sans distraction).
+ * Sans barre d'onglets du bas (écran sans distraction). « Vu quand ? » (décision du 2026-12-09) dans la carte, à côté de
+ * « Vu », avec ou sans JavaScript : une fenêtre à chaque titre casserait l'enchaînement.
  * @var ?array<string, mixed> $titre fiche légère du titre proposé, null à la fin @var ?int $rang @var int $total
  * @var int $dansListe titres dans la liste du membre
  */
@@ -62,7 +63,7 @@ $iconeCoche = (string) ob_get_clean();
   <div class="bienvenue__actions">
     <a class="bouton-secondaire bienvenue__pasvu" href="<?= e($suivant) ?>" data-bienvenue-pasvu>Pas vu<span class="sr"> : <?= e($nom) ?></span></a>
 <?php partial('suivi/formulaire', [
-    'action' => '/suivi/vu/', 'retour' => $suivant, 'js' => false, 'classe' => 'bienvenue__vu',
+    'action' => '/suivi/vu/', 'retour' => $suivant, 'js' => false, 'classe' => 'bienvenue__vu', 'quand' => true, 'quandEnLigne' => true,
     'champs' => ['media' => $media, 'id' => (int) $titre['tmdb_id'], 'portee' => $media === 'film' ? 'film' : 'serie'],
     'bouton' => 'bouton-vu bouton-vu--grand',
     'contenu' => $iconeCoche . 'Vu<span class="sr"> : ' . e($nom) . '</span>',

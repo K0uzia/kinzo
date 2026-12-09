@@ -28,6 +28,9 @@ use App\Suivi\Suivi;
 <?php if (($demande['le'] ?? null) !== null): ?>
     <input type="hidden" name="le" value="<?= e((string) $demande['le']) ?>">
 <?php endif ?>
+<?php if (($demande['quand'] ?? null) !== null): ?>
+    <input type="hidden" name="quand" value="<?= e((string) $demande['quand']) ?>">
+<?php endif ?>
     <button class="bouton" type="submit"><?= e((string) $question['bouton']) ?></button>
     <a class="lien" href="<?= e($retour) ?>">Non, annuler</a>
   </form>

@@ -48,12 +48,14 @@ final class Profils
 
     /**
      * Derniers titres vus (un titre une fois, à sa date la plus récente), avec ce que le cache des fiches en dit.
-     * Un titre sorti du cache (TMDB injoignable depuis 6 mois) est passé.
+     * Un titre sorti du cache (TMDB injoignable depuis 6 mois) est passé. vu_le vide : son dernier visionnage est sans date
+     * (import, « Je ne sais plus », décision du 2026-12-09), aucun jour n'est affiché.
      * @return list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, vu_le: string}>
      */
     public static function derniersVus(int $membre, int $nombre = self::GALERIE): array
     {
-        $lignes = Db::run('SELECT v.media, v.tmdb_id, MAX(v.vu_le) AS dernier FROM visionnages v WHERE v.membre_id = ?'
+        $date = \App\Suivi\Durees::marquesSansDate() ? 'MAX(CASE WHEN v.date_inconnue = 0 THEN v.vu_le END)' : 'MAX(v.vu_le)';
+        $lignes = Db::run('SELECT v.media, v.tmdb_id, MAX(v.vu_le) AS dernier, ' . $date . ' AS date FROM visionnages v WHERE v.membre_id = ?'
             . ' GROUP BY v.media, v.tmdb_id ORDER BY dernier DESC LIMIT ' . (int) ($nombre * 3), [$membre])->fetchAll();
         $sortie = [];
         foreach ($lignes as $l) {
@@ -69,7 +71,7 @@ final class Profils
                 'titre' => (string) $o['titre'],
                 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null,
                 'annee' => $o['annee'] !== null ? (int) $o['annee'] : null,
-                'vu_le' => (string) $l['dernier'],
+                'vu_le' => $l['date'] === $l['dernier'] ? (string) $l['dernier'] : '',
             ];
             if (count($sortie) === $nombre) {
                 break;

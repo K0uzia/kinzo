@@ -221,7 +221,7 @@ final class SuiviController
      * Demande de coche validée, ou null. Entiers seulement, portée cohérente avec le genre d'œuvre ; jour du visionnage
      * facultatif (le), une vraie date entre 1900 et aujourd'hui.
      * @param array<mixed> $src
-     * @return ?array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, revu: bool, cle: string, le: ?string}
+     * @return ?array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, revu: bool, cle: string, le: ?string, quand: ?string}
      */
     public static function demande(array $src): ?array
     {
@@ -248,6 +248,11 @@ final class SuiviController
         if ($le !== '' && !self::jourPasse($le)) {
             return null;
         }
+        // « Vu quand ? » (décision du 2026-12-09) : coche en lot et film seulement ; un épisode seul reste daté de maintenant.
+        $quand = self::champ($src, 'quand');
+        if ($quand !== '' && (!isset(Suivi::QUAND[$quand]) || $portee === 'episode')) {
+            return null;
+        }
         return [
             'media' => $media,
             'tmdb' => (int) $id,
@@ -257,6 +262,7 @@ final class SuiviController
             'revu' => self::champ($src, 'revu') === '1',
             'cle' => $cle,
             'le' => $le !== '' ? $le : null,
+            'quand' => $quand !== '' ? $quand : null,
         ];
     }
 
@@ -291,7 +297,7 @@ final class SuiviController
                 $d ??= [];
                 throw HttpException::redirect('/suivi/revu/?' . http_build_query(array_filter([
                     'media' => $d['media'] ?? null, 'id' => $d['tmdb'] ?? null, 'portee' => $d['portee'] ?? null,
-                    'saison' => $d['saison'] ?? null, 'episode' => $d['episode'] ?? null, 'le' => $d['le'] ?? null, 'retour' => $retour,
+                    'saison' => $d['saison'] ?? null, 'episode' => $d['episode'] ?? null, 'le' => $d['le'] ?? null, 'quand' => $d['quand'] ?? null, 'retour' => $retour,
                 ], static fn ($v): bool => $v !== null)));
             case 'deja':
                 if ($json) {

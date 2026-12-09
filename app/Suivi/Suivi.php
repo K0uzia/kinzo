@@ -33,6 +33,11 @@ final class Suivi
     public const STATUTS = ['a_voir' => 'À voir', 'en_cours' => 'En cours', 'vu' => 'Vu', 'pause' => 'En pause', 'abandon' => 'Abandonné'];
     public const STATUTS_FILM = ['a_voir', 'vu', 'abandon'];
     public const PORTEES = ['film', 'episode', 'saison', 'serie'];
+    /**
+     * « Vu quand ? » d'une coche en lot (décision du 2026-12-09) : maintenant ; à la sortie (date de diffusion de chaque
+     * épisode, date de sortie d'un film, jamais dans le futur ; sans date connue : sans date) ; sans date (date_inconnue).
+     */
+    public const QUAND = ['aujourdhui' => 'Aujourd\'hui', 'sortie' => 'À la sortie des épisodes', 'inconnu' => 'Je ne sais plus'];
     /** Délai d'annulation tenu par le serveur (F27) ; à l'écran, « Annuler » reste jusqu'à l'action suivante, sans délai. */
     public const ANNULATION_SECONDES = 600;
     public const DUREE_DEFAUT = ['film' => 100, 'serie' => 45, 'anime' => 24];
@@ -226,9 +231,10 @@ final class Suivi
     /**
      * Coche (F7, F8, F29). $d : media, tmdb, portee (film, episode, saison, serie), saison, episode, revu, cle,
      * le (facultatif : jour du visionnage AAAA-MM-JJ, déjà validé ; aujourd'hui par défaut), sans_date (facultatif : import
-     * sans date dans l'export, visionnage marqué date_inconnue, hors des périodes).
+     * sans date dans l'export, visionnage marqué date_inconnue, hors des périodes), quand (facultatif, coche en lot : « Vu
+     * quand ? », QUAND ; décision du 2026-12-09).
      * Résultat : etat = ok, deja (double envoi), confirmer (« Tu l'as revu ? »), introuvable, refuse.
-     * @param array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, revu: bool, cle: string, le?: ?string, sans_date?: bool} $d
+     * @param array{media: string, tmdb: int, portee: string, saison: ?int, episode: ?int, revu: bool, cle: string, le?: ?string, sans_date?: bool, quand?: ?string} $d
      * @return array<string, mixed>
      */
     public static function cocher(int $membre, array $d, bool $simuler = false): array
@@ -256,7 +262,7 @@ final class Suivi
                     if ($d['portee'] !== 'episode' && is_string($ep['date_diffusion']) && $ep['date_diffusion'] > date('Y-m-d')) {
                         continue;
                     }
-                    $cibles[] = ['saison' => $n, 'episode' => (int) $ep['numero']];
+                    $cibles[] = ['saison' => $n, 'episode' => (int) $ep['numero'], 'date' => $ep['date_diffusion']];
                 }
             }
             if ($cibles === []) {
@@ -274,7 +280,8 @@ final class Suivi
                     if ($fois > 0 && !$d['revu']) {
                         throw new Confirmer('Tu l\'as revu ?', 'Oui, je l\'ai revu (' . self::ordinal($fois + 1) . ' fois)', $titre . ' est déjà dans tes films vus.');
                     }
-                    self::visionnage($membre, 'film', $d['tmdb'], null, null, $fois + 1, $d['le'] ?? null, $action, !empty($d['sans_date']));
+                    [$le, $sansDate] = self::jour($d, $oeuvre['date_sortie'] ?? null);
+                    self::visionnage($membre, 'film', $d['tmdb'], null, null, $fois + 1, $le, $action, $sansDate);
                     self::poser($membre, 'film', $d['tmdb'], 'vu', 1, $fois + 1);
                     return ['message' => $fois > 0 ? $titre . ' : vu ' . ($fois + 1) . ' fois.' : $titre . ' : vu.', 'recharger' => false];
                 }
@@ -297,7 +304,8 @@ final class Suivi
                     $nouvelles = $cibles;
                 }
                 foreach ($nouvelles as $c) {
-                    self::visionnage($membre, 'serie', $d['tmdb'], $c['saison'], $c['episode'], $passage, $d['le'] ?? null, $action, !empty($d['sans_date']));
+                    [$le, $sansDate] = self::jour($d, $c['date'] ?? null);
+                    self::visionnage($membre, 'serie', $d['tmdb'], $c['saison'], $c['episode'], $passage, $le, $action, $sansDate);
                 }
                 self::poser($membre, 'serie', $d['tmdb'], 'en_cours', $passage, $fois);
                 $etat = self::etatSerie($membre, $oeuvre, false);
@@ -588,6 +596,35 @@ final class Suivi
     private static function doublon(\PDOException $e): bool
     {
         return (string) $e->getCode() === '23000' || str_contains($e->getMessage(), 'UNIQUE');
+    }
+
+    /**
+     * Réponse cochée d'avance à « Vu quand ? » : « Je ne sais plus » pour une série de plus d'une saison (rattrapage d'un
+     * long historique), sinon « Aujourd'hui » (film, saison, série d'une saison).
+     */
+    public static function quandParDefaut(string $portee, int $tmdb): string
+    {
+        if ($portee !== 'serie') {
+            return 'aujourdhui';
+        }
+        $n = Db::run('SELECT nb_saisons FROM oeuvres WHERE media = ? AND tmdb_id = ?', ['serie', $tmdb])->fetchColumn();
+        return is_numeric($n) && (int) $n > 1 ? 'inconnu' : 'aujourdhui';
+    }
+
+    /**
+     * Jour d'un visionnage et marque « sans date », d'après la demande ($d : le, sans_date, quand) et la date de sortie de
+     * l'épisode ou du film. @param array<string, mixed> $d @return array{0: ?string, 1: bool}
+     */
+    private static function jour(array $d, mixed $sortie): array
+    {
+        if (!empty($d['sans_date']) || ($d['quand'] ?? null) === 'inconnu') {
+            return [$d['le'] ?? null, true];
+        }
+        if (($d['quand'] ?? null) === 'sortie') {
+            $ok = is_string($sortie) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $sortie) === 1 && $sortie >= '1900-01-01' && $sortie <= date('Y-m-d');
+            return $ok ? [$sortie, false] : [null, true];
+        }
+        return [$d['le'] ?? null, false];
     }
 
     /** $le : jour choisi (AAAA-MM-JJ) ; vu à midi ce jour-là, ou maintenant si c'est aujourd'hui ou rien. */

@@ -16,10 +16,20 @@
  * sur le titre, comme le serveur ne l'afficherait plus : suivi.js le cache et montre « Dans Ma liste » posé juste avant).
  * bool $siComplet (« Tout vu » de la recherche : suivi.js le cache quand la série est finie, plus rien à cocher).
  * Après une action rechargée, « Annuler » s'affiche juste après le formulaire du bouton utilisé (App\Suivi\Geste).
+ * « Vu quand ? » (décision du 2026-12-09) : posé d'office sur une coche en lot (/suivi/vu/, saison ou série entière),
+ * et sur demande ($quand, « Vu » d'un film de Remplir ma liste). Choix coché d'avance : Suivi::quandParDefaut. Sans
+ * JavaScript, boutons radio dans le formulaire ; avec, suivi.js les montre dans la fenêtre commune des formulaires
+ * (data-fenetre-titre : fenetre-formulaire.php posée par le gabarit) au moment d'envoyer. bool $quandEnLigne : question
+ * toujours dans la carte (Remplir ma liste, un titre à la fois : une fenêtre par titre ralentirait tout).
  */
 use App\Core\Csrf;
 use App\Suivi\Geste;
 use App\Suivi\Suivi;
+
+$portee = (string) ($champs['portee'] ?? '');
+$avecQuand = $action === '/suivi/vu/' && (in_array($portee, ['saison', 'serie'], true) || !empty($quand));
+$quandEnLigne = !empty($quandEnLigne);
+$quandDefaut = $avecQuand ? Suivi::quandParDefaut($portee, (int) ($champs['id'] ?? 0)) : null;
 
 $classe = isset($classe) && is_string($classe) ? $classe : '';
 $etiquette = isset($etiquette) && is_string($etiquette) ? $etiquette : null;
@@ -43,6 +53,15 @@ $cible = Geste::cible($action, $champs, !empty($suivant), $lieu);
 <?php endif ?>
 <?php if ($lieu !== ''): ?>
 <input type="hidden" name="lieu" value="<?= e($lieu) ?>">
+<?php endif ?>
+<?php if ($avecQuand): ?>
+<fieldset class="suivi-quand<?= $quandEnLigne ? ' suivi-quand--en-ligne' : '' ?>"<?= $quandEnLigne ? '' : ' data-suivi-quand data-fenetre-titre="Vu quand ?"' ?>>
+  <legend class="suivi-quand__question">Vu quand ?</legend>
+<?php foreach (Suivi::QUAND as $valeur => $libelle): ?>
+  <label class="suivi-quand__choix"><input type="radio" name="quand" value="<?= e($valeur) ?>"<?= $valeur === $quandDefaut ? ' checked' : '' ?>> <?= e($valeur === 'sortie' && $portee === 'film' ? 'À sa sortie' : $libelle) ?></label>
+<?php endforeach ?>
+  <p class="p10-sous suivi-quand__aide">Je ne sais plus : compté dans tes totaux, pas dans les périodes.</p>
+</fieldset>
 <?php endif ?>
 <button class="<?= e($bouton) ?>" type="submit"<?= $etiquette !== null ? ' aria-label="' . e($etiquette) . '"' : '' ?>><?= $contenu ?></button>
 <?php if ($date !== null): ?>
