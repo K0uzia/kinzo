@@ -76,8 +76,15 @@ $heros = !empty($heros);
 // Fenêtre du compte : visiteur, hors des pages du compte (leurs formulaires sont déjà dans la page).
 $fenetreCompte = $compte === null && empty($erreur) && !str_starts_with($chemin, \App\Membre\MembreMails::chemin(''));
 // Récap ouvert par un lien secret (/recap/{jeton}/) : le jeton ne part jamais dans une autre adresse (connexion, inscription).
-$retourPage = str_starts_with($chemin, \App\Recap\Liens::CHEMIN) ? null : \App\Membre\MembreController::retour(\App\Suivi\SuiviController::retourCourant());
-if ($fenetreCompte) {
+$lienSecret = str_starts_with($chemin, \App\Recap\Liens::CHEMIN);
+$retourPage = $lienSecret ? null : \App\Membre\MembreController::retour(\App\Suivi\SuiviController::retourCourant());
+// Même page : feuille et scripts de la fenêtre du compte demandés au premier survol, focus ou clic d'un lien vers le compte
+// (fenetre-compte-geste.js), pas avec elle (récap déjà lourd, objectif de 100 Ko par page).
+$compteAuClic = [];
+if ($fenetreCompte && $lienSecret) {
+    $compteAuClic = ['data-compte-feuille' => asset('/assets/css/espace-membre.css'), 'data-compte-scripts' => asset('/assets/js/mot-de-passe.js') . ' ' . asset('/assets/js/fenetre-compte.js')];
+    $scripts[] = '/assets/js/fenetre-compte-geste.js';
+} elseif ($fenetreCompte) {
     $styles[] = '/assets/css/espace-membre.css';
     $scripts[] = '/assets/js/mot-de-passe.js';
     $scripts[] = '/assets/js/fenetre-compte.js';
@@ -297,7 +304,7 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 </nav>
 <?php endif ?>
 <?php partial('recherche/fenetre') ?>
-<?php if ($fenetreCompte) { partial('membre/fenetre', ['retour' => $retourPage]); } ?>
+<?php if ($fenetreCompte) { partial('membre/fenetre', ['retour' => $retourPage, 'auClic' => $compteAuClic]); } ?>
 <?php // Formulaires de contexte en fenêtre (décision du 2026-12-08) : une fenêtre par page, dès qu'un volet s'y ouvre. ?>
 <?php if ($compte && str_contains((string) $content, 'data-fenetre-titre')) { partial('fenetre-formulaire'); } ?>
 </body>

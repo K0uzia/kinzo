@@ -325,6 +325,9 @@ $ok(!str_contains($html, 'data-recap-ouvrir') && !str_contains($html, 'data-reca
     'lien : en lecture, sans partage de l\'image ni du lien, sans l\'ami le plus compatible ni la meilleure note');
 $ok(str_contains($html, 'href="/compte/connexion/"') && !str_contains($html, 'retour=%2Frecap%2F') && !str_contains($html, 'value="/recap/'),
     'lien : le jeton ne part dans aucune autre adresse (connexion, inscription sans « retour »)');
+$ok(str_contains($html, 'data-compte-fenetre') && preg_match('#data-compte-scripts="[^"]*/mot-de-passe\.js[^"]*/fenetre-compte\.js#', $html) === 1 && str_contains($html, '/fenetre-compte-geste.js')
+    && preg_match('#<script src="[^"]*/(?:fenetre-compte|mot-de-passe)\.js#', $html) === 0 && preg_match('#<link rel="stylesheet" href="[^"]*/espace-membre\.css#', $html) === 0,
+    'lien : fenêtre du compte dans la page, sa feuille et ses scripts demandés au premier geste (objectif de 100 Ko)');
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
 $ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : un visiteur sur /@alex/recap/2026/, même 404 qu\'un pseudo inconnu');
 foreach (['', 'abc', str_repeat('a', 24), substr($jeton1, 0, 23), $jeton1 . 'x', '..%2F..%2Fetc', strtoupper($jeton1) === $jeton1 ? strtolower($jeton1) : strtoupper($jeton1)] as $faux) {

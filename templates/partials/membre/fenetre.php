@@ -8,17 +8,19 @@
  * (erreur, « Regarde tes e-mails ») : reprise dans la fenêtre par site.js ; sans JavaScript, la vraie page.
  * Croix hors du corps qui défile : toujours visible sur téléphone. Sans JavaScript, ce dialog n'est jamais ouvert.
  * @var ?string $retour page affichée (chemin local déjà validé par MembreController::retour), rendue après la connexion
+ * @var array<string, string> $auClic feuille et scripts de la fenêtre chargés au premier geste (layout.php, site.js)
  */
 use App\Core\FormGuard;
 use App\Membre\MembreMails as M;
 
 $retour = isset($retour) && is_string($retour) && $retour !== '/' ? $retour : null;
 $champRetour = $retour !== null ? '<input type="hidden" name="retour" value="' . e($retour) . '">' : '';
+$auClic = isset($auClic) && is_array($auClic) ? $auClic : [];
 ob_start();
 partial('icone', ['nom' => 'fermer']);
 $fermer = (string) ob_get_clean();
 ?>
-<dialog class="fenetre fenetre--compte" id="fenetre-compte" aria-labelledby="fc-titre-connexion" data-compte-fenetre>
+<dialog class="fenetre fenetre--compte" id="fenetre-compte" aria-labelledby="fc-titre-connexion" data-compte-fenetre<?php foreach ($auClic as $nom => $valeur): ?> <?= e((string) $nom) ?>="<?= e((string) $valeur) ?>"<?php endforeach ?>>
   <button class="icone-bouton fenetre__fermer" type="button" data-fenetre-fermer aria-label="Fermer"><?= $fermer ?></button>
   <div class="fenetre__corps">
     <section class="fenetre__vue" data-compte-vue="connexion" data-page="<?= e(M::chemin('connexion/')) ?>" aria-labelledby="fc-titre-connexion">
