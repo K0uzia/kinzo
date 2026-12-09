@@ -431,4 +431,8 @@
       })
       .catch(normal);
   });
+
+  // Retour arrière servi par le cache de l'historique (Chromium y garde aussi les pages no-store) : la page date d'avant
+  // ce qui a changé ailleurs (titre coché sur sa fiche) ; ses zones sont relues, compteurs et affiches à jour.
+  window.addEventListener('pageshow', (e) => { if (e.persisted && hautes(document).length) rafraichir({}); });
 })();

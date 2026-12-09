@@ -44,7 +44,7 @@ use App\Social\Amis;
 Migrator::run();
 $router = require dirname(__DIR__) . '/app/routes.php';
 
-/** Films 600 à 604 (horreur : 600, 601, 602 ; familial : 603 ; drame : 604), série 300 (comédie), anime 400. */
+/** Films 600 à 610 (horreur : 600, 601, 602 ; familial : 603, 605 à 610 ; drame : 604), série 300 (comédie), anime 400. */
 final class SourceDefis implements Source
 {
     public function collection(int $id): ?array { return null; }
@@ -55,7 +55,7 @@ final class SourceDefis implements Source
     public function connus(string $media): array { return ['results' => []]; }
     public function film(int $id): ?array
     {
-        $genres = [600 => [27, 'Horreur'], 601 => [27, 'Horreur'], 602 => [27, 'Horreur'], 603 => [10751, 'Familial'], 604 => [18, 'Drame']][$id] ?? null;
+        $genres = [600 => [27, 'Horreur'], 601 => [27, 'Horreur'], 602 => [27, 'Horreur'], 603 => [10751, 'Familial'], 604 => [18, 'Drame']][$id] ?? ($id >= 605 && $id <= 610 ? [10751, 'Familial'] : null);
         return $genres === null ? null : ['id' => $id, 'title' => 'Film ' . $id, 'release_date' => '2015-01-01', 'runtime' => 90, 'genres' => [['id' => $genres[0], 'name' => $genres[1]]], 'original_language' => 'en'];
     }
     public function serie(int $id): ?array
@@ -478,6 +478,41 @@ $html = $favorisBen();
 $ok(str_contains($html, '>Mes favoris</h1>') && !str_contains($html, $public['adresse']) &&!str_contains(App\Communaute\Blocs::profil(['id' => $ben, 'pseudo' => 'ben', 'visibilite' => 'amis'], $ben), $public['adresse']) && Favoris::est($ben, 'defi', $public['id']),
     'favori : défi devenu privé retiré de Mes favoris et du profil d\'un autre, sans être effacé');
 Defis::modifier($ana, $public['id'], ['nom' => 'Frissons', 'visibilite' => 'public', 'sur_profil' => '1']);
+
+// ---------------------------------------------------------------- retour sur /defis/ après une coche faite sur une fiche
+// Cas signalé le 2026-12-09 : deux films familiaux cochés sur leur fiche, ouverte depuis une affiche de /defis/ ; au retour
+// arrière, Chromium rendait la page gardée dans son historique (no-store compris) : « 2 sur 6 », mêmes affiches. Le serveur
+// relit bien la progression et les idées ; zones.js relit les zones d'une page ainsi restaurée.
+$eve = Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['eve@exemple.org', 'eve', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now(), 'public']);
+foreach (range(605, 610) as $f) {
+    Catalogue::film($f);
+    Db::run('UPDATE oeuvres SET affiche = ? WHERE media = ? AND tmdb_id = ?', ['/f' . $f . '.jpg', 'film', $f]);
+}
+MembreAuth::deconnexion();
+$ok($connecter('eve'), 'compte eve connecté');
+$famille = Defis::creer($eve, ['nom' => 'En famille', 'genre' => 'familial', 'objectif' => '6', 'visibilite' => 'prive'] + $base1)['defi'];
+$voir($eve, 'film', 603, now());
+$pageDefis = static function () use ($get, $appeler): string {
+    $get('/defis/');
+    [$html, $e] = $appeler([D::class, 'index']);
+    return $e === null ? $html : '';
+};
+$html = $pageDefis();
+$carte = $zones($html)['defis-rejoints'] ?? '';
+$ok($famille !== null && str_contains($carte, 'defi-carte__chiffre">1<') && str_contains($carte, '>Film 605<') && str_contains($carte, '>Film 606<') && !str_contains($carte, '>Film 609<'),
+    'retour sur /defis/ : avant les coches, 1 sur 6, affiches des films familiaux pas encore vus (605 et 606 en tête)');
+$voir($eve, 'film', 605, now());
+$voir($eve, 'film', 606, now());
+$html = $pageDefis();
+$carte = $zones($html)['defis-rejoints'] ?? '';
+$ok(str_contains($carte, 'defi-carte__chiffre">3<') && !str_contains($carte, '>Film 605<') && !str_contains($carte, '>Film 606<') && str_contains($carte, '>Film 609<') && str_contains($carte, '>Film 610<'),
+    'retour sur /defis/ : page relue après deux coches, 3 sur 6, les deux films vus remplacés par d\'autres idées');
+$zonesJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/zones.js');
+$ok(preg_match('#src="/assets/[a-z/]*js/zones\.js#', $html) === 1 && str_contains($zonesJs, "window.addEventListener('pageshow', (e) => { if (e.persisted && hautes(document).length) rafraichir({}); });"),
+    'retour sur /defis/ : compteur et affiches dans une zone, relue par zones.js quand le navigateur rend la page depuis son historique');
+MembreAuth::deconnexion();
+$ok($connecter('ben'), 'compte ben reconnecté');
 
 // ---------------------------------------------------------------- routes, export, suppression
 $ok($router->has('/defis/') && $router->has('/defis/x/') && $router->has('/suivi/defis/rejoindre/', 'POST') && !$router->has('/suivi/defis/rejoindre/') && $router->has('/suivi/defis/creer/', 'POST'), 'routes : pages et envois en POST seulement');
