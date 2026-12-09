@@ -23,7 +23,8 @@ final class Affiches
 {
     /**
      * format => [colonne de la base, largeur, taille TMDB], par largeur croissante dans chaque colonne. a240 et f300 :
-     * vignettes de téléphone (100 à 128 px affichés en densité 2), entre deux tailles de TMDB. a1140 : haut plein cadre
+     * vignettes de téléphone (100 à 128 px affichés en densité 2), entre deux tailles de TMDB. e400 : miniature d'épisode
+     * d'une grille de trois cartes (17 à 31 rem) en densité 1, au lieu de e600. a1140 : haut plein cadre
      * d'un téléphone de 360 à 390 px en densité 2 (environ 1 130 px utiles). f1440 : haut plein cadre d'un écran de
      * 1 290 à 1 440 px (au lieu de f1920).
      */
@@ -45,6 +46,7 @@ final class Affiches
         'f2560' => ['fond', 2560, 'original'],
         'e185' => ['image', 185, 'w185'],
         'e300' => ['image', 300, 'w300'],
+        'e400' => ['image', 400, 'original'],
         'e600' => ['image', 600, 'original'],
     ];
     /**
@@ -63,10 +65,12 @@ final class Affiches
     public const FOND = ['f780', 'f1280', 'f1920', 'f2560'];
     /** Image 16:9 d'une carte, de la vignette de téléphone (8 rem) à la carte large d'un grand écran. */
     public const FOND_CARTE = ['f300', 'f480', 'f780', 'f1280'];
-    /** Miniature 16:9 d'un épisode (still_path de TMDB), de 6,5 à 8 rem affichés, densité 2 comprise. */
-    public const EPISODE = ['e185', 'e300'];
-    /** Miniature de l'épisode suivant, en grand (toute la carte d'un téléphone, 42 % d'une carte plus large) : jusqu'à 600 px. */
-    public const EPISODE_GRAND = ['e185', 'e300', 'e600'];
+    /**
+     * Miniature 16:9 d'un épisode (still_path de TMDB), en grand sur toute la liste (demande du 2026-12-09) : de 42 % d'une
+     * carte de téléphone à toute la largeur d'une carte en grille (17 à 31 rem), densité 2 comprise : jusqu'à 600 px
+     * (e400 ajouté entre e300 et e600 par completer).
+     */
+    public const EPISODE = ['e185', 'e300', 'e600'];
     /** genre => table (liste blanche : son nom entre dans le SQL). personne : photo de la distribution (formats portrait) ;
      * image : fond ou affiche supplémentaire d'une fiche ; episode : miniature d'un épisode (formats e*, colonne image,
      * réservés à ce genre). */

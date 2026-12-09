@@ -470,11 +470,11 @@ $ok(!str_contains($html, 'image.tmdb.org') && !str_contains($html, 'themoviedb.o
 $_SERVER['REQUEST_URI'] = '/serie/95396/';
 [$html] = $appeler(static fn () => O::serie('95396'));
 $ok(str_contains($html, 'Titre caché') && str_contains($html, '&lt;script&gt;') && !str_contains($html, '<script>alert'), 'fiche série : titres cachés par défaut, texte de TMDB échappé');
-$ok(preg_match('#<li class="episode episode--suivant"[^>]*>(?:(?!</li>).)*?srcset="[^"]+e600\.webp[^"]+" sizes="\(min-width: 62rem\) 14rem#s', $html) === 1
-    && substr_count($html, 'e600.webp') === 1, 'fiche série : miniature de l\'épisode suivant en grand (jusqu\'à 600 px), les autres en petit');
-$ok(preg_match('#<div class="episode__vignette episode__vignette--image episode__vignette--cachee" aria-hidden="true"><img src="/images/episode/\d+/e185\.webp\?v=[0-9a-f]{8}" srcset="[^"]+e300\.webp[^"]+" sizes="[^"]+" alt="" width="300" height="169" loading="lazy"#', $html) === 1
+$ok(preg_match('#<li class="episode episode--suivant"[^>]*>(?:(?!</li>).)*?srcset="[^"]+e400\.webp[^"]+e600\.webp[^"]+" sizes="92px" data-sizes="\(min-width: 116\.28rem\) 30\.83rem, [^"]*\(min-width: 62rem\) 27\.75rem, [^"]*calc\(100vw - 3\.5rem\)"#s', $html) === 1,
+    'fiche série : miniatures en grand (jusqu\'à 600 px, largeur des colonnes de la grille), celle de l\'épisode suivant sur toute la carte d\'un téléphone');
+$ok(preg_match('#<div class="episode__vignette episode__vignette--image episode__vignette--cachee" aria-hidden="true"><img src="/images/episode/\d+/e185\.webp\?v=[0-9a-f]{8}" srcset="[^"]+e300\.webp[^"]+" sizes="92px" data-sizes="[^"]+" alt="" width="300" height="169" loading="lazy"#', $html) === 1
     && str_contains($html, '<div class="episode__vignette" aria-hidden="true"><span class="episode__num">02</span></div>'),
-    'fiche série : miniature d\'un épisode pas vu floutée (classe), chargée à l\'approche, cadre réservé ; sans image, le numéro seul');
+    'fiche série : miniature d\'un épisode pas vu floutée (classe), chargée à l\'approche en 185 px (vraie taille dans data-sizes, posée à l\'ouverture), cadre réservé ; sans image, le numéro seul');
 $ok(str_contains($html, '<p class="episode__ligne"><span class="episode__suivre">À suivre</span>'), 'fiche série : étiquettes, durée et date sur une ligne au-dessus du titre (aucune colonne fixe à côté)');
 $_SERVER['REQUEST_URI'] = '/film/438631/';
 $galerie = View::capture('oeuvres/morceaux/details', ['oeuvre' => Catalogue::film(438631), 'riche' => ['images' => [['id' => 5, 'fond' => '/autre.jpg', 'affiche' => null], ['id' => 6, 'fond' => null, 'affiche' => '/aff.jpg']]]]);

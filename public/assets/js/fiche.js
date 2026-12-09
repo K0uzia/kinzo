@@ -97,6 +97,15 @@
     import(lien.closest('[data-galerie]').dataset.galerie).then((m) => m.ouvrir(lien)).then((ok) => ok || vers(), vers);
   });
 
+  // Miniature floutée servie en petit (episodes.php, data-sizes) : volet de l'épisode ouvert (« Afficher », clic, coche),
+  // sa vraie taille ; le navigateur prend alors la copie nette qui convient. L'événement toggle ne remonte pas : capture.
+  document.addEventListener('toggle', (e) => {
+    const volet = e.target;
+    if (!(volet instanceof HTMLDetailsElement) || !volet.open || !volet.matches('.episode__cache')) return;
+    const img = volet.closest('.episode')?.querySelector('img[data-sizes]');
+    if (img) img.sizes = img.dataset.sizes;
+  }, true);
+
   // Choix d'une saison sur la fiche ([data-fiche-saisons], serie.php) : la fiche reste ouverte, seule la zone des
   // épisodes est relue (saisons.js, module demandé au premier choix, jamais avec la page) ; l'adresse suit (?saison=n,
   // retour arrière : la saison d'avant). Clic modifié, module ou relecture en échec : le lien mène à la page de la saison.

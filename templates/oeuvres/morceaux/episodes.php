@@ -4,8 +4,9 @@
  * Épisodes d'une saison avec leur coche (F7, F26, F29), refonte du 2026-12-06 (docs/maquettes/fiches.md, point 3).
  * Une carte par épisode : coche (premier élément, ordre du clavier), miniature 16:9 avec le numéro (le numéro en grand
  * sans image), puis une ligne d'étiquettes « À suivre » (épisode suivant, déplacée par suivi.js avec la classe
- * episode--suivant) et « À venir » (pas encore diffusé), durée et date, et dessous le titre. Rien en colonne fixe à
- * côté du titre : un titre long ou un résumé ouvert agrandit sa carte vers le bas seulement (oeuvres.css).
+ * episode--suivant) et « À venir » (pas encore diffusé), durée et date, et dessous le titre. Disposition (oeuvres.css,
+ * demande du 2026-12-09) : miniature en grand en haut de la carte, grille de deux ou trois cartes par rangée sur un
+ * écran large ; miniature à gauche sur téléphone ; un résumé ouvert agrandit sa rangée vers le bas seulement.
  * Anti-spoiler : titre et résumé des épisodes jamais vus cachés par défaut, « Afficher » par épisode (details, sans
  * JavaScript) ; le texte caché est remplacé par « Titre caché », jamais seulement flouté. Épisodes déjà vus : titre visible.
  * Miniature (image de l'épisode chez TMDB, copiée par Affiches, chargée à l'approche) : nette pour un épisode déjà vu,
@@ -28,6 +29,12 @@ $inscription = isset($inscription) && is_string($inscription) ? $inscription : n
 $titreOeuvre = isset($titreOeuvre) && is_string($titreOeuvre) ? $titreOeuvre : '';
 $pageVisiteur = $inscription !== null ? App\Membre\MembreController::retour(current_path()) : null;
 $suivant = $inscription === null ? ($suivi['suivant'] ?? null) : null; // visiteur : aucun « À suivre »
+// Largeur affichée des miniatures, recopiée de oeuvres.css : liste (largeur du conteneur principal) en trois colonnes dès
+// 76,75 rem d'écran, deux dès 36 rem, carte de 0,75 rem de marge intérieure, 1,5 rem entre les colonnes ; sur téléphone,
+// 42 % de la carte, sauf l'épisode suivant (toute la carte). Formats jusqu'à 600 px : nets en densité 2.
+$sizesGrille = '(min-width: 116.28rem) 30.83rem, (min-width: 76.75rem) calc((86vw - 3rem) / 3 - 1.5rem), (min-width: 69.77rem) calc((86vw - 1.5rem) / 2 - 1.5rem), (min-width: 62rem) 27.75rem, (min-width: 36rem) calc((100vw - 3.5rem) / 2 - 1.5rem), ';
+$sizesCarte = $sizesGrille . 'calc(42vw - 1.5rem)';
+$sizesSuivant = $sizesGrille . 'calc(100vw - 3.5rem)';
 $aujourdhui = date('Y-m-d');
 ob_start();
 partial('icone', ['nom' => 'coche']);
@@ -52,10 +59,16 @@ $iconeCoche = (string) ob_get_clean();
         $vuPassage !== null ? 'vu le ' . Format::date(substr((string) $vuPassage, 0, 10)) : Format::date($date),
     ]));
     $classes = 'episode' . ($vuPassage !== null ? ' episode--vu' : '') . ($estSuivant ? ' episode--suivant' : '') . ($avenir ? ' episode--avenir' : '');
-    // Épisode suivant : miniature en grand (oeuvres.css), toute la carte sur un téléphone, 42 % de la carte au-delà.
-    $image = isset($ep['id']) ? Affiches::attributs('episode', (int) $ep['id'], $estSuivant ? Affiches::EPISODE_GRAND : Affiches::EPISODE, is_string($ep['image'] ?? null) ? $ep['image'] : null,
-        $estSuivant ? '(min-width: 62rem) 14rem, (min-width: 32rem) calc(40vw - 1rem), calc(100vw - 3.5rem)' : '8rem') : null;
+    // Miniature floutée (épisode pas vu) : copie de 185 px (sizes de 92 px, densité 2 comprise), le flou n'en montre pas
+    // plus ; sa vraie taille dans data-sizes, posée par fiche.js quand le volet s'ouvre (« Afficher », clic, coche).
+    // Sans JavaScript, une miniature révélée reste celle de 185 px, agrandie.
+    $sizes = $estSuivant ? $sizesSuivant : $sizesCarte;
+    $cachee = !$dejaVu && isset($ep['id']) && is_string($ep['image'] ?? null);
+    $image = isset($ep['id']) ? Affiches::attributs('episode', (int) $ep['id'], Affiches::EPISODE, is_string($ep['image'] ?? null) ? $ep['image'] : null, $cachee ? '92px' : $sizes) : null;
     $cachee = $image !== null && !$dejaVu;
+    if ($cachee && str_contains($image, ' srcset="')) {
+        $image .= ' data-sizes="' . e($sizes) . '"';
+    }
 ?>
   <li class="<?= $classes ?>" data-duree="<?= $duree ?? (int) $dureeDefaut ?>" data-episode="<?= e($k) ?>">
 <?php if ($inscription !== null): ?>

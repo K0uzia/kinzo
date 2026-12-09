@@ -309,6 +309,10 @@
 .journal__date { font-weight: 700; }
 .saisons-choix__liste { position: relative; display: flex; gap: var(--space-2); margin-bottom: var(--space-4); padding-block: var(--space-1); scrollbar-width: thin; overflow-x: auto; }
 .saisons-choix--grille .saisons-choix__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); margin-bottom: 0; overflow: visible; }
+/* Grille (plus de 7 saisons) : la pastille garde la largeur de sa case, un nom long (« Épisodes spéciaux ») passe à la
+   ligne ; la barre (100 % de la colonne) reste dans la pastille au lieu de suivre le nom hors de la case. */
+.saisons-choix--grille .saison-pastille { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.saisons-choix--grille .saison-pastille__nom { flex-wrap: wrap; white-space: normal; }
 .saison-pastille {
   display: grid;
   gap: 0.25rem;
@@ -358,18 +362,21 @@
 .fiche-heros .saison-progression { gap: var(--space-1); margin: 0; }
 
 /* Trois classes : passent devant site.css et suivi.css (posé après pour un compte). */
-/* Carte d'épisode : coche, miniature 16:9 (numéro dessus), puis étiquettes, durée et date, et le titre dessous. Les cartes
-   d'une rangée ne s'étirent pas (align-items: start) : un résumé ouvert agrandit la sienne seule, vers le bas ; rien en
-   colonne fixe à côté du titre, qui prend toute la largeur restante. Aucun trait entre les épisodes : l'espace entre les
-   cartes les sépare (un filet à 3:1 sur chaque carte chargeait la liste). */
+/* Carte d'épisode (demande du 2026-12-09 : miniatures en grand sur toute la liste). Carte en colonne : miniature 16:9
+   sur toute la largeur (numéro dessus), puis la coche avec les étiquettes, la durée et la date, puis le titre. Liste de
+   34 rem et plus : grille de cartes en colonne, deux par rangée, trois dès 66 rem ; une rangée prend la hauteur de sa plus
+   haute carte (résumé ouvert), les autres s'étirent avec elle (aucun vide sous une carte, rien ne change de colonne).
+   Liste de 20 à 34 rem (téléphone) : carte en ligne, miniature à gauche (42 % de la carte), coche et étiquettes à côté,
+   titre dessous à côté de la miniature ; l'épisode suivant y reste en colonne, miniature sur toute la largeur. Liste de
+   moins de 20 rem (texte très agrandi) : cartes en colonne. Aucun trait entre les épisodes : l'espace les sépare. */
 .fiche-episodes .episodes--fiche { container: episodes / inline-size; display: grid; align-items: start; gap: var(--space-3); border-top: 0; }
 .fiche-episodes .episodes--fiche .episode {
-  --vignette: 8rem;
-  grid-template-columns: var(--target) var(--vignette) minmax(0, 1fr);
+  grid-template-columns: var(--target) minmax(0, 1fr);
   align-items: start;
+  align-content: start;
   gap: var(--space-2) var(--space-3);
   min-height: 0;
-  padding: 0.75rem 1rem 0.75rem 0.75rem;
+  padding: 0.75rem;
   border: 1px solid transparent;
   border-radius: var(--radius-grand);
   background: color-mix(in srgb, var(--color-text) 3%, transparent);
@@ -377,9 +384,19 @@
 }
 .fiche-episodes .episodes--fiche .episode:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .fiche-episodes .episodes--fiche .episode--suivant { border-color: color-mix(in srgb, var(--color-marque-sur-fond) 55%, transparent); background: color-mix(in srgb, var(--color-marque) 10%, transparent); }
-.fiche-episodes .episodes--fiche .episode > .geste { grid-column: 3 / -1; order: 1; margin: 0; }
-/* Coche centrée sur la miniature. */
-.fiche-episodes .episodes--fiche .episode__coche { margin-top: max(0px, (var(--vignette) * 0.5625 - var(--target)) / 2); }
+.fiche-episodes .episodes--fiche .episode__vignette { grid-area: 1 / 1 / 2 / -1; }
+.fiche-episodes .episodes--fiche .episode__coche { grid-area: 2 / 1; }
+.fiche-episodes .episodes--fiche .episode__corps { display: contents; }
+.fiche-episodes .episodes--fiche .episode__ligne { grid-area: 2 / 2; align-self: center; }
+.fiche-episodes .episodes--fiche :is(.episode__corps > :not(.episode__ligne), .episode > .geste) { grid-column: 1 / -1; }
+.fiche-episodes .episodes--fiche .episode > .geste { order: 1; margin: 0; }
+@container episodes (min-width: 20rem) and (max-width: 33.99rem) {
+  .fiche-episodes .episodes--fiche .episode:not(.episode--suivant) { grid-template-columns: minmax(0, 42%) var(--target) minmax(0, 1fr); }
+  .fiche-episodes .episodes--fiche .episode:not(.episode--suivant) .episode__vignette { grid-area: 1 / 1 / 3 / 2; }
+  .fiche-episodes .episodes--fiche .episode:not(.episode--suivant) .episode__coche { grid-area: 1 / 2; }
+  .fiche-episodes .episodes--fiche .episode:not(.episode--suivant) .episode__ligne { grid-area: 1 / 3; }
+  .fiche-episodes .episodes--fiche .episode:not(.episode--suivant) :is(.episode__corps > :not(.episode__ligne), .geste) { grid-column: 2 / -1; }
+}
 .episode__vignette {
   position: relative;
   display: grid;
@@ -439,15 +456,14 @@
 .fiche-episodes .episodes--fiche :is(.case--faite, .case:hover) .ico { scale: 1; }
 .fiche-episodes .episodes--fiche .episode--suivant .case:not(.case--faite) { border-color: var(--color-marque-sur-fond); }
 .fiche-episodes .episodes--fiche .episode--suivant :focus-visible { outline-color: color-mix(in srgb, var(--color-focus) 85%, var(--color-text)); }
-/* Grand écran : épisodes sur deux colonnes (trois au-delà de 96 rem), lus de gauche à droite (01 02, 03 04), dans
-   l'ordre du clavier ; une ligne pleine largeur laissait un grand vide entre le titre et la durée. Une rangée prend la
-   hauteur de son plus haut épisode (résumé ouvert) : rien ne change de colonne. Texte agrandi : la largeur en rem
-   baisse, une seule colonne. */
+/* Colonnes de la liste, lues de gauche à droite (01 02 03, 04 05 06) dans l'ordre du clavier : deux dès 34 rem, trois
+   dès 66 rem (conteneur de la même largeur que la liste ; une requête de conteneur ne règle pas le conteneur lui-même).
+   Texte agrandi : la largeur en rem baisse, moins de colonnes. */
 .fiche-episodes > .conteneur { container: fiche-episodes / inline-size; }
-@container fiche-episodes (min-width: 60rem) {
-  .fiche-episodes .episodes--fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); }
+@container fiche-episodes (min-width: 34rem) {
+  .fiche-episodes .episodes--fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--space-4); }
 }
-@container fiche-episodes (min-width: 96rem) {
+@container fiche-episodes (min-width: 66rem) {
   .fiche-episodes .episodes--fiche { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* Le lien vers la page de la saison s'aligne sur le bouton « Tout cocher » (même hauteur), pas sur le milieu du
@@ -557,41 +573,10 @@
   .liees[data-onglets-pret] .fiche-tete--petite { display: none; }
   .liees__onglet { padding-inline: 0.875rem; font-size: var(--step--1); }
 }
-/* Carte de moins de 40 rem (téléphone ; deux colonnes jusqu'à 82 rem de liste, trois colonnes) : coche, miniature et
-   ligne des étiquettes en haut ; titre et résumé dessous, sur toute la largeur de la carte (jamais une colonne de
-   quelques mots). Colonnes de la liste : container fiche-episodes plus haut, même largeur que la liste. */
-@container episodes (max-width: 39.99rem) or ((min-width: 60rem) and (max-width: 81.99rem)) or (min-width: 96rem) {
-  .fiche-episodes .episodes--fiche .episode__corps { display: contents; }
-  .fiche-episodes .episodes--fiche .episode__ligne { grid-column: 3; align-self: center; }
-  .fiche-episodes .episodes--fiche .episode__corps > :not(.episode__ligne), .fiche-episodes .episodes--fiche .episode > .geste { grid-column: 1 / -1; }
-}
-@container episodes (max-width: 34rem) {
-  .fiche-episodes .episodes--fiche .episode { --vignette: 6.5rem; padding-inline: 0.5rem 0.75rem; }
-  .fiche-episodes .episodes--fiche .episode__num { font-size: var(--step-1); }
-}
-/* Texte très agrandi : coche et étiquettes en haut, miniature dessous (bornée), puis le titre. */
-@container episodes (max-width: 18rem) {
-  .fiche-episodes .episodes--fiche .episode { grid-template-columns: var(--target) minmax(0, 1fr); }
-  .fiche-episodes .episodes--fiche .episode__coche { grid-area: 1 / 1; margin-top: 0; }
-  .fiche-episodes .episodes--fiche .episode__ligne { grid-area: 1 / 2; }
-  .fiche-episodes .episodes--fiche .episode__vignette { grid-area: 2 / 1 / 3 / -1; width: min(100%, 12rem); }
-}
-/* Épisode suivant (le prochain à regarder) : miniature en grand (42 % de la carte), étiquettes et titre à côté, centrés
-   sur elle. Liste de moins de 30 rem (téléphone, texte agrandi) : coche et étiquettes en haut, miniature sur toute la
-   largeur de la carte, titre dessous. */
-.fiche-episodes .episodes--fiche .episode--suivant { grid-template-columns: var(--target) minmax(var(--vignette), 42%) minmax(0, 1fr); }
-.fiche-episodes .episodes--fiche .episode--suivant .episode__coche { align-self: center; margin-top: 0; }
-.fiche-episodes .episodes--fiche .episode--suivant .episode__corps { display: flex; grid-column: 3; align-self: center; }
+/* Épisode suivant (le prochain à regarder) : mis en avant par son cadre, son fond, l'étiquette « À suivre », son numéro
+   aux couleurs de la marque et un titre plus grand ; sur téléphone, seule carte en colonne (miniature sur toute la largeur). */
 .fiche-episodes .episodes--fiche .episode--suivant .episode__titre { font-size: var(--step-1); }
 .fiche-episodes .episodes--fiche .episode--suivant .episode__vignette:not(.episode__vignette--image) .episode__num { font-size: var(--step-3); }
-@container episodes (max-width: 29.99rem) {
-  .fiche-episodes .episodes--fiche .episode--suivant { grid-template-columns: var(--target) minmax(0, 1fr); }
-  .fiche-episodes .episodes--fiche .episode--suivant .episode__coche { grid-area: 1 / 1; }
-  .fiche-episodes .episodes--fiche .episode--suivant .episode__corps { display: contents; }
-  .fiche-episodes .episodes--fiche .episode--suivant .episode__ligne { grid-area: 1 / 2; align-self: center; }
-  .fiche-episodes .episodes--fiche .episode--suivant .episode__vignette { grid-area: 2 / 1 / 3 / -1; width: 100%; }
-  .fiche-episodes .episodes--fiche .episode--suivant .episode__corps > :not(.episode__ligne) { grid-column: 1 / -1; }
-}
 /* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
    projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en
    cascade ; le panneau « Ton suivi » arrive en dernier. Au premier affichage seulement : jamais dans la zone relue après
