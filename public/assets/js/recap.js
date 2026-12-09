@@ -17,7 +17,8 @@
 // les lecteurs d'écran du début à la fin.
 // Dernier écran : image PNG (story 1080 x 1920 ou carré 1080 x 1080) dessinée dans un canvas avec les polices et
 // l'affiche servies par Kinzo, partagée par l'API Web Share du navigateur (aucun script ni bouton tiers, aucun lien vers
-// le récap, réservé aux comptes), sinon téléchargée, avec un texte court à copier.
+// le récap, réservé aux comptes), sinon téléchargée, avec un texte court à copier (recap-partage.js, chargé à la
+// demande).
 // Sans JavaScript : les écrans restent les uns sous les autres (recap.css).
 (() => {
   const racine = document.querySelector('[data-recap]:not([data-recap-pret])');
@@ -608,268 +609,21 @@
   });
 
   // ------------------------------------------------------------ image à partager ou à télécharger
+  // Dessin de l'image et fenêtre du partage : module recap-partage.js (data-partage-module), demandé à l'arrivée sur le
+  // dernier écran ou au premier clic sur « Partager l'image », jamais avec la page.
   function preparerImage() { if (image) image.preparer().catch(() => null); }
   const fin = ecrans[dernier];
   const fenetre = racine.querySelector('[data-recap-partage]');
   if (fenetre) fenetre.addEventListener('close', () => { fenetreFermee = performance.now(); });
   const ouvrir = fin.querySelector('[data-recap-ouvrir]');
-  image = (() => {
-    if (!fenetre || typeof fenetre.showModal !== 'function' || !('toBlob' in HTMLCanvasElement.prototype)) return null;
-    const bPartager = fenetre.querySelector('[data-recap-partager]');
-    const bImage = fenetre.querySelector('[data-recap-image]');
-    const bCopier = fenetre.querySelector('[data-recap-copier]');
-    const choix = fenetre.querySelector('.recap-format');
-    const statut = fenetre.querySelector('[data-recap-statut]');
-    const apercu = fenetre.querySelector('[data-recap-apercu]');
-    const cadre = fenetre.querySelector('[data-recap-apercu-cadre]');
-    const d = fin.dataset;
-    let peutPartager = false;
-    try { peutPartager = typeof File === 'function' && !!navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(8)], 'essai.png', { type: 'image/png' })] }); } catch { peutPartager = false; }
-    const peutCopier = !!(navigator.clipboard && navigator.clipboard.writeText);
+  if (fenetre && typeof fenetre.showModal === 'function' && 'toBlob' in HTMLCanvasElement.prototype) {
+    let partage = null;
+    const quitterPlein = () => { if (plein && document.exitFullscreen) { plein = false; document.exitFullscreen().catch(() => null); } };
+    const chargerPartage = () => partage || (partage = import(fenetre.dataset.partageModule)
+      .then((m) => m.partage({ racine, fin, fenetre, quitterPlein }), (x) => { partage = null; throw x; }));
     ouvrir.hidden = false;
-    // Un seul bouton principal : Partager quand le navigateur sait partager un fichier, sinon Télécharger (avec le
-    // texte à copier pour accompagner l'image).
-    if (peutPartager) {
-      bPartager.hidden = false;
-      bImage.className = 'bouton-secondaire';
-    } else bCopier.hidden = !peutCopier;
-
-    const format = () => (choix.querySelector('input:checked') || {}).value === 'carre' ? 'carre' : 'story';
-    const nomFichier = (f) => 'kinzo-recap-' + racine.dataset.annee + (f === 'carre' ? '-carre' : '') + '.png';
-    // Texte court qui accompagne l'image : aucun lien vers le récap (il demande un compte), l'adresse du site seule.
-    const texteCourt = () => {
-      const parts = [d.heures + " devant l'écran"];
-      const films = Number(d.films);
-      const eps = Number(d.episodes);
-      if (films) parts.push(films + (films > 1 ? ' films' : ' film'));
-      if (eps) parts.push(eps + (eps > 1 ? ' épisodes' : ' épisode'));
-      const liste = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0];
-      return d.entete + ' sur Kinzo : ' + liste + '.' + (d.site ? ' ' + d.site : '');
-    };
-
-    const couleur = (nom) => getComputedStyle(fin).getPropertyValue(nom).trim();
-    const charger = (src) => new Promise((ok) => {
-      if (!src) { ok(null); return; }
-      const img = new Image();
-      img.onload = () => ok(img);
-      img.onerror = () => ok(null);
-      img.src = src;
-    });
-    // Texte sur une largeur donnée : taille réduite jusqu'à ce qu'il tienne.
-    const ajuster = (ctx, t, graisse, taille, famille, largeur) => {
-      let s = taille;
-      do { ctx.font = `${graisse} ${s}px ${famille}`; s -= 4; } while (ctx.measureText(t).width > largeur && s > 24);
-    };
-    // Texte trop long même à la plus petite taille : coupé avec des points de suspension (jamais sur les perforations).
-    const couper = (ctx, t, largeur) => {
-      if (ctx.measureText(t).width <= largeur) return t;
-      let s = t;
-      while (s.length > 1 && ctx.measureText(s + '…').width > largeur) s = s.slice(0, -1);
-      return s.trimEnd() + '…';
-    };
-    const arrondi = (ctx, x, y, l, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, l, h, r); };
-
-    // Mise en page des deux formats : même ordre (marque, titre, affiche et chiffres, billet, adresse), à l'échelle.
-    const MISE = {
-      story: { h: 1920, logo: [96, 92, 72], marque: [52, 150], entete: [120, 300], pseudo: [44, 370], affiche: [96, 440, 520, 780], cx: 660, col: 324, valeur: 96, lignes: [540, 720, 900], podium: 1050, billet: [1320, 360], site: [32, 1840] },
-      carre: { h: 1080, logo: [96, 64, 60], marque: [44, 112], entete: [92, 214], pseudo: [34, 266], affiche: [96, 312, 320, 480], cx: 456, col: 528, valeur: 84, lignes: [392, 522, 652], podium: 0, billet: [836, 184], site: [26, 1054] },
-    };
-    const dessiner = async (f) => {
-      const m = MISE[f];
-      const titres = '"Oswald", sans-serif';
-      const corps = '"Source Sans 3", sans-serif';
-      await Promise.all(['700 100px Oswald', '400 40px "Source Sans 3"', '700 40px "Source Sans 3"'].map((x) => document.fonts.load(x).catch(() => null)));
-      const [affiche, logo] = await Promise.all([charger(d.affiche), charger('/assets/kinzo-mark.svg')]);
-      let podium = [];
-      try { podium = JSON.parse(d.podium || '[]'); } catch { /* sans podium */ }
-      const fond = couleur('--r-fond');
-      const encre = couleur('--r-texte');
-      const ambre = couleur('--r-accent');
-      const surface = couleur('--r-surface');
-      const c = document.createElement('canvas');
-      c.width = 1080;
-      c.height = m.h;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = fond;
-      ctx.fillRect(0, 0, 1080, m.h);
-      // Pellicule : une colonne de perforations sur chaque bord.
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = encre;
-      for (let y = 18; y < m.h; y += 56) { arrondi(ctx, 16, y, 22, 32, 7); ctx.fill(); arrondi(ctx, 1042, y, 22, 32, 7); ctx.fill(); }
-      ctx.globalAlpha = 1;
-      ctx.textBaseline = 'alphabetic';
-      const [lx, ly, lt] = m.logo;
-      if (logo) ctx.drawImage(logo, lx, ly, lt, lt);
-      ctx.fillStyle = ambre;
-      ctx.font = `700 ${m.marque[0]}px ${titres}`;
-      ctx.fillText('KINZO', logo ? lx + lt + 18 : lx, m.marque[1]);
-      ctx.fillStyle = encre;
-      ajuster(ctx, d.entete, 700, m.entete[0], titres, 888);
-      ctx.fillText(couper(ctx, d.entete, 888), 96, m.entete[1]);
-      ctx.font = `400 ${m.pseudo[0]}px ${corps}`;
-      ctx.globalAlpha = 0.8;
-      ctx.fillText(d.pseudo, 96, m.pseudo[1]);
-      ctx.globalAlpha = 1;
-      // Affiche du titre le plus regardé, sinon un cadre aux couleurs de Kinzo.
-      const [ax, ay, al, ah] = m.affiche;
-      ctx.save();
-      arrondi(ctx, ax, ay, al, ah, 24);
-      ctx.clip();
-      if (affiche) ctx.drawImage(affiche, ax, ay, al, ah);
-      else { ctx.fillStyle = surface; ctx.fillRect(ax, ay, al, ah); }
-      ctx.restore();
-      // Chiffres (et podium, en story) à droite de l'affiche.
-      const ligne = (valeur, libelle, y) => {
-        ctx.fillStyle = ambre;
-        ajuster(ctx, valeur, 700, m.valeur, titres, m.col);
-        ctx.fillText(couper(ctx, valeur, m.col), m.cx, y);
-        ctx.fillStyle = encre;
-        ctx.font = `400 34px ${corps}`;
-        ctx.fillText(libelle, m.cx, y + 46);
-      };
-      ligne(d.films, Number(d.films) > 1 ? 'films' : 'film', m.lignes[0]);
-      ligne(d.episodes, Number(d.episodes) > 1 ? 'épisodes' : 'épisode', m.lignes[1]);
-      if (d.genre) ligne(d.genre, 'genre n° 1', m.lignes[2]);
-      if (m.podium && podium.length) {
-        ctx.fillStyle = ambre;
-        ctx.font = `700 34px ${corps}`;
-        ctx.fillText('Les plus regardés', m.cx, m.podium);
-        podium.slice(0, 3).forEach((t, i) => {
-          ctx.fillStyle = ambre;
-          ctx.font = `700 40px ${titres}`;
-          ctx.fillText(String(i + 1), m.cx, m.podium + 60 + i * 56);
-          ctx.fillStyle = encre;
-          ajuster(ctx, t, 600, 34, corps, 288 * 1.25);
-          ctx.fillText(couper(ctx, t, 288), m.cx + 36, m.podium + 60 + i * 56);
-        });
-      }
-      // Le temps, en très grand, sur un billet perforé ; les jours sur le talon (cotes du billet story, à l'échelle).
-      const [by, bh] = m.billet;
-      const k = bh / 360;
-      ctx.fillStyle = surface;
-      arrondi(ctx, 96, by, 888, bh, 28);
-      ctx.fill();
-      ctx.fillStyle = fond;
-      ctx.beginPath(); ctx.arc(96, by + bh / 2, 28 * Math.max(k, 0.7), 0, Math.PI * 2); ctx.arc(984, by + bh / 2, 28 * Math.max(k, 0.7), 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = encre;
-      ctx.globalAlpha = 0.3;
-      ctx.setLineDash([14, 12]);
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(700, by + 40 * k); ctx.lineTo(700, by + bh - 40 * k); ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = ambre;
-      ajuster(ctx, d.heures, 700, Math.round(190 * k), titres, 500);
-      ctx.fillText(d.heures, 150, by + 220 * k);
-      ctx.fillStyle = encre;
-      ctx.font = `400 ${Math.round(40 * Math.max(k, 0.8))}px ${corps}`;
-      ctx.fillText("devant l'écran", 150, by + 290 * k);
-      ctx.textAlign = 'center';
-      ctx.font = `400 ${Math.round(34 * Math.max(k, 0.8))}px ${corps}`;
-      ctx.fillText('soit', 842, by + 140 * k);
-      ctx.fillStyle = ambre;
-      const [nb, ...unite] = String(d.jours).split(/[\s ]+/);
-      ajuster(ctx, nb, 700, Math.round(110 * k), titres, 230);
-      ctx.fillText(nb, 842, by + 245 * k);
-      ctx.fillStyle = encre;
-      ctx.font = `400 ${Math.round(34 * Math.max(k, 0.8))}px ${corps}`;
-      ctx.fillText(unite.join(' '), 842, by + 300 * k);
-      ctx.textAlign = 'left';
-      ctx.globalAlpha = 0.7;
-      ctx.font = `400 ${m.site[0]}px ${corps}`;
-      if (d.site) ctx.fillText(d.site, 96, m.site[1]);
-      ctx.globalAlpha = 1;
-      return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error('canvas'))), 'image/png'));
-    };
-    // Images préparées d'avance (arrivée sur le dernier écran, changement de format) : le partage part dans le geste
-    // de l'utilisateur, sans attente que certains navigateurs refuseraient.
-    const pretes = new Map();
-    const preparer = (f = format()) => {
-      if (!pretes.has(f)) pretes.set(f, dessiner(f).catch((err) => { pretes.delete(f); throw err; }));
-      return pretes.get(f);
-    };
-    const dire = (t) => { statut.textContent = t; };
-    const occupe = async (bouton, travail) => {
-      if (bouton.hasAttribute('data-recap-occupe')) return;
-      bouton.setAttribute('data-recap-occupe', '');
-      bouton.setAttribute('aria-disabled', 'true');
-      try { await travail(); } finally {
-        bouton.removeAttribute('data-recap-occupe');
-        bouton.removeAttribute('aria-disabled');
-      }
-    };
-    const telecharger = async () => {
-      const f = format();
-      const blob = await preparer(f);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = nomFichier(f);
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-    };
-
-    // Aperçu : l'image même qui sera partagée ou téléchargée, à la taille de la fenêtre.
-    let urlApercu = '';
-    const montrer = async () => {
-      const f = format();
-      cadre.dataset.format = f;
-      try {
-        const blob = await preparer(f);
-        if (format() !== f) return;
-        if (urlApercu) URL.revokeObjectURL(urlApercu);
-        urlApercu = URL.createObjectURL(blob);
-        apercu.src = urlApercu;
-        apercu.alt = 'Aperçu de l\'image, format ' + (f === 'carre' ? 'carré' : 'story');
-        apercu.hidden = false;
-      } catch {
-        apercu.hidden = true;
-        dire('L\'image n\'a pas pu être préparée. Une capture d\'écran fera l\'affaire.');
-      }
-    };
-    ouvrir.addEventListener('click', () => {
-      dire('');
-      // La fenêtre s'ouvre hors du plein écran du navigateur (le récap reste en plein cadre) : sinon Firefox garde la
-      // première pression sur Échap pour sortir de son plein écran, et la fenêtre ne se ferme pas.
-      if (plein && document.exitFullscreen) { plein = false; document.exitFullscreen().catch(() => null); }
-      fenetre.showModal();
-      montrer();
-    });
-    choix.addEventListener('change', () => { dire(''); montrer(); });
-    bPartager.addEventListener('click', () => occupe(bPartager, async () => {
-      dire('');
-      try {
-        const f = format();
-        const blob = await preparer(f);
-        await navigator.share({ files: [new File([blob], nomFichier(f), { type: 'image/png' })], title: d.entete, text: texteCourt() });
-        dire('Image partagée.');
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        dire(err && err.name === 'NotAllowedError'
-          ? 'Ton navigateur a refusé le partage : appuie encore une fois, ou télécharge l\'image.'
-          : 'Le partage n\'a pas marché : télécharge l\'image, puis publie-la depuis ta galerie.');
-      }
-    }));
-    bImage.addEventListener('click', () => occupe(bImage, async () => {
-      dire('Image en préparation…');
-      try {
-        await telecharger();
-        dire(peutCopier && !peutPartager ? 'Image téléchargée. Copie le texte pour l\'accompagner.' : 'Image téléchargée.');
-      } catch {
-        dire('L\'image n\'a pas pu être préparée. Une capture d\'écran fera l\'affaire.');
-      }
-    }));
-    bCopier.addEventListener('click', () => occupe(bCopier, async () => {
-      try {
-        await navigator.clipboard.writeText(texteCourt());
-        dire('Texte copié : colle-le sous ton image.');
-      } catch {
-        dire('Le texte n\'a pas pu être copié : ' + texteCourt());
-      }
-    }));
-    return { preparer };
-  })();
+    image = { preparer: () => chargerPartage().then((p) => p.preparer()) };
+    ouvrir.addEventListener('click', () => { chargerPartage().then((p) => p.ouvrir(), () => null); });
+  }
   if (courant === dernier) preparerImage();
 })();

@@ -356,7 +356,7 @@ $miroir = false;
       data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
       data-titre="<?= e((string) ($fin['tete']['titre'] ?? '')) ?>"<?php if (($fin['tete']['oeuvre_id'] ?? null) !== null && ($u = Affiches::url('oeuvre', (int) $fin['tete']['oeuvre_id'], 'a500', $fin['tete']['affiche'])) !== null): ?> data-affiche="<?= e($u) ?>"<?php endif ?>>
       <div class="recap-fin__ticket" data-recap-cascade>
-      <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="<?= e(asset('/assets/kinzo-mark.svg')) ?>" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
+      <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="/assets/kinzo-mark.svg" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
       <div class="recap-fin__corps">
 <?= $affiche($fin['tete'], 'recap-fin__affiche', '(orientation: landscape) and (min-width: 48rem) 20vw, 45vw') ?>
         <dl class="recap-fin__chiffres" data-recap-cascade>
@@ -390,7 +390,7 @@ $miroir = false;
   <p class="recap__compteur" hidden aria-hidden="true" data-recap-compteur></p>
   <button class="recap__fleche recap__fleche--suiv" type="button" hidden data-recap-suiv><span>Suivant</span><?php partial('icone', ['nom' => 'chevron']) ?></button>
   <p class="sr" aria-live="polite" data-recap-annonce></p>
-  <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-recap-partage>
+  <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-partage-module="<?= e(asset('/assets/js/recap-partage.js')) ?>" data-recap-partage>
     <div class="recap-partage__haut">
       <h2 class="fenetre__titre" id="rp-titre"><?= $moi ? 'Partager ton récap' : 'Partager le récap de ' . e($pseudo) ?></h2>
       <button class="icone-bouton" type="button" data-fenetre-fermer aria-label="Fermer"><?php partial('icone', ['nom' => 'fermer']) ?></button>
