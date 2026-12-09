@@ -17,8 +17,11 @@
  * puis les premiers pas (partials/membre/premiers-pas, App\Suivi\PremiersPas : remplir, ajouter un ami, importer),
  * cochés au fur et à mesure ; ensuite, pendant les 30 premiers jours du compte, sous « À cocher » jusqu'aux trois faits.
  * Des titres vus (ou en pause) mais rien en cours : « Rien en cours ».
- * Zones (data-zone-json, zones.js) : « À cocher » et « Cette semaine », tenues à jour par le JSON d'une coche (cartes,
- * data-suivi-semaine) ; relues au serveur seulement quand il ne suffit pas (série finie, bilan qui apparaît).
+ * Zones (zones.js) : « À cocher » et « Cette semaine » (data-zone-json) tenues à jour tout de suite par le JSON d'une
+ * coche (cartes, data-suivi-semaine) ; « Reprendre » sans data-zone-json : la page est relue après chaque coche, la série
+ * cochée dans « À cocher » devient la plus récente et monte dans le haut, comme au rechargement.
+ * Lien « avec tes amis » vers Ce soir : seulement avec un ami. Récap de l'année : pas pendant les premiers pas d'un compte
+ * neuf (rien à raconter), sauf après un import.
  * @var string $pseudo @var string $retour
  * @var list<array{oeuvre: array<string, mixed>, raison: string}> $pourToi
  * @var list<array{oeuvre: array<string, mixed>, etat: array<string, mixed>}> $encours
@@ -63,7 +66,7 @@ ob_start();
     $champ = static fn (string $nom): string => ' data-suivi-champ="' . $nom . '" data-suivi-oeuvre="' . e($cleOeuvre) . '"';
     $affiche = Affiches::attributs('oeuvre', (int) $o['id'], Affiches::AFFICHE_PETITE, is_string($o['affiche']) ? $o['affiche'] : null, '3rem');
 ?>
-<div class="heros-reprendre" data-zone="reprendre" data-zone-json>
+<div class="heros-reprendre" data-zone="reprendre">
   <a class="heros-reprendre__lien" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>">
     <span class="affiche affiche--<?= e((string) $o['type']) ?> heros-reprendre__affiche"><?php if ($affiche !== null): ?><img <?= $affiche ?> alt="" width="92" height="138" decoding="async"><?php endif ?></span>
     <span class="heros-reprendre__texte"><span class="heros-reprendre__sur">Reprendre</span><span class="heros-reprendre__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?></span><span class="heros-reprendre__suivant"><span class="insecable"<?= $champ('code') ?>><?= e($s['code']) ?></span><?php if ((int) $reprendre['etat']['reste'] > 0): ?> · <span class="insecable"<?= $champ('reste') ?>><?= e(Suivi::reste((int) $reprendre['etat']['reste'])) ?></span><?php endif ?></span></span>
@@ -77,8 +80,10 @@ ob_start();
 </div>
 <?php endif ?>
 <p class="heros__intro">Trouvés d'après ce que tu regardes, jamais un titre déjà dans ta liste.</p>
+<?php if (!$sansAmi): ?>
 <p><a class="lien-fleche" href="/ce-soir/">Que regarder ce soir avec tes amis<?= $iconeChevron ?></a></p>
-<?= App\Recap\Recap::raccourci($iconeChevron) ?>
+<?php endif ?>
+<?= $premiersPas === null || $premiersPas['importer'] ? App\Recap\Recap::raccourci($iconeChevron) : '' ?>
 <?php endif ?>
 <?php
 $accroche = (string) ob_get_clean();

@@ -289,10 +289,13 @@ main:has(.heros__pellicule)::after {
   }
 }
 /* Scène très étroite en rem (texte agrandi à 200 % sur téléphone) : les commandes tiennent dans la largeur, le
-   numéro passe au-dessus de « sur 5 ». Jamais à taille normale (20 rem dès 320 px). */
+   numéro passe au-dessus de « sur 5 ». Jamais à taille normale (20 rem dès 320 px). « Ajouter à Ma liste » : marges
+   intérieures réduites, l'icône et le mot le plus long tiennent dans le bouton (Firefox : « Ajouter » débordait de 10 px
+   sur la marge intérieure). */
 @container heros (max-width: 15rem) {
   .heros__commandes { gap: 0.75rem; }
   .heros__position { grid-auto-flow: row; }
+  .heros__actions .bouton-secondaire { padding-inline: 0.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .heros__bouton { transition: none; } }
 

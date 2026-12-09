@@ -385,9 +385,18 @@ Suivi::cocher($lea, $d('film', 500, 'film'));
 $html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => []] + Suivi::accueil($lea));
 $ok(!str_contains($html, 'Par quoi tu commences ?') && str_contains($html, 'Rien en cours ni à voir') && str_contains($html, 'Ton titre est rangé dans Ma liste') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, 'href="/liste/"'), 'accueil : un film vu, rien en cours ni à voir, jamais l\'état « liste vide »');
 $pas = App\Suivi\PremiersPas::accueil($lea);
+$html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => [], 'premiersPas' => $pas, 'sansAmi' => true] + Suivi::accueil($lea));
+$ok($pas === ['remplir' => false, 'ami' => false, 'importer' => false] && str_contains($html, '0 sur 3 fait') && str_contains($html, '<h3 class="premiers-pas__nom">Remplir ma liste</h3>')
+    && !str_contains($html, 'avec tes amis') && !str_contains($html, 'Ton récap'),
+    'premiers pas : un seul titre (celui gardé du visiteur) ne remplit pas la liste ; sans ami ni historique, ni « Ce soir avec tes amis » ni récap');
+foreach ([501, 502, 503, 504] as $i) {
+    Db::run('INSERT INTO suivis (membre_id, media, tmdb_id, statut, maj_le) VALUES (?, ?, ?, ?, ?)', [$lea, 'film', $i, 'a_voir', now()]);
+}
+$pas = App\Suivi\PremiersPas::accueil($lea);
 $html = View::capture('suivi/accueil', ['pseudo' => 'lea', 'retour' => '/', 'pourToi' => [], 'premiersPas' => $pas, 'sansAmi' => false] + Suivi::accueil($lea));
 $ok($pas === ['remplir' => true, 'ami' => false, 'importer' => false] && str_contains($html, '1 sur 3 fait') && substr_count($html, 'premiers-pas__pas--fait') === 1,
-    'premiers pas : remplir coché dès un titre suivi, ami et importer restent à faire');
+    'premiers pas : remplir coché à ' . App\Suivi\PremiersPas::TITRES . ' titres suivis, ami et importer restent à faire');
+Db::run('DELETE FROM suivis WHERE membre_id = ? AND tmdb_id IN (501, 502, 503, 504)', [$lea]);
 App\Social\Amis::demander($lea, 'alex');
 $ok(App\Suivi\PremiersPas::faits($lea)['ami'], 'premiers pas : « Ajouter un ami » coché dès la demande envoyée');
 Db::run('DELETE FROM amities');

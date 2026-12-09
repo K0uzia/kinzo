@@ -124,7 +124,7 @@ final class PagesController
                 }
             }
         }
-        self::page('suivi/bienvenue', 'Bienvenue', ['/assets/css/liste.css', '/assets/css/suivi.css'], [
+        self::page('suivi/bienvenue', 'Remplir ma liste', ['/assets/css/liste.css', '/assets/css/suivi.css'], [
             'titre' => $rang !== null ? $titres[$rang - 1] : null,
             'rang' => $rang,
             'total' => $total,

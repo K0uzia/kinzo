@@ -1,9 +1,11 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Bienvenue (F21, P7 ; maquette docs/maquettes/bienvenue.md) : les titres les plus connus un par un, « Vu » ou « Pas vu ».
+ * Remplir ma liste (page /bienvenue/, F21, P7 ; maquette docs/maquettes/bienvenue.md ; même nom dans le fil d'Ariane,
+ * l'onglet, le plan du site et les premiers pas) : les titres les plus connus un par un, « Vu » ou « Pas vu ».
  * « Vu » est un vrai POST vers /suivi/vu/ (film vu, ou série cochée en entier) qui revient sur le titre suivant ; « Pas vu »
- * est un lien vers le titre suivant ; « Passer » mène à la fin. Avec JavaScript, flèche droite = Vu, flèche gauche = Pas vu.
+ * est un lien vers le titre suivant ; « Passer » mène à la fin. Avec JavaScript (bienvenue.js), ni l'un ni l'autre ne
+ * recharge la page : seule la carte [data-bienvenue] est remplacée ; flèche droite = Vu, flèche gauche = Pas vu.
  * Sans barre d'onglets du bas (écran sans distraction).
  * @var ?array<string, mixed> $titre fiche légère du titre proposé, null à la fin @var ?int $rang @var int $total
  * @var int $dansListe titres dans la liste du membre
@@ -15,12 +17,12 @@ ob_start();
 partial('icone', ['nom' => 'coche']);
 $iconeCoche = (string) ob_get_clean();
 ?>
-<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/bienvenue/', 'Bienvenue']]]) ?>
+<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/bienvenue/', 'Remplir ma liste']]]) ?>
 <?php if ($titre === null || $rang === null): ?>
-<section class="conteneur suivi-vide bienvenue-fin" aria-labelledby="t-bienvenue">
+<section class="conteneur suivi-vide bienvenue-fin" aria-labelledby="t-bienvenue" data-bienvenue>
   <img class="suivi-vide__logo" src="/assets/kinzo-mark.svg" width="160" height="160" alt="">
 <?php if ($total === 0): ?>
-  <h1 id="t-bienvenue">Bienvenue</h1>
+  <h1 id="t-bienvenue">Remplir ma liste</h1>
   <p class="suivi-vide__texte">Les titres à proposer viennent de TMDB, qui ne répond pas pour le moment. Reviens dans un moment, ou cherche directement un titre.</p>
   <a class="bouton" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a>
 <?php else: ?>
@@ -40,7 +42,7 @@ $iconeCoche = (string) ob_get_clean();
 ?>
 <section class="conteneur bienvenue" aria-labelledby="t-bienvenue" data-bienvenue>
   <div class="bienvenue__tete">
-    <p class="bienvenue__compteur"><span class="sr">Titre </span><?= $rang ?> / <?= $total ?></p>
+    <p class="bienvenue__compteur">Remplir ma liste · <span class="sr">titre </span><?= $rang ?> / <?= $total ?></p>
     <a class="lien" href="/bienvenue/?fin=1">Passer</a>
   </div>
 <?php partial('suivi/barre', ['part' => (int) max(1, round(100 * $rang / max(1, $total))), 'oeuvre' => 'bienvenue']) ?>

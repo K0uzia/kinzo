@@ -77,7 +77,7 @@ final class LegalController
             ['Amis', [['/amis/', 'Mes amis']]],
             ['Moi', [[$profil, 'Mon profil'], ['/stats/', 'Mes stats'], [$profil . 'top/', 'Mon top 10'], ...($communaute ? [[$profil . 'listes/', 'Mes listes'], [$profil . 'favoris/', 'Mes favoris']] : []), ...$recaps]],
             ['Ton compte', [
-                [\App\Membre\MembreMails::page(), 'Réglages'], [\App\Import\ImportController::page(), 'Importer mon historique'], ['/bienvenue/', 'Choisir mes premiers titres'],
+                [\App\Membre\MembreMails::page(), 'Réglages'], [\App\Import\ImportController::page(), 'Importer mon historique'], ['/bienvenue/', 'Remplir ma liste'],
                 ...($communaute && \App\Communaute\Moderation::estAdmin($id) ? [['/admin/signalements/', 'Signalements']] : []),
             ]],
             $legal,

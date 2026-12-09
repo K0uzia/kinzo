@@ -49,7 +49,7 @@ $engagements = [
     ['Sans publicité', "Rien ne s'affiche entre toi et ta liste."],
     ['Sans pistage', 'Un seul cookie, celui qui te garde connecté. Même les affiches sont servies par Kinzo : rien ne part ailleurs.'],
     ["Tes données t'appartiennent", 'Tu les télécharges ou tu supprimes ton compte quand tu veux, depuis tes réglages.'],
-    ['Compare-toi à tes amis, bientôt', "Ton pourcentage de compatibilité avec chacun et ce que vous avez vu tous les deux : c'est la prochaine étape."],
+    ['Compare-toi à tes amis', 'Ton pourcentage de compatibilité avec chacun, ce que vous avez vu tous les deux et de quoi choisir un titre ensemble.'],
 ];
 // Graphe JSON-LD de l'accueil : le site et son éditeur, lus dans config/legal.php (mêmes faits que les mentions légales).
 $base = rtrim((string) config('legal.url', ''), '/');

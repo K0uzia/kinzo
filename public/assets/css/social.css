@@ -187,7 +187,7 @@ a.demande__pseudo:hover { text-decoration-color: currentColor; }
 .vu-avec__amis li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease); }
 .vu-avec__amis li:hover { border-color: var(--color-line-strong); }
 .vu-avec__amis li:has(input:checked) { border-color: var(--color-marque-sur-fond); }
-.vu-avec__amis input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--color-accent); }
+.vu-avec__amis input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--color-accent); }
 .vu-avec__amis label { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-3); min-height: var(--target); font-weight: 700; overflow-wrap: anywhere; cursor: pointer; }
 .vu-avec__amis .avatar { width: 2.75rem; height: 2.75rem; }
 .vu-avec__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }

@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Premiers pas d'un nouveau membre (refonte des parcours : accueil.md, @pseudo.md ; App\Suivi\PremiersPas) : trois
- * cartes dans l'ordre, chacune cochée quand elle est faite (coche et « Fait », l'adresse reste ouverte). Remplir en
- * 2 minutes en bouton plein quand $principal (profil vide) ; sur l'accueil, le bouton plein est déjà dans le haut.
+ * cartes dans l'ordre, chacune cochée quand elle est faite (coche et « Fait », l'adresse reste ouverte). Remplir ma
+ * liste (page /bienvenue/, même nom partout) : « Remplir en 2 minutes » en bouton plein quand $principal (profil vide) ;
+ * sur l'accueil, le bouton plein est déjà dans le haut.
  * Feuille premiers-pas.css demandée ici (remontée dans l'en-tête par le gabarit).
  * @var array{remplir: bool, ami: bool, importer: bool} $faits @var bool $principal @var string $titre titre de la section
  */
@@ -11,7 +12,7 @@ use App\Core\View;
 
 $principal = !empty($principal);
 $pas = [
-    'remplir' => ['/bienvenue/', 'Remplir en 2 minutes', 'Dis Vu ou Pas vu sur les titres les plus connus : ta liste se remplit toute seule.'],
+    'remplir' => ['/bienvenue/', 'Remplir ma liste', 'En 2 minutes : dis Vu ou Pas vu sur les titres les plus connus, ta liste se remplit toute seule.'],
     'ami' => ['/amis/', 'Ajouter un ami', 'Avec son pseudo : vous comparez vos goûts et trouvez quoi regarder ensemble.'],
     'importer' => [App\Import\ImportController::page(), 'Importer mon historique', 'Letterboxd, TV Time ou MyAnimeList : tout ce que tu as déjà vu arrive d\'un coup.'],
 ];
@@ -34,7 +35,7 @@ $chevron = View::capture('partials/icone', ['nom' => 'chevron']);
 <?php if ($fait): ?>
       <p class="premiers-pas__fait"><?= $coche ?>Fait<?php if ($cle !== 'remplir'): ?> · <a class="lien" href="<?= e($href) ?>"><?= $cle === 'ami' ? 'Mes amis' : 'Importer encore' ?></a><?php endif ?></p>
 <?php elseif ($cle === 'remplir' && $principal): ?>
-      <a class="bouton premiers-pas__action" href="<?= e($href) ?>"><?= e($nom) ?></a>
+      <a class="bouton premiers-pas__action" href="<?= e($href) ?>">Remplir en 2 minutes</a>
 <?php else: ?>
       <a class="lien-fleche premiers-pas__action" href="<?= e($href) ?>"><?= e($cle === 'remplir' ? 'Commencer' : ($cle === 'ami' ? 'Trouver un ami' : 'Importer')) ?><span class="sr"> : <?= e($nom) ?></span><?= $chevron ?></a>
 <?php endif ?>
