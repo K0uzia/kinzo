@@ -112,7 +112,8 @@
 .liste-titre > .geste { order: 1; margin: 0; }
 
 /* Classement des amis (F15) : rang, avatar et pseudo (lien vers le profil), titres vus ; ma ligne sur fond ambre doux. */
-.liste-genre__amis { display: grid; gap: var(--space-3); max-width: var(--measure); margin: var(--space-5) auto 0; }
+/* Largeur de la colonne (bornée à la mesure, centrée), jamais celle du tableau : il se resserre au lieu de déborder. */
+.liste-genre__amis { container-type: inline-size; display: grid; gap: var(--space-3); width: 100%; max-width: var(--measure); margin: var(--space-5) auto 0; }
 .liste-amis { width: 100%; border-collapse: collapse; }
 .liste-amis th, .liste-amis td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-line); text-align: left; }
 .liste-amis thead th { font-size: var(--step--1); color: var(--color-text-muted); }
@@ -125,6 +126,11 @@
 .liste-amis__ligne--podium .liste-amis__rang { font: 700 var(--step-2)/1 var(--font-titres); color: var(--color-text); }
 .liste-amis__ligne--premier .liste-amis__rang { color: var(--color-marque-sur-fond); }
 .liste-amis__moi { background: var(--color-marque-soft); }
+/* Colonne étroite (texte agrandi à 200 % sur téléphone) : cases resserrées, rang à sa largeur. */
+@container (max-width: 20rem) {
+  .liste-amis th, .liste-amis td { padding-inline: var(--space-1); }
+  .liste-amis__rang { width: auto; }
+}
 
 @media (max-width: 47.99rem) {
   /* Téléphone : listes commencées en rangées compactes (nom, chiffre, barre), la galerie arrive dès le deuxième écran. */
