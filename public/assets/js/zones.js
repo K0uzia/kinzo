@@ -5,7 +5,8 @@
    l'élément utilisé, focus (élément équivalent, sinon la phrase du geste), volets ouverts, saisie en cours, images déjà
    chargées. Zone data-zone-json : tenue à jour par le JSON d'une coche (suivi.js), relue seulement s'il ne suffit pas.
    Les formulaires POST d'une zone sans data-suivi (avis, top) et « Annuler » partent aussi sans rechargement : la page
-   rendue après la redirection fournit les zones. Échec ou autre page : envoi classique. Aucun script de la page relue
+   rendue après la redirection fournit les zones ; un formulaire [data-zone-seule] (cœur) n'y reprend que lui-même.
+   Échec ou autre page : envoi classique. Aucun script de la page relue
    n'est exécuté, aucun innerHTML. */
 (() => {
   'use strict';
@@ -337,6 +338,28 @@
     return cible || copie;
   }
 
+  /**
+   * Formulaire relu seul ([data-zone-seule] : cœur, bouton bascule qui ne change rien d'autre dans la page) : seul son
+   * équivalent de la page rendue après l'envoi le remplace, sans transition de vue ni autre zone relue (la fiche ne
+   * clignote plus) ; le focus revient au bouton relu (même id). false si l'équivalent manque (zones relues à la place).
+   */
+  function seul(form, doc, bouton) {
+    const cle = cleForm(form);
+    const neuf = [...doc.querySelectorAll('form[data-zone-seule]')].find((f) => cleForm(f) === cle);
+    if (!neuf) return false;
+    const copie = document.importNode(neuf, true);
+    preparer(copie, form, form);
+    copie.removeAttribute('data-relue');
+    form.replaceWith(copie);
+    const equivalent = (bouton && bouton.id && document.getElementById(bouton.id)) || copie.querySelector('[type="submit"]');
+    if (equivalent) {
+      equivalent.focus({ preventScroll: true });
+      equivalent.setAttribute('data-geste-fait', '');
+      setTimeout(() => equivalent.removeAttribute('data-geste-fait'), 400);
+    }
+    return true;
+  }
+
   window.kinzoZones = {
     /** true si une zone doit être relue ; suffit : le JSON de l'action a tout mis à jour (zones data-zone-json). */
     aRelire: (suffit) => hautes(document).some((z) => !suffit || !z.hasAttribute('data-zone-json')),
@@ -379,6 +402,7 @@
         // sans exécuter de script. lint-ok : page du même site.
         const doc = new DOMParser().parseFromString(html, 'text/html');
         form.removeAttribute('aria-busy');
+        if (form.hasAttribute('data-zone-seule') && seul(form, doc, e.submitter || null)) return null;
         if (!hautes(document).length) {
           // « Annuler » sur une page sans zones (recherche) : la ligne du titre remise en place, sans rechargement.
           const remis = remettre(form, doc);

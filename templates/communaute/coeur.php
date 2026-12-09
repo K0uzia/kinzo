@@ -8,13 +8,14 @@
  * Générique : film, serie, liste, et plus tard defi (App\Communaute\Blocs::coeur).
  * @var string $sorte @var int $id @var string $nom nom de l'objet (lu par les lecteurs d'écran) @var string $retour
  * Identifiant stable du bouton (coeur-<sorte>-<id>) : après un envoi sans rechargement, le focus y revient (zones.js).
+ * data-zone-seule : seul ce formulaire est relu après l'envoi, rien d'autre de la page ne bouge (zones.js).
  * @var bool $pose @var string $classe @var ?array{message: string, type: string} $message
  */
 use App\Core\Csrf;
 use App\Core\View;
 
 ?>
-<form class="coeur<?= $classe !== '' ? ' ' . e($classe) : '' ?>" method="post" action="/suivi/favori/">
+<form class="coeur<?= $classe !== '' ? ' ' . e($classe) : '' ?>" method="post" action="/suivi/favori/" data-zone-seule>
 <?= Csrf::field() ?>
 <input type="hidden" name="sorte" value="<?= e($sorte) ?>">
 <input type="hidden" name="id" value="<?= (int) $id ?>">
