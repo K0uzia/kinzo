@@ -69,7 +69,7 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
   <h1 id="t-liste">Ta liste est vide</h1>
   <p class="suivi-vide__texte">Deux minutes suffisent pour la remplir : dis Vu ou Pas vu sur les titres les plus connus.</p>
   <a class="bouton" href="/bienvenue/">Remplir en 2 minutes</a>
-  <p class="actions"><a class="lien" href="/recherche/">Chercher un titre</a><a class="lien" href="<?= e(\App\Import\ImportController::page()) ?>">Importer mon historique</a></p>
+  <p class="actions"><a class="lien-fleche" href="/recherche/">Chercher un titre<?= $icone('chevron') ?></a><a class="lien-fleche" href="<?= e(\App\Import\ImportController::page()) ?>">Importer mon historique<?= $icone('chevron') ?></a></p>
 </section>
 <?php else: ?>
 <div class="conteneur ma-liste" data-zone="liste" data-zone-json>

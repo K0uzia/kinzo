@@ -37,7 +37,7 @@ $autres = array_filter($comptes, static fn (int $n, string $l): bool => $n > 0 &
 <?php if ($titres === []): ?>
   <div class="profil-top__vide">
     <p><strong>Ton top 10 est vide.</strong> Sur la fiche d'un titre de ta liste, « Ajouter à mon top » le place ici. Ton numéro 1 aura la grande affiche.</p>
-    <a class="bouton-secondaire" href="/recherche/">Chercher un titre</a>
+    <a class="bouton-secondaire" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a>
   </div>
 <?php else: ?>
   <ol class="profil-top__grille<?= count($apercu) === 1 ? ' profil-top__grille--seul' : '' ?>">

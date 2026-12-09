@@ -102,7 +102,7 @@ $accroche = (string) ob_get_clean();
 <?php else: ?>
   <p class="p10-sous">Rien en cours ni à voir pour l'instant. <?= $suivis > 1 ? 'Tes ' . $suivis . ' titres sont rangés' : 'Ton titre est rangé' ?> dans Ma liste : trouve le prochain.</p>
   <div class="p10-actions">
-    <a class="bouton" href="/recherche/">Chercher un titre</a>
+    <a class="bouton" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a>
     <a class="lien-fleche" href="/liste/">Voir Ma liste<?= $iconeChevron ?></a>
   </div>
 <?php endif ?>

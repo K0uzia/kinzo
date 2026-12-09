@@ -84,7 +84,7 @@ $ok(str_contains($html, '<h2 id="a-raccourcis">Raccourcis clavier</h2>') && str_
 // ---------------------------------------------------------------- États vides (F31)
 $_SERVER['REQUEST_URI'] = '/liste/';
 [$html] = $appeler([PagesController::class, 'liste']);
-$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/reglages/import/">Importer mon historique</a>') && substr_count($html, 'class="bouton"') === 1, 'Ma liste vide : « Remplir en 2 minutes » seul bouton principal, lien « Importer mon historique »');
+$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/reglages/import/">Importer mon historique<') && substr_count($html, 'class="bouton"') === 1, 'Ma liste vide : « Remplir en 2 minutes » seul bouton principal, lien « Importer mon historique »');
 $ok(\App\Import\ImportController::page() === '/reglages/import/', 'import : adresse de la page d\'import');
 $accueil = App\Core\View::capture('suivi/accueil', ['pseudo' => 'alex', 'retour' => '/', 'pourToi' => [], 'encours' => [], 'avoir' => [],
     'semaine' => ['minutes' => 0, 'episodes' => 0, 'films' => 0], 'statuts' => []]);

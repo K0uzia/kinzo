@@ -291,9 +291,7 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 }
 
 /* Carte « en cours » */
-.encours { display: grid; gap: 0.75rem; align-content: start; }
 .encours__ep { font-weight: 700; color: var(--color-marque-sur-fond); }
-.encours .bouton-vu { justify-self: start; }
 
 /* Chiffres héros : unité en petit */
 .chiffre { font: 800 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
@@ -308,17 +306,6 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 /* Progression, statut, saisons, épisodes */
 .barre { height: 0.5rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-text) 20%, transparent); overflow: hidden; }
 .barre span { display: block; width: var(--part); height: 100%; background: var(--p10-rouge); }
-.statut { display: grid; gap: 0.25rem; }
-.statut label { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
-.statut select {
-  min-height: 3rem;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: 600 var(--step-0)/1.2 var(--font-ui);
-  color: var(--color-text);
-  background: var(--color-surface);
-}
 .saisons ul { display: flex; gap: 0.5rem; }
 .saisons a { display: block; padding: 0.75rem 1rem; font-weight: 700; text-decoration: none; }
 .saisons small { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
@@ -360,9 +347,6 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
 }
 /* Points de statut (devant le mot, jamais seuls) : ronds partout, même là où la charte pose des squircles. */
 .statut-titre::before, .statut-choix__bouton::before { corner-shape: round; }
-.prochain { display: none; }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
-.notes li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; }
 
 /* Message de la page (Session::flash) : une phrase dans le style du texte, sous le titre ; ni carte, ni icône, ni bulle. */
 .message { max-width: var(--measure); margin: var(--space-2) 0 0; font-weight: 600; line-height: 1.45; }
@@ -500,17 +484,6 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   .pied__colonnes { grid-template-columns: 1fr; gap: 1.5rem; }
   .episode { grid-template-columns: 2.75rem 2.5rem 1fr; }
   .episode__meta { grid-column: 3; text-align: left; }
-  .prochain {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 1.5rem;
-    padding: 1rem;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-  }
 }
 
 /* 320 px : le nom à côté du logo passe en texte masqué (nom du lien gardé), l'en-tête tient sur une ligne. */
@@ -711,7 +684,6 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 .onglets-filtre__nombre { font: 700 var(--step-1)/1 var(--font-titres); font-variant-numeric: tabular-nums; color: var(--color-text); }
 .onglets-filtre__vide .onglets-filtre__nombre { font-weight: 400; color: var(--color-text-muted); }
 
-/* Segment : choix courant en pastille claire dans un rail sombre, rail sur toute la largeur sur téléphone. */
 .segment { display: flex; flex-wrap: wrap; gap: 0.25rem; width: fit-content; max-width: 100%; padding: 0.25rem; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); }
 .segment :is(a, [role="tab"]) {
   display: inline-flex;

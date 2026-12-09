@@ -96,7 +96,7 @@ $largeur = static fn (int $n): int => $n > 0 ? max(2, (int) round(80 * $n / $max
     <h2 id="t-duel">Duel par genre</h2>
 <?php if ($moiRien): ?>
     <p>Pas de duel tant que tu n'as rien coché. Coche tes premiers titres : <?= e($p) ?> t'attend.</p>
-    <p class="vs-rien__liens"><a class="bouton-secondaire" href="/recherche/">Chercher un titre</a><a class="lien-fleche" href="/bienvenue/">Remplir en 2 minutes<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
+    <p class="vs-rien__liens"><a class="bouton-secondaire" href="/recherche/"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher un titre</a><a class="lien-fleche" href="/bienvenue/">Remplir en 2 minutes<?php partial('icone', ['nom' => 'chevron']) ?></a></p>
 <?php else: ?>
     <p>Pas de duel tant que <?= e($p) ?> n'a rien coché. Le jour où ça bouge, ses genres apparaissent ici face aux tiens.</p>
 <?php endif ?>

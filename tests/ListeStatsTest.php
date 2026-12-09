@@ -341,7 +341,7 @@ Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$lea]);
 $ok(str_contains($html, 'Coche un premier titre pour voir tes stats') && substr_count($html, 'class="bouton"') === 1 && !str_contains($html, 'Tes genres'), 'page Mes stats vide : une phrase, une seule action');
 $_SERVER['REQUEST_URI'] = '/liste/';
 [$html] = $appeler([P::class, 'liste']);
-$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/bienvenue/"') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, '<a class="lien" href="/recherche/">Chercher un titre</a>'), 'page Ma liste vide : « Remplir en 2 minutes » seul bouton, « Chercher un titre » en lien (F31)');
+$ok(str_contains($html, 'Ta liste est vide') && str_contains($html, 'href="/bienvenue/"') && substr_count($html, 'class="bouton"') === 1 && str_contains($html, '<a class="lien-fleche" href="/recherche/">Chercher un titre<'), 'page Ma liste vide : « Remplir en 2 minutes » seul bouton, « Chercher un titre » en lien (F31)');
 $_SERVER['REQUEST_URI'] = '/bienvenue/';
 [$html] = $appeler([P::class, 'bienvenue']);
 $ok(str_contains($html, 'Tu l\'as vu ?') && str_contains($html, '1 / 3') && str_contains($html, 'name="retour" value="/bienvenue/?n=2"') && str_contains($html, 'href="/bienvenue/?n=2"') && !str_contains($html, 'class="onglets"'), 'Bienvenue : premier titre, Vu revient au suivant, Pas vu passe, sans onglets du bas');

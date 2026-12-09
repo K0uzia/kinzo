@@ -173,7 +173,6 @@
 .avoir-bloc { container-type: inline-size; padding-block: 3rem 1rem; }
 .avoir { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4) 1.25rem; }
 .avoir .carte-affiche { gap: 0.25rem; color: inherit; }
-.avoir .carte-affiche__nom { font-size: var(--step-0); }
 .avoir__tuile {
   display: grid;
   align-content: center;
