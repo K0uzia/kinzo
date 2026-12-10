@@ -81,6 +81,22 @@ final class Recap
         return date('m-d', $t) <= sprintf('%02d-%02d', (int) $mois, (int) $jour) ? $annee - 1 : null;
     }
 
+    /**
+     * Année du Wrapped mis en avant pour $membre (enAvant), seulement s'il a des visionnages datés cette année-là (même
+     * règle que le talon du profil, le lien de l'accueil et la carte de Mes stats) ; sinon null. Une requête légère : elle
+     * sert à chaque page du membre pendant la période (bouton de la navigation, App\Navigation\Navigation::wrapped).
+     */
+    public static function enAvantPour(int $membre, ?int $maintenant = null): ?int
+    {
+        $annee = self::enAvant($maintenant);
+        if ($annee === null) {
+            return null;
+        }
+        $vu = Db::run('SELECT 1 FROM visionnages WHERE membre_id = ? AND vu_le >= ? AND vu_le < ?' . Durees::dates('') . ' LIMIT 1',
+            [$membre, sprintf('%04d-01-01 00:00:00', $annee), sprintf('%04d-01-01 00:00:00', $annee + 1)])->fetchColumn();
+        return $vu !== false ? $annee : null;
+    }
+
     /** Date d'ouverture lisible : « 1er décembre 2026 ». */
     public static function ouverture(int $annee): string
     {
@@ -108,8 +124,8 @@ final class Recap
     public static function raccourci(string $chevron): string
     {
         $m = MembreAuth::current();
-        $annee = self::enAvant();
-        if ($m === null || $annee === null || !in_array($annee, self::annees((int) $m['id']), true)) {
+        $annee = $m !== null ? self::enAvantPour((int) $m['id']) : null;
+        if ($annee === null) {
             return '';
         }
         return '<p><a class="lien-fleche" href="' . self::adresse($annee) . '">Ton ' . self::NOM . ' ' . $annee . ' est prêt' . $chevron . '</a></p>';

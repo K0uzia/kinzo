@@ -40,6 +40,12 @@ $ariaCourant = static function (string $href, array $rattachement) use ($chemin,
 $menu = $compte ? \App\Navigation\Navigation::menu() : [];
 $onglets = $compte && empty($sansOnglets) ? \App\Navigation\Navigation::onglets($compte) : [];
 $menuCompte = $compte ? \App\Navigation\Navigation::compte($compte, $communaute && \App\Communaute\Moderation::estAdmin((int) $compte['id'])) : [];
+// Bouton « Wrapped » (décision du 2026-12-10) : pendant la mise en avant du récap de l'année seulement (Navigation::wrapped).
+try {
+    $wrapped = $compte && empty($erreur) ? \App\Navigation\Navigation::wrapped($compte) : null;
+} catch (\Throwable) {
+    $wrapped = null;
+}
 $credit = config('credit');
 // Trait de la page courante (menu du haut, onglets du bas) : élément à part pour glisser d'un lien à l'autre pendant la
 // transition entre pages (view-transition-name dans site.css) ; décor seul.
@@ -207,7 +213,7 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 <body<?= $classesCorps !== [] ? ' class="' . implode(' ', $classesCorps) . '"' : '' ?>>
 <div class="defile">
 <a class="evitement" href="#contenu">Aller au contenu</a>
-<header class="entete" data-entete>
+<header class="entete<?= $wrapped !== null ? ' entete--wrapped' : '' ?>" data-entete>
   <div class="conteneur entete__ligne">
     <a class="logo" href="/"<?= $chemin === '/' ? ' aria-current="page"' : '' ?>><img src="/assets/kinzo-mark.svg" width="40" height="40" alt=""><span>Kinzo</span></a>
 <?php if ($menu): ?>
@@ -220,6 +226,9 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
     </nav>
 <?php endif ?>
     <div class="entete__actions">
+<?php if ($wrapped !== null): // Seule pastille pleine de l'en-tête ; texte masqué (lu) quand la ligne manque de place (site.css). ?>
+      <a class="wrapped-bouton" href="<?= e($wrapped['href']) ?>"<?= $chemin === $wrapped['href'] ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'bobine']) ?><span class="wrapped-bouton__texte"><span class="sr">Ton </span><?= e($wrapped['libelle']) ?><span class="sr"> <?= $wrapped['annee'] ?></span></span></a>
+<?php endif ?>
 <?php // Réglages d'affichage, thème compris (seule commande du thème de l'en-tête) : fenêtre, sa feuille et son script chargés au premier clic (theme.js) ; avec JavaScript seulement (site.css). Membre : enregistrés avec le compte. ?>
       <div class="affichage">
         <button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d'affichage" aria-haspopup="dialog" title="Réglages d'affichage" data-script="<?= e(asset('/assets/js/affichage.js')) ?>" data-feuille="<?= e(asset('/assets/css/affichage.css')) ?>"<?php if (isset($racine['data-preferences'])): ?> data-url="<?= e(\App\Membre\MembreMails::chemin('affichage/')) ?>" data-jeton="<?= e(\App\Core\Csrf::token()) ?>"<?php endif ?>><?php partial('icone', ['nom' => 'affichage']) ?></button>

@@ -352,7 +352,7 @@ $ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connect
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
 $ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : lea, amie d\'alex, même 404 qu\'un pseudo inconnu');
 [$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'wrapped/20') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du récap');
+$ok(str_contains($html, 'Dans tes amis') && !str_contains(strstr($html, '<main') ?: $html, 'wrapped/20') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du Wrapped dans la page (le bouton de l\'en-tête mène au sien)');
 [$html, $e] = $appeler(static fn () => R::partage($jeton1));
 $ok($e === null && str_contains($html, 'Le Wrapped de alex') && !str_contains($html, 'data-recap-lien') && str_contains($html, 'Retour à l&#039;accueil'), 'lien : lea, connectée, l\'ouvre aussi en lecture');
 MembreAuth::deconnexion();
@@ -394,7 +394,15 @@ MembreAuth::deconnexion();
 // Mise en avant : du 1er décembre au 15 janvier inclus (talon, accueil, Mes stats), sinon rien.
 $ok(Recap::enAvant($t('2026-11-30')) === null && Recap::enAvant($t('2026-12-01')) === 2026 && Recap::enAvant($t('2026-12-31')) === 2026
     && Recap::enAvant($t('2027-01-15')) === 2026 && Recap::enAvant($t('2027-01-16')) === null && Recap::enAvant($t('2027-06-01')) === null,
-    'mise en avant : du 1er décembre au 15 janvier inclus');[, $e] = $appeler(static fn () => R::moi('2026'));
+    'mise en avant : du 1er décembre au 15 janvier inclus');
+// Bouton « Wrapped » de la navigation (décision du 2026-12-10) : même période, membre qui a vu quelque chose cette année-là.
+$nav = static fn (int $id, string $jour): ?array => App\Navigation\Navigation::wrapped(['id' => $id], $t($jour));
+$ok(($nav($alex, '2026-12-01')['href'] ?? '') === '/stats/wrapped/2026/' && ($nav($alex, '2027-01-15')['annee'] ?? 0) === 2026
+    && $nav($alex, '2026-11-30') === null && $nav($alex, '2027-01-16') === null && ($nav($alex, '2026-12-10')['libelle'] ?? '') === 'Wrapped',
+    'navigation : bouton « Wrapped » du 1er décembre au 15 janvier, vers le Wrapped de l\'année');
+$vide = (int) Db::run("SELECT id FROM membres WHERE pseudo NOT IN ('alex', 'lea') AND id NOT IN (SELECT membre_id FROM visionnages WHERE vu_le >= '2026-01-01' AND date_inconnue = 0) LIMIT 1")->fetchColumn();
+$ok($vide === 0 || $nav($vide, '2026-12-10') === null, 'navigation : aucun bouton « Wrapped » sans visionnage daté de l\'année');
+[, $e] = $appeler(static fn () => R::moi('2026'));
 $ok($e !== null && $e->status === 303 && str_starts_with((string) $e->location, '/compte/connexion/'), 'accès : sans session, renvoi vers la connexion');
 
 // ---------------------------------------------------------------- nettoyage

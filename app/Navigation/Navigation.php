@@ -15,6 +15,8 @@ namespace App\Navigation;
  * - Menu du compte (avatar) : Mon profil, Réglages, Signalements (administrateur).
  * - Sous-navigations : Découvrir (Incontournables, Listes des membres, Défis), Ma liste (Ma liste, Calendrier, et Ce soir
  *   avec la barre du bas seulement).
+ * - Wrapped (récap annuel) : bouton propre dans l'en-tête, à toutes les largeurs, pendant sa mise en avant seulement
+ *   (wrapped() ; décision du 2026-12-10) ; la barre du bas garde ses cinq entrées.
  * Page courante : chaque adresse appartient à une rubrique (rubrique()) ; chaque entrée nomme les rubriques qu'elle
  * couvre (son rattachement) et reste courante sur toutes leurs pages, sous-pages comprises (courant()).
  */
@@ -66,6 +68,18 @@ final class Navigation
             self::profil($compte) => ['Mon profil', ['profil']],
             \App\Membre\MembreMails::page() => ['Réglages', ['reglages']],
         ] + ($admin ? [\App\Communaute\ModerationController::ADRESSE => ['Signalements', ['signalements']]] : []);
+    }
+
+    /**
+     * Bouton « Wrapped » de l'en-tête : du 1er décembre au 15 janvier (config recap.ouverture et recap.mise_en_avant_fin,
+     * seule source des dates), quand le membre a vu quelque chose cette année-là (App\Recap\Recap::enAvantPour, même
+     * règle que le talon du profil) ; null le reste de l'année. @param array<string, mixed> $compte
+     * @return ?array{href: string, annee: int, libelle: string}
+     */
+    public static function wrapped(array $compte, ?int $maintenant = null): ?array
+    {
+        $annee = \App\Recap\Recap::enAvantPour((int) $compte['id'], $maintenant);
+        return $annee === null ? null : ['href' => \App\Recap\Recap::adresse($annee), 'annee' => $annee, 'libelle' => \App\Recap\Recap::NOM];
     }
 
     /** Adresse du profil d'un membre. @param array<string, mixed> $compte */
