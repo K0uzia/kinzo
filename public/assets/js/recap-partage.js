@@ -62,7 +62,7 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
   // Mise en page des deux formats : même ordre (marque, titre, affiche et chiffres, billet, adresse), à l'échelle.
   const MISE = {
     story: { h: 1920, logo: [96, 92, 72], marque: [52, 150], entete: [120, 300], pseudo: [44, 370], affiche: [96, 440, 520, 780], cx: 660, col: 324, valeur: 96, lignes: [540, 720, 900], podium: 1050, billet: [1320, 360], site: [32, 1840] },
-    carre: { h: 1080, logo: [96, 64, 60], marque: [44, 112], entete: [92, 214], pseudo: [34, 266], affiche: [96, 312, 320, 480], cx: 456, col: 528, valeur: 84, lignes: [392, 522, 652], podium: 0, billet: [836, 184], site: [26, 1054] },
+    carre: { h: 1080, logo: [96, 64, 60], marque: [44, 112], entete: [92, 214], pseudo: [34, 266], affiche: [96, 312, 320, 480], cx: 456, col: 528, valeur: 72, lignes: [380, 510, 640], podium: 0, billet: [836, 184], site: [26, 1054] },
   };
   const dessiner = async (f) => {
     const m = MISE[f];
@@ -76,6 +76,7 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
     const encre = couleur('--r-texte');
     const ambre = couleur('--r-accent');
     const surface = couleur('--r-surface');
+    const sombre = couleur('--color-marque-texte');
     const c = document.createElement('canvas');
     c.width = 1080;
     c.height = m.h;
@@ -133,38 +134,64 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
         ctx.fillText(couper(ctx, t, 288), m.cx + 36, m.podium + 60 + i * 56);
       });
     }
-    // Le temps, en très grand, sur un billet perforé ; les jours sur le talon (cotes du billet story, à l'échelle).
+    // Le billet, comme celui de l'écran de fin : le temps en très grand sur le corps sombre, à gauche ; le talon ambre
+    // détachable à droite (encoches et pointillés), « soit », les jours sur une ligne, puis un code-barres entier ; des
+    // écarts réguliers entre les lignes (cotes du billet story, à l'échelle).
     const [by, bh] = m.billet;
     const k = bh / 360;
+    const tx = 700;
+    const tc = 842;
     ctx.fillStyle = surface;
     arrondi(ctx, 96, by, 888, bh, 28);
     ctx.fill();
-    ctx.fillStyle = fond;
-    ctx.beginPath(); ctx.arc(96, by + bh / 2, 28 * Math.max(k, 0.7), 0, Math.PI * 2); ctx.arc(984, by + bh / 2, 28 * Math.max(k, 0.7), 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = encre;
-    ctx.globalAlpha = 0.3;
-    ctx.setLineDash([14, 12]);
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(700, by + 40 * k); ctx.lineTo(700, by + bh - 40 * k); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
+    ctx.save();
+    arrondi(ctx, 96, by, 888, bh, 28);
+    ctx.clip();
     ctx.fillStyle = ambre;
-    ajuster(ctx, d.heures, 700, Math.round(190 * k), titres, 500);
-    ctx.fillText(d.heures, 150, by + 220 * k);
+    ctx.fillRect(tx, by, 984 - tx, bh);
+    ctx.restore();
+    ctx.fillStyle = fond;
+    const r = 24 * Math.max(k, 0.7);
+    ctx.beginPath(); ctx.arc(tx, by, r, 0, Math.PI * 2); ctx.arc(tx, by + bh, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = fond;
+    ctx.setLineDash([14, 12]);
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(tx, by + r + 10); ctx.lineTo(tx, by + bh - r - 10); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = ambre;
+    ajuster(ctx, d.heures, 700, Math.round(190 * k), titres, tx - 150 - 48);
+    ctx.fillText(d.heures, 150, by + 215 * k);
     ctx.fillStyle = encre;
     ctx.font = `400 ${Math.round(40 * Math.max(k, 0.8))}px ${corps}`;
-    ctx.fillText("devant l'écran", 150, by + 290 * k);
+    ctx.fillText("devant l'écran", 150, by + 285 * k);
+    // Talon : encre sombre sur l'ambre (contraste de la charte, 9,3:1).
+    ctx.fillStyle = sombre;
     ctx.textAlign = 'center';
-    ctx.font = `400 ${Math.round(34 * Math.max(k, 0.8))}px ${corps}`;
-    ctx.fillText('soit', 842, by + 140 * k);
-    ctx.fillStyle = ambre;
+    const petit = Math.round(32 * Math.max(k, 0.8));
+    ctx.font = `400 ${petit}px ${corps}`;
+    ctx.fillText('soit', tc, by + 92 * k);
     const [nb, ...unite] = String(d.jours).split(/[\s ]+/);
-    ajuster(ctx, nb, 700, Math.round(110 * k), titres, 230);
-    ctx.fillText(nb, 842, by + 245 * k);
-    ctx.fillStyle = encre;
-    ctx.font = `400 ${Math.round(34 * Math.max(k, 0.8))}px ${corps}`;
-    ctx.fillText(unite.join(' '), 842, by + 300 * k);
+    ajuster(ctx, nb, 700, Math.round(96 * k), titres, 150);
+    const lnb = ctx.measureText(nb).width;
+    const grand = ctx.font;
+    ctx.font = `400 ${petit}px ${corps}`;
+    const lun = ctx.measureText(' ' + unite.join(' ')).width;
+    const x0 = tc - (lnb + lun) / 2;
     ctx.textAlign = 'left';
+    ctx.font = grand;
+    ctx.fillText(nb, x0, by + 190 * k);
+    ctx.font = `400 ${petit}px ${corps}`;
+    ctx.fillText(' ' + unite.join(' '), x0 + lnb, by + 190 * k);
+    // Code-barres : barres entières, motif fixe, centré sous les jours.
+    const motif = [2, 1, 1, 3, 1, 2, 3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1];
+    const unites = motif.reduce((t, v, i) => t + v + (i % 2 ? 1 : 0), 0);
+    const u = Math.floor(180 / unites);
+    let bx = Math.round(tc - (unites * u) / 2);
+    const bh2 = Math.round(80 * k);
+    const by2 = Math.round(by + bh - 40 * k - bh2);
+    motif.forEach((v, i) => { if (i % 2 === 0) ctx.fillRect(bx, by2, v * u, bh2); bx += (v + (i % 2 ? 1 : 0)) * u; });
+    ctx.textAlign = 'left';
+    ctx.fillStyle = encre;
     ctx.globalAlpha = 0.7;
     ctx.font = `400 ${m.site[0]}px ${corps}`;
     if (d.site) ctx.fillText(d.site, 96, m.site[1]);

@@ -52,6 +52,17 @@ $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'],
 /** Écran en deux côtés sur grand écran (texte et visuel, recap.css) : les côtés alternent d'un tel écran au suivant. */
 $deuxCotes = static fn (array $e): bool => in_array($e['compo'], ['grille', 'liste', 'anneau', 'remplissage', 'eventail', 'portrait'], true);
 $miroir = false;
+// Code-barres du talon (décor) : des barres entières, en unités de la boîte (rien ne se coupe au bord, quelle que soit la
+// largeur), motif fixe ; rendu net (crispEdges).
+$barres = '';
+$finCode = 0;
+foreach ([2, 1, 1, 3, 1, 2, 3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1] as $k => $largeur) {
+    if ($k % 2 === 0) {
+        $barres .= '<rect x="' . $finCode . '" width="' . $largeur . '" height="20"/>';
+    }
+    $finCode += $largeur + ($k % 2 === 0 ? 0 : 1);
+}
+$codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" preserveAspectRatio="none" focusable="false" aria-hidden="true">' . $barres . '</svg>';
 ?>
 <?php partial('ariane', ['etapes' => $ariane]) ?>
 <?php if ($ecrans === []): ?>
@@ -363,7 +374,7 @@ $miroir = false;
         </div>
 <?php endif ?>
       </div>
-      <p class="recap-fin__billet"><span class="recap-fin__temps"><span class="recap-fin__heures" data-recap-compte><?= e((string) $fin['heures']) ?></span> <span class="recap-fin__legende">devant l'écran</span></span> <span class="recap-fin__talon"><span class="recap-fin__legende">soit</span> <span class="recap-fin__jours" data-recap-compte><?= e($joursNombre) ?></span> <span class="recap-fin__legende"><?= e($joursUnite) ?></span></span></p>
+      <p class="recap-fin__billet"><span class="recap-fin__temps"><span class="recap-fin__heures" data-recap-compte><?= e((string) $fin['heures']) ?></span> <span class="recap-fin__legende">devant l'écran</span></span> <span class="recap-fin__talon"><span class="recap-fin__legende">soit</span> <span class="recap-fin__jours" data-recap-compte><?= e($joursNombre) ?></span> <span class="recap-fin__legende"><?= e($joursUnite) ?></span><?= $codeBarres ?></span></p>
       </div>
       <div class="recap__actions" data-recap-actions>
 <?php if ($moi): ?>

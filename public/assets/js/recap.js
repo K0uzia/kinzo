@@ -234,6 +234,7 @@
     import(boutonSon.dataset.sonModule).then((m) => {
       if (c !== audioCtx) return;
       son = m.creer(c, JSON.parse(boutonSon.dataset.sons || '{}'));
+      if (courant === dernier) son.eteindre(0); // son mis sur l'écran final : la musique ne part pas
       regler();
       projeter();
     }).catch(() => null);
@@ -369,7 +370,9 @@
     const l = r.getBoundingClientRect().width / (echelle || 1);
     const taille = parseFloat(getComputedStyle(g).fontSize);
     if (!l || !dispo) return;
-    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * (grand && !e.querySelector('.recap-billets') ? 0.42 : 0.3));
+    // Sous les deux fauteuils de l'âme sœur, moins haut : avatars, chiffre et phrase tiennent dans l'écran (1366 x 650).
+    const part = e.querySelector('.recap-duo') ? (grand ? 0.2 : 0.22) : grand && !e.querySelector('.recap-billets') ? 0.42 : 0.3;
+    const cible = Math.min(taille * (dispo * 0.9) / l, e.clientHeight * part);
     // Plus grand quand la place le permet ; plus petit quand le chiffre déborde (texte agrandi, écran étroit ou bas).
     if (cible > taille * 1.05 || l > dispo) g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
   };
@@ -449,6 +452,8 @@
       finSortie = setTimeout(lacher, 480);
     }
     if (cible === dernier) joue = false;
+    // Fin du Wrapped : la musique s'éteint en fondu (1,5 s) et ne repart pas en boucle ; Lecture depuis le début la relance.
+    if (cible === dernier && son) son.eteindre(1.5);
     const t2 = anime ? jouer(e, cible, arriere, point) : 0;
     demarrerBarre(cible);
     appliquer();
@@ -510,6 +515,7 @@
     racine.classList.remove('recap--immersif');
     quitter.hidden = true;
     joue = false;
+    if (son) son.eteindre(0.4); // sortie du plein cadre (croix, Échap) : la musique s'arrête
     terminerEntrees();
     appliquer();
     racine.scrollIntoView({ block: 'nearest' });
@@ -533,6 +539,7 @@
   const demarrer = (k, decompte = false) => {
     entrer();
     joue = auto;
+    if (son && k < dernier) son.reprendre();
     if (auto && decompte && k === 0) {
       scene.classList.add('recap--decompte');
       finDecompte = setTimeout(passerDecompte, 1800);
