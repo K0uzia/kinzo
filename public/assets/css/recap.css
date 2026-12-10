@@ -667,30 +667,47 @@ html.recap-immersif { overflow: hidden; }
 @keyframes recap-e-rideau-g { 0%, 18% { transform: none; } to { transform: translateX(-102%); } }
 @keyframes recap-e-rideau-d { 0%, 18% { transform: none; } to { transform: translateX(102%); } }
 
-/* Décompte de l'amorce de pellicule (Commencer, recap.js) : 3, 2, 1 dans un cadran dont l'aiguille balaie, sur des
-   cercles concentriques ; un toucher, un clic ou une touche le passe. Moins de 3 secondes ; jamais en mouvement réduit. */
+/* Décompte de l'amorce de pellicule (Commencer, recap.js), sur le modèle du compte à rebours des vieilles bobines : la
+   croix de visée sur tout le cadre, deux cercles concentriques, le chiffre au centre, un balayage en cône (secteur dont
+   le bord lumineux tourne, traîne qui s'efface derrière lui) qui fait un tour par chiffre, grain et vignette du film.
+   Le cadran est découpé en disque (clip-path : rond à toutes les tailles, jamais le squircle de la charte) ; le balayage
+   tourne par transform. 3, 2, 1 en 2,4 s ; un toucher, un clic ou une touche le passe ; jamais en mouvement réduit (la
+   lecture est alors manuelle, sans amorce). */
 .recap__decompte {
+  --d-trait: color-mix(in srgb, var(--r-texte) 78%, transparent);
   position: absolute;
   inset: 0;
   display: none;
   place-items: center;
   background:
-    linear-gradient(color-mix(in srgb, var(--r-texte) 18%, transparent), color-mix(in srgb, var(--r-texte) 18%, transparent)) 50% 0 / 1px 100% no-repeat,
-    linear-gradient(color-mix(in srgb, var(--r-texte) 18%, transparent), color-mix(in srgb, var(--r-texte) 18%, transparent)) 0 50% / 100% 1px no-repeat,
-    repeating-radial-gradient(circle at 50% 50%, transparent 0 4.6rem, color-mix(in srgb, var(--color-marque) 32%, transparent) 4.6rem 4.75rem),
-    radial-gradient(circle at 50% 50%, var(--r-surface) 0, var(--r-fond) 70%);
+    linear-gradient(var(--d-trait), var(--d-trait)) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--d-trait), var(--d-trait)) 0 50% / 100% 2px no-repeat,
+    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 45%, color-mix(in srgb, var(--color-ombre) 75%, transparent) 100%),
+    color-mix(in srgb, var(--r-surface) 82%, var(--color-marque));
+  overflow: hidden;
   z-index: 2;
   cursor: pointer;
 }
+/* Grain : un bruit fixe qui saute d'une place à l'autre plusieurs fois par seconde, le temps de l'amorce seulement. */
+.recap__decompte::after { position: absolute; inset: -2rem; content: ""; background: url("/assets/img/grain.svg") 0 0 / 10rem; opacity: 0.16; animation: recap-d-grain 360ms steps(3) infinite; pointer-events: none; }
 .recap--decompte .recap__decompte { display: grid; }
-.recap__decompte-cadran { position: relative; display: grid; place-items: center; width: min(62cqh, 70cqi); aspect-ratio: 1; border: 0.3rem solid var(--color-marque); border-radius: 50%; }
-.recap__decompte-cadran::before { position: absolute; inset: 0; content: ""; border-radius: 50%; background: conic-gradient(color-mix(in srgb, var(--r-texte) 20%, transparent) 0 25%, transparent 25%); animation: recap-d-aiguille 800ms linear 3 both; }
-.recap__decompte-cadran > span { position: relative; grid-area: 1 / 1; font: 700 min(44cqh, 50cqi)/1 var(--font-titres); color: var(--r-texte); opacity: 0; animation: recap-d-chiffre 800ms var(--ease) both; }
-.recap__decompte-cadran > span:nth-child(2) { animation-delay: 800ms; }
-.recap__decompte-cadran > span:nth-child(3) { animation-delay: 1600ms; }
-.recap__decompte-aide { position: absolute; bottom: 5.5rem; left: 0; right: 0; font-size: var(--step--1); font-weight: 700; text-align: center; color: var(--r-texte); }
-@keyframes recap-d-aiguille { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes recap-d-chiffre { 0% { opacity: 0; transform: scale(1.25); } 12% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; transform: scale(0.92); } }
+.recap__decompte-cadran { position: relative; display: grid; place-items: center; width: min(70cqh, 80cqi); aspect-ratio: 1; clip-path: circle(50%); }
+.recap__decompte-balai {
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(transparent 0 200deg, color-mix(in srgb, var(--r-texte) 8%, transparent) 260deg, color-mix(in srgb, var(--r-texte) 34%, transparent) 358.6deg, var(--r-texte) 359.3deg 360deg);
+  animation: recap-d-balai 800ms linear 3 both;
+}
+.recap__decompte-mire { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--d-trait); stroke-width: 0.9; }
+.recap__decompte-mire circle + circle { stroke-width: 0.6; }
+.recap__decompte-chiffres { display: grid; place-items: center; }
+.recap__decompte-chiffres > span { grid-area: 1 / 1; font: 700 min(48cqh, 52cqi)/1 var(--font-titres); color: var(--r-texte); opacity: 0; animation: recap-d-chiffre 800ms linear both; }
+.recap__decompte-chiffres > span:nth-child(2) { animation-delay: 800ms; }
+.recap__decompte-chiffres > span:nth-child(3) { animation-delay: 1600ms; }
+.recap__decompte-aide { position: absolute; bottom: 4.5rem; left: 0; right: 0; font-size: var(--step--1); font-weight: 700; text-align: center; color: var(--r-texte); z-index: 1; }
+@keyframes recap-d-balai { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes recap-d-chiffre { 0% { opacity: 0; } 2%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes recap-d-grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-1.3rem, 0.7rem); } 66% { transform: translate(0.9rem, -1.1rem); } 100% { transform: translate(0, 0); } }
 /* Aides selon le pointeur : le doigt sur téléphone, la souris et le clavier sur ordinateur. */
 .recap__aide-souris { display: none; }
 @media (pointer: fine) {

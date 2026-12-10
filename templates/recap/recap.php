@@ -89,7 +89,7 @@ $miroir = false;
       <button class="recap__lecture recap__quitter" type="button" hidden data-recap-quitter aria-label="Quitter le plein écran"><?php partial('icone', ['nom' => 'fermer']) ?></button>
     </div>
     <span class="recap__rideau" aria-hidden="true"><span></span><span></span></span>
-    <span class="recap__decompte" aria-hidden="true" data-recap-decompte><span class="recap__decompte-cadran"><span>3</span><span>2</span><span>1</span></span><span class="recap__decompte-aide"><span class="recap__aide-doigt">Touche l'écran pour passer</span><span class="recap__aide-souris">Clique ou appuie sur une touche pour passer</span></span></span>
+    <span class="recap__decompte" aria-hidden="true" data-recap-decompte><span class="recap__decompte-cadran"><span class="recap__decompte-balai"></span><svg class="recap__decompte-mire" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="49"/><circle cx="50" cy="50" r="41"/></svg><span class="recap__decompte-chiffres"><span>3</span><span>2</span><span>1</span></span></span><span class="recap__decompte-aide"><span class="recap__aide-doigt">Touche l'écran pour passer</span><span class="recap__aide-souris">Clique ou appuie sur une touche pour passer</span></span></span>
     <span class="recap__projecteur" aria-hidden="true" data-recap-projecteur></span>
 <?php foreach ($ecrans as $i => $e):
     $t = $i === 0 ? 'h1' : 'h2';
