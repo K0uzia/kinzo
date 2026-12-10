@@ -152,6 +152,32 @@
     boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
   }
 
+  /**
+   * Haut plein cadre de l'accueil : la légende d'une diapositive est calée en bas de la scène ; la phrase du geste posée
+   * dans ses actions la ferait monter, et en haut de page aucun défilement ne peut le rattraper. La scène grandit d'autant
+   * vers le bas (min-height, jusqu'au chargement suivant ou à un changement de largeur de l'écran, où la feuille de style
+   * reprend la main) : légende et bouton restent en place, ce qui suit descend. Renvoie la fonction à appeler une fois la
+   * page changée.
+   */
+  function tenirScene(form) {
+    const scene = form.closest('.heros');
+    const legende = form.closest('.heros__legende');
+    if (!scene || !legende) return () => {};
+    const avant = legende.getBoundingClientRect().top;
+    return () => {
+      const ecart = avant - legende.getBoundingClientRect().top;
+      if (Math.abs(ecart) < 0.5) return;
+      scene.style.minHeight = `${scene.getBoundingClientRect().height + ecart}px`;
+      const largeur = window.innerWidth;
+      const rendre = () => {
+        if (window.innerWidth === largeur) return;
+        scene.style.minHeight = '';
+        window.removeEventListener('resize', rendre);
+      };
+      window.addEventListener('resize', rendre);
+    };
+  }
+
   /** Retire la phrase du geste précédent (action suivante sur la page). */
   function oublierGestes() {
     tous('[data-geste]').forEach((el) => el.remove());
@@ -361,7 +387,9 @@
       return;
     }
     if (!reponse.ok) {
+      const scene = tenirScene(form);
       poserGeste(form, reponse.message || 'Ça n\'a pas marché. Recharge la page.', null, '');
+      scene();
       garder(bouton && bouton.isConnected ? bouton : form, haut);
       return;
     }
@@ -373,6 +401,13 @@
       if (phrase !== true && phrase.matches('[data-geste]')) annoncer(phrase.textContent.trim().replace(/\s+Annuler$/, ''));
       return;
     }
+    // Carte d'une liste que la série quitte après la coche (« À cocher » de l'accueil, data-geste-case : elle monte dans
+    // « Reprendre ») : sa case se referme dès la réponse sur la phrase et « Annuler », comme la page relue la gardera
+    // (zones.js), au lieu de poser la phrase sous le bouton puis de la déplacer à la relecture. Hauteur prise avant tout
+    // changement de la carte.
+    const carte = zones && zones.fermerCase ? form.closest('[data-geste-case] > li') : null;
+    const hCarte = carte ? carte.getBoundingClientRect().height : 0;
+    const scene = tenirScene(form);
     const complet = appliquer(reponse.etat, !!(zones && zones.aRelire(true))) && !reponse.relire;
     // Série finie depuis le panneau « Ton suivi » : le formulaire utilisé va disparaître, la phrase se pose tout de suite
     // sous l'état, là où la page relue la gardera (zones.js), sans saut.
@@ -402,7 +437,9 @@
       if (f !== form && f.parentElement === geste.parentElement) f.after(geste);
     });
     // Bouton utilisé, ou « Dans Ma liste » qui prend sa place, gardé à sa hauteur ; puis le focus, sans défilement.
+    scene();
     garder(form.hidden ? relais : (bouton && bouton.isConnected ? bouton : form), haut);
+    if (carte && carte.isConnected && carte.contains(geste)) zones.fermerCase(carte, geste, hCarte);
     if (perdu) {
       if (!relais) geste.tabIndex = -1;
       (relais || geste).focus({ preventScroll: true });

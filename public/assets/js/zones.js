@@ -139,6 +139,34 @@
     li.addEventListener('transitionend', fin);
   }
 
+  /**
+   * Carte que le titre coché quitte (« À cocher » de l'accueil, appelé par suivi.js dès la réponse) : elle cède sa case à
+   * la ligne de la phrase du geste et de « Annuler », haut gardé, puis la case se referme en douceur (redimensionner) ;
+   * la relecture reprend cette ligne à la même place (rafraichir), sans autre mouvement. Focus resté sur la carte :
+   * « Annuler ». depuis : hauteur de la carte avant la réponse.
+   */
+  function fermerCase(li, phrase, depuis) {
+    const avant = li.getBoundingClientRect();
+    const haut = hautDe(li);
+    const focus = li.contains(document.activeElement);
+    const ligne = document.createElement('li');
+    ligne.className = 'geste-ligne';
+    ligne.dataset.geste = '';
+    ligne.append(phrase);
+    li.replaceWith(ligne);
+    const r = ligne.getBoundingClientRect();
+    const meme = Math.abs(r.left - avant.left) < 1 && Math.abs(r.width - avant.width) < 1;
+    if (meme) ligne.style.minHeight = `${depuis}px`;
+    const ecart = hautDe(ligne) - haut;
+    if (Math.abs(ecart) >= 0.5) {
+      const boite = defileur(ligne);
+      boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
+    }
+    if (meme) redimensionner(ligne, depuis);
+    const annuler = phrase.querySelector('button');
+    if (focus && annuler) annuler.focus({ preventScroll: true });
+  }
+
   /** Repère, dans la page actuelle, de l'élément de la page relue (zone, id ou classe unique). */
   function semblable(el) {
     if (el.dataset.zone) return document.querySelector(`[data-zone="${CSS.escape(el.dataset.zone)}"]`);
@@ -282,13 +310,16 @@
     }
     // Ligne d'une liste repérée (id, dans une zone) qui porte le formulaire : si elle disparaît (titre coché qui quitte
     // « À cocher » d'un défi), la phrase du geste prend sa place, dans une ligne à elle.
-    const ligne = form && form.isConnected ? form.closest('li') : null;
+    // Carte déjà refermée sur la phrase (fermerCase) : le formulaire est parti, la ligne de la phrase tient sa place.
+    const ligne = form && form.isConnected ? form.closest('li')
+      : (options.geste && options.geste.isConnected ? options.geste.closest('li.geste-ligne') : null);
     const place = ligne && ligne.parentElement.id && ligne.closest(ZONE)
-      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne), boite: ligne.getBoundingClientRect(), haut: hautDe(ligne), phrase: ligne.matches('.geste-ligne') } : null;
+      ? { liste: ligne.parentElement.id, rang: [...ligne.parentElement.children].indexOf(ligne), boite: ligne.getBoundingClientRect(), haut: hautDe(ligne), phrase: ligne.matches('.geste-ligne'), el: ligne } : null;
     // Zone du formulaire utilisé : son équivalent relu dans une autre zone, quand la sienne reste (série cochée dans
     // « À cocher » qui monte dans « Reprendre », hors de l'écran), n'est pas sa place : le formulaire compte comme parti,
     // sinon la page le suivrait et sauterait.
-    const zoneForm = form && form.isConnected && form.closest(ZONE) ? form.closest(ZONE).dataset.zone : null;
+    const tenu = form && form.isConnected ? form : ligne;
+    const zoneForm = tenu && tenu.closest(ZONE) ? tenu.closest(ZONE).dataset.zone : null;
     const ici = (el) => {
       const z = el && zoneForm ? el.closest(ZONE) : null;
       return z && z.dataset.zone !== zoneForm && document.querySelector(`[data-zone="${CSS.escape(zoneForm)}"]`) ? null : el;
@@ -323,6 +354,8 @@
     const survol = !!(utilise && utilise.isConnected && utilise.matches(':hover'));
     const poser = async () => {
       const geste = options.geste || null;
+      // Hauteur affichée de la case à cet instant (elle peut encore se refermer, fermerCase) : la case relue repart d'elle.
+      const hauteurCase = place ? (place.el.isConnected ? place.el.getBoundingClientRect().height : place.boite.height) : 0;
       // État du bouton utilisé, relevé avant que la phrase du geste parte (le retour du geste, site.css, tient à elle) :
       // survol, centre à l'écran (une mise à l'échelle centrée ne le bouge pas), animations en cours (CSS seulement) et
       // leur instant.
@@ -404,7 +437,7 @@
       // garde la place à l'écran de la carte, puis la case se referme en douceur sur la phrase et « Annuler » (redimensionner).
       const memeCase = (el) => { const r = el.getBoundingClientRect(); return Math.abs(r.left - place.boite.left) < 1 && Math.abs(r.width - place.boite.width) < 1; };
       const caseGardee = !!(repli && place && repli.matches('li')) && memeCase(repli);
-      if (caseGardee) repli.style.minHeight = `${place.boite.height}px`;
+      if (caseGardee) repli.style.minHeight = `${hauteurCase}px`;
       // « Annuler » depuis cette ligne : la carte revenue dans la même case garde son haut et regrandit en douceur.
       const revenue = place && place.phrase && !repli ? (document.getElementById(place.liste) || { children: [] }).children[place.rang] : null;
       const caseRevenue = !!revenue && !revenue.matches('.geste-ligne') && memeCase(revenue);
@@ -418,8 +451,8 @@
         const ecart = hautDe(garde[0]) - garde[1];
         if (Math.abs(ecart) >= 0.5) boite.scrollTo({ top: boite.scrollTop + Math.round(ecart), behavior: 'instant' });
       }
-      if (caseGardee) redimensionner(repli, place.boite.height);
-      if (caseRevenue) redimensionner(revenue, place.boite.height);
+      if (caseGardee) redimensionner(repli, hauteurCase);
+      if (caseRevenue) redimensionner(revenue, hauteurCase);
       if (cible) {
         cible.focus({ preventScroll: true });
         // Champ en erreur, ou rien de gardé (phrase posée ailleurs) : amené à l'écran s'il en sort, au plus près.
@@ -531,6 +564,7 @@
     /** true si une zone doit être relue ; suffit : le JSON de l'action a tout mis à jour (zones data-zone-json). */
     aRelire: (suffit) => hautes(document).some((z) => !suffit || !z.hasAttribute('data-zone-json')),
     rafraichir,
+    fermerCase,
   };
 
   // Formulaires POST d'une zone sans data-suivi (avis, réactions, top) et « Annuler » : envoi puis zones de la page

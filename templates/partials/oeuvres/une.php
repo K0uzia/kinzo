@@ -80,7 +80,9 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
       <p class="meta"><?= e(implode(' · ', $meta)) ?></p>
 <?php endif ?>
 <?php partial('oeuvres/notes', ['oeuvre' => $oeuvre]) ?>
-<?php if ($media === 'serie' && $suivi['total'] > 0 && $suivi['ligne'] !== null): ?>
+<?php // Membre : compteur posé même avant le premier geste (0 épisode vu) ; apparu au premier « Vu » ou « Ajouter », il
+      // poussait le panneau de sa hauteur et la page défilait pour garder le bouton, puis revenait après « Annuler ». ?>
+<?php if ($media === 'serie' && $suivi['total'] > 0 && ($suivi['ligne'] !== null || !$visiteur)): ?>
       <div class="p10-une__suivi">
         <p class="compteur"><span class="chiffre"><span data-suivi-champ="vus" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= (int) $suivi['vus'] ?></span><small> / <span data-suivi-champ="total" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= (int) $suivi['total'] ?></span></small></span><span class="compteur__libelle">épisodes vus<?php if ($suivi['reste'] > 0): ?>, <span data-suivi-champ="reste" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Suivi::reste((int) $suivi['reste'])) ?></span><?php endif ?></span></p>
 <?php partial('suivi/barre', ['part' => (int) round(100 * $suivi['vus'] / $suivi['total']), 'oeuvre' => $cleOeuvre]) ?>

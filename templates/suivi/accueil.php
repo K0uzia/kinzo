@@ -20,7 +20,8 @@
  * Zones (zones.js) : « À cocher » et « Cette semaine » (data-zone-json) tenues à jour tout de suite par le JSON d'une
  * coche (cartes, data-suivi-semaine) ; « Reprendre » sans data-zone-json : la page est relue après chaque coche, la série
  * cochée dans « À cocher » devient la plus récente et monte dans le haut, comme au rechargement. Sa carte laisse sa case
- * (liste #a-cocher-cartes) à la phrase du geste et à « Annuler », à la même hauteur : la page ne saute pas vers le haut.
+ * (liste #a-cocher-cartes, data-geste-case) à la phrase du geste et à « Annuler », à la même hauteur, dès la réponse
+ * (suivi.js) : la page ne saute pas vers le haut et la phrase ne bouge plus quand la page est relue.
  * Lien vers Ce soir pour tous (décision du 2026-12-09), « avec tes amis » seulement avec un ami. Récap de l'année : pas
  * pendant les premiers pas d'un compte neuf (rien à raconter), sauf après un import.
  * @var string $pseudo @var string $retour
@@ -128,7 +129,7 @@ $accroche = (string) ob_get_clean();
 ?>
 <section class="conteneur reprise-bloc" aria-labelledby="t-reprendre" data-zone="a-cocher" data-zone-json>
   <div class="titre-ligne"><h2 id="t-reprendre">À cocher</h2><?php if (($statuts['en_cours'] ?? 0) > $n + 1): ?><a class="lien-fleche" href="/liste/?statut=en_cours">Tout voir<span class="sr"> : séries en cours</span><?= $iconeChevron ?></a><?php endif ?></div>
-  <ul class="reprise <?= e($disposition) ?>" id="a-cocher-cartes">
+  <ul class="reprise <?= e($disposition) ?>" id="a-cocher-cartes" data-geste-case>
 <?php foreach ($encours as $i => $a):
     $o = $a['oeuvre'];
     $et = $a['etat'];
