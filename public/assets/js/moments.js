@@ -11,7 +11,7 @@
   const reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* ------------------------------------------------------------ moments forts */
   // docs/maquettes/animations.md : badge gagné, défi réussi, série terminée, palier d'une liste. kinzoMoment(el, sorte) :
-  // l'élément est salué une fois (site.css : data-moment-joue, sorte « texte » ou « point », sinon frappe) avec un éclat
+  // l'élément est salué une fois (gestes.css : data-moment-joue, sorte « texte » ou « point », sinon frappe) avec un éclat
   // décoratif dessous, retiré à la fin. Appelé par zones.js (élément [data-moment] apparu dans une zone relue), listes.js
   // et suivi.js ; au chargement, [data-moment-nouveau] (badge que le serveur vient d'attribuer) l'est à son arrivée à
   // l'écran. Mouvement réduit ou sans JavaScript : rien, l'élément est déjà là.
@@ -35,7 +35,7 @@
     eclat.className = sorte === 'point' ? 'moment-eclat moment-eclat--point' : 'moment-eclat';
     eclat.setAttribute('aria-hidden', 'true');
     if (getComputedStyle(el).position === 'static') el.classList.add('moment-hote');
-    // Carte qui porte une médaille (badge, palier, « Réussi ») : seule la médaille frappe (site.css), l'éclat part d'elle.
+    // Carte qui porte une médaille (badge, palier, « Réussi ») : seule la médaille frappe (gestes.css), l'éclat part d'elle.
     const medaille = el.querySelector(':scope > .medaille');
     if (medaille) {
       const a = el.getBoundingClientRect();

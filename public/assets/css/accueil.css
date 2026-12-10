@@ -1,6 +1,12 @@
 /* Accueil public, piste 10 « Soirée » (maquette docs/maquettes/accueil.md) : haut de page plein écran (heros.css),
    recherche et tendances de la semaine en affiches qui mènent aux fiches, étapes à grands chiffres, promesses sur la
    bande rouge. */
+/* Lien « Créer mon compte » de la bande des promesses (sorti de site.css : accueil public seul). */
+.p10-vs__lien { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem; border: 1px solid currentColor; border-radius: var(--radius); font-weight: 700; text-decoration: none; color: inherit; transition: background-color var(--duration-fast) var(--ease); }
+.p10-vs__lien:hover, .p10-vs__lien:focus-visible { background: color-mix(in srgb, var(--color-marque-2-texte) 15%, transparent); }
+@media (max-width: 63.99rem) {
+  .p10-vs__lien { grid-column: 1 / -1; justify-self: start; }
+}
 /* De quoi remplir ta liste : recherche, puis affiches des tendances en liens vers leurs fiches (ouvertes sans compte). */
 .tendances { padding-top: var(--space-6); }
 /* minmax(0, 1fr) : le champ et « Chercher » rétrécissent à 320 px au lieu d'élargir la page. */

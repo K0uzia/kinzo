@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Styles des scripts demandés au premier geste (site.js : suivi.js, zones.js, moments.js), chargés avec eux et avant
+   qu'ils servent : chiffres qui montent, moments forts, question posée par suivi.js. Page qui montre un moment dès son
+   arrivée ([data-monte], [data-moment-nouveau]) : feuille posée dans l'en-tête avec moments.js (templates/layout.php).
+   Sans JavaScript, rien ici ne sert. Sélecteurs propres à ces scripts, que rien d'autre ne règle : la feuille peut venir
+   après toutes les autres sans rien changer. */
+
+/* Chiffres qui montent (site.js, data-monte) : la copie décorative compte, le vrai texte garde la place (aucun décalage)
+   et reste lu par les lecteurs d'écran. */
+.monte { display: inline-grid; }
+/* Copie à la largeur du vrai texte, chiffres calés à droite : sa boîte ne bouge pas pendant le compte (aucun décalage). */
+.monte > * { grid-area: 1 / 1; text-align: end; }
+.monte__vu { display: none; }
+.monte--en-cours .monte__vrai { opacity: 0; }
+.monte--en-cours .monte__vu { display: inline; }
+
+/* Moments forts : badge gagné, défi réussi, série terminée, palier d'une liste. site.js (kinzoMoment) pose data-moment-joue
+   sur l'élément et un éclat décoratif dessous : halo, rayons qui tournent, étincelles (dégradés permis pour le décor,
+   décision du 2026-12-08 ; faibles et brefs, le texte garde son contraste). Une fois, à son arrivée à l'écran. */
+@keyframes moment-leve { 0% { opacity: 0.2; translate: 0 0.75em; scale: 0.92; } 100% { translate: 0 0; scale: 1; } }
+@keyframes moment-point { 0% { scale: 0.3; } 50% { scale: 1.7; } 100% { scale: 1; } }
+@keyframes moment-rayons { 0% { opacity: 0; transform: scale(0.3) rotate(-25deg); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(30deg); } }
+@keyframes moment-etincelles { 0% { opacity: 1; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.3); } }
+[data-moment-joue] { animation: moment-frappe 720ms var(--ease-ressort) both; }
+[data-moment-joue="texte"] { animation-name: moment-leve; animation-duration: 640ms; }
+[data-moment-joue="point"] { animation-name: moment-point; animation-duration: 600ms; }
+/* Carte qui porte une médaille : la carte reste en place, lisible ; la médaille seule frappe. */
+[data-moment-joue]:has(> .medaille) { animation-name: none; }
+[data-moment-joue] > .medaille { animation: moment-frappe 720ms var(--ease-ressort) both; }
+.moment-hote { position: relative; }
+[data-moment-joue]:not([data-moment-joue="point"]) { isolation: isolate; }
+.moment-eclat { position: absolute; top: var(--my, 50%); left: var(--mx, 50%); width: var(--mt, 11rem); height: var(--mt, 11rem); margin: calc(var(--mt, 11rem) / -2) 0 0 calc(var(--mt, 11rem) / -2); z-index: -1; pointer-events: none; }
+.moment-eclat::before, .moment-eclat::after { position: absolute; inset: 0; content: ""; border-radius: 50%; opacity: 0; corner-shape: round; }
+.moment-eclat::before {
+  background: repeating-conic-gradient(color-mix(in srgb, var(--color-marque) 45%, transparent) 0 4deg, transparent 4deg 24deg);
+  mask: radial-gradient(closest-side, var(--color-ombre) 25%, transparent);
+  animation: moment-rayons 1300ms var(--ease) both;
+}
+.moment-eclat::after {
+  background:
+    radial-gradient(circle at 50% 6%, var(--color-marque) 0 0.2rem, transparent 0.26rem),
+    radial-gradient(circle at 84% 20%, var(--color-marque-2-texte) 0 0.14rem, transparent 0.2rem),
+    radial-gradient(circle at 95% 55%, var(--color-marque) 0 0.18rem, transparent 0.24rem),
+    radial-gradient(circle at 76% 88%, var(--color-marque-2-texte) 0 0.12rem, transparent 0.18rem),
+    radial-gradient(circle at 40% 95%, var(--color-marque) 0 0.16rem, transparent 0.22rem),
+    radial-gradient(circle at 10% 74%, var(--color-marque-2-texte) 0 0.14rem, transparent 0.2rem),
+    radial-gradient(circle at 6% 34%, var(--color-marque) 0 0.2rem, transparent 0.26rem),
+    radial-gradient(circle at 24% 10%, var(--color-marque-2-texte) 0 0.12rem, transparent 0.18rem),
+    radial-gradient(closest-side, color-mix(in srgb, var(--color-marque) 22%, transparent), transparent);
+  animation: moment-etincelles 1000ms var(--ease) 140ms both;
+}
+.moment-eclat--point { --mt: 5rem; }
+/* Phrase et point de palier : l'éclat passe sous du texte ; ni étincelles claires (aussi claires que le texte du thème
+   sombre), seulement les rayons et le halo, dont le contraste avec le texte est mesuré. */
+:is([data-moment-joue="texte"], [data-moment-joue="point"]) > .moment-eclat::before { background: repeating-conic-gradient(color-mix(in srgb, var(--color-marque) 20%, transparent) 0 4deg, transparent 4deg 24deg); }
+:is([data-moment-joue="texte"], [data-moment-joue="point"]) > .moment-eclat::after { background: radial-gradient(closest-side, color-mix(in srgb, var(--color-marque) 14%, transparent), transparent); }
+
+/* Question de suivi.js avant une coche en lot (« Tout cocher ? », « Vu quand ? ») : dialog créé par le script. */
+.suivi-dialogue {
+  width: min(100% - 2 * var(--space-3), 28rem);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-grand);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+.suivi-dialogue::backdrop { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+.suivi-dialogue h2 { margin-bottom: var(--space-2); font-size: var(--step-1); }
+.suivi-dialogue p { color: var(--color-text-muted); }
+.suivi-dialogue__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }

@@ -77,7 +77,7 @@
 
   /** Copie relue préparée : sans script ni autofocus, avec les images, volets et saisies de l'ancienne zone. */
   function preparer(copie, vieille, envoye) {
-    // Zone relue : les entrées des hauts de page n'y rejouent pas, les gestes et les moments forts oui (site.css).
+    // Zone relue : les entrées des hauts de page n'y rejouent pas, les gestes et les moments forts oui (site.css, gestes.css).
     copie.setAttribute('data-relue', '');
     copie.querySelectorAll('script').forEach((s) => s.remove());
     copie.querySelectorAll('[autofocus]').forEach((el) => el.removeAttribute('autofocus'));

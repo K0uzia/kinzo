@@ -73,10 +73,14 @@ if ($compte) {
 }
 // Moments forts et chiffres qui comptent (moments.js) : avec la page qui en montre dès son arrivée ([data-monte],
 // [data-moment-nouveau]) ; sinon, membre, demandés avec suivi.js et zones.js (ils l'appellent après une action).
+// Leurs styles (gestes.css : moments, chiffres, question de suivi.js) viennent avec eux : dans l'en-tête avec moments.js,
+// sinon demandés par site.js avec les scripts, avant toute action (hors du poids de la page à son arrivée).
 if (preg_match('#\sdata-(?:monte|moment-nouveau)[\s=>]#', (string) $content) === 1) {
     $scripts[] = '/assets/js/moments.js';
+    $styles[] = '/assets/css/gestes.css';
 } elseif ($compte) {
     $auGeste['data-moments-script'] = asset('/assets/js/moments.js');
+    $auGeste['data-feuille-gestes'] = asset('/assets/css/gestes.css');
 }
 $heros = !empty($heros);
 // Fenêtre du compte : visiteur, hors des pages du compte (leurs formulaires sont déjà dans la page).

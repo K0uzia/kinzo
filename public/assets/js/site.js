@@ -145,11 +145,12 @@
   // focus) s'ils y servent, jamais avec la page. Un envoi ou un lien « Noter » utilisé avant leur arrivée attend les
   // scripts puis repart, avec le même bouton ; script en échec : l'envoi suit son cours, comme sans JavaScript.
   // Moments forts et chiffres qui comptent (moments.js, main[data-moments-script]) : appelés par eux après une action,
-  // demandés en même temps.
+  // demandés en même temps. Leurs styles (gestes.css, main[data-feuille-gestes]) aussi : prêts avant le premier envoi.
   const principal = document.getElementById('contenu') || { dataset: {}, hasAttribute: () => false };
   const srcSuivi = (document.querySelector('[data-suivi-script]') || { dataset: {} }).dataset.suiviScript;
   const srcZones = (document.querySelector('[data-zones-script]') || { dataset: {} }).dataset.zonesScript;
   const srcMoments = principal.dataset.momentsScript;
+  const srcGestes = principal.dataset.feuilleGestes;
   // Entrée au défilement (plus bas) encore en cours autour d'un bouton utilisé : finie tout de suite, sinon sa fin le
   // déplacerait juste après le geste (suivi.js, puis l'envoi qui attend ses scripts : la page garde le bouton où il était).
   window.kinzoFinirEntree = (el) => {
@@ -165,7 +166,15 @@
       s.onload = s.onerror = () => fini();
       document.head.append(s);
     });
+    const feuille = (href) => new Promise((fini) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = href;
+      l.onload = l.onerror = () => fini();
+      document.head.append(l);
+    });
     const charger = () => attente || (attente = Promise.all([
+      srcGestes ? feuille(srcGestes) : null,
       !srcMoments || window.kinzoMoment ? null : script(srcMoments),
       !srcZones || window.kinzoZones ? null : script(srcZones),
       !srcSuivi || racine.dataset.suiviPret ? null : script(srcSuivi),

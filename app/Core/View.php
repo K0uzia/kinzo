@@ -10,7 +10,23 @@ final class View
     public static function render(string $template, array $data = [], ?string $layout = null): void
     {
         $content = self::capture($template, $data);
-        echo $layout === null ? $content : self::capture($layout, $data + ['content' => $content]);
+        echo $layout === null ? $content : self::compacter(self::capture($layout, $data + ['content' => $content]));
+    }
+
+    /**
+     * Page complète servie sans les retraits des gabarits (blancs entre un saut de ligne et une balise) : 2 à 3 % du HTML
+     * compressé d'une fiche (objectif de 100 Ko par page). Rendu identique : un blanc qui suit un saut de ligne ne se voit
+     * que dans un texte préformaté (white-space pre, pre-wrap ou break-spaces), que le site n'emploie que dans les champs ;
+     * le saut de ligne reste (même nœud de texte, même espace entre deux éléments en ligne). textarea, pre, script et style
+     * sont recopiés tels quels. Échec de l'expression (limite de PCRE) : la page part telle quelle.
+     */
+    public static function compacter(string $html): string
+    {
+        return preg_replace_callback(
+            '#(<(textarea|pre|script|style)\b[^>]*>.*?</\2>)|\n[ \t]+(?=<)#is',
+            static fn (array $m): string => ($m[1] ?? '') !== '' ? $m[1] : "\n",
+            $html
+        ) ?? $html;
     }
 
     /** @param array<string, mixed> $data */

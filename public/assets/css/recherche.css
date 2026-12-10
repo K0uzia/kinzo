@@ -2,7 +2,16 @@
 /* Recherche (piste 10) : sortie de oeuvres.css le 2026-12-06 pour alléger les fiches. Type et affichage : commande
    segmentée de site.css (.segment) ; genre, tri et initiale : listes déroulantes natives aux couleurs du site. */
 
-/* Genres de l'état vide : liens réels en pastilles (p10-saisons de site.css), coupés plutôt que de sortir de l'écran
+/* Pastilles des genres de l'état vide (nav.saisons.p10-saisons, page de recherche seule ; sorties de site.css). */
+.saisons ul { display: flex; gap: 0.5rem; }
+.saisons a { display: block; padding: 0.75rem 1rem; font-weight: 700; text-decoration: none; }
+.saisons small { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
+.p10-saisons a { display: inline-flex; align-items: baseline; gap: 0.5rem; min-height: 2.75rem; padding: 0.625rem 1.25rem; border: 1px solid var(--color-line-strong); border-radius: var(--radius-pill); color: var(--color-text); transition: background-color var(--duration-fast) var(--ease); }
+.p10-saisons a:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+.p10-saisons a[aria-current="page"] { border-color: var(--color-text); color: var(--color-bg); background: var(--color-text); }
+.p10-saisons a[aria-current="page"] small { color: inherit; }
+
+/* Genres de l'état vide : liens réels en pastilles (p10-saisons, plus haut), coupés plutôt que de sortir de l'écran
    quand le texte est agrandi. */
 .saisons ul { flex-wrap: wrap; }
 .recherche .p10-saisons li { min-width: 0; max-width: 100%; }

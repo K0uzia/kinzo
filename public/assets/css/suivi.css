@@ -79,13 +79,11 @@
 .suivi-tout__bouton { min-height: var(--target); padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text); background: none; cursor: pointer; }
 
 /* Épisodes à cocher : case, numéro, titre (caché s'il n'a jamais été vu), durée et date. */
-.episodes--suivi .episode { grid-template-columns: 2.75rem 3rem minmax(0, 1fr) auto; padding-inline: 0.75rem; border-radius: var(--radius-small); }
 .case .ico { opacity: 0; transition: opacity var(--duration-fast) var(--ease); }
 .case:not(.case--faite) { color: var(--color-text-muted); }
 .case:is(:hover, [data-survol]) .ico { opacity: 0.6; }
 .case--faite .ico, .case--faite:is(:hover, [data-survol]) .ico { opacity: 1; }
 .case--faite { color: var(--color-bouton-texte); }
-.episode--vu .episode__num { color: var(--color-text); }
 /* Hauteur fixe, sans marge intérieure (le triangle du volet grandit la ligne de 1 px dans Firefox) : celle de « Résumé caché »
    (oeuvres.css), qu'il remplace quand l'épisode est coché. */
 .episode__plus summary { width: fit-content; min-height: 1.5625rem; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text-muted); cursor: pointer; }
@@ -124,30 +122,15 @@ form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]:not(.stat
 /* « Tu l'as revu ? » : page sans JavaScript et fenêtre avec JavaScript. */
 .suivi-revu { display: grid; justify-items: center; gap: var(--space-3); max-width: var(--measure); padding-block: var(--space-6); text-align: center; }
 .suivi-revu__actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3) var(--space-4); }
-.suivi-dialogue {
-  width: min(100% - 2 * var(--space-3), 28rem);
-  padding: var(--space-4);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-grand);
-  color: var(--color-text);
-  background: var(--color-surface);
-  box-shadow: var(--shadow);
-}
-.suivi-dialogue::backdrop { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
-.suivi-dialogue h2 { margin-bottom: var(--space-2); font-size: var(--step-1); }
-.suivi-dialogue p { color: var(--color-text-muted); }
-.suivi-dialogue__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
 
 /* Colonne étroite en rem (texte agrandi à 200 % sur téléphone ; jamais à taille normale, 18rem dès 320 px) : case et numéro
    sur la première ligne, titre, résumé et date dessous sur toute la largeur. */
-.episodes--suivi { container-type: inline-size; }
 @container (max-width: 16rem) {
   .episodes--suivi .episode { grid-template-columns: 2.75rem minmax(0, 1fr); }
   .episodes--suivi .episode > :not(.episode__coche, .episode__num) { grid-column: 1 / -1; }
 }
 @media (max-width: 47.99rem) {
-  .episodes--suivi .episode { grid-template-columns: 2.75rem 2.25rem minmax(0, 1fr); }
-  .episodes--suivi .episode__meta { grid-column: 3; text-align: left; }
+  .episodes--suivi .episode__meta { grid-column: 3; }
   .prochain-barre {
     display: flex;
     flex-wrap: wrap;
