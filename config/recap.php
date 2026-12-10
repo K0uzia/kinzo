@@ -23,16 +23,16 @@ return [
     'acteur_titres' => 2,
     // Année de sortie la plus regardée : au moins ce nombre de titres.
     'annee_titres' => 2,
-    // Son du Wrapped (décision du 2026-12-09, revue le 2026-12-10 à la demande de l'humain : ambiance de vieux film,
-    // calme, sans effet de jeu vidéo) : coupé au départ, chargé au premier clic (recap.js). Une musique (piano droit,
-    // lent, en boucle) et un seul bruitage organique : le projecteur 35 mm qui démarre pendant l'amorce ; rien aux
-    // passages d'écran. Fichiers sous CC0 1.0 seulement, licence lue sur la page de chaque son (lu_le) ; aperçu MP3 de
+    // Son du Wrapped (décision du 2026-12-09, revue le 2026-12-10 à la demande de l'humain : ambiance de vieux film, sans
+    // effet de jeu vidéo, mais qui avance, au rythme d'un réel) : coupé au départ, chargé au premier clic (recap.js). Une
+    // musique (piano de film muet, joué par un pianiste, 67 s : la durée d'un Wrapped, en boucle au-delà) et un seul
+    // bruitage organique : le projecteur 35 mm qui démarre pendant l'amorce ; rien aux passages d'écran. Fichiers sous CC0 1.0 seulement, licence lue sur la page de chaque son (lu_le) ; aperçu MP3 de
     // Freesound réencodé (modif). Source unique des fichiers servis (templates/recap/recap.php), de /credits/ et de NOTICE
     // (à tenir à jour ensemble).
     'sons' => [
-        'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Sleepy Upright Piano Seamless Loop',
-            'auteur' => 'blankie.rest', 'source' => 'https://freesound.org/people/blankie.rest/sounds/859607/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-10', 'modif' => 'volume remonté de 8 dB, mono, MP3 32 kbit/s'],
+        'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Silent Film Comedy Piano',
+            'auteur' => 'CHallSmith', 'source' => 'https://freesound.org/people/CHallSmith/sounds/870811/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-10', 'modif' => 'volume baissé de 6 dB, fondu de fin, mono, MP3 40 kbit/s'],
         'projecteur' => ['fichier' => '/assets/son/projecteur.mp3', 'role' => 'Projecteur qui démarre, pendant l\'amorce', 'titre' => 'Cinema-Projector.wav',
             'auteur' => 'Dr. Macak', 'source' => 'https://freesound.org/people/Dr.%20Macak/sounds/253758/', 'licence' => 'CC0 1.0',
             'lu_le' => '2026-12-10', 'modif' => '5,5 premières secondes, fondu de fin, mono, MP3 48 kbit/s'],
