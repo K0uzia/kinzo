@@ -50,7 +50,6 @@
   let image = null; // image du dernier écran (plus bas)
   // Temps de la mise en scène avant que le texte soit lisible (amorce du titre, recap.css --t3) : ajouté à la durée.
   const AMORCE = 1800;
-  const ECRAN_TOP = 'ecran-episodes';
 
   const texte = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
@@ -158,10 +157,7 @@
       const doux = 1 - (1 - p) ** 3;
       actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, doux); });
       if (p < 1) compteEnCours = requestAnimationFrame(pas);
-      else {
-        finirComptes();
-        if (ecran.id !== ECRAN_TOP) bruit('compte', 0.45);
-      }
+      else finirComptes();
     };
     compteEnCours = requestAnimationFrame(pas);
   };
@@ -176,9 +172,9 @@
   // ------------------------------------------------------------ son
   // Coupé au départ (décision du 2026-12-09) : rien ne se charge ni ne joue avant un clic, sur Son ou sur Commencer quand
   // le son a déjà été mis (choix gardé dans le navigateur) ; recap-son.js et les sons arrivent alors. La musique joue
-  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie ; les bruitages, discrets et d'une même
-  // famille (ouverture, passage d'écran, chiffre qui finit de compter, titre en tête, écran final), suivent la mise en
-  // scène, jamais en mouvement réduit (rien d'automatique).
+  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie. Un seul bruitage (revu le 2026-12-10 :
+  // ambiance de vieux film, rien de « jeu vidéo ») : le projecteur qui démarre pendant l'amorce, jamais en mouvement
+  // réduit (pas d'amorce) ; rien aux passages d'écran.
   const CLE_SON = 'kinzo-recap-son';
   let sonVoulu = false;
   try { sonVoulu = localStorage.getItem(CLE_SON) === '1'; } catch { /* stockage refusé : son coupé */ }
@@ -200,7 +196,19 @@
       if (c !== audioCtx) return;
       son = m.creer(c, JSON.parse(boutonSon.dataset.sons || '{}'));
       regler();
+      projeter();
     }).catch(() => null);
+  };
+  // Projecteur de l'amorce : joué dès que son fichier est décodé, si l'amorce est encore à l'écran (son mis pendant
+  // l'amorce, ou fichier arrivé après Commencer), une seule fois par amorce.
+  let projete = false;
+  const projeter = () => {
+    if (!son || projete || !scene.classList.contains('recap--decompte')) return;
+    son.pret('projecteur').then(() => {
+      if (projete || !scene.classList.contains('recap--decompte')) return;
+      projete = true;
+      bruit('projecteur', 0.8);
+    });
   };
 
   // ------------------------------------------------------------ lecture automatique
@@ -278,11 +286,6 @@
       void rideau.offsetWidth;
       rideau.classList.add('recap__rideau--joue');
     }
-    if (k === 0) bruit('ouverture', 0.7);
-    else if (k === dernier) bruit('fin', 0.7);
-    else bruit('transition', 0.5);
-    // Titre en tête (classement des séries) : un scintillement quand le chiffre jaillit.
-    if (e.id === ECRAN_TOP) setTimeout(() => { if (courant === k) bruit('top', 0.6); }, sur ? 1300 : 250);
     // Projecteur : son balayage repart à chaque écran (deux animations identiques en alternance : le faisceau reste
     // affiché, il n'est jamais redessiné) ; il s'éteint sur la carte de fin.
     projecteur.style.setProperty('--duree', Math.round(duree(k)) + 'ms');
@@ -482,7 +485,9 @@
     if (auto && decompte && k === 0) {
       scene.classList.add('recap--decompte');
       finDecompte = setTimeout(passerDecompte, 2400);
+      projete = false;
       appliquer();
+      projeter();
     } else aller(k, { force: true });
     (auto ? lecture : suiv).focus({ preventScroll: true });
   };

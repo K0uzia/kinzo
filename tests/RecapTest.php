@@ -282,10 +282,11 @@ $fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
 $sons = (array) config('recap.sons');
 $notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
 $credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');
-$ok(is_array($fichiers) && count($fichiers) === 6 && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
+$ok(is_array($fichiers) && count($fichiers) === 2 && array_keys($fichiers) === ['musique', 'projecteur'] && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
     || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > 500 * 1024 || $s['licence'] !== 'CC0 1.0' || !str_starts_with($s['source'], 'https://freesound.org/')
     || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
-    && str_contains($credits, "config('recap.sons'"), 'son : 6 fichiers présents, sous 500 Ko, CC0, source Freesound, date de lecture, cités dans NOTICE et sur /credits/');
+    && str_contains($credits, "config('recap.sons'"), 'son : la musique et le projecteur seulement (revu le 2026-12-10), présents, sous 500 Ko, CC0, source Freesound, date de lecture, cités dans NOTICE et sur /credits/');
+$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3']) === [], 'son : plus aucun carillon, « succès » ni whoosh, aucun fichier son en trop');
 foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));
     $ok($e !== null && $e->status === 404, 'page : année « ' . $mauvais . ' » introuvable');

@@ -29,15 +29,11 @@ pas couverts par la GPL.
 - Logo de TMDB (public/assets/img/tmdb.svg) : marque de The Movie Database, fichier officiel non modifié, utilisé
   pour l'attribution demandée par ses conditions d'utilisation de l'API ; hors licence de ce dépôt.
 - Polices Oswald et Source Sans 3 : SIL Open Font License 1.1, de leurs auteurs respectifs.
-- Sons du récap (public/assets/son/) : versés au domaine public par leurs auteurs sous Creative Commons Zero 1.0
-  (https://creativecommons.org/publicdomain/zero/1.0/), licence lue sur la page de chaque son le 2026-12-09 ;
+- Sons du Wrapped (public/assets/son/) : versés au domaine public par leurs auteurs sous Creative Commons Zero 1.0
+  (https://creativecommons.org/publicdomain/zero/1.0/), licence lue sur la page de chaque son le 2026-12-10 ;
   aperçus MP3 de Freesound, coupés, fondus et réencodés pour Kinzo (détail dans config/recap.php, sons).
-  - musique.mp3 : « Wide Open.wav », par BaDoink, https://freesound.org/people/BaDoink/sounds/585572/
-  - ouverture.mp3 : « Whoosh Impact », par Qvantor, https://freesound.org/people/Qvantor/sounds/879270/
-  - transition.mp3 : « UI Hover Micro Swish », par Qvantor, https://freesound.org/people/Qvantor/sounds/878248/
-  - compte.mp3 : « Success Chime », par Qvantor, https://freesound.org/people/Qvantor/sounds/878601/
-  - top.mp3 : « Shine Chime », par Qvantor, https://freesound.org/people/Qvantor/sounds/879797/
-  - fin.mp3 : « Achievement Unlocked », par Qvantor, https://freesound.org/people/Qvantor/sounds/878604/
+  - musique.mp3 : « Sleepy Upright Piano Seamless Loop », par blankie.rest, https://freesound.org/people/blankie.rest/sounds/859607/
+  - projecteur.mp3 : « Cinema-Projector.wav », par Dr. Macak, https://freesound.org/people/Dr.%20Macak/sounds/253758/
 - Table de correspondance des anime : AnimeAPI (https://github.com/nattadasu/animeApi), par nattadasu, compilée
   notamment à partir d'Anime Offline Database (manami-project) ; données sous Open Database License 1.0
   (https://opendatacommons.org/licenses/odbl/1-0/) et Database Contents License 1.0. Elle n'est pas stockée dans ce

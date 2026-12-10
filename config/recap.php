@@ -23,30 +23,19 @@ return [
     'acteur_titres' => 2,
     // Année de sortie la plus regardée : au moins ce nombre de titres.
     'annee_titres' => 2,
-    // Son du récap (décision du 2026-12-09, revue le même jour à la demande de l'humain : musique plus rythmée, bruitage
-    // du rideau retiré, bruitages discrets d'une même famille aux moments clés) : coupé au départ, chargé au premier clic
-    // (recap.js). Fichiers sous CC0 1.0 seulement, licence lue sur la page de chaque son (lu_le) ; aperçu MP3 de Freesound
-    // réencodé (modif). Bruitages : tous de Qvantor (même synthétiseur, Chisper), plus bas que la musique. Source unique
-    // des fichiers servis (templates/recap/recap.php), de /credits/ et de NOTICE (à tenir à jour ensemble).
+    // Son du Wrapped (décision du 2026-12-09, revue le 2026-12-10 à la demande de l'humain : ambiance de vieux film,
+    // calme, sans effet de jeu vidéo) : coupé au départ, chargé au premier clic (recap.js). Une musique (piano droit,
+    // lent, en boucle) et un seul bruitage organique : le projecteur 35 mm qui démarre pendant l'amorce ; rien aux
+    // passages d'écran. Fichiers sous CC0 1.0 seulement, licence lue sur la page de chaque son (lu_le) ; aperçu MP3 de
+    // Freesound réencodé (modif). Source unique des fichiers servis (templates/recap/recap.php), de /credits/ et de NOTICE
+    // (à tenir à jour ensemble).
     'sons' => [
-        'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Wide Open.wav',
-            'auteur' => 'BaDoink', 'source' => 'https://freesound.org/people/BaDoink/sounds/585572/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-09', 'modif' => 'volume ramené à -20 LUFS, mono, MP3 40 kbit/s'],
-        'ouverture' => ['fichier' => '/assets/son/ouverture.mp3', 'role' => 'Ouverture du récap', 'titre' => 'Whoosh Impact',
-            'auteur' => 'Qvantor', 'source' => 'https://freesound.org/people/Qvantor/sounds/879270/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-09', 'modif' => 'volume baissé, fondu de fin, mono, MP3 48 kbit/s'],
-        'transition' => ['fichier' => '/assets/son/transition.mp3', 'role' => 'Passage d\'un écran à l\'autre', 'titre' => 'UI Hover Micro Swish',
-            'auteur' => 'Qvantor', 'source' => 'https://freesound.org/people/Qvantor/sounds/878248/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-09', 'modif' => 'volume baissé de 6 dB, mono, MP3 48 kbit/s'],
-        'compte' => ['fichier' => '/assets/son/compte.mp3', 'role' => 'Chiffre qui finit de compter', 'titre' => 'Success Chime',
-            'auteur' => 'Qvantor', 'source' => 'https://freesound.org/people/Qvantor/sounds/878601/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-09', 'modif' => 'volume baissé, fondu de fin, mono, MP3 48 kbit/s'],
-        'top' => ['fichier' => '/assets/son/top.mp3', 'role' => 'Révélation du titre en tête', 'titre' => 'Shine Chime',
-            'auteur' => 'Qvantor', 'source' => 'https://freesound.org/people/Qvantor/sounds/879797/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-09', 'modif' => 'volume baissé, fondu de fin, mono, MP3 48 kbit/s'],
-        'fin' => ['fichier' => '/assets/son/fin.mp3', 'role' => 'Écran final', 'titre' => 'Achievement Unlocked',
-            'auteur' => 'Qvantor', 'source' => 'https://freesound.org/people/Qvantor/sounds/878604/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-09', 'modif' => 'volume baissé, fondu de fin, mono, MP3 48 kbit/s'],
+        'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Sleepy Upright Piano Seamless Loop',
+            'auteur' => 'blankie.rest', 'source' => 'https://freesound.org/people/blankie.rest/sounds/859607/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-10', 'modif' => 'volume remonté de 8 dB, mono, MP3 32 kbit/s'],
+        'projecteur' => ['fichier' => '/assets/son/projecteur.mp3', 'role' => 'Projecteur qui démarre, pendant l\'amorce', 'titre' => 'Cinema-Projector.wav',
+            'auteur' => 'Dr. Macak', 'source' => 'https://freesound.org/people/Dr.%20Macak/sounds/253758/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-10', 'modif' => '5,5 premières secondes, fondu de fin, mono, MP3 48 kbit/s'],
     ],
     'equivalences' => [
         // Le Tour du monde en quatre-vingts jours (Jules Verne, 1873), chapitre III : parti de Londres le mercredi 2 octobre
