@@ -25,16 +25,26 @@ return [
     'annee_titres' => 2,
     // Son du Wrapped (décision du 2026-12-09, revue le 2026-12-10 à la demande de l'humain : ambiance de vieux film, sans
     // effet de jeu vidéo, mais qui avance, au rythme d'un réel) : coupé au départ, chargé au premier clic (recap.js). Une
-    // musique (piano de film muet, joué par un pianiste, 67 s : la durée d'un Wrapped, en boucle au-delà) et un seul
-    // bruitage organique : le projecteur 35 mm qui démarre pendant l'amorce ; rien aux passages d'écran. Fichiers sous CC0 1.0 seulement, licence lue sur la page de chaque son (lu_le) ; aperçu MP3 de
-    // Freesound réencodé (modif). Source unique des fichiers servis (templates/recap/recap.php), de /credits/ et de NOTICE
-    // (à tenir à jour ensemble).
+    // musique (67,6 s : la durée d'un Wrapped, en boucle au-delà) et un seul bruitage organique : le projecteur 35 mm qui
+    // démarre pendant l'amorce ; rien aux passages d'écran. Fichiers sous CC0 ou CC BY (décision du 2026-12-10), licence
+    // lue sur la page de chaque son (lu_le) ; CC BY : titre, auteur, source, licence et modifications cités (modif).
+    // origine : page de l'artiste quand le fichier vient d'ailleurs. Source unique des fichiers servis
+    // (templates/recap/recap.php), de /credits/ et de NOTICE (à tenir à jour ensemble).
+    // Musique : « Essaouira » d'Amine Maxwell (110 temps par minute, mesure de 2,18 s), fichier d'archive.org (md5
+    // 9f586629d271fcac559a77dd5703b214, 106,5 s), CC BY 4.0 lue sur archive.org (champ licenseurl), non confirmée sur le
+    // SoundCloud de l'artiste. Montage : la dernière mesure de l'intro (5,56 à 7,75 s) part pendant l'amorce, puis la
+    // suite du morceau après ses 8 premières mesures, de 25,20 à 90,66 s (même accord que le temps fort de 7,75 s : le
+    // raccord sonne comme l'entrée d'origine), jusqu'au début de la fin calme ; coupes sur les temps forts, fondus de 5 et 25 ms aux
+    // bouts : la boucle repart sur l'intro sans claquer. Niveau ramené à -23 LUFS, celui de l'ancienne musique.
     'sons' => [
-        'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Silent Film Comedy Piano',
-            'auteur' => 'CHallSmith', 'source' => 'https://freesound.org/people/CHallSmith/sounds/870811/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-10', 'modif' => 'volume baissé de 6 dB, fondu de fin, mono, MP3 40 kbit/s'],
+        'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Essaouira',
+            'auteur' => 'Amine Maxwell', 'source' => 'https://archive.org/details/amine-maxwell-essaouira', 'source_nom' => 'archive.org',
+            'origine' => 'https://soundcloud.com/aminemaxwell/essaouira', 'origine_nom' => 'SoundCloud',
+            'licence' => 'CC BY 4.0', 'licence_url' => 'https://creativecommons.org/licenses/by/4.0/deed.fr',
+            'lu_le' => '2026-12-10', 'modif' => 'dernière mesure de l\'intro (5,56 à 7,75 s) suivie du passage de 25,20 à 90,66 s (67,6 s en tout), fondus très courts aux bouts et au raccord, volume baissé de 9,9 dB, mono, MP3 24 kHz à environ 43 kbit/s'],
         'projecteur' => ['fichier' => '/assets/son/projecteur.mp3', 'role' => 'Projecteur qui démarre, pendant l\'amorce', 'titre' => '35mm-film-projector-start.mp3',
-            'auteur' => 'imagery2', 'source' => 'https://freesound.org/people/imagery2/sounds/458569/', 'licence' => 'CC0 1.0',
+            'langue' => 'en', 'auteur' => 'imagery2', 'source' => 'https://freesound.org/people/imagery2/sounds/458569/', 'source_nom' => 'Freesound',
+            'licence' => 'CC0 1.0', 'licence_url' => 'https://creativecommons.org/publicdomain/zero/1.0/deed.fr',
             'lu_le' => '2026-12-10', 'modif' => '4,5 premières secondes, aigus adoucis au-dessus de 10 kHz, fondu de fin de 2,5 s, mono, MP3 48 kbit/s'],
     ],
     'equivalences' => [

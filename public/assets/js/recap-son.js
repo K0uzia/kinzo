@@ -2,7 +2,7 @@
 // Son du récap (F19 ; décision du 2026-12-09), module chargé par recap.js au premier clic qui en a besoin (Son, ou
 // Commencer quand le son a déjà été mis) : rien de ce fichier ni des sons n'est chargé avant. Le contexte audio naît
 // dans ce clic (recap.js), pour que le navigateur le laisse jouer. Musique en boucle (tampon décodé, Web Audio) et
-// bruitages à la demande ; fichiers CC0 de config/recap.php (sons), cités sur /credits/ et dans NOTICE.
+// bruitages à la demande ; fichiers CC0 et CC BY de config/recap.php (sons), cités sur /credits/ et dans NOTICE.
 // regler(oui) : joue ou suspend tout ; bruit(nom, volume) : un bruitage, seulement quand le son joue ; pret(nom) :
 // promesse tenue quand ce son est décodé (fichier absent : jamais tenue, ce son manque et le reste joue).
 // eteindre(secondes) : la musique s'éteint en fondu puis s'arrête (fin du Wrapped, sortie du plein cadre) et ne repart

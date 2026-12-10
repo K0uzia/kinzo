@@ -277,7 +277,7 @@ $ok(str_contains($html, 'value="story" checked') && str_contains($html, 'value="
 $ok(preg_match('/<script[^>]+src="(https?:)?\/\//', $html) !== 1 && preg_match('/<iframe|share(r|Article)|twitter\.com|facebook\.com|intent\/tweet/i', $html) !== 1, 'partage : aucun script ni bouton tiers');
 $ok(str_contains($html, 'data-site="' . parse_url((string) config('legal.url'), PHP_URL_HOST) . '"') && !str_contains($html, 'data-site="http'),'partage : seule l\'adresse du site accompagne l\'image (jamais celle du récap)');
 // Son (décision du 2026-12-09) : bouton caché sans JavaScript, coupé au départ, aucun lecteur ni fichier chargé par la
-// page ; chaque fichier existe, en CC0, cité sur /credits/ et dans NOTICE.
+// page ; chaque fichier existe, sous CC0 ou CC BY (décision du 2026-12-10), cité sur /credits/ et dans NOTICE.
 $ok(preg_match('/<button class="recap__lecture recap__son" type="button" hidden aria-pressed="false" data-recap-son data-sons="([^"]+)" data-son-module="[^"]*\/recap-son\.js[^"]*">/', $html, $m) === 1
     && preg_match('/<audio|<video|\.mp3"[^>]*rel="preload"/', $html) !== 1, 'son : bouton Son caché sans JavaScript, coupé, aucun lecteur ni préchargement');
 $fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
@@ -285,10 +285,18 @@ $sons = (array) config('recap.sons');
 $notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
 $credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');
 $ok(is_array($fichiers) && count($fichiers) === 2 && array_keys($fichiers) === ['musique', 'projecteur'] && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
-    || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > 500 * 1024 || $s['licence'] !== 'CC0 1.0' || !str_starts_with($s['source'], 'https://freesound.org/')
+    || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > 500 * 1024 || !in_array($s['licence'], ['CC0 1.0', 'CC BY 4.0'], true) || !str_starts_with((string) ($s['licence_url'] ?? ''), 'https://creativecommons.org/')
+    || !str_starts_with($s['source'], 'https://') || ($s['source_nom'] ?? '') === '' || $s['titre'] === '' || $s['auteur'] === '' || $s['modif'] === ''
     || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
-    && str_contains($credits, "config('recap.sons'"), 'son : la musique et le projecteur seulement (revu le 2026-12-10), présents, sous 500 Ko, CC0, source Freesound, date de lecture, cités dans NOTICE et sur /credits/');
-$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh ni ancien projecteur, aucun fichier son en trop');
+    && str_contains($credits, "config('recap.sons'"), 'son : la musique et le projecteur seulement (revu le 2026-12-10), présents, sous 500 Ko, CC0 ou CC BY avec lien de licence, titre, auteur, source et modifications, date de lecture, cités dans NOTICE et sur /credits/');
+$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758|CHallSmith|870811|Silent Film/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh ni ancien projecteur, aucun fichier son en trop');
+$ok(($sons['musique']['titre'] ?? '') === 'Essaouira' && ($sons['musique']['auteur'] ?? '') === 'Amine Maxwell' && ($sons['musique']['licence'] ?? '') === 'CC BY 4.0'
+    && ($sons['musique']['source'] ?? '') === 'https://archive.org/details/amine-maxwell-essaouira' && ($sons['musique']['origine'] ?? '') === 'https://soundcloud.com/aminemaxwell/essaouira'
+    && str_contains($notice, 'https://soundcloud.com/aminemaxwell/essaouira') && str_contains($notice, 'https://creativecommons.org/licenses/by/4.0/') && str_contains($notice, 'Amine Maxwell')
+    && str_contains($page_credits = \App\Core\View::capture('legal/credits', ['page_titre' => 'Crédits', 'polices' => []]), '«&nbsp;Essaouira&nbsp;», par Amine Maxwell')
+    && str_contains($page_credits, '<a href="https://archive.org/details/amine-maxwell-essaouira">archive.org</a>, d\'abord publié sur <a href="https://soundcloud.com/aminemaxwell/essaouira">SoundCloud</a>')
+    && str_contains($page_credits, '<a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>') && str_contains($page_credits, e((string) $sons['musique']['modif']))
+    && !preg_match('/domaine public par leurs auteurs|CHallSmith|Silent Film/i', $page_credits), "son : la musique est « Essaouira » d'Amine Maxwell (choix de l'humain du 2026-12-10), CC BY 4.0 : titre, auteur, sources SoundCloud et archive.org, licence et modifications cités dans NOTICE et sur /credits/");
 $ok(($sons['projecteur']['source'] ?? '') === 'https://freesound.org/people/imagery2/sounds/458569/' && ($sons['projecteur']['auteur'] ?? '') === 'imagery2', "son : le projecteur est « 35mm-film-projector-start » d'imagery2 (choix de l'humain du 2026-12-10)");
 foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
     [, $e] = $appeler(static fn () => R::moi($mauvais));

@@ -1,6 +1,6 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
-/** Crédits : TMDB (API Terms §3), bases de données de tiers (AnimeAPI, ODbL), sons du récap (CC0, config/recap.php), polices, conception. @var string $page_titre @var list<array<string, mixed>> $polices */
+/** Crédits : TMDB (API Terms §3), bases de données de tiers (AnimeAPI, ODbL), sons du récap (CC0 et CC BY, config/recap.php), polices, conception. @var string $page_titre @var list<array<string, mixed>> $polices */
 $credit = config('credit');
 $original = (string) config('legal.credits.tmdb_texte_original', '');
 $donnees = array_values(array_filter((array) config('legal.credits.donnees', []), 'is_array'));
@@ -40,10 +40,10 @@ $sons = array_values(array_filter((array) config('recap.sons', []), 'is_array'))
 <?php if ($sons !== []): ?>
   <section aria-labelledby="cr-sons">
     <h2 id="cr-sons">Sons du Wrapped</h2>
-    <p>La musique et le bruit du projecteur du Wrapped (le récap de ton année) viennent de <a href="https://freesound.org">Freesound</a>, versés au domaine public par leurs auteurs (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr">CC0 1.0</a>). Ils sont coupés au départ et ne se chargent qu'au clic sur «&nbsp;Son&nbsp;».</p>
+    <p>La musique et le bruit du projecteur du Wrapped (le récap de ton année) sont sous licences Creative Commons&nbsp;: chacun est cité ci-dessous avec sa source, sa licence et ce que Kinzo y a changé. Ils sont coupés au départ et ne se chargent qu'au clic sur «&nbsp;Son&nbsp;».</p>
     <ul class="legal__liste">
 <?php foreach ($sons as $s): ?>
-      <li><?= e((string) $s['role']) ?>&nbsp;: <a href="<?= e((string) $s['source']) ?>"><span lang="en"><?= e((string) $s['titre']) ?></span></a>, par <?= e((string) $s['auteur']) ?>, sous <?= e((string) $s['licence']) ?> (licence lue le <?= e(App\Oeuvres\Format::date((string) $s['lu_le'])) ?> ; <?= e((string) $s['modif']) ?>).</li>
+      <li><?= e((string) $s['role']) ?>&nbsp;: <?php if (isset($s['langue'])): ?><span lang="<?= e((string) $s['langue']) ?>"><?= e((string) $s['titre']) ?></span><?php else: ?>«&nbsp;<?= e((string) $s['titre']) ?>&nbsp;»<?php endif ?>, par <?= e((string) $s['auteur']) ?> (<a href="<?= e((string) $s['source']) ?>"><?= e((string) $s['source_nom']) ?></a><?php if (isset($s['origine'])): ?>, d'abord publié sur <a href="<?= e((string) $s['origine']) ?>"><?= e((string) $s['origine_nom']) ?></a><?php endif ?>), sous <a href="<?= e((string) $s['licence_url']) ?>"><?= e((string) $s['licence']) ?></a> (licence lue le <?= e(App\Oeuvres\Format::date((string) $s['lu_le'])) ?>)&nbsp;; modifié pour Kinzo&nbsp;: <?= e((string) $s['modif']) ?>.</li>
 <?php endforeach ?>
     </ul>
   </section>

@@ -29,11 +29,16 @@ pas couverts par la GPL.
 - Logo de TMDB (public/assets/img/tmdb.svg) : marque de The Movie Database, fichier officiel non modifié, utilisé
   pour l'attribution demandée par ses conditions d'utilisation de l'API ; hors licence de ce dépôt.
 - Polices Oswald et Source Sans 3 : SIL Open Font License 1.1, de leurs auteurs respectifs.
-- Sons du Wrapped (public/assets/son/) : versés au domaine public par leurs auteurs sous Creative Commons Zero 1.0
-  (https://creativecommons.org/publicdomain/zero/1.0/), licence lue sur la page de chaque son le 2026-12-10 ;
-  aperçus MP3 de Freesound, coupés, fondus et réencodés pour Kinzo (détail dans config/recap.php, sons).
-  - musique.mp3 : « Silent Film Comedy Piano », par CHallSmith, https://freesound.org/people/CHallSmith/sounds/870811/
-  - projecteur.mp3 : « 35mm-film-projector-start.mp3 », par imagery2, https://freesound.org/people/imagery2/sounds/458569/
+- Sons du Wrapped (public/assets/son/) : hors licence de ce dépôt, chacun sous sa licence Creative Commons, lue sur
+  la page de chaque son le 2026-12-10 ; coupés, fondus et réencodés pour Kinzo (détail dans config/recap.php, sons).
+  - musique.mp3 : « Essaouira », par Amine Maxwell, sous Creative Commons Attribution 4.0 International (CC BY 4.0,
+    https://creativecommons.org/licenses/by/4.0/). Source d'origine : https://soundcloud.com/aminemaxwell/essaouira ;
+    fichier repris de https://archive.org/details/amine-maxwell-essaouira (licence lue sur cette page). Modifié pour
+    Kinzo : dernière mesure de l'intro (5,56 à 7,75 s) suivie du passage de 25,20 à 90,66 s (67,6 s en tout),
+    fondus très courts aux bouts et au raccord, volume baissé de 9,9 dB, mono, MP3 24 kHz à environ 43 kbit/s.
+  - projecteur.mp3 : « 35mm-film-projector-start.mp3 », par imagery2, https://freesound.org/people/imagery2/sounds/458569/,
+    versé au domaine public par son auteur sous Creative Commons Zero 1.0
+    (https://creativecommons.org/publicdomain/zero/1.0/) ; aperçu MP3 de Freesound, coupé, fondu et réencodé.
 - Table de correspondance des anime : AnimeAPI (https://github.com/nattadasu/animeApi), par nattadasu, compilée
   notamment à partir d'Anime Offline Database (manami-project) ; données sous Open Database License 1.0
   (https://opendatacommons.org/licenses/odbl/1-0/) et Database Contents License 1.0. Elle n'est pas stockée dans ce
