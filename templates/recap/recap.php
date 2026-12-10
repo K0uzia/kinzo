@@ -98,7 +98,7 @@ $miroir = false;
     $id = (string) $e['id'];
     $grand = '<p class="recap__grand recap__grand--' . $taille($e) . '"' . ($compte($e) ? ' data-recap-compte' : '') . '>' . e((string) ($e['grand'] ?? ''))
         . (isset($e['unite']) ? '<span class="recap__unite"> ' . e((string) $e['unite']) . '</span>' : '') . '</p>';
-    $phrase = '<p class="recap__phrase">' . $insec((string) $e['phrase']) . '</p>';
+    $phrase = '<p class="recap__phrase">' . $insec((string) ($e['phrase'] ?? '')) . '</p>';
     $sur = '<' . $t . ' class="recap__sur" id="t-' . e($id) . '">' . e((string) $e['sur']) . '</' . $t . '>';
     $cote = '';
     if ($deuxCotes($e)) {

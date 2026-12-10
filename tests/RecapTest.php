@@ -248,6 +248,7 @@ $ok(!preg_match('/>[^<]*\b[Rr]écap\b[^<]*</u', preg_replace('#<(script|style)\b
 $ok(substr_count($html, 'id="ecran-equivalences"') === 1 && substr_count($html, 'id="ecran-restes"') === 1 && !str_contains($html, 'id="ecran-eq-') && !str_contains($html, 'id="ecran-cimetiere"')
     && !str_contains($html, 'id="ecran-pile"') && str_contains($html, '>Le cimetière</h3>') && str_contains($html, '>La pile de la honte</h3>') && stripos($html, 'huelgoat') === false,
     'écrans fusionnés : équivalences en un écran, cimetière et pile en un écran (titres en h3), aucune mention de Huelgoat');
+$ok(preg_match('/(Warning|Notice|Deprecated)<\/b>:|Undefined array key/', $html) !== 1, 'page : aucun avertissement PHP dans le Wrapped');
 $ok(!str_contains($html, 'binôme') && (!str_contains($html, 'recap-duo') || str_contains($html, 'Ton âme sœur de l')), 'page : écran de l\'ami le plus compatible titré « Ton âme sœur de l\'année », aucun « binôme »');
 
 // Story animée : sans JavaScript, ni barre, ni bouton Pause, ni partage (hidden, montrés par recap.js) ; une durée par

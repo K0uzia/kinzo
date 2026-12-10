@@ -801,7 +801,7 @@ html.recap-immersif { overflow: hidden; }
 @keyframes recap-e-flash { from { opacity: 0.7; } to { opacity: 0; } }
 /* Le chiffre claque quand il a fini de compter : il dépasse, s'allume d'une lueur ambre, puis revient. */
 .recap__compte--impact { animation: recap-e-impact 460ms var(--ease-ressort) both; }
-@keyframes recap-e-impact { 0% { transform: none; } 35% { text-shadow: 0 0 0.3em color-mix(in srgb, var(--color-marque) 85%, transparent); transform: scale(1.14); } 100% { text-shadow: none; transform: none; } }
+@keyframes recap-e-impact { 0% { transform: none; } 35% { text-shadow: 0 0 0.3em color-mix(in srgb, var(--color-marque) 85%, transparent); transform: scale(1.1); } 100% { text-shadow: none; transform: none; } }
 /* Moments forts (recap.js, feter) : éclat ambre qui s'ouvre et confettis de pellicule partis de l'élément. */
 .recap-confettis { position: absolute; inset: 0; overflow: hidden; z-index: 3; pointer-events: none; }
 .recap-eclat { position: absolute; top: var(--cy); left: var(--cx); width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--color-marque) 45%, transparent) 0, transparent 50%); animation: recap-e-eclat 900ms var(--ease) both; }
