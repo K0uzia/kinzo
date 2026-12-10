@@ -7,7 +7,8 @@
 // visible pendant la lecture (WCAG 2.2.2) ; pause aussi tant que le doigt reste posé, que le focus clavier est dans le
 // récap ou que l'onglet est caché ; une pause termine les entrées en cours (tout devient lisible) et fige l'ambiance.
 // Navigation manuelle gardée : toucher à gauche ou à droite, flèches du clavier, Début et Fin, boutons Précédent et
-// Suivant, Espace pour la pause. Mise en scène (recap.css) : rideau, volet, iris ou montée entre deux écrans, titre en
+// Suivant, Espace pour la pause. Mise en scène (recap.css), au rythme d'un réel : rideau, flash de pellicule, volet,
+// zoom, iris, coulisse ou montée entre deux écrans, titre en
 // amorce au centre puis à sa place, chiffre qui jaillit et compte, phrase mot à mot, ambiance lente pendant la lecture,
 // parallaxe à la souris dans l'écran, teinte des halos tirée de l'image de l'écran ; Commencer lance d'abord le décompte
 // de l'amorce de pellicule (3, 2, 1), qu'un geste passe, et demande le plein écran du navigateur quand il le permet.
@@ -38,6 +39,40 @@
   const boutonSon = racine.querySelector('[data-recap-son]');
   const minuteur = racine.querySelector('[data-recap-minuteur]');
   const rideau = scene.querySelector('.recap__rideau');
+  const flash = scene.querySelector('.recap__flash');
+  // Moments forts : écran => ce qui éclate (le grand chiffre, le titre en tête du classement, le billet de fin).
+  const FETES = { 'ecran-heures': '.recap__grand', 'ecran-episodes': '.recap-classement li', 'ecran-fin': '.recap-fin__ticket' };
+  let fete = 0;
+  // Éclat ambre et confettis de pellicule partis de l'élément du moment fort (createElement, transform et opacity seuls) ;
+  // retirés à la fin de leur course.
+  const feter = (e) => {
+    const cible = e.querySelector(FETES[e.id]);
+    if (!cible) return;
+    const rs = scene.getBoundingClientRect();
+    const rc = cible.getBoundingClientRect();
+    const boite = document.createElement('span');
+    boite.className = 'recap-confettis';
+    boite.setAttribute('aria-hidden', 'true');
+    boite.style.setProperty('--cx', Math.round(rc.left + rc.width / 2 - rs.left) + 'px');
+    boite.style.setProperty('--cy', Math.round(rc.top + rc.height / 2 - rs.top) + 'px');
+    const eclat = document.createElement('span');
+    eclat.className = 'recap-eclat';
+    boite.append(eclat);
+    const portee = Math.max(rs.width, rs.height);
+    for (let i = 0; i < 24; i++) {
+      const c = document.createElement('span');
+      const a = (i / 24) * 2 * Math.PI + Math.random() * 0.3;
+      const d = portee * (0.22 + Math.random() * 0.3);
+      c.className = 'recap-confetti' + (i % 3 === 0 ? ' recap-confetti--rouge' : '');
+      c.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+      c.style.setProperty('--dy', Math.round(Math.sin(a) * d * 0.8) + 'px');
+      c.style.setProperty('--r', Math.round(Math.random() * 720 - 360) + 'deg');
+      c.style.setProperty('--d', Math.round(900 + Math.random() * 500) + 'ms');
+      boite.append(c);
+    }
+    scene.append(boite);
+    setTimeout(() => boite.remove(), 1600);
+  };
   const projecteur = scene.querySelector('[data-recap-projecteur]');
   const compteur = racine.querySelector('[data-recap-compteur]');
   const dernier = ecrans.length - 1;
@@ -49,7 +84,7 @@
   let courant = 0;
   let image = null; // image du dernier écran (plus bas)
   // Temps de la mise en scène avant que le texte soit lisible (amorce du titre, recap.css --t3) : ajouté à la durée.
-  const AMORCE = 1800;
+  const AMORCE = 700; // amorce du titre (recap.css, recap-e-amorce), rythme d'un réel (retour du 2026-12-10)
 
   const texte = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
@@ -153,11 +188,15 @@
     actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, 0); c.boite.classList.add('recap__compte--en-cours'); });
     const debut = performance.now() + delai;
     const pas = (t) => {
-      const p = Math.max(0, Math.min(1, (t - debut) / 1100));
+      const p = Math.max(0, Math.min(1, (t - debut) / 650));
       const doux = 1 - (1 - p) ** 3;
       actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, doux); });
       if (p < 1) compteEnCours = requestAnimationFrame(pas);
-      else finirComptes();
+      else {
+        finirComptes();
+        // Le chiffre claque : il dépasse un instant, avec une lueur ambre, puis revient (recap.css, recap__compte--impact).
+        actifs.forEach((c) => { c.boite.classList.remove('recap__compte--impact'); void c.boite.offsetWidth; c.boite.classList.add('recap__compte--impact'); });
+      }
     };
     compteEnCours = requestAnimationFrame(pas);
   };
@@ -165,7 +204,7 @@
   // Cascade : chaque enfant d'un data-recap-cascade arrive un peu après le précédent (700 ms au plus pour le groupe).
   racine.querySelectorAll('[data-recap-cascade]').forEach((g) => {
     const enfants = [...g.children];
-    const intervalle = Math.min(90, 700 / Math.max(1, enfants.length));
+    const intervalle = Math.min(55, 420 / Math.max(1, enfants.length));
     enfants.forEach((el, k) => el.style.setProperty('--retard', Math.round(k * intervalle) + 'ms'));
   });
 
@@ -267,7 +306,7 @@
   const jouer = (e, k, arriere, point) => {
     const sur = k > 0 && k < dernier ? e.querySelector(':scope > .recap__sur') : null;
     e.scrollTop = 0;
-    e.dataset.entree = k === 0 ? 'rideau' : arriere ? 'retour' : ['rideau', 'volet', 'iris', 'monte'][k % 4];
+    e.dataset.entree = k === 0 ? 'rideau' : arriere ? 'retour' : ['flash', 'volet', 'zoom', 'iris', 'coulisse', 'monte'][k % 6];
     const rs = scene.getBoundingClientRect();
     e.style.setProperty('--ix', point ? Math.round(100 * (point.x - rs.left) / rs.width) + '%' : '50%');
     e.style.setProperty('--iy', point ? Math.round(100 * (point.y - rs.top) / rs.height) + '%' : '50%');
@@ -286,6 +325,18 @@
       void rideau.offsetWidth;
       rideau.classList.add('recap__rideau--joue');
     }
+    // Coupe franche et flash de pellicule (une fois par écran, moins de trois éclairs par seconde : WCAG 2.3.1).
+    if (e.dataset.entree === 'flash') {
+      flash.classList.remove('recap__flash--joue');
+      void flash.offsetWidth;
+      flash.classList.add('recap__flash--joue');
+    }
+    // Moments forts (le total d'heures, le titre en tête, la fin) : éclat et confettis de pellicule quand le chiffre a
+    // fini de compter.
+    if (FETES[e.id]) {
+      clearTimeout(fete);
+      fete = setTimeout(() => { if (courant === k && racine.classList.contains('recap--anime')) feter(e); }, (sur ? 700 : 140) + 700);
+    }
     // Projecteur : son balayage repart à chaque écran (deux animations identiques en alternance : le faisceau reste
     // affiché, il n'est jamais redessiné) ; il s'éteint sur la carte de fin.
     projecteur.style.setProperty('--duree', Math.round(duree(k)) + 'ms');
@@ -293,7 +344,7 @@
     projecteur.classList.toggle('recap__projecteur--a', !pair);
     projecteur.classList.toggle('recap__projecteur--b', pair);
     projecteur.classList.toggle('recap__projecteur--eteint', k === dernier);
-    return sur ? 1300 : 250; // départ du chiffre (--t2 de recap.css)
+    return sur ? 700 : 140; // départ du chiffre (--t2 de recap.css)
   };
   // Scène large (recap.css, grand écran) : paysage et au moins 48 rem, comme la requête de conteneur.
   const large = () => {
@@ -395,7 +446,7 @@
       avant.hidden = false;
       avant.inert = true;
       avant.classList.add('recap__ecran--sort');
-      finSortie = setTimeout(lacher, 800);
+      finSortie = setTimeout(lacher, 480);
     }
     if (cible === dernier) joue = false;
     const t2 = anime ? jouer(e, cible, arriere, point) : 0;
@@ -465,7 +516,7 @@
     (courant === 0 ? commencer : auto ? lecture : suiv).focus();
   };
   // Commencer (ou Lecture hors du plein écran) : plein écran, lecture automatique depuis l'écran $k, rideau au départ.
-  // Depuis Commencer, l'amorce de pellicule compte d'abord 3, 2, 1 (2,4 s, recap.css) ; un toucher, un clic ou une
+  // Depuis Commencer, l'amorce de pellicule compte d'abord 3, 2, 1 (1,8 s, recap.css) ; un toucher, un clic ou une
   // touche la passe ; Échap ou la croix l'arrêtent avec le plein écran.
   let finDecompte = 0;
   const arreterDecompte = () => {
@@ -484,7 +535,7 @@
     joue = auto;
     if (auto && decompte && k === 0) {
       scene.classList.add('recap--decompte');
-      finDecompte = setTimeout(passerDecompte, 2400);
+      finDecompte = setTimeout(passerDecompte, 1800);
       projete = false;
       appliquer();
       projeter();

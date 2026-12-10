@@ -390,16 +390,16 @@ final class Recap
         return ['ecrans' => $ecrans, 'fin' => $fin, 'minutes' => $minutes];
     }
 
-    /** Compositions qui se regardent avant de se lire (affiches, photo) : 0,7 s de plus à l'écran. */
+    /** Compositions qui se regardent avant de se lire (affiches, photo) : 0,3 s de plus à l'écran. */
     private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'mot', 'cases'];
 
     /**
-     * Durée d'un écran en lecture automatique (recap.js), en millisecondes, sans l'amorce de 1,8 s que recap.js ajoute
-     * (titre seul, déjà lisible) : 1,2 s, plus 35 ms par caractère de texte, 0,7 s pour un écran d'affiches et 0,5 s par
-     * ligne d'un classement ou par tombe, entre 3,5 et 7,5 secondes, arrondi au dixième de seconde ; l'ouverture (le
-     * titre et l'année, déjà vus pendant le décompte), 3 secondes. Un récap de 17 écrans dure 1 min 46 s (2 min 48 s
-     * avant le 2026-12-09, mesuré sur le même compte). Écran en cases (deux écrans fusionnés le 2026-12-10) : le texte et
-     * les lignes de chaque case comptent, jusqu'à 9,5 secondes. @param array<string, mixed> $e
+     * Durée d'un écran en lecture automatique (recap.js), en millisecondes, sans l'amorce de 0,7 s que recap.js ajoute
+     * (titre seul, déjà lisible). Rythme d'un réel (retour de l'humain du 2026-12-10 : « trop mou, lent, long ») : 1 s,
+     * plus 25 ms par caractère de texte, 0,3 s pour un écran d'affiches et 0,25 s par ligne d'un classement ou par tombe,
+     * entre 2,5 et 3,3 secondes (4,5 secondes pour un écran en cases, deux sujets fusionnés), arrondi au dixième de seconde ;
+     * l'ouverture (le titre et l'année, déjà vus pendant le décompte), 2,5 secondes. Pause, flèches et toucher restent
+     * là pour lire à son rythme (WCAG 2.2.1). @param array<string, mixed> $e
      */
     public static function duree(array $e): int
     {
@@ -410,10 +410,10 @@ final class Recap
             $lignes += count((array) ($c['tombes'] ?? []));
         }
         if (($e['id'] ?? '') === 'ouverture') {
-            return 3000;
+            return 2500;
         }
-        $ms = 1200 + 35 * mb_strlen(implode(' ', $morceaux)) + 500 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 700 : 0);
-        return max(3500, min(isset($e['parts']) ? 9500 : 7500, (int) round($ms / 100) * 100));
+        $ms = 1000 + 25 * mb_strlen(implode(' ', $morceaux)) + 250 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 300 : 0);
+        return max(2500, min(isset($e['parts']) ? 4500 : 3300, (int) round($ms / 100) * 100));
     }
 
     /**

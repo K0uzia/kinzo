@@ -156,15 +156,16 @@ $ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['g
 $ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'attendra son'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
 $ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
 
-// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 3 et 7,5 secondes
+// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 2,5 et 4 secondes (rythme d'un réel, retour du 2026-12-10)
 // (amorce de 1,8 s en plus) ; l'ouverture, 3 secondes.
-$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 3000 && $e['duree'] <= (isset($e['parts']) ? 9500 : 7500))) === count($r['ecrans'])
-    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 3000, 'durée : chaque écran entre 3 et 7,5 secondes (9,5 pour un écran fusionné en cases), l\'ouverture 3 secondes');
+$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 2500 && $e['duree'] <= (isset($e['parts']) ? 4500 : 3300))) === count($r['ecrans'])
+    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 2500, 'durée : chaque écran entre 2,5 et 3,3 secondes (4,5 pour un écran fusionné en cases), l\'ouverture 2,5 secondes');
 $court = ['id' => 'x', 'compo' => 'geant', 'sur' => 'Le compteur', 'grand' => '2', 'phrase' => 'films.'];
 $long = ['phrase' => str_repeat('Une phrase longue à lire. ', 3)] + $court;
-$ok(Recap::duree($court) === 3500 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 7500, 'durée : 3,5 s au moins, plus longue pour plus de texte, 7,5 s au plus');
-$ok(Recap::duree(['compo' => 'liste', 'classement' => array_fill(0, 4, [])] + $long) > Recap::duree(['compo' => 'geant'] + $long)
-    && Recap::duree(['compo' => 'grille'] + $long) > Recap::duree(['compo' => 'geant'] + $long), 'durée : plus longue pour un classement ou des affiches à regarder');
+$ok(Recap::duree($court) === 2500 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 3300, 'durée : 2,5 s au moins, plus longue pour plus de texte, 3,3 s au plus (avec l\'amorce de 0,7 s : 4 s)');
+$moyen = ['phrase' => 'Une phrase de longueur moyenne, ni trop courte ni trop longue.'] + $court;
+$ok(Recap::duree(['compo' => 'liste', 'classement' => array_fill(0, 4, [])] + $moyen) > Recap::duree(['compo' => 'geant'] + $moyen)
+    && Recap::duree(['compo' => 'grille'] + $moyen) > Recap::duree(['compo' => 'geant'] + $moyen), 'durée : plus longue pour un classement ou des affiches à regarder');
 
 // Une image ne revient jamais d'un écran à l'autre : fond de l'ouverture (titre le plus regardé, aussi l'affiche de fin),
 // écrans à un titre montrés en image, rangées, tombes.
@@ -263,7 +264,7 @@ preg_match_all('/<span class="recap__decor" aria-hidden="true"><img [^>]*>/', $h
 $ok(array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
     'décor : image de fond servie par Kinzo, décorative (alt vide), chargée à l\'approche (' . count($decors[0]) . ' écrans)');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
-$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 3000 && (int) $m[1] <= 9500);
+$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 2500 && (int) $m[1] <= 4500);
 $ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');
 $ok(preg_match('/id="ecran-ouverture".*?<p class="recap__grand[^"]*">2026/s', $html) === 1 && preg_match('/<p class="recap__grand[^"]*" data-recap-compte>/', $html) === 1,
     'story : les chiffres comptent, l\'année de l\'ouverture non');
