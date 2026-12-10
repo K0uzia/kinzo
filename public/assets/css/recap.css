@@ -322,37 +322,37 @@
 
 /* ------------------------------------------------------------ cases : deux sujets sur un écran (fusionnés le 2026-12-10)
    Équivalences (livres et globe), cimetière et pile de la honte. Téléphone et sans JavaScript : les cases l'une sous
-   l'autre, titre en haut, visuel à gauche, chiffre et phrase à droite. Grand écran : côte à côte, plus bas. */
+   l'autre, chacune son titre, son visuel sur toute la largeur, son chiffre en grand et sa phrase. Grand écran : côte à
+   côte, plus bas. */
 .recap-cases { display: grid; align-content: center; gap: var(--space-3); flex: 1 1 auto; }
 .recap-case {
+  --v-h: min(7.5rem, 16cqh);
   container: case / inline-size;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  grid-template-rows: auto auto 1fr;
-  grid-template-areas: "titre titre" "visuel grand" "visuel phrase";
-  align-items: start;
-  gap: var(--space-1) var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "titre" "visuel" "grand" "phrase";
+  gap: var(--space-2);
   padding: var(--space-3);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--e-texte) 9%, transparent);
 }
 .recap-case__titre { grid-area: titre; font: 700 var(--step-0)/1.15 var(--font-ui); text-transform: uppercase; letter-spacing: var(--etiquette-espacement); color: var(--e-accent); }
-.recap-case__visuel { position: relative; display: grid; grid-area: visuel; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: var(--space-1); min-width: 0; height: min(11rem, 24cqh); }
-.recap-case > .recap__grand { grid-area: grand; font-size: clamp(2.25rem, 0.75rem + 12cqi, 4.5rem); }
+.recap-case__visuel { position: relative; container: visuel / size; display: grid; grid-area: visuel; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: var(--space-1); min-width: 0; height: var(--v-h); }
+.recap-case > .recap__grand { grid-area: grand; font-size: min(clamp(2.75rem, 0.5rem + 15cqi, 4.25rem), 26cqi); }
 .recap-case > .recap__phrase { grid-area: phrase; max-width: 30ch; font-size: var(--step-0); line-height: 1.3; }
 .recap-case .recap-livres { width: 100%; height: 100%; max-height: none; margin: 0; }
 .recap-case .recap-livres--un { width: auto; }
 .recap-case .recap-livres__echelle { margin: 0; text-align: center; }
-.recap-case .recap-tombes { align-self: stretch; gap: 6%; width: 100%; height: 100%; padding: 0; background: none; }
-.recap-case .recap-tombe { flex: 0 1 30%; padding: 12% 6% 6%; }
-.recap-case .recap-tombes--2 .recap-tombe { flex-basis: 44%; }
-.recap-case .recap-tombes--1 .recap-tombe { flex-basis: 62%; }
-.recap-case .recap-tombe__affiche { width: 100%; }
-.recap-case .recap-tombe__titre { font-size: var(--step--2); -webkit-line-clamp: 2; }
+.recap .recap-case .recap-tombes { align-self: stretch; gap: 6%; width: 100%; height: 100%; padding: 0; background: none; }
+/* Tombes et affiches à la mesure du visuel (conteneur de taille : une tombe fait 1,7 fois sa largeur), jamais sur le
+   titre ni sur le chiffre. */
+.recap .recap-case .recap-tombe { flex: 0 1 min(30%, 50cqh); padding: 10cqh 3cqh 3cqh; }
+.recap .recap-case .recap-tombe__affiche { width: 100%; }
+.recap .recap-case .recap-tombe__titre { font-size: var(--step--2); -webkit-line-clamp: 2; }
 /* Petite tombe : l'affiche suffit à l'œil, le titre reste lu par les lecteurs d'écran (texte masqué). */
-.recap-case .recap-tombe__affiche + .recap-tombe__titre { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
-.recap-case .recap-pile { width: 100%; height: 100%; min-height: 0; }
-.recap-case .recap-pile__affiche { width: min(46%, 14cqh); }
+.recap .recap-case .recap-tombe__affiche + .recap-tombe__titre { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+.recap .recap-case .recap-pile { width: 100%; height: 100%; min-height: 0; }
+.recap .recap-case .recap-pile__affiche { width: min(38%, 40cqh); margin-top: 6cqh; }
 /* Le globe et la route de Phileas Fogg autour. */
 .recap-globe { width: 100%; height: 100%; overflow: visible; }
 .recap-globe__terre { fill: color-mix(in srgb, var(--e-texte) 14%, transparent); }
@@ -1168,16 +1168,13 @@ html.recap-immersif { overflow: hidden; }
     min-height: 0;
     padding: clamp(1rem, 2.2cqi, 2.5rem);
   }
-  .recap--story .recap-case__titre { font-size: clamp(1.0625rem, 0.4rem + 1cqi, 1.75rem); }
+  .recap--story .recap-case__titre { font-size: clamp(1.0625rem, 0.4rem + 1.6cqi, 1.75rem); }
   .recap--story .recap-case__visuel { height: auto; min-height: 0; }
-  .recap--story .recap-case > .recap__grand { font-size: clamp(3rem, 1rem + 10cqi, 8rem); }
-  .recap--story .recap-case > .recap__phrase { max-width: 34ch; font-size: clamp(1.0625rem, 0.5rem + 1.1cqi, 1.75rem); }
-  .recap--story .recap-case .recap-tombes { align-self: center; height: auto; }
-  .recap--story .recap-case .recap-tombe { flex-basis: min(30%, 20cqh); }
-  .recap--story .recap-case .recap-pile { height: min(100%, 34cqh); }
+  .recap--story .recap-case > .recap__grand { font-size: min(clamp(3.5rem, 1rem + 16cqi, 10rem), 16cqh, 26cqi); }
+  .recap--story .recap-case > .recap__phrase { max-width: 34ch; font-size: clamp(1.0625rem, 0.5rem + 2.2cqi, 2rem); }
+  .recap.recap--story .recap-case .recap-tombes { align-self: center; height: auto; }
   .recap--story .recap-case .recap-tombe__titre { font-size: clamp(0.9375rem, 0.4rem + 0.9cqi, 1.375rem); }
   .recap--story .recap-case .recap-tombe__affiche + .recap-tombe__titre { position: static; width: auto; height: auto; white-space: normal; clip-path: none; overflow: hidden; }
-  .recap--story .recap-case .recap-pile__affiche { width: min(36%, 18cqh); }
 }
 /* Cases : chacune arrive après le titre, l'une après l'autre ; le globe tourne d'un quart en entrant. */
 .recap--anime .recap__ecran--joue .recap-case { animation: recap-e-arrive 500ms var(--ease) calc(var(--t2) - 200ms + var(--retard, 0ms)) both; }
