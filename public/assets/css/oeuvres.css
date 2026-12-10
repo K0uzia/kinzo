@@ -456,7 +456,9 @@
 .episode__afficher, .episode__masquer { display: inline-flex; align-items: center; gap: 0.5rem; }
 .episode__masquer, .episode__cache[open] .episode__afficher { display: none; }
 .episode__cache[open] .episode__masquer { display: inline-flex; }
-.episode__resume-cache { font-size: var(--step--1); font-style: italic; color: var(--color-text-muted); }
+/* Même hauteur que le volet « Résumé » d'un épisode vu (suivi.css, .episode__plus summary), qui le remplace une fois
+   l'épisode coché : la rangée du dessous ne bouge pas quand la liste est relue. */
+.episode__resume-cache { min-height: 1.5625rem; font-size: var(--step--1); font-style: italic; color: var(--color-text-muted); }
 .episode:has(.episode__cache[open]) .episode__resume-cache, .episode:has(.episode__cache:not([open])) .episode__resume--cache { display: none; }
 .episode__resume { max-width: 65ch; margin-block: var(--space-2) var(--space-1); color: var(--color-text-muted); }
 /* Réglage du navigateur (visiteur) « Cacher les spoilers » décoché : image nette et résumé montrés, sans pastille ni

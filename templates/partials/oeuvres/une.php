@@ -153,9 +153,17 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
     </div>
 <?php endif ?>
 <?php partial('suivi/statut', ['media' => $media, 'tmdb' => $tmdb, 'statut' => $suivi['statut'], 'retour' => $retour, 'id' => 'statut-' . $tmdb]) ?>
+<?php $vuAvec = App\Social\VuAvec::ligne($media, $tmdb, $retour, $titre); ?>
 <?php if ($suivi['ligne'] !== null): $maNote = $suivi['ligne']['note']; ?>
     <p class="p10-sous"><?php if ($maNote !== null): ?>Ta note : <?= e(Avis::chiffre($maNote)) ?> sur 5. <a class="lien" href="#note-<?= $tmdb ?>">Changer<span class="sr"> ta note</span></a><?php else: ?><a class="lien" href="#note-<?= $tmdb ?>">Noter<span class="sr"> <?= e($titre) ?></span></a><?php endif ?></p>
-<?= App\Social\VuAvec::ligne($media, $tmdb, $retour, $titre) ?>
+<?= $vuAvec ?>
+<?php elseif ($media === 'serie' && $suivi['total'] > 0): ?>
+<?php // Série pas encore dans Ma liste : « Noter » et « Vu avec un ami ? » n'arrivent qu'avec le premier geste ; leur place
+      // est tenue par ce qu'ils permettront, à leur hauteur (suivi.css) : le panneau ne grandit pas, la liste dessous ne
+      // bouge pas. ?>
+    <p class="p10-sous suivi-panneau__place<?= $vuAvec !== '' ? ' suivi-panneau__place--amis' : '' ?>"><?= e($vuAvec !== ''
+        ? ($type === 'anime' ? 'Une fois dans ta liste, tu pourras le noter et dire avec qui tu l\'as vu.' : 'Une fois dans ta liste, tu pourras la noter et dire avec qui tu l\'as vue.')
+        : ($type === 'anime' ? 'Note-le une fois dans ta liste.' : 'Note-la une fois dans ta liste.')) ?></p>
 <?php endif ?>
 <?php if ($media === 'serie' && $suivant !== null): ?>
 <?php partial('suivi/formulaire', [
@@ -167,6 +175,8 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
 <?php endif ?>
 <?php if ($media === 'serie' && $suivi['vusPassage'] !== []): ?>
 <?php partial('suivi/retirer', ['tmdb' => $tmdb, 'portee' => 'serie', 'saison' => null, 'nombre' => count($suivi['vusPassage']), 'retour' => $retour, 'titre' => $titre]) ?>
+<?php elseif ($media === 'serie' && $suivi['total'] > 0): // Place vide de « Tout décocher la série », qui arrive avec la première coche. ?>
+    <div class="suivi-panneau__place suivi-panneau__place--retirer" aria-hidden="true"></div>
 <?php endif ?>
 <?= App\Communaute\Blocs::fiche($oeuvre, $retour) ?>
 <?= App\Suivi\Geste::zone($cleOeuvre) ?>

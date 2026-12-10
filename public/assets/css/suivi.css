@@ -64,6 +64,12 @@
 .suivi-etat { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .suivi-etat__valeur { font-size: var(--step-1); font-weight: 700; }
 .suivi-panneau .p10-panneau__suivant form { width: 100%; }
+/* Fiche d'une série : place des lignes qui n'arrivent qu'avec le premier geste (partials/oeuvres/une.php), tenue à leur
+   hauteur : « Noter » (une ligne de texte) et « Vu avec un ami ? » (l'écart du panneau et une cible), « Tout décocher la
+   série » (une cible). Le panneau garde sa hauteur, la liste des épisodes dessous ne bouge pas. */
+.suivi-panneau__place { min-height: 1lh; }
+.suivi-panneau__place--amis { min-height: calc(1lh + 1rem + var(--target)); }
+.suivi-panneau__place--retirer { height: var(--target); }
 .suivi-statut .bouton-secondaire { min-height: 3rem; }
 .suivi-tout__bouton { min-height: var(--target); padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text); background: none; cursor: pointer; }
 
@@ -75,7 +81,9 @@
 .case--faite .ico, .case--faite:is(:hover, [data-survol]) .ico { opacity: 1; }
 .case--faite { color: var(--color-bouton-texte); }
 .episode--vu .episode__num { color: var(--color-text); }
-.episode__plus summary { width: fit-content; min-height: 1.5rem; padding-block: 0.125rem; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text-muted); cursor: pointer; }
+/* Hauteur fixe, sans marge intérieure (le triangle du volet grandit la ligne de 1 px dans Firefox) : celle de « Résumé caché »
+   (oeuvres.css), qu'il remplace quand l'épisode est coché. */
+.episode__plus summary { width: fit-content; min-height: 1.5625rem; font-size: var(--step--1); text-decoration: underline; text-underline-offset: 0.2rem; color: var(--color-text-muted); cursor: pointer; }
 .episode__coche[aria-busy="true"] .case { opacity: 0.6; }
 .oeuvre-saison__titre-episodes { margin-bottom: var(--space-3); }
 

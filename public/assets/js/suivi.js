@@ -156,8 +156,10 @@
    * Haut plein cadre de l'accueil : la légende d'une diapositive est calée en bas de la scène ; la phrase du geste posée
    * dans ses actions la ferait monter, et en haut de page aucun défilement ne peut le rattraper. La scène grandit d'autant
    * vers le bas (min-height, jusqu'au chargement suivant ou à un changement de largeur de l'écran, où la feuille de style
-   * reprend la main) : légende et bouton restent en place, ce qui suit descend. Renvoie la fonction à appeler une fois la
-   * page changée.
+   * reprend la main) : légende et bouton restent en place, ce qui suit descend ; les flèches de la pellicule (bande
+   * verticale, centrée) gardent leur place. Phrase posée au-dessus des boutons (téléphone, heros.css : flèches juste
+   * dessous) : rien à faire, le bloc calé en bas grandit vers le haut. Renvoie la fonction à appeler une fois la page
+   * changée.
    */
   function tenirScene(form) {
     const scene = form.closest('.heros');
@@ -165,13 +167,19 @@
     if (!scene || !legende) return () => {};
     const avant = legende.getBoundingClientRect().top;
     return () => {
+      const phrase = legende.querySelector('[data-geste]');
+      if (phrase && parseInt(getComputedStyle(phrase).order, 10) < 0) return;
       const ecart = avant - legende.getBoundingClientRect().top;
       if (Math.abs(ecart) < 0.5) return;
       scene.style.minHeight = `${scene.getBoundingClientRect().height + ecart}px`;
+      const bande = scene.querySelector('.heros__pellicule');
+      const centree = !!bande && bande.offsetHeight > bande.offsetWidth;
+      if (centree) bande.style.paddingBottom = `${ecart}px`;
       const largeur = window.innerWidth;
       const rendre = () => {
         if (window.innerWidth === largeur) return;
         scene.style.minHeight = '';
+        if (centree) bande.style.paddingBottom = '';
         window.removeEventListener('resize', rendre);
       };
       window.addEventListener('resize', rendre);
