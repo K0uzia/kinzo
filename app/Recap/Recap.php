@@ -37,14 +37,14 @@ final class Recap
      * Compositions : plein (image plein cadre assombrie), geant (chiffre géant et cases des jours), grille (mur
      * d'affiches), liste (classement en barres), barres (mois), anneau (part de la journée), mot (nom géant et bande
      * d'affiches), remplissage (l'écran se remplit à la part), eventail, portrait (photo), affiche (grande affiche et
-     * note), livres, trajet, duo (deux avatars), tombes, pile.
+     * note), duo (deux avatars), cases (deux cases côte à côte, chacune son visuel, son chiffre et sa phrase : les
+     * équivalences, livres et globe ; le cimetière et la pile de la honte ; écrans fusionnés le 2026-12-10).
      */
     private const MISE = [
         'ouverture' => ['plein', 'salle'], 'heures' => ['geant', 'ambre'], 'films' => ['grille', 'salle'], 'episodes' => ['liste', 'rouge'],
         'mois' => ['barres', 'salle'], 'binge' => ['anneau', 'ambre'], 'terminee' => ['plein', 'salle'], 'genre' => ['mot', 'rouge'],
         'pays' => ['remplissage', 'salle'], 'annee' => ['eventail', 'ambre'], 'acteur' => ['portrait', 'salle'], 'note' => ['affiche', 'rouge'],
-        'eq-harry-potter' => ['livres', 'salle'], 'eq-huelgoat' => ['trajet', 'ambre'], 'ami' => ['duo', 'rouge'],
-        'cimetiere' => ['tombes', 'salle'], 'pile' => ['pile', 'ambre'],
+        'equivalences' => ['cases', 'ambre'], 'ami' => ['duo', 'rouge'], 'restes' => ['cases', 'salle'],
     ];
 
     /** Compositions posées sur une image sombre : leur couleur reste celle de la salle. */
@@ -136,8 +136,9 @@ final class Recap
      * lire les notes du membre (App\Avis\Avis::peutLire) ; $pseudo : pseudo du membre.
      * Chaque écran : id, compo, ton, sur, phrase, et selon les données grand (chiffre ou nom), unite, long (nom en toutes
      * lettres), affiche (le titre de l'écran), affiches (titres montrés), classement (épisodes par série), barres
-     * (mois), journee (part de la journée), cases (jours), part (pays), ratio (équivalence), photo, avatar et moi
-     * (duo), tombes (cimetière), fond (ouverture), decor (titre dont l'image de fond habille l'écran, voir plus bas).
+     * (mois), journee (part de la journée), cases (jours), part (pays), photo, avatar et moi (duo), parts (cases d'un
+     * écran fusionné : titre, grand, unite, phrase, et tombes, affiches ou ratio), fond (ouverture), decor (titre dont
+     * l'image de fond habille l'écran, voir plus bas).
      * Une affiche ne revient jamais d'un écran à l'autre : le titre le plus regardé est réservé à l'ouverture (son image
      * de fond) et à l'écran de fin (son affiche) ; les écrans à un titre (série terminée, mieux noté) passent ensuite ;
      * les rangées prennent les titres suivants qui ont une affiche. Un écran à un titre dont l'image est déjà prise passe
@@ -308,11 +309,17 @@ final class Recap
                 'grand' => str_replace('.', ',', (string) ($note['note'] / 2)), 'unite' => 'sur 5',
                 'phrase' => $note['titre'] . ', ' . ($moi ? 'ta' : 'sa') . ' meilleure note de l\'année.'];
         }
+        // Équivalences : un seul écran, une case par équivalence (la plus parlante d'abord) ; chiffre et unité séparés
+        // (« 56 » et « fois », « 14 » et « % »).
         $refs = (array) config('recap.equivalences', []);
+        $cases = [];
         foreach (Absurdes::equivalences($minutes) as $e) {
-            $id = 'eq-' . str_replace('_', '-', $e['cle']);
-            $ecrans[] = ['id' => $id, 'sur' => $e['sur'], 'grand' => $e['grand'], 'phrase' => $e['phrase'],
-                'ratio' => $minutes / max(1, (int) ($refs[$e['cle']]['minutes'] ?? 1)), 'compo' => self::MISE[$id][0] ?? 'geant'];
+            [$nombre, $unite] = explode("\u{00A0}", $e['grand'], 2) + [1 => ''];
+            $cases[$e['cle']] = ['titre' => $e['sur'], 'grand' => $nombre, 'unite' => $unite, 'phrase' => $e['phrase'],
+                'ratio' => $minutes / max(1, (int) ($refs[$e['cle']]['minutes'] ?? 1))];
+        }
+        if ($cases !== []) {
+            $ecrans[] = ['id' => 'equivalences', 'sur' => 'Avec tout ce temps', 'parts' => $cases];
         }
         if ($moi && ($ami = self::amiCompatible($membre, $depuis, $avant)) !== null) {
             $mien = Db::run('SELECT avatar FROM membres WHERE id = ?', [$membre])->fetchColumn();
@@ -320,17 +327,25 @@ final class Recap
                 'moi' => Profil::avatar($mien === false ? null : $mien, $membre), 'decorCles' => array_values(array_intersect(array_map('strval', array_keys($tous)), $ami['cles'])),
                 'phrase' => 'de compatibilité avec ' . $ami['pseudo'] . "\u{00A0}: " . $ami['nombre'] . ' ' . ($ami['nombre'] > 1 ? 'titres vus' : 'titre vu') . ' tous les deux cette année.'];
         }
+        // Le cimetière et la pile de la honte (année en cours) : un seul écran, une case chacun (écrans fusionnés le 2026-12-10).
         if ($annee === (int) date('Y', $t)) {
+            $cases = [];
+            $decor = [];
             if ($cim !== null && $cim['minutes'] > 0) {
-                $ecrans[] = ['id' => 'cimetiere', 'sur' => 'Le cimetière', 'grand' => self::heures($cim['minutes']), 'tombes' => $tombes, 'decorCles' => array_column($cim['titres'], 'cle'), 'decorMeme' => true,
+                $cases['cimetiere'] = ['titre' => 'Le cimetière', 'grand' => self::heures($cim['minutes']), 'tombes' => $tombes,
                     'phrase' => 'pour finir ' . self::cimetierePhrase($cim, $moi) . '. Repose en paix.'];
+                $decor = array_column($cim['titres'], 'cle');
             }
             $pile = Absurdes::pile($membre);
             if ($pile !== null && $pile['minutes'] > 0) {
                 $aVoir = array_map(static fn (array $l): string => $l['media'] . ':' . (int) $l['tmdb_id'],
                     Db::run("SELECT media, tmdb_id FROM suivis WHERE membre_id = ? AND statut = 'a_voir' ORDER BY COALESCE(ajoute_le, maj_le) DESC, id DESC LIMIT 40", [$membre])->fetchAll());
-                $ecrans[] = ['id' => 'pile', 'sur' => 'La pile de la honte', 'grand' => self::heures($pile['minutes']), 'affiches' => $rangee($aVoir, 4), 'decorCles' => $aVoir,
+                $cases['pile'] = ['titre' => 'La pile de la honte', 'grand' => self::heures($pile['minutes']), 'affiches' => $rangee($aVoir, 4),
                     'phrase' => ($pile['inconnus'] > 0 ? 'au moins, ' : '') . 'pour vider ' . ($moi ? 'ta' : 'sa') . ' liste À voir (' . self::titresTexte($pile['titres']) . '). Bon courage.'];
+                $decor = [...$decor, ...$aVoir];
+            }
+            if ($cases !== []) {
+                $ecrans[] = ['id' => 'restes', 'sur' => 'Ce qui reste à voir', 'parts' => $cases, 'decorCles' => $decor];
             }
         }
         // Décor de chaque écran : l'image de fond (sans texte incrusté) d'un de ses titres, jamais la même d'un écran à
@@ -347,7 +362,11 @@ final class Recap
             $e['duree'] = self::duree($e);
             $ici = [];
             if (empty($e['decorMeme'])) {
-                foreach ([...($e['affiches'] ?? []), ...array_column($e['tombes'] ?? [], 'affiche')] as $o) {
+                $montres = [...($e['affiches'] ?? []), ...array_column($e['tombes'] ?? [], 'affiche')];
+                foreach ((array) ($e['parts'] ?? []) as $c) {
+                    $montres = [...$montres, ...($c['affiches'] ?? []), ...array_column($c['tombes'] ?? [], 'affiche')];
+                }
+                foreach ($montres as $o) {
                     if (($o['oeuvre_id'] ?? null) !== null) {
                         $ici[$o['oeuvre_id']] = true;
                     }
@@ -372,24 +391,29 @@ final class Recap
     }
 
     /** Compositions qui se regardent avant de se lire (affiches, photo) : 0,7 s de plus à l'écran. */
-    private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'pile', 'mot'];
+    private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'mot', 'cases'];
 
     /**
      * Durée d'un écran en lecture automatique (recap.js), en millisecondes, sans l'amorce de 1,8 s que recap.js ajoute
      * (titre seul, déjà lisible) : 1,2 s, plus 35 ms par caractère de texte, 0,7 s pour un écran d'affiches et 0,5 s par
      * ligne d'un classement ou par tombe, entre 3,5 et 7,5 secondes, arrondi au dixième de seconde ; l'ouverture (le
      * titre et l'année, déjà vus pendant le décompte), 3 secondes. Un récap de 17 écrans dure 1 min 46 s (2 min 48 s
-     * avant le 2026-12-09, mesuré sur le même compte). @param array<string, mixed> $e
+     * avant le 2026-12-09, mesuré sur le même compte). Écran en cases (deux écrans fusionnés le 2026-12-10) : le texte et
+     * les lignes de chaque case comptent, jusqu'à 9,5 secondes. @param array<string, mixed> $e
      */
     public static function duree(array $e): int
     {
-        $texte = mb_strlen(implode(' ', [(string) ($e['sur'] ?? ''), (string) ($e['grand'] ?? ''), (string) ($e['unite'] ?? ''), (string) ($e['phrase'] ?? '')]));
+        $morceaux = [(string) ($e['sur'] ?? ''), (string) ($e['grand'] ?? ''), (string) ($e['unite'] ?? ''), (string) ($e['phrase'] ?? '')];
         $lignes = count((array) ($e['classement'] ?? [])) + count((array) ($e['tombes'] ?? []));
+        foreach ((array) ($e['parts'] ?? []) as $c) {
+            array_push($morceaux, (string) $c['titre'], (string) $c['grand'], (string) ($c['unite'] ?? ''), (string) $c['phrase']);
+            $lignes += count((array) ($c['tombes'] ?? []));
+        }
         if (($e['id'] ?? '') === 'ouverture') {
             return 3000;
         }
-        $ms = 1200 + 35 * $texte + 500 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 700 : 0);
-        return max(3500, min(7500, (int) round($ms / 100) * 100));
+        $ms = 1200 + 35 * mb_strlen(implode(' ', $morceaux)) + 500 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 700 : 0);
+        return max(3500, min(isset($e['parts']) ? 9500 : 7500, (int) round($ms / 100) * 100));
     }
 
     /**

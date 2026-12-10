@@ -49,18 +49,17 @@ return [
             'lu_le' => '2026-12-09', 'modif' => 'volume baissé, fondu de fin, mono, MP3 48 kbit/s'],
     ],
     'equivalences' => [
-        // Paris (point zéro, parvis de Notre-Dame, 48.8534, 2.3488) à Huelgoat (place Aristide-Briand, 48.3636, -3.7469)
-        // à pied : 527,9 km, 423 735 s de marche (117 h 42), itinéraire piéton d'OpenStreetMap (moteur FOSSGIS OSRM, profil
-        // foot), lu le 2026-12-07 :
-        // https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=48.8534%2C2.3488%3B48.3636%2C-3.7469
-        // https://routing.openstreetmap.de/routed-foot/route/v1/driving/2.3488,48.8534;-3.7469,48.3636?overview=false
-        'huelgoat' => [
-            'minutes' => 7062,
-            // Espaces insécables (\u{00A0}) : « à pied » et le dernier mot ne restent jamais seuls en bout de ligne.
-            'sur' => "Paris-Huelgoat à\u{00A0}pied",
-            'fois' => "Tu aurais pu faire Paris-Huelgoat à\u{00A0}pied %s. Sans les\u{00A0}pauses.",
-            'part' => "Tu aurais fait %s du chemin Paris-Huelgoat à\u{00A0}pied. Courage pour la\u{00A0}suite.",
-            'minimum' => 0.1,
+        // Le Tour du monde en quatre-vingts jours (Jules Verne, 1873), chapitre III : parti de Londres le mercredi 2 octobre
+        // à 20 h 45, Phileas Fogg doit être de retour au Reform-Club « le samedi 21 décembre, à huit heures quarante-cinq du
+        // soir » : 80 jours, 80 × 1 440 = 115 200 min ; lu le 2026-12-10 :
+        // https://fr.wikisource.org/wiki/Le_Tour_du_monde_en_quatre-vingts_jours/Chapitre_3
+        // Équivalence neutre (décision du 2026-12-10 : aucun trajet lié à une personne réelle).
+        'tour_du_monde' => [
+            'minutes' => 115200,
+            'sur' => "Le tour du monde en 80\u{00A0}jours",
+            'fois' => "De quoi boucler %s le tour du monde de Phileas\u{00A0}Fogg.",
+            'part' => "De quoi faire %s du tour du monde de Phileas\u{00A0}Fogg.",
+            'minimum' => 0.05,
         ],
         // Harry Potter à l'école des sorciers, texte original anglais : 76 944 mots (wordcounter.net, « How Many Words Are
         // There in the Harry Potter Book Series? », 2015-11-23, lu le 2026-12-07 :

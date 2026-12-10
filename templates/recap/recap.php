@@ -42,7 +42,7 @@ $affiche = static function (?array $o, string $classe, string $sizes, array $for
         . ($img !== null ? '<img ' . $img . ' alt="" width="500" height="750"' . ($tot ? ' fetchpriority="high"' : ' loading="lazy"') . ' decoding="async">'
             : '<span class="affiche__titre">' . e((string) $o['titre']) . '</span>') . '</span>';
 };
-/** Texte échappé dont les mots composés (« Paris-Huelgoat ») ne se coupent pas au trait d'union. */
+/** Texte échappé dont les mots composés (« peut-être ») ne se coupent pas au trait d'union. */
 $insec = static fn (string $t): string => (string) preg_replace('/(\S+-\S+)/u', '<span class="recap__insec">$1</span>', e($t));
 /** Classe de taille du grand chiffre : court (« 2026 », « 108 h »), moyen (« 22 fois »), long (un nom). */
 [$joursNombre, $joursUnite] = $fin !== null ? explode("\u{00A0}", (string) $fin['jours'], 2) + [1 => ''] : ['', ''];
@@ -50,7 +50,7 @@ $taille = static fn (array $e): string => !empty($e['long']) ? 'long' : (mb_strl
 /** Grand chiffre qui compte jusqu'à sa valeur : un nombre, jamais une année (ouverture, année de sortie) ni un nom. */
 $compte = static fn (array $e): bool => empty($e['long']) && !in_array($e['id'], ['ouverture', 'annee'], true) && preg_match('/\d/', (string) ($e['grand'] ?? '')) === 1;
 /** Écran en deux côtés sur grand écran (texte et visuel, recap.css) : les côtés alternent d'un tel écran au suivant. */
-$deuxCotes = static fn (array $e): bool => in_array($e['compo'], ['grille', 'liste', 'anneau', 'remplissage', 'eventail', 'portrait', 'tombes', 'pile'], true);
+$deuxCotes = static fn (array $e): bool => in_array($e['compo'], ['grille', 'liste', 'anneau', 'remplissage', 'eventail', 'portrait'], true);
 $miroir = false;
 ?>
 <?php partial('ariane', ['etapes' => $ariane]) ?>
@@ -269,43 +269,60 @@ $miroir = false;
       </div>
       <?= $phrase ?>
 
-<?php elseif ($c === 'livres'):
-    // Un livre par lecture, sinon un seul livre rempli à la part lue ; au-delà de 40 lectures, un livre pour plusieurs
-    // lectures (40 livres au plus), écrit sous les livres.
-    $r = (float) $e['ratio'];
+<?php elseif ($c === 'cases'):
+    // Écran en cases (écrans fusionnés le 2026-12-10) : les équivalences (livres et globe) ou le cimetière et la pile de la
+    // honte ; une case par sujet, son titre (h3), son visuel décoratif, son chiffre et sa phrase. Côte à côte sur grand
+    // écran, l'une sous l'autre sur téléphone (recap.css, .recap-cases). ?>
+      <?= $sur ?>
+
+      <div class="recap-cases recap-cases--<?= count($e['parts']) ?>" data-recap-cascade>
+<?php foreach ($e['parts'] as $cle => $p): ?>
+        <div class="recap-case recap-case--<?= e((string) $cle) ?>">
+          <h3 class="recap-case__titre"><?= e((string) $p['titre']) ?></h3>
+<?php // Visuel décoratif, sauf les tombes : les titres des séries abandonnées se lisent (leurs affiches restent décoratives). ?>
+          <div class="recap-case__visuel"<?= $cle !== 'cimetiere' ? ' aria-hidden="true"' : '' ?>>
+<?php if ($cle === 'harry_potter'):
+    // Un livre par lecture (20 au plus, un livre pour plusieurs lectures au-delà, écrit sous les livres), sinon un seul
+    // livre rempli à la part lue ; dix livres par étagère, hauteurs et teintes de dos variées (ordre fixe).
+    $r = (float) $p['ratio'];
     $lectures = $r >= 0.95 ? (int) round($r) : 1;
-    $par = (int) ceil($lectures / 40);
-    $nb = (int) ceil($lectures / $par); ?>
-      <?= $sur ?>
-
-      <?= $grand ?>
-
-<?php if ($nb >= 1): foreach ([[10, 'etroit'], [20, 'large']] as [$parRang, $variante]): $col = min($parRang, $nb); $lignes = (int) ceil($nb / $parRang); ?>
-<?php // La bibliothèque, en deux versions (dix livres par étagère sur téléphone, vingt sur grand écran ; recap.css n'en montre
-      // qu'une) : hauteurs et teintes de dos variées (ordre fixe), une planche sous chaque
-      // rang ; un seul livre se remplit à la part lue. ?>
-      <svg class="recap-livres recap-livres--<?= $variante ?><?= $nb === 1 ? ' recap-livres--un' : '' ?>" data-recap-cascade viewBox="-5 -5 <?= $col * 9 + 8 ?> <?= $lignes * 30 + 8 ?>" focusable="false" aria-hidden="true"><defs><linearGradient id="recap-dos-<?= $variante ?>"><stop offset="0" class="recap-livres__ombre"/><stop offset="0.35" class="recap-livres__lumiere"/><stop offset="1" class="recap-livres__ombre"/></linearGradient><linearGradient id="recap-dos-clair-<?= $variante ?>"><stop offset="0" class="recap-livres__ombre-clair"/><stop offset="0.35" class="recap-livres__lumiere-clair"/><stop offset="1" class="recap-livres__ombre-clair"/></linearGradient></defs><rect class="recap-livres__meuble" x="-5" y="-5" width="<?= $col * 9 + 8 ?>" height="<?= $lignes * 30 + 8 ?>" rx="1.5"/><rect class="recap-livres__fond-meuble" x="-2.5" y="-2.5" width="<?= $col * 9 + 3 ?>" height="<?= $lignes * 30 + 3 ?>" rx="0.8"/><?php for ($k = 0; $k < $nb; $k++): $x = ($k % $parRang) * 9; $base = intdiv($k, $parRang) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="<?= $h ?>" rx="0.8"/><rect fill="url(#recap-dos-<?= $k % 3 === 1 ? 'clair-' : '' ?><?= $variante ?>)" x="<?= $x ?>" y="<?= $haut ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php if ($r >= 0.95): ?><rect class="recap-livres__tranche" x="<?= $x + 0.7 ?>" y="<?= $y + 0.4 ?>" width="5.6" height="0.9" rx="0.3"/><rect class="recap-livres__etiquette" x="<?= $x + 1.6 ?>" y="<?= round($y + $h * 0.3, 2) ?>" width="3.8" height="<?= round($h * 0.22, 2) ?>" rx="0.4"/><?php endif ?><?php if ($k % $parRang === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
-<?php endforeach ?>
+    $par = (int) ceil($lectures / 20);
+    $nb = (int) ceil($lectures / $par);
+    $col = min(10, $nb);
+    $lignes = (int) ceil($nb / 10); ?>
+            <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" viewBox="-5 -5 <?= $col * 9 + 8 ?> <?= $lignes * 30 + 8 ?>" focusable="false"><defs><linearGradient id="recap-dos"><stop offset="0" class="recap-livres__ombre"/><stop offset="0.35" class="recap-livres__lumiere"/><stop offset="1" class="recap-livres__ombre"/></linearGradient><linearGradient id="recap-dos-clair"><stop offset="0" class="recap-livres__ombre-clair"/><stop offset="0.35" class="recap-livres__lumiere-clair"/><stop offset="1" class="recap-livres__ombre-clair"/></linearGradient></defs><rect class="recap-livres__meuble" x="-5" y="-5" width="<?= $col * 9 + 8 ?>" height="<?= $lignes * 30 + 8 ?>" rx="1.5"/><rect class="recap-livres__fond-meuble" x="-2.5" y="-2.5" width="<?= $col * 9 + 3 ?>" height="<?= $lignes * 30 + 3 ?>" rx="0.8"/><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 10) * 9; $base = intdiv($k, 10) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="<?= $h ?>" rx="0.8"/><rect fill="url(#recap-dos<?= $k % 3 === 1 ? '-clair' : '' ?>)" x="<?= $x ?>" y="<?= $haut ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php if ($r >= 0.95): ?><rect class="recap-livres__tranche" x="<?= $x + 0.7 ?>" y="<?= $y + 0.4 ?>" width="5.6" height="0.9" rx="0.3"/><rect class="recap-livres__etiquette" x="<?= $x + 1.6 ?>" y="<?= round($y + $h * 0.3, 2) ?>" width="3.8" height="<?= round($h * 0.22, 2) ?>" rx="0.4"/><?php endif ?><?php if ($k % 10 === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
 <?php if ($par > 1): ?>
-      <p class="recap-livres__echelle" aria-hidden="true">Un livre pour <?= $par ?> lectures</p>
+            <span class="recap-livres__echelle">Un livre pour <?= $par ?> lectures</span>
 <?php endif ?>
+<?php elseif ($cle === 'tour_du_monde'):
+    // Le globe et la route de Phileas Fogg autour (ellipse inclinée), tracée à la part faite ; un tour complet et le
+    // nombre de tours au-delà d'une fois (écrit dans le chiffre).
+    $r = min(1.0, (float) $p['ratio']); ?>
+            <svg class="recap-globe" viewBox="0 0 120 120" focusable="false"><circle class="recap-globe__terre" cx="60" cy="60" r="38"/><g class="recap-globe__lignes"><ellipse cx="60" cy="60" rx="14" ry="38"/><ellipse cx="60" cy="60" rx="28" ry="38"/><path d="M60 22 V98 M22 60 H98 M27 41 H93 M27 79 H93"/></g><circle class="recap-globe__bord" cx="60" cy="60" r="38"/><g transform="rotate(-16 60 60)"><ellipse class="recap-globe__route" cx="60" cy="60" rx="56" ry="17" pathLength="100"/><ellipse class="recap-globe__fait" cx="60" cy="60" rx="56" ry="17" pathLength="100" stroke-dasharray="<?= max(1.5, round(100 * $r, 1)) ?> 100"/><circle class="recap-globe__depart" cx="116" cy="60" r="2.6"/></g></svg>
+<?php elseif ($cle === 'cimetiere'): ?>
+            <ul class="recap-tombes recap-tombes--<?= count($p['tombes']) ?>">
+<?php foreach ($p['tombes'] as $l): ?>
+              <li class="recap-tombe">
+                <?= $l['affiche'] !== null ? $affiche($l['affiche'], 'recap-tombe__affiche', '(orientation: landscape) and (min-width: 48rem) 9vw, 22vw') : '' ?>
+
+                <span class="recap-tombe__titre"><?= e((string) $l['titre']) ?></span>
+              </li>
+<?php endforeach ?>
+            </ul>
+<?php elseif ($cle === 'pile' && $p['affiches'] !== []): ?>
+            <span class="recap-pile recap-pile--<?= count($p['affiches']) ?>">
+<?php foreach ($p['affiches'] as $o): ?>
+              <?= $affiche($o, 'recap-pile__affiche', '(orientation: landscape) and (min-width: 48rem) 12vw, 26vw') ?>
+
+<?php endforeach ?>
+            </span>
 <?php endif ?>
-      <?= $phrase ?>
-
-<?php elseif ($c === 'trajet'):
-    // Le chemin Paris-Huelgoat, parcouru à la part (un tour complet au-delà d'une fois).
-    $r = min(1.0, (float) $e['ratio']); ?>
-      <?= $sur ?>
-
-      <?= $grand ?>
-
-      <span class="recap-trajet" aria-hidden="true">
-        <span class="recap-trajet__ville">Paris</span>
-        <svg viewBox="0 0 100 60" preserveAspectRatio="none" focusable="false"><path class="recap-trajet__route" d="M4 6 C 60 6, 40 54, 96 54" pathLength="100"/><path class="recap-trajet__fait" d="M4 6 C 60 6, 40 54, 96 54" pathLength="100" stroke-dasharray="<?= round(100 * $r, 1) ?> 100"/><?php foreach ([[34, 13.5], [50, 30], [66, 46.5]] as [$bx, $by]): // bornes au quart, à la moitié et aux trois quarts du chemin (points de la courbe) ?><rect class="recap-trajet__borne" x="<?= $bx + 3 ?>" y="<?= $by - 7 ?>" width="1.6" height="4" rx="0.6"/><rect class="recap-trajet__borne-tete" x="<?= $bx + 3 ?>" y="<?= $by - 7 ?>" width="1.6" height="1.3" rx="0.6"/><?php endforeach ?></svg>
-        <span class="recap-trajet__ville recap-trajet__ville--fin">Huelgoat</span>
-      </span>
-      <?= $phrase ?>
-
+          </div>
+          <p class="recap__grand recap__grand--case" data-recap-compte><?= e((string) $p['grand']) ?><?php if (($p['unite'] ?? '') !== ''): ?><span class="recap__unite"> <?= e((string) $p['unite']) ?></span><?php endif ?></p>
+          <p class="recap__phrase"><?= $insec((string) $p['phrase']) ?></p>
+        </div>
+<?php endforeach ?>
+      </div>
 <?php elseif ($c === 'duo'): ?>
       <?= $sur ?>
 
@@ -313,40 +330,6 @@ $miroir = false;
         <span class="recap-duo__membre"><span class="avatar recap-duo__avatar"><?php partial('avatar', ['avatar' => (string) $e['moi']]) ?></span><span class="recap-duo__nom">toi</span></span>
         <span class="recap-duo__membre"><span class="avatar recap-duo__avatar"><?php partial('avatar', ['avatar' => (string) $e['avatar']['avatar']]) ?></span><span class="recap-duo__nom"><?= e((string) $e['avatar']['pseudo']) ?></span></span>
       </span>
-      <?= $grand ?>
-
-      <?= $phrase ?>
-
-<?php elseif ($c === 'tombes'): ?>
-      <?= $sur ?>
-
-      <?= $grand ?>
-
-      <ul class="recap-tombes recap-tombes--<?= count($e['tombes']) ?>" data-recap-cascade>
-<?php foreach ($e['tombes'] as $l): ?>
-        <li class="recap-tombe">
-          <?= $l['affiche'] !== null ? $affiche($l['affiche'], 'recap-tombe__affiche', '(orientation: landscape) and (min-width: 48rem) 11vw, 30vw') : '' ?>
-
-          <span class="recap-tombe__titre"><?= e((string) $l['titre']) ?></span>
-<?php if (count($e['tombes']) > 1): ?>
-          <span class="recap-tombe__reste"><?= e((string) $l['heures']) ?> restantes</span>
-<?php endif ?>
-        </li>
-<?php endforeach ?>
-      </ul>
-      <?= $phrase ?>
-
-<?php elseif ($c === 'pile'): $n = count($e['affiches']); ?>
-      <?= $sur ?>
-
-<?php if ($n > 0): ?>
-      <span class="recap-pile recap-pile--<?= $n ?>" aria-hidden="true" data-recap-cascade>
-<?php foreach ($e['affiches'] as $o): ?>
-        <?= $affiche($o, 'recap-pile__affiche', '(orientation: landscape) and (min-width: 48rem) 16vw, 36vw') ?>
-
-<?php endforeach ?>
-      </span>
-<?php endif ?>
       <?= $grand ?>
 
       <?= $phrase ?>

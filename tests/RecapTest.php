@@ -96,15 +96,18 @@ $ok(Recap::ouverture(2026) === '1er décembre 2026', 'ouverture : date écrite �
 // ---------------------------------------------------------------- équivalences
 $ok(Absurdes::equivalences(0) === [], 'équivalences : rien à 0 minute');
 $ok(Absurdes::equivalences(20) === [], 'équivalences : rien sous le minimum (20 min)');
-$eq = array_column(Absurdes::equivalences(7062), null, 'cle');
-$ok(($eq['huelgoat']['grand'] ?? '') === '1 fois' && str_contains($eq['huelgoat']['phrase'], 'environ une fois'), 'équivalences : 7 062 min, Paris-Huelgoat à pied environ une fois');
+$eq = array_column(Absurdes::equivalences(115200), null, 'cle');
+$ok(($eq['tour_du_monde']['grand'] ?? '') === '1 fois' && str_contains($eq['tour_du_monde']['phrase'], 'environ une fois') && str_contains($eq['tour_du_monde']['phrase'], 'Phileas'),
+    'équivalences : 115 200 min (80 jours), le tour du monde de Phileas Fogg environ une fois');
+$eq = array_column(Absurdes::equivalences(57600), null, 'cle');
+$ok(($eq['tour_du_monde']['grand'] ?? '') === "50\u{00A0}%" && str_contains($eq['tour_du_monde']['phrase'], 'environ 50'), 'équivalences : moitié du temps, « environ 50 % du tour du monde »');
 $eq = array_column(Absurdes::equivalences(3531), null, 'cle');
-$ok(($eq['huelgoat']['grand'] ?? '') === "50\u{00A0}%" && str_contains($eq['huelgoat']['phrase'], 'environ 50'), 'équivalences : moitié du temps, « environ 50 % du chemin »');
-$ok(($eq['harry_potter']['grand'] ?? '') === "12\u{00A0}fois", 'équivalences : 3 531 min, Harry Potter lu 12 fois (296 min par lecture)');
+$ok(($eq['harry_potter']['grand'] ?? '') === "12\u{00A0}fois" && !isset($eq['tour_du_monde']), 'équivalences : 3 531 min, Harry Potter lu 12 fois (296 min par lecture) ; tour du monde sous son minimum (5 %)');
+$source = (string) file_get_contents(dirname(__DIR__) . '/config/recap.php');
+$ok(stripos($source . json_encode(config('recap.equivalences'), JSON_UNESCAPED_UNICODE), 'huelgoat') === false, 'équivalences : aucune mention de Huelgoat (décision du 2026-12-10)');
 foreach ((array) config('recap.equivalences') as $cle => $ref) {
     $ok((int) $ref['minutes'] > 0 && str_contains((string) $ref['fois'], '%s') && str_contains((string) $ref['part'], '%s'), 'équivalences : référence ' . $cle . ' complète');
 }
-$source = (string) file_get_contents(dirname(__DIR__) . '/config/recap.php');
 $ok(substr_count($source, 'https://') >= 3 && substr_count($source, 'lu le 2026-') >= 3, 'équivalences : chaque référence a une adresse et une date de lecture');
 
 // ---------------------------------------------------------------- binge
@@ -146,16 +149,17 @@ $ok(($ecrans['note']['affiche']['titre'] ?? '') === 'Film A' && ($ecrans['note']
 $ok(($ecrans['ami']['avatar']['pseudo'] ?? '') === 'lea' && ($ecrans['ami']['grand'] ?? '') === "25\u{00A0}%", 'récap : ami le plus compatible de l\'année, profil visible (lea, 1 titre commun sur 4) ; zoe, profil privé, écartée');
 $ok(($ecrans['ami']['sur'] ?? '') === 'Ton âme sœur de l\'année' && !str_contains(implode(' ', array_column($r['ecrans'], 'sur')), 'binôme'),
     'récap : l\'ami le plus compatible s\'appelle « Ton âme sœur de l\'année », jamais « binôme » (réservé au binôme de canapé de Mes stats)');
-$ok(isset($ecrans['cimetiere']) && $ecrans['cimetiere']['grand'] === "4\u{00A0}h" && str_contains($ecrans['cimetiere']['phrase'], 'ta série abandonnée'), 'récap : cimetière, 8 épisodes restants de 30 min (4 h)');
-$ok(isset($ecrans['pile']) && str_contains($ecrans['pile']['phrase'], 'au moins') && str_contains($ecrans['pile']['phrase'], '(2 titres)') && $ecrans['pile']['grand'] === "1\u{00A0}h\u{00A0}40", 'récap : pile de la honte « au moins » 1 h 40 (film sans fiche à 100 min, série sans nombre d\'épisodes non comptée)');
+$restes = $ecrans['restes']['parts'] ?? [];
+$ok(isset($restes['cimetiere']) && $restes['cimetiere']['grand'] === "4\u{00A0}h" && str_contains($restes['cimetiere']['phrase'], 'ta série abandonnée') && !isset($ecrans['cimetiere']), 'récap : cimetière, 8 épisodes restants de 30 min (4 h), dans l\'écran « Ce qui reste à voir »');
+$ok(isset($restes['pile']) && str_contains($restes['pile']['phrase'], 'au moins') && str_contains($restes['pile']['phrase'], '(2 titres)') && $restes['pile']['grand'] === "1\u{00A0}h\u{00A0}40" && !isset($ecrans['pile']), 'récap : pile de la honte « au moins » 1 h 40 (film sans fiche à 100 min, série sans nombre d\'épisodes non comptée)');
 $ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['genre']['affiches'] ?? null) === [] && count($ecrans['mois']['barres'] ?? []) === 12, 'récap : affiches des films sans Film A (gardé pour le mieux noté), genre sans affiche (toutes déjà montrées), barres des 12 mois');
 $ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'attendra son'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
 $ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
 
 // Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 3 et 7,5 secondes
 // (amorce de 1,8 s en plus) ; l'ouverture, 3 secondes.
-$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 3000 && $e['duree'] <= 7500)) === count($r['ecrans'])
-    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 3000, 'durée : chaque écran entre 3 et 7,5 secondes, l\'ouverture 3 secondes');
+$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 3000 && $e['duree'] <= (isset($e['parts']) ? 9500 : 7500))) === count($r['ecrans'])
+    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 3000, 'durée : chaque écran entre 3 et 7,5 secondes (9,5 pour un écran fusionné en cases), l\'ouverture 3 secondes');
 $court = ['id' => 'x', 'compo' => 'geant', 'sur' => 'Le compteur', 'grand' => '2', 'phrase' => 'films.'];
 $long = ['phrase' => str_repeat('Une phrase longue à lire. ', 3)] + $court;
 $ok(Recap::duree($court) === 3500 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 7500, 'durée : 3,5 s au moins, plus longue pour plus de texte, 7,5 s au plus');
@@ -197,13 +201,13 @@ foreach ($r['ecrans'] as $i => $e) {
     $voisins = $voisins && ($i === 0 || ($e['ton'] !== $r['ecrans'][$i - 1]['ton'] && $e['compo'] !== $r['ecrans'][$i - 1]['compo']));
 }
 $ok($voisins, 'récap : deux écrans voisins n\'ont ni la même couleur ni la même composition');
-$ok(count(array_unique(array_column($r['ecrans'], 'compo'))) >= count($r['ecrans']) - 2, 'récap : compositions variées (' . implode(', ', array_column($r['ecrans'], 'compo')) . ')');
+$ok(count(array_unique(array_column($r['ecrans'], 'compo'))) >= count($r['ecrans']) - 3, 'récap : compositions variées (' . implode(', ', array_column($r['ecrans'], 'compo')) . ')');
 
 $autre = Recap::calculer($alex, 2026, false, false, 'alex', $t('2026-12-07'));
 $ids = array_column($autre['ecrans'], 'id');
 $ok(!in_array('note', $ids, true) && !in_array('ami', $ids, true), 'récap d\'un ami : sans ses notes (non lisibles) ni son âme sœur');
 $passe = Recap::calculer($alex, 2026, true, true, 'alex', $t('2027-01-15'));
-$ok(!in_array('cimetiere', array_column($passe['ecrans'], 'id'), true), 'récap d\'une année passée : ni cimetière ni pile (état d\'aujourd\'hui)');
+$ok(!in_array('restes', array_column($passe['ecrans'], 'id'), true), 'récap d\'une année passée : ni cimetière ni pile (état d\'aujourd\'hui)');
 $ok(Recap::calculer($alex, 2025, true, true, 'alex')['ecrans'] === [], 'récap : année sans visionnage, aucun écran');
 $seul = Recap::calculer($lea, 2026, true, true, 'lea', $t('2026-12-07'));
 $ids = array_column($seul['ecrans'], 'id');
@@ -240,6 +244,9 @@ $ok(str_contains($html, '<title>Wrapped 2026 · Kinzo</title>') && str_contains(
     && preg_match('#<li[^>]*>\s*<a href="/stats/wrapped/2026/"[^>]*>Wrapped 2026</a>#', $html) + preg_match('#"name":\s*"Wrapped 2026"#', $html) >= 1,
     'page : nommée « Wrapped » (titre, ouverture, fin, partage, fil d\'Ariane)');
 $ok(!preg_match('/>[^<]*\b[Rr]écap\b[^<]*</u', preg_replace('#<(script|style)\b.*?</\1>#s', '', $html)), 'page : aucun « récap » dans le texte affiché');
+$ok(substr_count($html, 'id="ecran-equivalences"') === 1 && substr_count($html, 'id="ecran-restes"') === 1 && !str_contains($html, 'id="ecran-eq-') && !str_contains($html, 'id="ecran-cimetiere"')
+    && !str_contains($html, 'id="ecran-pile"') && str_contains($html, '>Le cimetière</h3>') && str_contains($html, '>La pile de la honte</h3>') && stripos($html, 'huelgoat') === false,
+    'écrans fusionnés : équivalences en un écran, cimetière et pile en un écran (titres en h3), aucune mention de Huelgoat');
 $ok(!str_contains($html, 'binôme') && (!str_contains($html, 'recap-duo') || str_contains($html, 'Ton âme sœur de l')), 'page : écran de l\'ami le plus compatible titré « Ton âme sœur de l\'année », aucun « binôme »');
 
 // Story animée : sans JavaScript, ni barre, ni bouton Pause, ni partage (hidden, montrés par recap.js) ; une durée par
@@ -256,7 +263,7 @@ preg_match_all('/<span class="recap__decor" aria-hidden="true"><img [^>]*>/', $h
 $ok(array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
     'décor : image de fond servie par Kinzo, décorative (alt vide), chargée à l\'approche (' . count($decors[0]) . ' écrans)');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
-$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 3000 && (int) $m[1] <= 7500);
+$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 3000 && (int) $m[1] <= 9500);
 $ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');
 $ok(preg_match('/id="ecran-ouverture".*?<p class="recap__grand[^"]*">2026/s', $html) === 1 && preg_match('/<p class="recap__grand[^"]*" data-recap-compte>/', $html) === 1,
     'story : les chiffres comptent, l\'année de l\'ouverture non');

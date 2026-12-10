@@ -57,7 +57,8 @@
   // Annonce de chaque écran, lue avant que les chiffres ne soient découpés pour compter.
   const annonces = ecrans.map((e, k) => {
     const morceaux = [texte(e.querySelector('h1, h2')) + ', ' + (k + 1) + ' sur ' + ecrans.length];
-    if (k !== dernier) morceaux.push(texte(e.querySelector('.recap__grand')), texte(e.querySelector('.recap-niveau__part')), texte(e.querySelector('.recap__phrase')));
+    // Dans l'ordre de la page : un écran en cases (deux sujets) a deux titres, deux chiffres et deux phrases.
+    if (k !== dernier) morceaux.push(...[...e.querySelectorAll('h3, .recap__grand, .recap-niveau__part, .recap__phrase')].map(texte));
     return morceaux.filter(Boolean).join('. ');
   });
 
