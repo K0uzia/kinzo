@@ -33,7 +33,7 @@ pas couverts par la GPL.
   (https://creativecommons.org/publicdomain/zero/1.0/), licence lue sur la page de chaque son le 2026-12-10 ;
   aperçus MP3 de Freesound, coupés, fondus et réencodés pour Kinzo (détail dans config/recap.php, sons).
   - musique.mp3 : « Silent Film Comedy Piano », par CHallSmith, https://freesound.org/people/CHallSmith/sounds/870811/
-  - projecteur.mp3 : « Cinema-Projector.wav », par Dr. Macak, https://freesound.org/people/Dr.%20Macak/sounds/253758/
+  - projecteur.mp3 : « 35mm-film-projector-start.mp3 », par imagery2, https://freesound.org/people/imagery2/sounds/458569/
 - Table de correspondance des anime : AnimeAPI (https://github.com/nattadasu/animeApi), par nattadasu, compilée
   notamment à partir d'Anime Offline Database (manami-project) ; données sous Open Database License 1.0
   (https://opendatacommons.org/licenses/odbl/1-0/) et Database Contents License 1.0. Elle n'est pas stockée dans ce

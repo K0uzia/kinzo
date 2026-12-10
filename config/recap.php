@@ -33,9 +33,9 @@ return [
         'musique' => ['fichier' => '/assets/son/musique.mp3', 'role' => 'Musique', 'titre' => 'Silent Film Comedy Piano',
             'auteur' => 'CHallSmith', 'source' => 'https://freesound.org/people/CHallSmith/sounds/870811/', 'licence' => 'CC0 1.0',
             'lu_le' => '2026-12-10', 'modif' => 'volume baissé de 6 dB, fondu de fin, mono, MP3 40 kbit/s'],
-        'projecteur' => ['fichier' => '/assets/son/projecteur.mp3', 'role' => 'Projecteur qui démarre, pendant l\'amorce', 'titre' => 'Cinema-Projector.wav',
-            'auteur' => 'Dr. Macak', 'source' => 'https://freesound.org/people/Dr.%20Macak/sounds/253758/', 'licence' => 'CC0 1.0',
-            'lu_le' => '2026-12-10', 'modif' => '5,5 premières secondes, fondu de fin, mono, MP3 48 kbit/s'],
+        'projecteur' => ['fichier' => '/assets/son/projecteur.mp3', 'role' => 'Projecteur qui démarre, pendant l\'amorce', 'titre' => '35mm-film-projector-start.mp3',
+            'auteur' => 'imagery2', 'source' => 'https://freesound.org/people/imagery2/sounds/458569/', 'licence' => 'CC0 1.0',
+            'lu_le' => '2026-12-10', 'modif' => '4,5 premières secondes, aigus adoucis au-dessus de 10 kHz, fondu de fin de 2,5 s, mono, MP3 48 kbit/s'],
     ],
     'equivalences' => [
         // Le Tour du monde en quatre-vingts jours (Jules Verne, 1873), chapitre III : parti de Londres le mercredi 2 octobre
