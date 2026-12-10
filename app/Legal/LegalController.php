@@ -65,7 +65,7 @@ final class LegalController
         $id = (int) $compte['id'];
         $profil = '/@' . rawurlencode((string) $compte['pseudo']) . '/';
         $communaute = class_exists('App\Communaute\Blocs') && \App\Communaute\Blocs::actif();
-        $recaps = array_map(static fn (int $a): array => ['/stats/recap/' . $a . '/', 'Mon récap ' . $a], \App\Recap\Recap::annees($id));
+        $recaps = array_map(static fn (int $a): array => [\App\Recap\Recap::adresse($a), 'Mon ' . \App\Recap\Recap::NOM . ' ' . $a], \App\Recap\Recap::annees($id));
         // Les quatre espaces de la navigation (App\Navigation\Navigation), puis le compte et les pages légales.
         $decouvrir = [['/recherche/', 'Recherche']];
         foreach (\App\Navigation\Navigation::sousNavigations()['decouvrir']['liens'] as $href => $libelle) {

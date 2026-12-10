@@ -39,8 +39,8 @@ $sons = array_values(array_filter((array) config('recap.sons', []), 'is_array'))
   </section>
 <?php if ($sons !== []): ?>
   <section aria-labelledby="cr-sons">
-    <h2 id="cr-sons">Sons du récap</h2>
-    <p>La musique et les bruitages du récap annuel viennent de <a href="https://freesound.org">Freesound</a>, versés au domaine public par leurs auteurs (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr">CC0 1.0</a>). Ils sont coupés au départ et ne se chargent qu'au clic sur «&nbsp;Son&nbsp;».</p>
+    <h2 id="cr-sons">Sons du Wrapped</h2>
+    <p>La musique et les bruitages du Wrapped (le récap de ton année) viennent de <a href="https://freesound.org">Freesound</a>, versés au domaine public par leurs auteurs (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr">CC0 1.0</a>). Ils sont coupés au départ et ne se chargent qu'au clic sur «&nbsp;Son&nbsp;».</p>
     <ul class="legal__liste">
 <?php foreach ($sons as $s): ?>
       <li><?= e((string) $s['role']) ?>&nbsp;: <a href="<?= e((string) $s['source']) ?>"><span lang="en"><?= e((string) $s['titre']) ?></span></a>, par <?= e((string) $s['auteur']) ?>, sous <?= e((string) $s['licence']) ?> (licence lue le <?= e(App\Oeuvres\Format::date((string) $s['lu_le'])) ?> ; <?= e((string) $s['modif']) ?>).</li>

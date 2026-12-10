@@ -22,6 +22,15 @@ use App\Suivi\Stats;
  */
 final class Recap
 {
+    /** Nom public du récap annuel (décision du 2026-12-10) : « Wrapped » partout ; les noms internes gardent « recap ». */
+    public const NOM = 'Wrapped';
+
+    /** Adresse du Wrapped de son membre pour $annee. */
+    public static function adresse(int $annee): string
+    {
+        return '/stats/wrapped/' . $annee . '/';
+    }
+
     /**
      * Mise en scène de chaque écran : composition (disposition propre à l'écran) et couleur préférée (salle sombre,
      * ambre, rouge fauteuil). Deux écrans voisins n'ont jamais la même couleur (tons()).
@@ -103,7 +112,7 @@ final class Recap
         if ($m === null || $annee === null || !in_array($annee, self::annees((int) $m['id']), true)) {
             return '';
         }
-        return '<p><a class="lien-fleche" href="/stats/recap/' . $annee . '/">Ton récap ' . $annee . ' est prêt' . $chevron . '</a></p>';
+        return '<p><a class="lien-fleche" href="' . self::adresse($annee) . '">Ton ' . self::NOM . ' ' . $annee . ' est prêt' . $chevron . '</a></p>';
     }
 
     /**
@@ -211,7 +220,7 @@ final class Recap
         };
 
         $ecrans = [];
-        $ecrans[] = ['id' => 'ouverture', 'sur' => $moi ? 'Ton récap' : 'Le récap de ' . $pseudo, 'grand' => (string) $annee,
+        $ecrans[] = ['id' => 'ouverture', 'sur' => $moi ? 'Ton ' . self::NOM : 'Le ' . self::NOM . ' de ' . $pseudo, 'grand' => (string) $annee,
             'phrase' => $moi ? 'Ton année devant l\'écran, ' . $pseudo . '. Prends ton pop-corn.' : 'L\'année de ' . $pseudo . ' devant l\'écran.', 'fond' => $tete];
         $jours = $minutes / 1440;
         $ecrans[] = ['id' => 'heures', 'sur' => 'Le compteur', 'grand' => self::heures($minutes),

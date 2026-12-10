@@ -25,7 +25,7 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
   } else bCopier.hidden = !peutCopier;
 
   const format = () => (choix.querySelector('input:checked') || {}).value === 'carre' ? 'carre' : 'story';
-  const nomFichier = (f) => 'kinzo-recap-' + racine.dataset.annee + (f === 'carre' ? '-carre' : '') + '.png';
+  const nomFichier = (f) => 'kinzo-wrapped-' + racine.dataset.annee + (f === 'carre' ? '-carre' : '') + '.png';
   // Texte court qui accompagne l'image : l'adresse du site seule (le lien secret du récap se partage à part).
   const texteCourt = () => {
     const parts = [d.heures + " devant l'écran"];
@@ -300,7 +300,7 @@ function lien(bloc, annee, occupe) {
   const transmettre = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({ url, title: 'Mon récap ' + annee + ' sur Kinzo' });
+        await navigator.share({ url, title: 'Mon Wrapped ' + annee + ' sur Kinzo' });
         bouton.textContent = 'Lien partagé';
         dire('');
         return;

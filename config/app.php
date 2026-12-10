@@ -40,7 +40,7 @@ return [
         'permissions_policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
 
         // Préfixes de chemins privés : noindex et aucune mise en cache (espace client, back-office, panier).
-        'private_prefixes' => ['/admin', '/compte', '/recherche', '/film', '/serie', '/anime', '/liste', '/listes', '/incontournables', '/stats', '/bienvenue', '/reglages', '/amis', '/ce-soir', '/calendrier', '/defis', '/@', '/suivi', '/notifications', '/favoris', '/explorer', '/recap'],
+        'private_prefixes' => ['/admin', '/compte', '/recherche', '/film', '/serie', '/anime', '/liste', '/listes', '/incontournables', '/stats', '/bienvenue', '/reglages', '/amis', '/ce-soir', '/calendrier', '/defis', '/@', '/suivi', '/notifications', '/favoris', '/explorer', '/wrapped', '/recap'],
     ],
 
     // Module securite-formulaires (cookie de session, anti-robots).

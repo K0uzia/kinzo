@@ -227,14 +227,19 @@ Db::run('DELETE FROM visionnages WHERE date_inconnue = 1');
 $ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
 $bloc = Blocs::stats('tout');
 $ok(str_contains($bloc, 'Les absurdes') && str_contains($bloc, 'Le cimetière') && str_contains($bloc, 'La pile de la honte'), 'Mes stats : bloc « Les absurdes » avec cimetière et pile');
-$ok(str_contains(Blocs::acces($t('2026-12-07')), '/stats/recap/2026/') && !str_contains(Blocs::acces($t('2026-11-07')), '/stats/recap/2026/'), 'Mes stats : lien du récap 2026 en décembre seulement');
-$ok(str_contains(Blocs::acces($t('2027-01-15')), 'Ton récap 2026 est prêt') && !str_contains(Blocs::acces($t('2027-01-16')), 'est prêt')
-    && str_contains(Blocs::acces($t('2027-01-16')), 'href="/stats/recap/2026/"'), 'Mes stats : récap 2026 mis en avant jusqu\'au 15 janvier, puis toujours ouvert en lien');
+$ok(str_contains(Blocs::acces($t('2026-12-07')), '/stats/wrapped/2026/') && !str_contains(Blocs::acces($t('2026-11-07')), '/stats/wrapped/2026/'), 'Mes stats : lien du Wrapped 2026 en décembre seulement');
+$ok(str_contains(Blocs::acces($t('2027-01-15')), 'Ton Wrapped 2026 est prêt') && !str_contains(Blocs::acces($t('2027-01-16')), 'est prêt')
+    && str_contains(Blocs::acces($t('2027-01-16')), 'href="/stats/wrapped/2026/"') && !str_contains(Blocs::acces($t('2027-01-16')) . Blocs::acces($t('2026-12-07')), 'récap'),
+    'Mes stats : Wrapped 2026 mis en avant jusqu\'au 15 janvier, puis toujours ouvert en lien ; jamais « récap »');
 
 // ---------------------------------------------------------------- pages et accès
-$_SERVER['REQUEST_URI'] = '/stats/recap/2026/';
+$_SERVER['REQUEST_URI'] = '/stats/wrapped/2026/';
 [$html, $e] = $appeler(static fn () => R::moi('2026'));
-$ok($e === null && str_contains($html, 'data-recap') && str_contains($html, 'Télécharger l\'image') && str_contains($html, 'noindex'), 'page : récap 2026 d\'alex, écrans et bouton d\'image');
+$ok($e === null && str_contains($html, 'data-recap') && str_contains($html, 'Télécharger l\'image') && str_contains($html, 'noindex'), 'page : Wrapped 2026 d\'alex, écrans et bouton d\'image');
+$ok(str_contains($html, '<title>Wrapped 2026 · Kinzo</title>') && str_contains($html, '>Ton Wrapped</h1>') && str_contains($html, '>Partager ton Wrapped</h2>') && str_contains($html, 'Ton Wrapped 2026</h2>')
+    && preg_match('#<li[^>]*>\s*<a href="/stats/wrapped/2026/"[^>]*>Wrapped 2026</a>#', $html) + preg_match('#"name":\s*"Wrapped 2026"#', $html) >= 1,
+    'page : nommée « Wrapped » (titre, ouverture, fin, partage, fil d\'Ariane)');
+$ok(!preg_match('/>[^<]*\b[Rr]écap\b[^<]*</u', preg_replace('#<(script|style)\b.*?</\1>#s', '', $html)), 'page : aucun « récap » dans le texte affiché');
 $ok(!str_contains($html, 'binôme') && (!str_contains($html, 'recap-duo') || str_contains($html, 'Ton âme sœur de l')), 'page : écran de l\'ami le plus compatible titré « Ton âme sœur de l\'année », aucun « binôme »');
 
 // Story animée : sans JavaScript, ni barre, ni bouton Pause, ni partage (hidden, montrés par recap.js) ; une durée par
@@ -281,17 +286,21 @@ foreach (['2099', 'abcd', '26', '2026x'] as $mauvais) {
 // Récap personnel (décision du 2026-12-09) : visible de son seul membre ; /@pseudo/recap/ d'un autre, même 404 qu'un
 // pseudo inconnu ; partage par un lien secret (App\Recap\Liens), en lecture, avec ou sans compte.
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
-$ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/', 'page : son propre pseudo renvoie vers /stats/recap/2026/');
+$ok($e !== null && $e->status === 303 && $e->location === '/stats/wrapped/2026/', 'page : son propre pseudo renvoie vers /stats/wrapped/2026/');
+[, $e] = $appeler(static fn () => R::ancienne('2026'));
+$ok($e !== null && $e->status === 301 && $e->location === '/stats/wrapped/2026/', 'ancienne adresse /stats/recap/2026/ : 301 vers /stats/wrapped/2026/');
+[, $e] = $appeler(static fn () => R::ancienne('2099'));
+$ok($e !== null && $e->status === 404, 'ancienne adresse d\'une année future : 404');
 [, $e] = $appeler(static fn () => R::ami('zoe', '2026'));
 $ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : récap de zoe (son amie), même 404 qu\'un pseudo inconnu');
 [, $e2] = $appeler(static fn () => R::ami('personne', '2026'));
 $ok($e2 !== null && $e2->status === 404 && $e2->getMessage() === $e->getMessage(), 'page : pseudo inconnu, même réponse');
-$ok(Liens::actif() && str_contains($html, 'action="/stats/recap/2026/lien/"') && str_contains($html, '>Partager le lien</button>')
+$ok(Liens::actif() && str_contains($html, 'action="/stats/wrapped/2026/lien/"') && str_contains($html, '>Partager le lien</button>')
     && preg_match('/data-recap-lien-montre hidden>/', $html) === 1 && preg_match('/data-recap-lien-etat hidden>/', $html) === 1 && str_contains($html, 'value=""'),
     'fin du récap : « Partager le lien », sans lien ni « Couper le lien » au départ');
 [$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$ok(str_contains($html, '/stats/recap/2026/') && !str_contains($html, '/@alex/recap/') && !str_contains($html, 'recap/visibilite') && !str_contains($html, 'Qui le voit'),
-    'profil : chez soi, le récap mène à /stats/recap/, sans réglage « Qui le voit »');
+$ok(str_contains($html, '/stats/wrapped/2026/') && str_contains($html, 'Ton Wrapped') && !str_contains($html, '/stats/recap/') && !str_contains($html, '/@alex/recap/') && !str_contains($html, 'recap/visibilite') && !str_contains($html, 'Qui le voit'),
+    'profil : chez soi, le Wrapped mène à /stats/wrapped/, sans réglage « Qui le voit »');
 $compte = static fn (): int => (int) Db::run('SELECT COUNT(*) FROM recap_liens WHERE membre_id = ?', [$alex])->fetchColumn();
 \App\Core\Csrf::$onReject = static function (int $statut, string $message): void {
     throw new HttpException($statut, $message);
@@ -304,12 +313,12 @@ $_POST = ['_csrf' => \App\Core\Csrf::token()];
 [, $e] = $appeler(static fn () => R::creerLien('2099'));
 $ok($e !== null && $e->status === 404 && $compte() === 0, 'lien : année future refusée');
 [, $e] = $appeler(static fn () => R::creerLien('2026'));
-$ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/#ecran-fin' && $compte() === 1, 'lien : créé, retour sur la fin du récap');
+$ok($e !== null && $e->status === 303 && $e->location === '/stats/wrapped/2026/#ecran-fin' && $compte() === 1, 'lien : créé, retour sur la fin du Wrapped');
 $_POST = [];
 [$html] = $appeler(static fn () => R::moi('2026'));
-$jeton1 = preg_match('#value="https://site\.exemple/recap/([A-Za-z0-9_-]{24})/"#', $html, $m) === 1 ? $m[1] : '';
+$jeton1 = preg_match('#value="https://site\.exemple/wrapped/([A-Za-z0-9_-]{24})/"#', $html, $m) === 1 ? $m[1] : '';
 $ok($jeton1 !== '' && preg_match('/data-recap-lien-creer hidden>/', $html) === 1 && preg_match('/data-recap-lien-etat>/', $html) === 1 && str_contains($html, 'il ne s\'affichera plus ici'),
-    'lien : sans JavaScript, l\'adresse s\'affiche une fois dans la page (https://site.exemple/recap/…/), avec « Couper le lien »');
+    'lien : sans JavaScript, l\'adresse s\'affiche une fois dans la page (https://site.exemple/wrapped/…/), avec « Couper le lien »');
 $ok((int) Db::run('SELECT COUNT(*) FROM recap_liens WHERE jeton_hash = ?', [hash('sha256', $jeton1)])->fetchColumn() === 1
     && (int) Db::run('SELECT COUNT(*) FROM recap_liens WHERE jeton_hash = ?', [$jeton1])->fetchColumn() === 0, 'lien : seul le SHA-256 du jeton est en base (jeton de 144 bits)');
 [$html] = $appeler(static fn () => R::moi('2026'));
@@ -317,13 +326,18 @@ $ok(!str_contains($html, $jeton1) && str_contains($html, '>Nouveau lien</button>
     'lien : page suivante, l\'adresse n\'est plus montrée ; « Nouveau lien » et « Couper le lien »');
 MembreAuth::deconnexion();
 $_SERVER['REQUEST_URI'] = '/recap/' . $jeton1 . '/';
+[, $e] = $appeler(static fn () => R::ancienLien($jeton1));
+$ok($e !== null && $e->status === 301 && $e->location === '/wrapped/' . $jeton1 . '/', 'ancien lien /recap/{jeton}/ : 301 vers /wrapped/{jeton}/, même jeton, chemin du site');
+[, $e] = $appeler(static fn () => R::ancienLien('..%2F..%2Fetc'));
+$ok($e !== null && $e->status === 404 && $e->location === null, 'ancien lien de forme fausse : 404, aucune redirection');
+$_SERVER['REQUEST_URI'] = '/wrapped/' . $jeton1 . '/';
 [$html, $e] = $appeler(static fn () => R::partage($jeton1));
-$ok($e === null && str_contains($html, 'Le récap de alex') && str_contains($html, 'L\'année de alex 2026</h2>') && str_contains($html, '<meta name="robots" content="noindex">'),
+$ok($e === null && str_contains($html, 'Le Wrapped de alex') && str_contains($html, 'Le Wrapped 2026 de alex</h2>') && str_contains($html, '<meta name="robots" content="noindex">'),
     'lien : un visiteur sans compte ouvre le récap d\'alex, en noindex');
 $ok(!str_contains($html, 'data-recap-ouvrir') && !str_contains($html, 'data-recap-partage') && !str_contains($html, 'data-recap-lien') && !str_contains($html, '/lien/')
     && !str_contains($html, 'recap-duo') && !str_contains($html, 'meilleure note') && str_contains($html, 'Découvrir Kinzo'),
     'lien : en lecture, sans partage de l\'image ni du lien, sans l\'ami le plus compatible ni la meilleure note');
-$ok(str_contains($html, 'href="/compte/connexion/"') && !str_contains($html, 'retour=%2Frecap%2F') && !str_contains($html, 'value="/recap/'),
+$ok(str_contains($html, 'href="/compte/connexion/"') && !str_contains($html, 'retour=%2Fwrapped%2F') && !str_contains($html, 'value="/wrapped/'),
     'lien : le jeton ne part dans aucune autre adresse (connexion, inscription sans « retour »)');
 $ok(str_contains($html, 'data-compte-fenetre') && preg_match('#data-compte-scripts="[^"]*/mot-de-passe\.js[^"]*/fenetre-compte\.js#', $html) === 1 && str_contains($html, '/fenetre-compte-geste.js')
     && preg_match('#<script src="[^"]*/(?:fenetre-compte|mot-de-passe)\.js#', $html) === 0 && preg_match('#<link rel="stylesheet" href="[^"]*/espace-membre\.css#', $html) === 0,
@@ -338,19 +352,19 @@ $ok(MembreAuth::connexion('lea@exemple.org', $mdp) === 'ok', 'compte lea connect
 [, $e] = $appeler(static fn () => R::ami('alex', '2026'));
 $ok($e !== null && $e->status === 404 && $e->getMessage() === Profils::INTROUVABLE, 'page : lea, amie d\'alex, même 404 qu\'un pseudo inconnu');
 [$html] = $appeler(static fn () => \App\Social\SocialController::profil('alex'));
-$ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'recap/20') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du récap');
+$ok(str_contains($html, 'Dans tes amis') && !str_contains($html, 'wrapped/20') && !str_contains($html, 'profil-talon'), 'profil : lea voit le profil d\'alex, mais ni talon ni lien du récap');
 [$html, $e] = $appeler(static fn () => R::partage($jeton1));
-$ok($e === null && str_contains($html, 'Le récap de alex') && !str_contains($html, 'data-recap-lien') && str_contains($html, 'Retour à l&#039;accueil'), 'lien : lea, connectée, l\'ouvre aussi en lecture');
+$ok($e === null && str_contains($html, 'Le Wrapped de alex') && !str_contains($html, 'data-recap-lien') && str_contains($html, 'Retour à l&#039;accueil'), 'lien : lea, connectée, l\'ouvre aussi en lecture');
 MembreAuth::deconnexion();
 $ok(MembreAuth::connexion('alex@exemple.org', $mdp) === 'ok', 'compte alex connecté');
 $_POST = ['_csrf' => \App\Core\Csrf::token()];
 $appeler(static fn () => R::creerLien('2026'));
 $_POST = [];
 [$html] = $appeler(static fn () => R::moi('2026'));
-$jeton2 = preg_match('#/recap/([A-Za-z0-9_-]{24})/"#', $html, $m) === 1 ? $m[1] : '';
+$jeton2 = preg_match('#/wrapped/([A-Za-z0-9_-]{24})/"#', $html, $m) === 1 ? $m[1] : '';
 [, $e] = $appeler(static fn () => R::partage($jeton1));
 [$html2, $e2] = $appeler(static fn () => R::partage($jeton2));
-$ok($jeton2 !== '' && $jeton2 !== $jeton1 && $compte() === 1 && $e !== null && $e->status === 404 && $e2 === null && str_contains($html2, 'Le récap de alex'),
+$ok($jeton2 !== '' && $jeton2 !== $jeton1 && $compte() === 1 && $e !== null && $e->status === 404 && $e2 === null && str_contains($html2, 'Le Wrapped de alex'),
     'lien : recréé, l\'ancien ne marche plus (404), le nouveau ouvre le récap ; un seul lien par année');
 $_POST = [];
 [, $e] = $appeler(static fn () => R::couperLien('2026'));
@@ -359,7 +373,7 @@ $_POST = ['_csrf' => \App\Core\Csrf::token()];
 [, $e] = $appeler(static fn () => R::couperLien('2026'));
 $_POST = [];
 [, $e2] = $appeler(static fn () => R::partage($jeton2));
-$ok($e !== null && $e->status === 303 && $e->location === '/stats/recap/2026/#ecran-fin' && $compte() === 0 && $e2 !== null && $e2->status === 404, 'lien : coupé, il ne s\'ouvre plus (404)');
+$ok($e !== null && $e->status === 303 && $e->location === '/stats/wrapped/2026/#ecran-fin' && $compte() === 0 && $e2 !== null && $e2->status === 404, 'lien : coupé, il ne s\'ouvre plus (404)');
 [$html] = $appeler(static fn () => R::moi('2026'));
 $ok(str_contains($html, '>Partager le lien</button>') && str_contains($html, 'Lien coupé : il ne s&#039;ouvre plus.') && preg_match('/data-recap-lien-etat hidden>/', $html) === 1,
     'lien : sans JavaScript, la phrase « Lien coupé » dans la fin du récap, « Partager le lien » revient');

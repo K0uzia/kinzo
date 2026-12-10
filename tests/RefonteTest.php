@@ -138,7 +138,7 @@ $ok(str_contains($entre($html, '<nav class="onglets"', '</nav>'), '<a href="/@al
 [$html] = $page('/stats/', [App\Suivi\PagesController::class, 'stats']);
 $ok(str_contains($compte($html), '<a href="/@alex/" aria-current="true">Mon profil</a>') && !str_contains($compte($html), '<a href="/reglages/" aria-current'),
     '/stats/ : « Mon profil » courante dans le menu du compte');
-$ok(App\Navigation\Navigation::rubrique('/@alex/top/', 'alex') === 'profil' && App\Navigation\Navigation::rubrique('/stats/recap/2026/', 'alex') === 'profil'
+$ok(App\Navigation\Navigation::rubrique('/@alex/top/', 'alex') === 'profil' && App\Navigation\Navigation::rubrique('/stats/wrapped/2026/', 'alex') === 'profil'
     && App\Navigation\Navigation::rubrique('/@lea/top/', 'alex') === 'amis' && App\Navigation\Navigation::rubrique('/reglages/import/', 'alex') === 'reglages'
     && App\Navigation\Navigation::rubrique('/admin/signalements/', 'alex') === 'signalements' && App\Navigation\Navigation::rubrique('/mentions/', 'alex') === null,
     'rubriques : section Moi (top, récap) au profil, profil d\'un ami dans Amis, import aux Réglages, Signalements à part, pages légales sans rubrique');

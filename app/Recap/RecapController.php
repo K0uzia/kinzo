@@ -13,20 +13,22 @@ use App\Membre\MembreMails;
 use App\Social\Profils;
 
 /**
- * Pages du récap annuel (F19). Le récap d'un membre n'est visible que de lui (décision du 2026-12-09) :
- * - /stats/recap/{annee}/ : le sien, réservé aux comptes (visiteur renvoyé vers la connexion) ;
- * - /@{pseudo}/recap/{annee}/ : ancienne adresse ; son propre pseudo renvoie vers /stats/recap/, tout autre cas (autre
- *   membre, pseudo inconnu, visiteur) reçoit la même 404 qu'un profil introuvable, rien ne révèle le compte ;
- * - /recap/{jeton}/ : lien secret créé par le membre à la fin de son récap (App\Recap\Liens), en lecture pour qui le
+ * Pages du Wrapped (récap annuel, F19 ; nom du 2026-12-10). Le Wrapped d'un membre n'est visible que de lui (décision du
+ * 2026-12-09) :
+ * - /stats/wrapped/{annee}/ : le sien, réservé aux comptes (visiteur renvoyé vers la connexion) ;
+ * - /wrapped/{jeton}/ : lien secret créé par le membre à la fin de son Wrapped (App\Recap\Liens), en lecture pour qui le
  *   reçoit, avec ou sans compte, sans aucune action (ni partage, ni lien) ; faux jeton, lien coupé ou remplacé : 404 ;
- * - POST /stats/recap/{annee}/lien/ et /stats/recap/{annee}/lien/couper/ : créer (l'ancien ne marche plus) ou couper
- *   le lien ; jeton CSRF et origine vérifiés ; JSON pour le script (recap-partage.js), sinon retour sur la fin du récap.
- * Toutes en noindex et jamais en cache (security.private_prefixes : /stats, /@, /recap). Année : quatre chiffres ; une
- * année future est une 404.
+ * - POST /stats/wrapped/{annee}/lien/ et /stats/wrapped/{annee}/lien/couper/ : créer (l'ancien ne marche plus) ou couper
+ *   le lien ; jeton CSRF et origine vérifiés ; JSON pour le script (recap-partage.js), sinon retour sur la fin.
+ * Anciennes adresses : /stats/recap/{annee}/ et /recap/{jeton}/ en 301 vers les nouvelles (le jeton suit, sans jamais
+ * partir dans un Referer) ; /@{pseudo}/recap/{annee}/ : son propre pseudo renvoie vers son Wrapped, tout autre cas (autre
+ * membre, pseudo inconnu, visiteur) reçoit la même 404 qu'un profil introuvable, rien ne révèle le compte.
+ * Toutes en noindex et jamais en cache (security.private_prefixes : /stats, /@, /wrapped, /recap). Année : quatre
+ * chiffres ; une année future est une 404.
  */
 final class RecapController
 {
-    /** GET /stats/recap/{annee}/ */
+    /** GET /stats/wrapped/{annee}/ */
     public static function moi(string $annee): void
     {
         $membre = self::membre();
@@ -38,10 +40,10 @@ final class RecapController
             $lien = ['annee' => $a, 'adresse' => $garde['jeton'] !== null ? Liens::adresse($garde['jeton']) : null, 'depuis' => Liens::depuis($id, $a), 'message' => $garde['message']];
         }
         self::page($id, (string) $membre['pseudo'], $a, true, true,
-            [['/', 'Accueil'], ['/stats/', 'Mes stats'], ['/stats/recap/' . $a . '/', 'Récap ' . $a]], $lien);
+            [['/', 'Accueil'], ['/stats/', 'Mes stats'], [Recap::adresse($a), Recap::NOM . ' ' . $a]], $lien);
     }
 
-    /** GET /@{pseudo}/recap/{annee}/ : son propre récap seulement (renvoi), sinon 404 identique à un pseudo inconnu. */
+    /** GET /@{pseudo}/recap/{annee}/ : son propre Wrapped seulement (renvoi), sinon 404 identique à un pseudo inconnu. */
     public static function ami(string $pseudo, string $annee): void
     {
         self::prive();
@@ -49,10 +51,32 @@ final class RecapController
         if ($membre === null || $pseudo !== (string) $membre['pseudo']) {
             throw HttpException::notFound(Profils::INTROUVABLE);
         }
-        throw HttpException::redirect('/stats/recap/' . self::annee($annee) . '/');
+        throw HttpException::redirect(Recap::adresse(self::annee($annee)));
     }
 
-    /** GET /recap/{jeton}/ : récap partagé par son membre, en lecture. */
+    /** GET /stats/recap/{annee}/ : ancienne adresse, 301 vers /stats/wrapped/{annee}/ (forme de l'année vérifiée). */
+    public static function ancienne(string $annee): void
+    {
+        self::prive();
+        throw HttpException::redirect(Recap::adresse(self::annee($annee)), 301);
+    }
+
+    /**
+     * GET /recap/{jeton}/ : ancien lien secret, 301 vers /wrapped/{jeton}/ (même jeton, chemin du site). Seul un jeton de
+     * la bonne forme suit ; sinon 404, comme un lien coupé. Referrer-Policy same-origin : le jeton ne part vers aucun
+     * autre site.
+     */
+    public static function ancienLien(string $jeton): void
+    {
+        self::prive();
+        header('Referrer-Policy: same-origin');
+        if (!Liens::forme($jeton)) {
+            throw HttpException::notFound();
+        }
+        throw HttpException::redirect(Liens::CHEMIN . $jeton . '/', 301);
+    }
+
+    /** GET /wrapped/{jeton}/ : Wrapped partagé par son membre, en lecture. */
     public static function partage(string $jeton): void
     {
         self::prive();
@@ -66,10 +90,10 @@ final class RecapController
         $retour = $membre !== null ? ['/', 'Retour à l\'accueil'] : ['/', 'Découvrir Kinzo'];
         // Ni l'ami le plus compatible ni les notes (réservées aux amis) : seulement ce que le récap dit de son membre.
         self::page($l['id'], $l['pseudo'], $l['annee'], false, false,
-            [['/', 'Accueil'], [Liens::CHEMIN . $jeton . '/', 'Récap ' . $l['annee'] . ' de ' . $l['pseudo']]], null, $retour);
+            [['/', 'Accueil'], [Liens::CHEMIN . $jeton . '/', Recap::NOM . ' ' . $l['annee'] . ' de ' . $l['pseudo']]], null, $retour);
     }
 
-    /** POST /stats/recap/{annee}/lien/ : nouveau lien secret (l'ancien ne marche plus). */
+    /** POST /stats/wrapped/{annee}/lien/ : nouveau lien secret (l'ancien ne marche plus). */
     public static function creerLien(string $annee): void
     {
         [$id, $a] = self::envoi($annee);
@@ -78,10 +102,10 @@ final class RecapController
             json_response(['ok' => true, 'url' => Liens::adresse($jeton), 'message' => 'Lien créé.']);
         }
         Liens::garder($a, $jeton);
-        throw HttpException::redirect('/stats/recap/' . $a . '/#ecran-fin');
+        throw HttpException::redirect(Recap::adresse($a) . '#ecran-fin');
     }
 
-    /** POST /stats/recap/{annee}/lien/couper/ : le lien ne marche plus. */
+    /** POST /stats/wrapped/{annee}/lien/couper/ : le lien ne marche plus. */
     public static function couperLien(string $annee): void
     {
         [$id, $a] = self::envoi($annee);
@@ -90,7 +114,7 @@ final class RecapController
             json_response(['ok' => true, 'message' => 'Lien coupé : il ne s\'ouvre plus.']);
         }
         Liens::garder($a, null, 'Lien coupé : il ne s\'ouvre plus.');
-        throw HttpException::redirect('/stats/recap/' . $a . '/#ecran-fin');
+        throw HttpException::redirect(Recap::adresse($a) . '#ecran-fin');
     }
 
     /** Envoi d'un formulaire du lien : jeton CSRF et origine d'abord (403 générique), puis session et année ouverte. @return array{0: int, 1: int} */
@@ -100,7 +124,7 @@ final class RecapController
         $membre = self::membre();
         $a = self::annee($annee);
         if (!Liens::actif() || Recap::etat($a) !== 'ouvert') {
-            throw HttpException::notFound('Ce récap n\'existe pas.');
+            throw HttpException::notFound('Ce Wrapped n\'existe pas.');
         }
         return [(int) $membre['id'], $a];
     }
@@ -115,7 +139,7 @@ final class RecapController
         $etat = Recap::etat($annee);
         $recap = $etat === 'ouvert' ? Recap::calculer($membre, $annee, $moi, $notes, $pseudo) : ['ecrans' => [], 'fin' => null, 'minutes' => 0];
         View::render('recap/recap', [
-            'title' => 'Récap ' . $annee . ($moi ? '' : ' de ' . $pseudo) . ' · Kinzo',
+            'title' => Recap::NOM . ' ' . $annee . ($moi ? '' : ' de ' . $pseudo) . ' · Kinzo',
             'noindex' => true,
             'styles' => ['/assets/css/recap.css'],
             'scripts' => $recap['ecrans'] !== [] ? ['/assets/js/recap.js'] : [],
@@ -134,7 +158,7 @@ final class RecapController
     private static function annee(string $brut): int
     {
         if (preg_match('/^(19|20)[0-9]{2}$/', $brut) !== 1 || Recap::etat((int) $brut) === 'futur') {
-            throw HttpException::notFound('Ce récap n\'existe pas.');
+            throw HttpException::notFound('Ce Wrapped n\'existe pas.');
         }
         return (int) $brut;
     }

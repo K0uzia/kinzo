@@ -8,8 +8,9 @@ use App\Core\Db;
 use App\Core\Session;
 
 /**
- * Lien secret du récap annuel (décision du 2026-12-09) : le récap n'est visible que de son membre ; à la fin du récap,
- * « Partager le lien » crée une adresse /recap/{jeton}/ qui l'ouvre en lecture à qui la reçoit, avec ou sans compte.
+ * Lien secret du Wrapped (récap annuel, décision du 2026-12-09) : le Wrapped n'est visible que de son membre ; à sa fin,
+ * « Partager le lien » crée une adresse /wrapped/{jeton}/ qui l'ouvre en lecture à qui la reçoit, avec ou sans compte
+ * (ancienne forme /recap/{jeton}/ : 301 vers la nouvelle, RecapController::ancienLien).
  * Jeton : 18 octets aléatoires (144 bits) en base64url, 24 caractères ; seul son SHA-256 est gardé (migrations/580).
  * Un seul lien par membre et par année : en créer un nouveau coupe l'ancien ; « Couper le lien » le supprime.
  * Le jeton en clair n'existe que dans la réponse qui le crée (JSON) ou, sans JavaScript, une fois dans la session pour
@@ -19,7 +20,9 @@ use App\Core\Session;
 final class Liens
 {
     public const MIGRATION = '580_recap_liens.sql';
-    public const CHEMIN = '/recap/';
+    public const CHEMIN = '/wrapped/';
+    /** Ancien chemin des liens (avant le 2026-12-10), renvoyé en 301 vers CHEMIN. */
+    public const ANCIEN = '/recap/';
     private const FORME = '/^[A-Za-z0-9_-]{24}$/';
 
     private static ?bool $actif = null;
@@ -70,10 +73,16 @@ final class Liens
         return is_string($le) ? $le : null;
     }
 
+    /** Vrai si $jeton a la forme d'un jeton (24 caractères base64url), sans lire la base. */
+    public static function forme(string $jeton): bool
+    {
+        return preg_match(self::FORME, $jeton) === 1;
+    }
+
     /** Récap ouvert par ce jeton : membre (id, pseudo) et année, sinon null (forme fausse, lien coupé ou remplacé). @return ?array{id: int, pseudo: string, annee: int} */
     public static function lire(string $jeton): ?array
     {
-        if (!self::actif() || preg_match(self::FORME, $jeton) !== 1) {
+        if (!self::actif() || !self::forme($jeton)) {
             return null;
         }
         $l = Db::run('SELECT m.id, m.pseudo, l.annee FROM recap_liens l JOIN membres m ON m.id = l.membre_id WHERE l.jeton_hash = ?', [hash('sha256', $jeton)])->fetch();

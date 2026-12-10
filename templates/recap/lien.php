@@ -15,9 +15,9 @@ use App\Suivi\Stats;
 
 $adresse = $lien['adresse'];
 $etat = $adresse !== null ? 'nouveau' : ($lien['depuis'] !== null ? 'actif' : 'aucun');
-$action = '/stats/recap/' . (int) $lien['annee'] . '/lien/';
+$action = App\Recap\Recap::adresse((int) $lien['annee']) . 'lien/';
 $phrases = [
-    'nouveau' => 'Lien actif : il ouvre ce récap, même sans compte.',
+    'nouveau' => 'Lien actif : il ouvre ce Wrapped, même sans compte.',
     'actif' => $lien['depuis'] !== null ? 'Lien actif depuis le ' . Stats::dateLongue(substr($lien['depuis'], 0, 10)) . '.' : '',
 ];
 ?>

@@ -85,7 +85,7 @@ $recaps = $moi ? App\Recap\Recap::annees($profil['id']) : [];
 $enAvant = App\Recap\Recap::enAvant();
 $talon = $enAvant !== null && in_array($enAvant, $recaps, true) ? $enAvant : null;
 $passees = $talon !== null ? array_slice(array_values(array_diff($recaps, [$talon])), 0, 3) : [];
-$lienRecap = static fn (int $a): string => '/stats/recap/' . $a . '/';
+$lienRecap = static fn (int $a): string => App\Recap\Recap::adresse($a);
 ?>
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], [$adresse, $p]]]) ?>
 <section class="conteneur profil-scene<?= $talon !== null ? ' profil-scene--talon' : '' ?>" aria-labelledby="t-profil">
@@ -107,7 +107,7 @@ $lienRecap = static fn (int $a): string => '/stats/recap/' . $a . '/';
     </a>
 <?php endif ?>
 <?php if ($talon === null && $recaps !== []): ?>
-    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($lienRecap($recaps[0])) ?>">Ton récap <?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?php endforeach ?></p>
+    <p class="profil-scene__recap"><a class="lien-fleche" href="<?= e($lienRecap($recaps[0])) ?>">Ton Wrapped <?= $recaps[0] ?><?php partial('icone', ['nom' => 'chevron']) ?></a><?php foreach (array_slice($recaps, 1, 3) as $a): ?> <a class="profil-scene__annee" href="<?= e($lienRecap($a)) ?>"><span class="sr">Wrapped </span><?= $a ?></a><?php endforeach ?></p>
 <?php endif ?>
   </div>
   <div class="profil-scene__relation">
@@ -144,12 +144,12 @@ $lienRecap = static fn (int $a): string => '/stats/recap/' . $a . '/';
   <div class="profil-talon">
     <span class="profil-talon__faisceau" aria-hidden="true"></span>
     <a class="profil-talon__lien" href="<?= e($lienRecap($talon)) ?>">
-      <span class="profil-talon__sur">Ton récap</span>
+      <span class="profil-talon__sur">Ton Wrapped</span>
       <strong class="profil-talon__annee"><?= $talon ?></strong>
       <span class="profil-talon__phrase">Ton année, écran par écran<?php partial('icone', ['nom' => 'chevron']) ?></span>
     </a>
 <?php if ($passees !== []): ?>
-    <p class="profil-talon__passees">Avant : <?php foreach ($passees as $i => $a): ?><span class="profil-talon__an"><a href="<?= e($lienRecap($a)) ?>"><span class="sr">Récap </span><?= $a ?></a><?= $i < count($passees) - 1 ? ',' : '' ?></span> <?php endforeach ?></p>
+    <p class="profil-talon__passees">Avant : <?php foreach ($passees as $i => $a): ?><span class="profil-talon__an"><a href="<?= e($lienRecap($a)) ?>"><span class="sr">Wrapped </span><?= $a ?></a><?= $i < count($passees) - 1 ? ',' : '' ?></span> <?php endforeach ?></p>
 <?php endif ?>
   </div>
 <?php endif ?>

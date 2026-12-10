@@ -407,16 +407,16 @@ $ok(str_contains($html, 'class="pile pile--n') && !str_contains($html, 'mosaique
 Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, passage, vu_le) VALUES (?, ?, ?, 1, ?)', [$alex, 'film', 500, '2025-06-01 20:00:00']);
 $get('/@alex/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
-$ok(!str_contains($html, 'recap/20') && !str_contains($html, 'profil-talon'), 'profil d\'un ami avec un récap d\'une année passée : aucun lien de récap (le récap n\'est visible que de son membre)');
+$ok(!str_contains($html, 'wrapped/20') && !str_contains($html, 'profil-talon'), 'profil d\'un ami avec un récap d\'une année passée : aucun lien de récap (le récap n\'est visible que de son membre)');
 $anneeCourante = (int) date('Y');
 Db::run('INSERT INTO visionnages (membre_id, media, tmdb_id, passage, vu_le) VALUES (?, ?, ?, 2, ?)', [$alex, 'film', 500, $anneeCourante . '-01-02 20:00:00']);
 $get('/@alex/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'alex');
-$ok(!str_contains($html, 'recap/20') && !str_contains($html, 'profil-talon') && !str_contains($html, 'profil-scene--talon'),
+$ok(!str_contains($html, 'wrapped/20') && !str_contains($html, 'profil-talon') && !str_contains($html, 'profil-scene--talon'),
     'profil d\'un ami avec un récap de l\'année : ni talon ni lien de récap');
 $get('/@tom/');
 [$html] = $appeler([App\Social\SocialController::class, 'profil'], 'tom');
-$ok($html !== '' && !str_contains($html, 'recap/20'), 'profil sans visionnage : aucun lien de récap');
+$ok($html !== '' && !str_contains($html, 'wrapped/20'), 'profil sans visionnage : aucun lien de récap');
 Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$alex]);
 // Finitions : au podium, une liste de trois titres garde la bande de quatre (image de fond) ; ailleurs, trois affiches
 // centrées comme avant ; score sur la rangée de l'auteur, jamais seul sur sa ligne.

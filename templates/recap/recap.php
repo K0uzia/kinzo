@@ -1,7 +1,7 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Récap annuel (F19 ; maquette docs/maquettes/recap.md). Sans JavaScript : les écrans les uns sous les autres, en cartes
+ * Wrapped, le récap annuel (F19 ; maquette docs/maquettes/recap.md ; nom public du 2026-12-10, Recap::NOM). Sans JavaScript : les écrans les uns sous les autres, en cartes
  * portrait. Avec JavaScript (recap.js) : un écran à la fois ; Commencer (sur l'ouverture) ouvre le plein écran (croix
  * Quitter) et lance la lecture : chaque écran défile seul (durée de l'écran : data-duree, calculée par Recap::duree, plus
  * sa mise en scène), barre de progression qui se remplit, bouton Pause et Lecture (anneau qui se remplit pendant l'écran),
@@ -57,10 +57,10 @@ $miroir = false;
 <?php if ($ecrans === []): ?>
 <div class="conteneur recap-vide">
 <?php if ($etat === 'bientot'): ?>
-  <h1>Ton récap <?= $annee ?> arrive bientôt</h1>
+  <h1>Ton Wrapped <?= $annee ?> arrive bientôt</h1>
   <p class="recap-vide__phrase">Il ouvre le <?= e(Recap::ouverture($annee)) ?>. D'ici là, chaque épisode coché compte : pas de pression.</p>
 <?php else: ?>
-  <h1>Récap <?= $annee ?></h1>
+  <h1>Wrapped <?= $annee ?></h1>
   <p class="recap-vide__phrase">Rien de coché en <?= $annee ?><?= (int) date('Y') === $annee ? ' pour l\'instant' : '' ?>. Une année de repos, ça arrive.</p>
 <?php endif ?>
   <a class="bouton" href="<?= e($retour) ?>"><?= e($moi ? 'Voir mes stats' : $retourNom) ?></a>
@@ -355,10 +355,10 @@ $miroir = false;
     </section>
 <?php endforeach ?>
     <section class="recap__ecran recap__ecran--fin recap-fin" id="ecran-fin" aria-labelledby="t-fin" data-ecran data-recap-fin
-      data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon année ' . $annee : 'L\'année ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
+      data-pseudo="<?= e($pseudo) ?>" data-entete="<?= e($moi ? 'Mon Wrapped ' . $annee : 'Le Wrapped ' . $annee . ' de ' . $pseudo) ?>" data-heures="<?= e((string) $fin['heures']) ?>" data-films="<?= (int) $fin['films'] ?>" data-episodes="<?= (int) $fin['episodes'] ?>" data-genre="<?= e((string) ($fin['genre'] ?? '')) ?>" data-jours="<?= e((string) $fin['jours']) ?>" data-site="<?= e((string) parse_url((string) config('legal.url'), PHP_URL_HOST)) ?>" data-podium="<?= e((string) json_encode($fin['podium'], JSON_UNESCAPED_UNICODE)) ?>"
       data-titre="<?= e((string) ($fin['tete']['titre'] ?? '')) ?>"<?php if (($fin['tete']['oeuvre_id'] ?? null) !== null && ($u = Affiches::url('oeuvre', (int) $fin['tete']['oeuvre_id'], 'a500', $fin['tete']['affiche'])) !== null): ?> data-affiche="<?= e($u) ?>"<?php endif ?>>
       <div class="recap-fin__ticket" data-recap-cascade>
-      <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="/assets/kinzo-mark.svg" alt="" width="40" height="40"><?= $moi ? 'Ton année' : 'L\'année de ' . e($pseudo) ?> <?= $annee ?></h2>
+      <h2 class="recap-fin__titre" id="t-fin"><img class="recap-fin__marque" src="/assets/kinzo-mark.svg" alt="" width="40" height="40"><?= $moi ? 'Ton Wrapped ' . $annee : 'Le Wrapped ' . $annee . ' de ' . e($pseudo) ?></h2>
       <div class="recap-fin__corps">
 <?= $affiche($fin['tete'], 'recap-fin__affiche', '(orientation: landscape) and (min-width: 48rem) 20vw, 45vw') ?>
         <dl class="recap-fin__chiffres" data-recap-cascade>
@@ -398,10 +398,10 @@ $miroir = false;
 <?php if ($moi): ?>
   <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-partage-module="<?= e(asset('/assets/js/recap-partage.js')) ?>" data-recap-partage>
     <div class="recap-partage__haut">
-      <h2 class="fenetre__titre" id="rp-titre">Partager ton récap</h2>
+      <h2 class="fenetre__titre" id="rp-titre">Partager ton Wrapped</h2>
       <button class="icone-bouton" type="button" data-fenetre-fermer aria-label="Fermer"><?php partial('icone', ['nom' => 'fermer']) ?></button>
     </div>
-    <p class="fenetre__intro">Une image, sans lien vers ton récap. Elle se prépare dans ton navigateur, rien ne part sans toi.</p>
+    <p class="fenetre__intro">Une image, sans lien vers ton Wrapped. Elle se prépare dans ton navigateur, rien ne part sans toi.</p>
     <fieldset class="recap-format">
       <legend class="recap-format__titre">Format de l'image</legend>
       <label class="recap-format__choix"><input type="radio" name="recap-format" value="story" checked> Story <span class="recap-format__taille">1080 × 1920</span></label>
