@@ -1,6 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Réglages, section « Notifications » (templates/notifications/reglage.php) : état de cet appareil, boutons, liste des
    appareils abonnés (nom, date, « Retirer » aligné à droite ; empilés sur téléphone ou texte agrandi). */
+/* Deux colonnes sur une carte large (cet appareil à gauche, appareils abonnés à droite), empilées sinon. */
+.notif__colonnes, .notif__colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.notif__colonne > * { margin: 0; }
+@container (min-width: 50rem) {
+  .notif__colonnes { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; column-gap: var(--space-5); }
+}
 .notif { display: grid; gap: var(--space-3); }
 .notif[hidden] { display: none; }
 .notif__etat { color: var(--color-text); }

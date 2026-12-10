@@ -90,12 +90,12 @@ $interrupteur = static function (string $nom) use ($affichage): void {
       <section class="mbr-section" id="profil" aria-labelledby="t-profil">
         <h2 class="mbr-section__titre" id="t-profil">Profil</h2>
         <?php partial('messages', ['messages' => $messagesDe('profil'), 'classe' => 'mbr-message']) ?>
-        <form class="mbr-form" method="post" action="<?= e(M::chemin('profil/')) ?>" novalidate>
+        <form class="mbr-form mbr-form--profil" method="post" action="<?= e(M::chemin('profil/')) ?>" novalidate>
           <?= Csrf::field('membre-profil') ?>
           <?php partial('membre/champ', ['id' => 'p-pseudo', 'name' => 'pseudo', 'label' => 'Pseudo', 'value' => $val($profil, 'pseudo', $membre['pseudo']), 'autocomplete' => 'nickname', 'brut' => true, 'hint' => '3 à 20 caractères : lettres sans accent, chiffres ou _. Ton profil change d\'adresse avec lui.', 'error' => $err($profil, 'pseudo')]) ?>
 
           <?php $erreurAvatar = $err($profil, 'avatar'); $avatarCoche = $val($profil, 'avatar', $membre['avatar']); ?>
-          <fieldset class="mbr-choix" aria-describedby="p-avatar-aide<?= $erreurAvatar !== null ? ' p-avatar-erreur' : '' ?>">
+          <fieldset class="mbr-choix mbr-choix--avatar" aria-describedby="p-avatar-aide<?= $erreurAvatar !== null ? ' p-avatar-erreur' : '' ?>">
             <legend class="mbr-choix__titre">Avatar</legend>
             <p class="champ-aide" id="p-avatar-aide">Un dessin pour te reconnaître, à côté de ton pseudo.</p>
             <?php if ($erreurAvatar !== null): ?><p class="champ-erreur" id="p-avatar-erreur"><?= $alerte ?><?= e($erreurAvatar) ?></p><?php endif ?>
@@ -112,7 +112,7 @@ $interrupteur = static function (string $nom) use ($affichage): void {
           </fieldset>
 
           <?php $erreurVisibilite = $err($profil, 'visibilite'); $visibiliteCochee = $val($profil, 'visibilite', $membre['visibilite']); ?>
-          <fieldset class="mbr-choix" aria-describedby="p-visibilite-aide<?= $erreurVisibilite !== null ? ' p-visibilite-erreur' : '' ?>">
+          <fieldset class="mbr-choix mbr-choix--visibilite" aria-describedby="p-visibilite-aide<?= $erreurVisibilite !== null ? ' p-visibilite-erreur' : '' ?>">
             <legend class="mbr-choix__titre">Qui voit ton profil</legend>
             <p class="champ-aide" id="p-visibilite-aide">Ton profil regroupe tes derniers titres, tes stats, ton top 10 et la comparaison avec toi.</p>
             <?php if ($erreurVisibilite !== null): ?><p class="champ-erreur" id="p-visibilite-erreur"><?= $alerte ?><?= e($erreurVisibilite) ?></p><?php endif ?>
@@ -190,6 +190,7 @@ $interrupteur = static function (string $nom) use ($affichage): void {
         <?php // Thème et réglages d'affichage (App\Membre\Preferences), enregistrés avec le compte : formulaire sans JavaScript ; avec lui (affichage.js), chaque choix s'applique et s'enregistre tout de suite, comme dans le panneau de l'en-tête. ?>
         <form class="mbr-form" method="post" action="<?= e(M::chemin('affichage/')) ?>" data-affichage-formulaire>
           <?= Csrf::field('membre-affichage') ?>
+          <div class="mbr-prefs">
           <div class="mbr-paire">
           <fieldset class="affichage__groupe">
             <legend class="affichage__legende">Thème</legend>
@@ -228,6 +229,7 @@ $interrupteur = static function (string $nom) use ($affichage): void {
 <?php $interrupteur('contraste'); $interrupteur('liens'); $interrupteur('espacement') ?>
             </ul>
           </fieldset>
+          <div class="mbr-prefs__pile">
           <fieldset class="affichage__groupe">
             <legend class="affichage__legende">Mouvement</legend>
             <ul class="affichage__options">
@@ -240,10 +242,9 @@ $interrupteur = static function (string $nom) use ($affichage): void {
 <?php foreach (Preferences::INVERSES as $nom) { $interrupteur($nom); } ?>
             </ul>
           </fieldset>
-          <p class="mbr-etat" role="status" data-affichage-etat></p>
-          <div class="mbr-actions" data-affichage-envoyer><button class="bouton" type="submit">Enregistrer l'affichage</button></div>
-        </form>
-        <div data-raccourcis-reglage hidden>
+          </div>
+          <?php // Raccourcis (raccourcis.js, réglage de ce navigateur, sans nom : jamais envoyé avec le formulaire), rangés avec les autres groupes. ?>
+          <div class="mbr-prefs__clavier" data-raccourcis-reglage hidden>
           <fieldset class="affichage__groupe">
             <legend class="affichage__legende">Clavier</legend>
             <ul class="affichage__options">
@@ -253,7 +254,11 @@ $interrupteur = static function (string $nom) use ($affichage): void {
               </label></li>
             </ul>
           </fieldset>
-        </div>
+          </div>
+          </div>
+          <p class="mbr-etat" role="status" data-affichage-etat></p>
+          <div class="mbr-actions" data-affichage-envoyer><button class="bouton" type="submit">Enregistrer l'affichage</button></div>
+        </form>
         <p class="mbr-section__intro">Le récap des sorties de tes séries par e-mail, chaque lundi, se règle sur la page <a href="/calendrier/#recap">Calendrier</a>.</p>
       </section>
 <?php if ($notifications): ?>

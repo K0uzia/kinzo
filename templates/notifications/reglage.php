@@ -19,6 +19,8 @@ $debut = (int) config('notifications.heure_debut', 18);
       <section class="mbr-section" id="notifications" aria-labelledby="t-notifications">
         <h2 class="mbr-section__titre" id="t-notifications">Notifications</h2>
         <?php partial('messages', ['messages' => $messages, 'classe' => 'mbr-message']) ?>
+        <div class="notif__colonnes">
+        <div class="notif__colonne">
         <p class="mbr-section__intro">Notifications de nouveaux épisodes : un signal sur ton téléphone ou ton ordinateur le jour où sort un épisode d'une série ou d'un anime que tu suis. Une seule par jour au plus, en fin de journée (à partir de <?= e((string) $debut) ?>&nbsp;h), et rien les jours sans sortie.</p>
         <div class="notif" data-notif data-notif-cle="<?= e((string) Vapid::clePublique()) ?>" hidden>
           <p class="mbr-section__intro notif__etat" data-notif-etat role="status"></p>
@@ -38,6 +40,8 @@ $debut = (int) config('notifications.heure_debut', 18);
           </div>
         </div>
         <p class="mbr-section__intro" data-notif-sans-script>Pour les activer, ouvre cette page dans un navigateur avec JavaScript : c'est lui qui demande ton accord.</p>
+        </div>
+        <div class="notif__colonne">
         <h3 class="notif__titre">Appareils abonnés</h3>
 <?php if ($appareils === []): ?>
         <p class="mbr-section__intro">Aucun appareil pour le moment.</p>
@@ -57,4 +61,6 @@ $debut = (int) config('notifications.heure_debut', 18);
         </ul>
 <?php endif ?>
         <p class="mbr-section__intro">Te déconnecter coupe les notifications sur cet appareil (réactive-les après ta reconnexion) ; ton thème et tes raccourcis restent.</p>
+        </div>
+        </div>
       </section>

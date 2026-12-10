@@ -189,7 +189,7 @@
 .mbr--auth:has(.mbr-carte--large) { max-width: 38rem; }
 /* Réglages et Importer : largeur des autres pages de la section « Moi » (.conteneur, site.css), le bandeau et le fil
    d'Ariane alignés sur le logo de l'en-tête. */
-.mbr--compte { width: min(100% - 2rem, clamp(60rem, 86vw, 100rem)); padding-inline: 0; }
+.mbr--compte { width: min(100% - 2rem, clamp(60rem, 86vw, 100rem)); padding-inline: 0; padding-bottom: 0; }
 /* Fil d'Ariane sur l'axe de la page du compte (plus étroite que .conteneur), à la hauteur des autres pages. */
 .mbr > .ariane { width: auto; margin-block: calc(-1 * var(--space-5)) var(--space-3); }
 .mbr > .ariane a:not(.bouton, .bouton-secondaire) { color: inherit; }
@@ -287,7 +287,7 @@
    (sans JavaScript, ou après un refus) : sur toute la largeur de la ligne, sous elle. */
 .mbr-lignes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-bg); }
 .mbr-lignes > li + li { border-top: 1px solid var(--color-line); }
-.mbr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3); scroll-margin-top: calc(var(--header-h) + var(--space-3)); }
+.mbr-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); scroll-margin-top: calc(var(--header-h) + var(--space-3)); }
 .mbr-ligne__texte { display: grid; flex: 1 1 14rem; gap: 0.125rem; min-width: 0; }
 .mbr-ligne__texte > * { margin: 0; }
 .mbr-ligne__titre { font: 600 var(--step-0)/1.3 var(--font-ui); }
@@ -302,6 +302,7 @@
 .mbr-volet > summary::-webkit-details-marker { display: none; }
 .mbr-volet[open] { flex: 1 1 100%; padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
 .mbr-volet > :not(summary) { margin: 0; }
+.mbr-volet:not([open]) { gap: 0; } /* sinon l'écart du contenu replié s'ajoute sous le bouton */
 .mbr-adresse-ligne { overflow-wrap: anywhere; }
 /* « Garder mon compte » : seulement dans la fenêtre (site.js la ferme) ; dans la page, le volet se replie par son bouton. */
 .mbr-garder { display: none; }
@@ -314,7 +315,7 @@
 .mbr-case--carte {
   position: relative;
   align-content: start;
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
   transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
@@ -324,6 +325,9 @@
 .mbr-case--carte:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .mbr-case--carte:has(input:focus-visible) { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 .mbr-case--carte input:focus-visible { outline: none; } /* remplacé par le contour de la carte (:has) */
+/* Toute la carte est la cible (bien plus de 44 px) : la ligne du libellé n'a pas à faire 44 px à elle seule. */
+.mbr-case--carte input { margin-block: var(--space-1); }
+.mbr-case--carte.mbr-case--radio label { min-height: 2rem; }
 /* Préférences : groupes du panneau repris dans la page (sans la marge des fieldset, colonne à la largeur de la carte :
    sinon la grille des thèmes l'élargissait, texte agrandi à 200 % sur 320 px) ; Thème et Texte côte à côte quand la
    carte le permet ; phrase d'état sous les réglages (affichage.js). */
@@ -333,7 +337,8 @@
 .mbr-themes img { max-width: 100%; height: auto; }
 .mbr-etat { margin: 0; font-size: var(--step--1); font-weight: 600; }
 .mbr-etat:empty { display: none; }
-[data-raccourcis-reglage]:not([hidden]) { margin-top: var(--space-3); }
+.mbr-prefs, .mbr-prefs__pile { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3) var(--space-5); }
+.mbr-prefs__clavier[hidden] { display: none; }
 
 .mbr-sections { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); min-width: 0; }
 /* Colonne à la largeur de la carte (minmax(0, 1fr)) : sinon la plus large de ses lignes (grille des avatars, texte
@@ -342,7 +347,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  padding: clamp(var(--space-4), 3vw, var(--space-5));
+  padding: clamp(var(--space-3), 2vw, var(--space-4));
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -353,7 +358,7 @@
 .mbr-section__intro { color: var(--color-text-muted); }
 
 /* Profil : choix de l'avatar (cases visuelles), visibilité (boutons radio). */
-.mbr-choix { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.mbr-choix { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .mbr-choix > * { margin: 0; }
 .mbr-choix__titre { padding: 0; font-weight: 600; }
 .mbr-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr)); gap: var(--space-2); }
@@ -362,7 +367,8 @@
   display: grid;
   justify-items: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-1) var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
   font-size: var(--step--1);
@@ -375,7 +381,7 @@
 .mbr-avatar:has(.mbr-avatar__radio:focus-visible) { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
 .mbr-avatar:has(.mbr-avatar__radio:checked) { border-color: var(--color-accent); font-weight: 700; background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .mbr-avatar__radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.mbr-avatar__dessin { width: 3.5rem; height: 3.5rem; transition: transform var(--duration-fast) var(--ease); }
+.mbr-avatar__dessin { width: 3rem; height: 3rem; transition: transform var(--duration-fast) var(--ease); }
 .mbr-avatar:hover .mbr-avatar__dessin { transform: scale(1.05); }
 .mbr-avatar__nom { color: var(--color-text); }
 .mbr-avatar__coche {
@@ -413,6 +419,20 @@
   .mbr-paire { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-4) var(--space-5); }
   .mbr-paire .mbr-themes { grid-template-columns: repeat(2, 7.5rem); }
   .mbr-avatars:not(.mbr-themes) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+/* Carte très large (ordinateur, 1 280 px et plus) : Profil en deux colonnes (pseudo et avatar à gauche, visibilité à
+   droite, lue après eux au clavier), Préférences en rangées de deux groupes (Thème et Texte, puis Lecture à côté de
+   Mouvement et Épisodes ; Clavier sur toute la largeur) ; bouton du profil sous la visibilité. La page passe sous 3 000 px de haut. */
+@container (min-width: 50rem) {
+  .mbr-form--profil { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: var(--space-5); }
+  .mbr-form--profil > .champ { grid-column: 1; grid-row: 1; }
+  .mbr-choix--avatar { grid-column: 1; grid-row: 2 / span 2; }
+  .mbr-choix--visibilite { grid-column: 2; grid-row: 1 / span 2; }
+  .mbr-form--profil > .mbr-actions { grid-column: 2; grid-row: 3; align-self: end; }
+  .mbr-form--profil .mbr-avatars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mbr-choix--visibilite .mbr-cartes { grid-template-columns: minmax(0, 1fr); }
+  .mbr-prefs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; column-gap: var(--space-5); }
+  .mbr-prefs > .mbr-paire, .mbr-prefs__clavier { grid-column: 1 / -1; }
 }
 @container (max-width: 30rem) {
   .mbr-section { padding-inline: var(--space-3); }
