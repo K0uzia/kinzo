@@ -154,7 +154,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
 
 <?php if (!empty($e['cases'])):
     // Un billet de cinéma par jour passé devant l'écran ; le dernier, entamé, est déchiré à sa part (au quart près). ?>
-      <span class="recap-billets" aria-hidden="true" data-recap-cascade><?php foreach ($e['cases'] as $part): $q = (int) round(4 * (float) $part); ?><i class="recap-billet<?= $q < 4 ? ' recap-billet--q' . max(1, $q) : '' ?>"></i><?php endforeach ?></span>
+      <span class="recap-billets" aria-hidden="true" data-recap-cascade="1100"><?php foreach ($e['cases'] as $part): $q = (int) round(4 * (float) $part); ?><i class="recap-billet<?= $q < 4 ? ' recap-billet--q' . max(1, $q) : '' ?>"></i><?php endforeach ?></span>
 <?php endif ?>
       <?= $phrase ?>
 
@@ -180,7 +180,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
 <?php if (!empty($e['classement'])): ?>
       <ol class="recap-classement" data-recap-cascade>
 <?php foreach ($e['classement'] as $l): ?>
-        <li><span class="recap-classement__titre"><?= e((string) $l['titre']) ?></span> <span class="recap-classement__nombre"><?= (int) $l['episodes'] ?>&nbsp;<?= $l['episodes'] > 1 ? 'épisodes' : 'épisode' ?></span><svg class="recap-classement__barre" viewBox="0 0 100 4" preserveAspectRatio="none" focusable="false" aria-hidden="true"><rect width="100" height="4" rx="2" class="recap-classement__rail"/><rect width="<?= max(2, (int) $l['part']) ?>" height="4" rx="2"/></svg></li>
+        <li><span class="recap-classement__titre"><?= e((string) $l['titre']) ?></span> <span class="recap-classement__nombre"><?= (int) $l['episodes'] ?>&nbsp;<?= $l['episodes'] > 1 ? 'épisodes' : 'épisode' ?></span><span class="recap-classement__barre" aria-hidden="true"><svg class="recap-classement__part" width="<?= max(4, (int) $l['part']) ?>%" height="100%" focusable="false"></svg></span></li>
 <?php endforeach ?>
       </ol>
 <?php endif ?>
@@ -191,9 +191,12 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
 
       <?= $phrase ?>
 
+<?php // Un mois, une barre : une boîte dont la hauteur est un attribut du SVG (la CSP refuse les styles en ligne), aux
+      // coins arrondis par la feuille de style, qui monte de sous la ligne de base sans jamais se déformer (recap.css). La
+      // barre du mois record porte sa durée ; sous chaque barre, le nom court du mois (l'initiale sur une scène étroite). ?>
       <span class="recap-mois" aria-hidden="true">
-        <svg class="recap-mois__barres" data-recap-cascade viewBox="0 0 <?= $nb * 10 ?> 100" preserveAspectRatio="none" focusable="false"><?php foreach ($e['barres'] as $k => $b): $h = $b['part'] > 0 ? max(2, $b['part'] * 0.96) : 0.8; ?><rect class="<?= $b['haut'] ? 'recap-mois__haut' : '' ?>" x="<?= $k * 10 + 1 ?>" y="<?= round(100 - $h, 2) ?>" width="8" height="<?= round($h, 2) ?>" rx="1"/><?php endforeach ?></svg>
-        <span class="recap-mois__noms"><?php foreach ($e['barres'] as $b): ?><span<?= $b['haut'] ? ' class="recap-mois__nom-haut"' : '' ?>><?= e(mb_substr((string) $b['court'], 0, 1)) ?></span><?php endforeach ?></span>
+        <span class="recap-mois__graphe" data-recap-cascade="900"><?php foreach ($e['barres'] as $k => $b): $h = $b['part'] > 0 ? max(3, round($b['part'] * 0.96, 1)) : 1.5; ?><span class="recap-mois__col"><svg class="recap-mois__barre<?= $b['haut'] ? ' recap-mois__haut' : '' ?>" width="100%" height="<?= $h ?>%" focusable="false"><?php if ($b['haut']): $ancre = $k < 2 ? 'start' : ($k > $nb - 3 ? 'end' : 'middle'); ?><text class="recap-mois__valeur" x="<?= ['start' => '0', 'middle' => '50%', 'end' => '100%'][$ancre] ?>" y="-0.45em" text-anchor="<?= $ancre ?>"><?= e((string) $e['valeur']) ?></text><?php endif ?></svg></span><?php endforeach ?></span>
+        <span class="recap-mois__noms"><?php foreach ($e['barres'] as $b): ?><span<?= $b['haut'] ? ' class="recap-mois__nom-haut"' : '' ?>><?= e((string) $b['court']) ?></span><?php endforeach ?></span>
       </span>
 <?php elseif ($c === 'anneau'): ?>
       <?= $sur ?>
@@ -263,7 +266,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
       <?= $sur ?>
 
 <?php if ($ph !== null): ?>
-      <span class="recap-portrait" aria-hidden="true"><img <?= $ph ?> alt="" width="342" height="513" loading="lazy" decoding="async"></span>
+      <span class="recap-portrait" aria-hidden="true"><img <?= $ph ?> alt="" width="342" height="513" loading="lazy" decoding="async"><span class="recap-portrait__ampoules"></span></span>
 <?php endif ?>
       <?= $grand ?>
 
@@ -279,6 +282,19 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
         <?= $grand ?>
 
       </div>
+      <?= $phrase ?>
+
+<?php elseif ($c === 'podium'):
+    // Les deux ou trois mieux notés de l'année, sur la scène à rideaux : le premier au centre, plus grand ; chacun son
+    // affiche (ou un cadre à son titre, son image déjà montrée ailleurs), son macaron de note et son titre. ?>
+      <span class="recap-scene recap-scene--rideaux" aria-hidden="true"></span>
+      <?= $sur ?>
+
+      <ol class="recap-podium recap-podium--<?= count($e['podium']) ?>" data-recap-cascade="600">
+<?php foreach ($e['podium'] as $l): ?>
+        <li class="recap-podium__place"><?= $affiche($l['affiche'], 'recap-podium__affiche', '(orientation: landscape) and (min-width: 48rem) 20vw, 34vw') ?><span class="recap-podium__note"><?= e((string) $l['note']) ?><span class="recap__unite"> sur 5</span></span><span class="recap-podium__titre"><?= e((string) $l['titre']) ?></span></li>
+<?php endforeach ?>
+      </ol>
       <?= $phrase ?>
 
 <?php elseif ($c === 'cases'):
@@ -318,6 +334,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
                 <?= $l['affiche'] !== null ? $affiche($l['affiche'], 'recap-tombe__affiche', '(orientation: landscape) and (min-width: 48rem) 9vw, 22vw') : '' ?>
 
                 <span class="recap-tombe__titre"><?= e((string) $l['titre']) ?></span>
+                <span class="recap-tombe__epitaphe">à <?= e((string) $l['heures']) ?> de la fin</span>
               </li>
 <?php endforeach ?>
             </ul>

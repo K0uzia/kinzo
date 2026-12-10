@@ -37,7 +37,7 @@ final class Recap
      * Compositions : plein (image plein cadre assombrie), geant (chiffre géant et cases des jours), grille (mur
      * d'affiches), liste (classement en barres), barres (mois), anneau (part de la journée), mot (nom géant et bande
      * d'affiches), remplissage (l'écran se remplit à la part), eventail, portrait (photo), affiche (grande affiche et
-     * note), duo (deux avatars), cases (deux cases côte à côte, chacune son visuel, son chiffre et sa phrase : les
+     * note), podium (les deux ou trois mieux notés, le premier au centre), duo (deux avatars), cases (deux cases côte à côte, chacune son visuel, son chiffre et sa phrase : les
      * équivalences, livres et globe ; le cimetière et la pile de la honte ; écrans fusionnés le 2026-12-10).
      */
     private const MISE = [
@@ -135,7 +135,7 @@ final class Recap
      * Écrans de l'année. $moi : le lecteur regarde son propre récap (ami le plus compatible) ; $notes : le lecteur peut
      * lire les notes du membre (App\Avis\Avis::peutLire) ; $pseudo : pseudo du membre.
      * Chaque écran : id, compo, ton, sur, phrase, et selon les données grand (chiffre ou nom), unite, long (nom en toutes
-     * lettres), affiche (le titre de l'écran), affiches (titres montrés), classement (épisodes par série), barres
+     * lettres), affiche (le titre de l'écran), affiches (titres montrés), podium (les mieux notés : titre, note, affiche), classement (épisodes par série), barres
      * (mois), journee (part de la journée), cases (jours), part (pays), photo, avatar et moi (duo), parts (cases d'un
      * écran fusionné : titre, grand, unite, phrase, et tombes, affiches ou ratio), fond (ouverture), decor (titre dont
      * l'image de fond habille l'écran, voir plus bas).
@@ -204,11 +204,17 @@ final class Recap
         if ($termineeImage) {
             $prendre($terminee);
         }
-        $note = $notes ? self::mieuxNote($membre, $depuis, $avant) : null;
-        $noteImage = $note !== null && $libre($note);
-        if ($noteImage) {
-            $prendre($note);
+        // Les mieux notés (trois au plus) : chacun montre son affiche si elle est encore libre, sinon un cadre à son titre.
+        $mieux = $notes ? self::mieuxNotes($membre, $depuis, $avant) : [];
+        foreach ($mieux as &$o) {
+            $o['image'] = $libre($o);
+            if ($o['image']) {
+                $prendre($o);
+            }
         }
+        unset($o);
+        $note = $mieux[0] ?? null;
+        $noteImage = $note !== null && $note['image'];
         // Cimetière (année en cours) : ses tombes portent l'affiche de leur série, réservée avant les rangées.
         $cim = $annee === (int) date('Y', $t) ? Absurdes::cimetiere($membre) : null;
         $tombes = [];
@@ -305,9 +311,16 @@ final class Recap
                 'phrase' => 'en tête d\'affiche de ' . $c['titres'] . ' de ' . ($moi ? 'tes' : 'ses') . ' titres de l\'année.'];
         }
         if ($note !== null) {
-            $ecrans[] = ['id' => 'note', 'sur' => 'Le mieux noté', 'affiche' => $note, 'compo' => $noteImage ? 'affiche' : 'geant', 'decorCles' => [$note['media'] . ':' . $note['tmdb_id']], 'decorMeme' => true,
-                'grand' => str_replace('.', ',', (string) ($note['note'] / 2)), 'unite' => 'sur 5',
-                'phrase' => $note['titre'] . ', ' . ($moi ? 'ta' : 'sa') . ' meilleure note de l\'année.'];
+            // Un seul titre noté : sa grande affiche et son macaron (ou son chiffre en grand, image déjà prise). Deux ou
+            // trois : le podium, le premier au centre (décision du 2026-12-10 : « meilleure note top 3 »).
+            $n = count($mieux);
+            $podium = array_map(static fn (array $o): array => ['titre' => $o['titre'], 'note' => self::note((int) $o['note']),
+                'affiche' => $o['image'] ? $o : ['titre' => $o['titre'], 'type' => $o['type'], 'oeuvre_id' => null, 'affiche' => null]], $mieux);
+            $autres = array_column(array_slice($mieux, 1), 'titre');
+            $ecrans[] = ['id' => 'note', 'sur' => $n > 1 ? 'Les mieux notés' : 'Le mieux noté', 'affiche' => $note, 'podium' => $n > 1 ? $podium : [],
+                'compo' => $n > 1 ? 'podium' : ($noteImage ? 'affiche' : 'geant'), 'decorCles' => [$note['media'] . ':' . $note['tmdb_id']], 'decorMeme' => true,
+                'grand' => self::note((int) $note['note']), 'unite' => 'sur 5',
+                'phrase' => $n > 1 ? $note['titre'] . ' en tête, devant ' . implode(' et ', $autres) . '.' : $note['titre'] . ', ' . ($moi ? 'ta' : 'sa') . ' meilleure note de l\'année.'];
         }
         // Équivalences : un seul écran, une case par équivalence (la plus parlante d'abord) ; chiffre et unité séparés
         // (« 56 » et « fois », « 14 » et « % »).
@@ -391,29 +404,30 @@ final class Recap
     }
 
     /** Compositions qui se regardent avant de se lire (affiches, photo) : 0,3 s de plus à l'écran. */
-    private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'mot', 'cases'];
+    private const A_REGARDER = ['plein', 'grille', 'eventail', 'portrait', 'affiche', 'podium', 'mot', 'cases'];
 
     /**
      * Durée d'un écran en lecture automatique (recap.js), en millisecondes, sans l'amorce de 0,7 s que recap.js ajoute
-     * (titre seul, déjà lisible). Rythme d'un réel (retour de l'humain du 2026-12-10 : « trop mou, lent, long ») : 1 s,
-     * plus 25 ms par caractère de texte, 0,3 s pour un écran d'affiches et 0,25 s par ligne d'un classement ou par tombe,
-     * entre 2,5 et 3,3 secondes (4,5 secondes pour un écran en cases, deux sujets fusionnés), arrondi au dixième de seconde ;
-     * l'ouverture (le titre et l'année, déjà vus pendant le décompte), 2,5 secondes. Pause, flèches et toucher restent
-     * là pour lire à son rythme (WCAG 2.2.1). @param array<string, mixed> $e
+     * (titre seul, déjà lisible). Rythme d'un réel (retour de l'humain du 2026-12-10 : « trop mou, lent, long »), puis
+     * chaque écran rallongé de 2 s à sa demande le même jour : 3 s, plus 25 ms par caractère de texte, 0,3 s pour un écran
+     * d'affiches et 0,25 s par ligne d'un classement, par tombe ou par place du podium, entre 4,5 et 5,3 secondes (6,5
+     * secondes pour un écran en cases, deux sujets fusionnés), arrondi au dixième de seconde ; l'ouverture (le titre et
+     * l'année, déjà vus pendant le décompte), 4,5 secondes. Avec l'amorce : 4,5 à 6 secondes à l'écran. Pause, flèches et
+     * toucher restent là pour lire à son rythme (WCAG 2.2.1). @param array<string, mixed> $e
      */
     public static function duree(array $e): int
     {
         $morceaux = [(string) ($e['sur'] ?? ''), (string) ($e['grand'] ?? ''), (string) ($e['unite'] ?? ''), (string) ($e['phrase'] ?? '')];
-        $lignes = count((array) ($e['classement'] ?? [])) + count((array) ($e['tombes'] ?? []));
+        $lignes = count((array) ($e['classement'] ?? [])) + count((array) ($e['tombes'] ?? [])) + count((array) ($e['podium'] ?? []));
         foreach ((array) ($e['parts'] ?? []) as $c) {
             array_push($morceaux, (string) $c['titre'], (string) $c['grand'], (string) ($c['unite'] ?? ''), (string) $c['phrase']);
             $lignes += count((array) ($c['tombes'] ?? []));
         }
         if (($e['id'] ?? '') === 'ouverture') {
-            return 2500;
+            return 4500;
         }
-        $ms = 1000 + 25 * mb_strlen(implode(' ', $morceaux)) + 250 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 300 : 0);
-        return max(2500, min(isset($e['parts']) ? 4500 : 3300, (int) round($ms / 100) * 100));
+        $ms = 3000 + 25 * mb_strlen(implode(' ', $morceaux)) + 250 * $lignes + (in_array($e['compo'] ?? '', self::A_REGARDER, true) ? 300 : 0);
+        return max(4500, min(isset($e['parts']) ? 6500 : 5300, (int) round($ms / 100) * 100));
     }
 
     /**
@@ -534,16 +548,30 @@ final class Recap
         return is_array($l) ? ['id' => (int) $l['id'], 'affiche' => (string) $l['affiche']] : null;
     }
 
-    /** Titre vu dans la période à la meilleure note (à égalité, vu le plus récemment). @return ?array<string, mixed> */
-    private static function mieuxNote(int $membre, string $depuis, string $avant): ?array
+    /** Note sur 10 (demi-points sur 5) écrite sur 5 : 9 donne « 4,5 », 10 donne « 5 ». */
+    public static function note(int $sur10): string
     {
-        $l = Db::run('SELECT s.media, s.tmdb_id, s.note, MAX(v.vu_le) AS dernier FROM suivis s JOIN visionnages v ON v.membre_id = s.membre_id AND v.media = s.media AND v.tmdb_id = s.tmdb_id'
-            . ' WHERE s.membre_id = ? AND s.note IS NOT NULL AND v.vu_le >= ? AND v.vu_le < ?' . Durees::dates() . ' GROUP BY s.media, s.tmdb_id, s.note ORDER BY s.note DESC, dernier DESC LIMIT 1', [$membre, $depuis, $avant])->fetch();
-        if (!is_array($l)) {
-            return null;
+        return str_replace('.', ',', (string) ($sur10 / 2));
+    }
+
+    /**
+     * Les $n titres vus dans la période aux meilleures notes. Départage, dans l'ordre : la note ; puis le titre vu le plus
+     * récemment dans la période (la base ne garde pas la date de la note) ; puis le titre, par ordre alphabétique. Un titre
+     * sorti du cache est passé (le suivant prend sa place) ; aucun titre noté : liste vide, l'écran saute.
+     * @return list<array<string, mixed>>
+     */
+    public static function mieuxNotes(int $membre, string $depuis, string $avant, int $n = 3): array
+    {
+        $lignes = Db::run('SELECT s.media, s.tmdb_id, s.note, MAX(v.vu_le) AS dernier FROM suivis s JOIN visionnages v ON v.membre_id = s.membre_id AND v.media = s.media AND v.tmdb_id = s.tmdb_id'
+            . ' WHERE s.membre_id = ? AND s.note IS NOT NULL AND v.vu_le >= ? AND v.vu_le < ?' . Durees::dates() . ' GROUP BY s.media, s.tmdb_id, s.note', [$membre, $depuis, $avant])->fetchAll();
+        $titres = [];
+        foreach ($lignes as $l) {
+            if (($t = self::titre($l['media'] . ':' . (int) $l['tmdb_id'])) !== null) {
+                $titres[] = $t + ['note' => (int) $l['note'], 'dernier' => (string) $l['dernier']];
+            }
         }
-        $t = self::titre($l['media'] . ':' . (int) $l['tmdb_id']);
-        return $t !== null ? $t + ['note' => (int) $l['note']] : null;
+        usort($titres, static fn (array $a, array $b): int => [$b['note'], $b['dernier'], mb_strtolower($a['titre'])] <=> [$a['note'], $a['dernier'], mb_strtolower($b['titre'])]);
+        return array_slice($titres, 0, $n);
     }
 
     /**

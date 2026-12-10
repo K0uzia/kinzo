@@ -92,7 +92,7 @@
   const annonces = ecrans.map((e, k) => {
     const morceaux = [texte(e.querySelector('h1, h2')) + ', ' + (k + 1) + ' sur ' + ecrans.length];
     // Dans l'ordre de la page : un écran en cases (deux sujets) a deux titres, deux chiffres et deux phrases.
-    if (k !== dernier) morceaux.push(...[...e.querySelectorAll('h3, .recap__grand, .recap-niveau__part, .recap__phrase')].map(texte));
+    if (k !== dernier) morceaux.push(...[...e.querySelectorAll('h3, .recap__grand, .recap-niveau__part, .recap-podium__titre, .recap-podium__note, .recap__phrase')].map(texte));
     return morceaux.filter(Boolean).join('. ');
   });
 
@@ -180,20 +180,26 @@
     cancelAnimationFrame(compteEnCours);
     compteurs.forEach((c) => c.boite.classList.remove('recap__compte--en-cours'));
   };
-  // Le compte part quand le chiffre jaillit (délai --t2 de l'écran) et dure 1,1 s : fini bien avant la fin de l'écran.
+  // Le compte part quand le chiffre jaillit (délai --t2 de l'écran) et dure 0,65 s (au compteur, jusqu'au dernier billet) :
+  // fini bien avant la fin de l'écran.
   const compter = (ecran, delai) => {
     finirComptes();
     const actifs = compteurs.filter((c) => ecran.contains(c.boite));
     if (!actifs.length || !auto) return;
     actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, 0); c.boite.classList.add('recap__compte--en-cours'); });
     const debut = performance.now() + delai;
+    // Au compteur, le total monte avec les billets et se pose quand le dernier est tombé (sonnette et clignotement).
+    const billet = ecran.querySelector('.recap-billet:last-child');
+    const fin = billet ? instant(billet, 'recap-e-tombe', 0.7) : null;
+    const duree = fin ? Math.max(650, 1000 * fin - delai + 80) : 650;
     const pas = (t) => {
-      const p = Math.max(0, Math.min(1, (t - debut) / 650));
+      const p = Math.max(0, Math.min(1, (t - debut) / duree));
       const doux = 1 - (1 - p) ** 3;
       actifs.forEach((c) => { c.vu.textContent = ecrire(c.modele, doux); });
       if (p < 1) compteEnCours = requestAnimationFrame(pas);
       else {
         finirComptes();
+        if (ecran.id === 'ecran-heures' && courant === ecrans.indexOf(ecran)) { bruit('sonnette', 0.5); feter(ecran); }
         // Le chiffre claque : il dépasse un instant, avec une lueur ambre, puis revient (recap.css, recap__compte--impact).
         actifs.forEach((c) => { c.boite.classList.remove('recap__compte--impact'); void c.boite.offsetWidth; c.boite.classList.add('recap__compte--impact'); });
       }
@@ -201,10 +207,13 @@
     compteEnCours = requestAnimationFrame(pas);
   };
 
-  // Cascade : chaque enfant d'un data-recap-cascade arrive un peu après le précédent (700 ms au plus pour le groupe).
+  // Cascade : chaque enfant d'un data-recap-cascade arrive un peu après le précédent, le groupe en 420 ms (ou la durée
+  // donnée par l'attribut : billets, mois, podium, qui ont plus de temps depuis les écrans rallongés), un enfant toutes
+  // les 55 ms au plus (un dixième de la durée donnée).
   racine.querySelectorAll('[data-recap-cascade]').forEach((g) => {
     const enfants = [...g.children];
-    const intervalle = Math.min(55, 420 / Math.max(1, enfants.length));
+    const total = Number(g.dataset.recapCascade) || 420;
+    const intervalle = Math.min(total > 420 ? total / 10 : 55, total / Math.max(1, enfants.length));
     enfants.forEach((el, k) => el.style.setProperty('--retard', Math.round(k * intervalle) + 'ms'));
   });
 
@@ -225,7 +234,36 @@
     if (son) son.regler(audible());
     else if (audioCtx && !audible()) audioCtx.suspend().catch(() => null);
   };
-  const bruit = (nom, volume) => { if (son && auto && audible()) son.bruit(nom, volume); };
+  const bruit = (nom, volume, dans, vitesse) => { if (son && auto && audible()) son.bruit(nom, volume, dans, vitesse); };
+  // Bruitages calés sur la mise en scène (revus le 2026-12-10 : ambiance de guichet et de vieux film, aucun bip) : chaque
+  // billet claque quand il se pose (touche de caisse enregistreuse, un peu plus aiguë à chaque billet : le compte monte),
+  // la sonnette du guichet quand le total d'heures s'affiche et clignote (compter) ; au cimetière, le vent et une cloche
+  // au loin, la cloche quand les tombes ont fini de se lever. Instants lus sur les animations (Web Animations) : en
+  // secondes depuis maintenant, à la part « part » de l'animation d'entrée de l'élément.
+  const instant = (el, nom, part) => {
+    const a = el.getAnimations().find((x) => x.animationName === nom);
+    if (!a) return null;
+    const t = a.effect.getTiming();
+    const maintenant = document.timeline.currentTime;
+    return ((a.startTime ?? maintenant) + t.delay + part * t.duration - maintenant) / 1000;
+  };
+  const bruiter = (e) => {
+    if (!son) return;
+    son.taire();
+    if (e.id === 'ecran-heures') {
+      const billets = [...e.querySelectorAll('.recap-billet')];
+      billets.forEach((b, k) => {
+        const t = instant(b, 'recap-e-tombe', 0.7);
+        if (t !== null) bruit('billet', 0.45, t, 0.9 + 0.4 * k / Math.max(1, billets.length - 1));
+      });
+    }
+    const tombe = e.querySelector('.recap-tombe');
+    const t = tombe ? instant(tombe, 'recap-e-leve', 0) : null;
+    if (t !== null) {
+      bruit('vent', 0.7, t);
+      bruit('glas', 0.35, t + 0.4);
+    }
+  };
   const chargerSon = () => {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (audioCtx || !Ctx) return;
@@ -285,6 +323,7 @@
       scene.getAnimations({ subtree: true }).forEach((a) => { if (String(a.animationName || '').startsWith('recap-e-')) a.finish(); });
     }
     finirComptes();
+    if (son) son.taire();
   };
   const demarrerBarre = (cible) => {
     barres.forEach((b, k) => {
@@ -334,7 +373,8 @@
     }
     // Moments forts (le total d'heures, le titre en tête, la fin) : éclat et confettis de pellicule quand le chiffre a
     // fini de compter.
-    if (FETES[e.id]) {
+    // Le compteur fête son total quand il se pose (compter), avec la sonnette.
+    if (FETES[e.id] && e.id !== 'ecran-heures') {
       clearTimeout(fete);
       fete = setTimeout(() => { if (courant === k && racine.classList.contains('recap--anime')) feter(e); }, (sur ? 700 : 140) + 700);
     }
@@ -455,6 +495,8 @@
     // Fin du Wrapped : la musique s'éteint en fondu (1,5 s) et ne repart pas en boucle ; Lecture depuis le début la relance.
     if (cible === dernier && son) son.eteindre(1.5);
     const t2 = anime ? jouer(e, cible, arriere, point) : 0;
+    if (anime) bruiter(e);
+    else if (son) son.taire();
     demarrerBarre(cible);
     appliquer();
     compteur.textContent = (cible + 1) + ' / ' + ecrans.length;

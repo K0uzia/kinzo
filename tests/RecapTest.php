@@ -156,13 +156,62 @@ $ok(($ecrans['films']['affiches'][0]['titre'] ?? '') === 'Film B' && ($ecrans['g
 $ok(str_contains(Blocs::absurdes($alex, 'tout')['pile'] === null ? '' : 'pile', 'pile') && str_contains(\App\Core\View::capture('recap/absurdes', Blocs::absurdes($alex, 'tout', $t('2026-12-07')) + ['periode' => 'tout']), 'attendra son'), 'Mes stats : la série sans nombre d\'épisodes est signalée sous les cartes');
 $ok(count(array_filter($r['ecrans'], static fn (array $e): bool => in_array($e['ton'], ['ambre', 'salle', 'rouge'], true))) === count($r['ecrans']), 'récap : chaque écran a sa couleur');
 
-// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 2,5 et 4 secondes (rythme d'un réel, retour du 2026-12-10)
-// (amorce de 1,8 s en plus) ; l'ouverture, 3 secondes.
-$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 2500 && $e['duree'] <= (isset($e['parts']) ? 4500 : 3300))) === count($r['ecrans'])
-    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 2500, 'durée : chaque écran entre 2,5 et 3,3 secondes (4,5 pour un écran fusionné en cases), l\'ouverture 2,5 secondes');
+// Les mieux notés (retour de l'humain du 2026-12-10 : « meilleure note top 3 ») : trois titres au plus, départagés par la
+// note, puis le visionnage le plus récent de l'année, puis le titre ; aucun titre noté : pas d'écran ; un seul : sa grande
+// affiche ; deux ou trois : le podium, sans case vide ni titre inventé.
+$noe = Db::insert('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ['noe@exemple.org', 'noe', now(), password_hash($mdp, PASSWORD_ARGON2ID), now(), now(), 'amis']);
+foreach ([30 => 'Podium A', 31 => 'Podium B', 32 => 'Podium C', 33 => 'Podium D', 34 => 'Podium E'] as $id => $titre) {
+    $oeuvre('film', $id, 'film', $titre, 100, 2020, null, null);
+}
+$ecranNote = static function (int $m) use ($t): ?array {
+    foreach (Recap::calculer($m, 2026, true, true, 'noe', $t('2026-12-07'))['ecrans'] as $e) {
+        if ($e['id'] === 'note') {
+            return $e;
+        }
+    }
+    return null;
+};
+$voir($noe, 'film', 30, null, null, '2026-01-10 21:00:00');
+$ok(Recap::mieuxNotes($noe, '2026-01-01 00:00:00', '2027-01-01 00:00:00') === [] && $ecranNote($noe) === null, 'mieux notés : aucun titre noté, pas d\'écran (rien d\'inventé)');
+$suivre($noe, 'film', 30, 'vu', 1, 8);
+$e = $ecranNote($noe);
+$ok($e !== null && $e['compo'] === 'geant' && $e['podium'] === [] && $e['sur'] === 'Le mieux noté' && $e['grand'] === '4' && $e['affiche']['titre'] === 'Podium A',
+    'mieux notés : un seul titre noté, sa note en grand (4 sur 5 ; son affiche est déjà celle de l\'ouverture), sans podium');
+$voir($noe, 'film', 31, null, null, '2026-02-10 21:00:00');
+$suivre($noe, 'film', 31, 'vu', 1, 10);
+$e = $ecranNote($noe);
+$ok($e !== null && $e['compo'] === 'podium' && array_column($e['podium'], 'titre') === ['Podium B', 'Podium A'] && array_column($e['podium'], 'note') === ['5', '4']
+    && $e['sur'] === 'Les mieux notés' && $e['phrase'] === 'Podium B en tête, devant Podium A.', 'mieux notés : deux titres notés, un podium de deux places (5 puis 4 sur 5), aucune troisième case');
+// Égalité de note : le titre vu le plus récemment dans l'année passe devant ; même jour : ordre alphabétique.
+$voir($noe, 'film', 32, null, null, '2026-03-10 21:00:00');
+$suivre($noe, 'film', 32, 'vu', 1, 10);
+$voir($noe, 'film', 33, null, null, '2026-03-10 21:00:00');
+$suivre($noe, 'film', 33, 'vu', 1, 10);
+$voir($noe, 'film', 34, null, null, '2025-12-31 21:00:00'); // vu l'année d'avant : hors du récap 2026
+$suivre($noe, 'film', 34, 'vu', 1, 10);
+$top = Recap::mieuxNotes($noe, '2026-01-01 00:00:00', '2027-01-01 00:00:00');
+$ok(array_column($top, 'titre') === ['Podium C', 'Podium D', 'Podium B'], 'mieux notés : trois au plus ; à note égale, le plus récemment vu d\'abord, puis l\'ordre alphabétique ; un titre vu une autre année n\'entre pas');
+$e = $ecranNote($noe);
+$ok($e !== null && $e['compo'] === 'podium' && count($e['podium']) === 3 && $e['phrase'] === 'Podium C en tête, devant Podium D et Podium B.'
+    && array_filter($e['podium'], static fn (array $l): bool => $l['titre'] === '' || $l['note'] === '' || !isset($l['affiche']['titre'])) === [],
+    'mieux notés : podium de trois places, chacune son titre, sa note et son affiche (ou un cadre à son titre)');
+$html = \App\Core\View::capture('recap/recap', ['etat' => 'ouvert', 'annee' => 2026, 'moi' => true, 'pseudo' => 'noe', 'ariane' => [], 'lien' => null,
+    'recap' => Recap::calculer($noe, 2026, true, true, 'noe', $t('2026-12-07'))]);
+$ok(preg_match('/<ol class="recap-podium recap-podium--3" data-recap-cascade="600">/', $html) === 1 && substr_count($html, '<li class="recap-podium__place">') === 3
+    && str_contains($html, '<span class="recap-podium__note">5<span class="recap__unite"> sur 5</span></span><span class="recap-podium__titre">Podium C</span>'),
+    'mieux notés : le podium s\'affiche en liste ordonnée, note et titre en texte lisible');
+Db::run('DELETE FROM suivis WHERE membre_id = ?', [$noe]);
+Db::run('DELETE FROM visionnages WHERE membre_id = ?', [$noe]);
+
+// Lecture automatique : chaque écran a sa durée, d'après ce qu'il y a à lire et à regarder, bornée à 4,5 et 5,3 secondes
+// (rythme d'un réel, retour du 2026-12-10, puis écrans rallongés de 2 s le même jour ; amorce de 0,7 s en plus : 4,5 à
+// 6 s à l'écran) ; l'ouverture, 4,5 secondes.
+$ok(count(array_filter($r['ecrans'], static fn (array $e): bool => is_int($e['duree'] ?? null) && $e['duree'] >= 4500 && $e['duree'] <= (isset($e['parts']) ? 6500 : 5300))) === count($r['ecrans'])
+    && $r['ecrans'][0]['id'] === 'ouverture' && $r['ecrans'][0]['duree'] === 4500, 'durée : chaque écran entre 4,5 et 5,3 secondes (6,5 pour un écran fusionné en cases), l\'ouverture 4,5 secondes (écrans rallongés de 2 s le 2026-12-10)');
 $court = ['id' => 'x', 'compo' => 'geant', 'sur' => 'Le compteur', 'grand' => '2', 'phrase' => 'films.'];
 $long = ['phrase' => str_repeat('Une phrase longue à lire. ', 3)] + $court;
-$ok(Recap::duree($court) === 2500 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 3300, 'durée : 2,5 s au moins, plus longue pour plus de texte, 3,3 s au plus (avec l\'amorce de 0,7 s : 4 s)');
+$ok(Recap::duree($court) === 4500 && Recap::duree($long) > Recap::duree($court) && Recap::duree(['phrase' => str_repeat('a', 2000)] + $court) === 5300, 'durée : 4,5 s au moins, plus longue pour plus de texte, 5,3 s au plus (avec l\'amorce de 0,7 s : 6 s)');
 $moyen = ['phrase' => 'Une phrase de longueur moyenne, ni trop courte ni trop longue.'] + $court;
 $ok(Recap::duree(['compo' => 'liste', 'classement' => array_fill(0, 4, [])] + $moyen) > Recap::duree(['compo' => 'geant'] + $moyen)
     && Recap::duree(['compo' => 'grille'] + $moyen) > Recap::duree(['compo' => 'geant'] + $moyen), 'durée : plus longue pour un classement ou des affiches à regarder');
@@ -265,7 +314,7 @@ preg_match_all('/<span class="recap__decor" aria-hidden="true"><img [^>]*>/', $h
 $ok(array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
     'décor : image de fond servie par Kinzo, décorative (alt vide), chargée à l\'approche (' . count($decors[0]) . ' écrans)');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
-$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 2500 && (int) $m[1] <= 4500);
+$avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 4500 && (int) $m[1] <= 6500);
 $ok(count($avecDuree) === count($sections[0]) - 1 && !str_contains(end($sections[0]), 'data-duree'), 'story : une durée sur chaque écran, aucune sur le dernier (la lecture s\'y arrête)');
 $ok(preg_match('/id="ecran-ouverture".*?<p class="recap__grand[^"]*">2026/s', $html) === 1 && preg_match('/<p class="recap__grand[^"]*" data-recap-compte>/', $html) === 1,
     'story : les chiffres comptent, l\'année de l\'ouverture non');
@@ -284,12 +333,12 @@ $fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
 $sons = (array) config('recap.sons');
 $notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
 $credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');
-$ok(is_array($fichiers) && count($fichiers) === 2 && array_keys($fichiers) === ['musique', 'projecteur'] && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
-    || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > 500 * 1024 || !in_array($s['licence'], ['CC0 1.0', 'CC BY 4.0'], true) || !str_starts_with((string) ($s['licence_url'] ?? ''), 'https://creativecommons.org/')
+$ok(is_array($fichiers) && array_keys($fichiers) === ['musique', 'projecteur', 'billet', 'sonnette', 'vent', 'glas'] && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
+    || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > (str_ends_with($s['fichier'], '/musique.mp3') ? 600 : 50) * 1024 || !in_array($s['licence'], ['CC0 1.0', 'CC BY 4.0'], true) || !str_starts_with((string) ($s['licence_url'] ?? ''), 'https://creativecommons.org/')
     || !str_starts_with($s['source'], 'https://') || ($s['source_nom'] ?? '') === '' || $s['titre'] === '' || $s['auteur'] === '' || $s['modif'] === ''
     || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
-    && str_contains($credits, "config('recap.sons'"), 'son : la musique et le projecteur seulement (revu le 2026-12-10), présents, sous 500 Ko, CC0 ou CC BY avec lien de licence, titre, auteur, source et modifications, date de lecture, cités dans NOTICE et sur /credits/');
-$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758|CHallSmith|870811|Silent Film/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh ni ancien projecteur, aucun fichier son en trop');
+    && str_contains($credits, "config('recap.sons'"), 'son : la musique, le projecteur, la touche de caisse, la sonnette, le vent et la cloche (revus le 2026-12-10), présents, musique sous 600 Ko et bruitages sous 50 Ko, CC0 ou CC BY avec lien de licence, titre, auteur, source et modifications, date de lecture, cités dans NOTICE et sur /credits/');
+$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758|CHallSmith|870811|Silent Film/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3', 'billet.mp3', 'sonnette.mp3', 'vent.mp3', 'glas.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh ni ancien projecteur, aucun fichier son en trop');
 $ok(($sons['musique']['titre'] ?? '') === 'Essaouira' && ($sons['musique']['auteur'] ?? '') === 'Amine Maxwell' && ($sons['musique']['licence'] ?? '') === 'CC BY 4.0'
     && ($sons['musique']['source'] ?? '') === 'https://archive.org/details/amine-maxwell-essaouira' && ($sons['musique']['origine'] ?? '') === 'https://soundcloud.com/aminemaxwell/essaouira'
     && str_contains($notice, 'https://soundcloud.com/aminemaxwell/essaouira') && str_contains($notice, 'https://creativecommons.org/licenses/by/4.0/') && str_contains($notice, 'Amine Maxwell')
