@@ -325,8 +325,10 @@
       return z && z.dataset.zone !== zoneForm && document.querySelector(`[data-zone="${CSS.escape(zoneForm)}"]`) ? null : el;
     };
     // Formulaire qui disparaît d'un bloc qui le prévoit (Tout cocher, dernier épisode : panneau « Ton suivi ») : la phrase
-    // se pose après son repère [data-phrase-apres], près du geste, plutôt que sous le titre où elle pousserait la page.
+    // se pose après son repère [data-phrase-apres], près du geste, plutôt que sous le titre où elle pousserait la page ;
+    // repère propre à la portée du formulaire d'abord ([data-phrase-apres="serie"] : ce qui remplace « Tout cocher la série »).
     const bloc = form && form.isConnected && form.closest('[data-phrase-bloc]');
+    const portee = bloc && form.elements.portee ? form.elements.portee.value : '';
     // Formulaire qui disparaît sans autre repère (Tout cocher la saison qui fait passer la fiche à la saison suivante) :
     // la phrase se pose dans le bloc qui le portait (zone, id, ou classe seule de son genre dans la page), juste après
     // ce qui occupe son rang, et son bouton (Annuler) prend la place du bouton utilisé à l'écran et le focus.
@@ -395,7 +397,7 @@
       if (phrase && !phrase.isConnected) {
         const lieu = form && ici(retrouver({ form: cleForm(form) }));
         const liste = !lieu && place ? document.getElementById(place.liste) : null;
-        const abri = !lieu && !liste && bloc && document.querySelector('[data-phrase-apres]');
+        const abri = !lieu && !liste && bloc && ((portee && document.querySelector(`[data-phrase-apres="${CSS.escape(portee)}"]`)) || document.querySelector('[data-phrase-apres]'));
         const porteur = !lieu && !liste && !abri && contenant ? document.querySelector(contenant) : null;
         const h1 = document.querySelector('main h1');
         if (lieu) {
@@ -430,8 +432,13 @@
       // Place gardée à l'écran : le bouton du geste défait (Annuler), l'élément retrouvé, sinon le bloc de secours ; écart
       // arrondi au pixel (aucun reste d'un demi), ajouté à la position du défilement telle quelle (Firefox la garde en
       // fraction de pixel : l'arrondir déplaçait toute la page d'un demi-pixel).
-      const refait = defait && [...document.forms].find((f) => !f.hidden && f.matches('form[data-suivi]') && cleForm(f) === defait.cle);
-      const envoi = refait && refait.querySelector('[type="submit"]');
+      const suivis = [...document.forms].filter((f) => !f.hidden && f.matches('form[data-suivi]'));
+      const exact = defait && suivis.find((f) => cleForm(f) === defait.cle);
+      // « Tout cocher » d'une saison qui a fait passer la fiche à la saison suivante : défait, la saison cochée revient (même
+      // formulaire, autre champ saison) et son bouton reprend la place de « Annuler », celle du bouton utilisé.
+      const sansSaison = (cle) => cle.replace(/&saison=\d+/, '');
+      const autre = !exact && defait && /&portee=saison(&|$)/.test(defait.cle) ? suivis.find((f) => sansSaison(cleForm(f)) === sansSaison(defait.cle)) : null;
+      const envoi = (exact || autre) && (exact || autre).querySelector('[type="submit"]');
       const porte = secours && document.getElementById(secours.id);
       // Ligne de la phrase posée dans la case même de la carte partie (même place dans la grille, même largeur) : son haut
       // garde la place à l'écran de la carte, puis la case se referme en douceur sur la phrase et « Annuler » (redimensionner).
@@ -441,7 +448,7 @@
       // « Annuler » depuis cette ligne : la carte revenue dans la même case garde son haut et regrandit en douceur.
       const revenue = place && place.phrase && !repli ? (document.getElementById(place.liste) || { children: [] }).children[place.rang] : null;
       const caseRevenue = !!revenue && !revenue.matches('.geste-ligne') && memeCase(revenue);
-      const garde = envoi && envoi.getClientRects().length ? [envoi, defait.haut]
+      const garde = envoi && envoi.getClientRects().length ? [envoi, autre && haut !== null ? haut : defait.haut]
         : caseGardee ? [repli, place.haut]
         : caseRevenue ? [revenue, place.haut]
         : cible && haut !== null && (cible === equivalent || (repli && repli.contains(cible))) ? [cible, haut]

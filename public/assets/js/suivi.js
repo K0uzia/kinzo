@@ -418,8 +418,9 @@
     const scene = tenirScene(form);
     const complet = appliquer(reponse.etat, !!(zones && zones.aRelire(true))) && !reponse.relire;
     // Série finie depuis le panneau « Ton suivi » : le formulaire utilisé va disparaître, la phrase se pose tout de suite
-    // sous l'état, là où la page relue la gardera (zones.js), sans saut.
-    const lieu = (reponse.etat.complet === true && form.closest('[data-phrase-bloc]') && document.querySelector('[data-phrase-apres]')) || form;
+    // sous l'état, là où la page relue la gardera (zones.js), sans saut. « Tout cocher la série » : juste après lui, comme
+    // dans la page relue après ce qui prend sa place, à sa hauteur (data-phrase-apres="serie").
+    const lieu = (reponse.etat.complet === true && form.closest('[data-phrase-bloc]') && !(form.elements.portee && form.elements.portee.value === 'serie') && document.querySelector('[data-phrase-apres]')) || form;
     const geste = poserGeste(lieu, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter);
     // Titre maintenant dans la liste : « Ajouter à Ma liste » (recherche, accueil) cède la place à « Dans Ma liste »,
     // posé caché juste avant (confirmation sur le bouton lui-même, décision du 2026-12-08) ; série finie : « Tout vu »

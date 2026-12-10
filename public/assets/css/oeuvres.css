@@ -570,7 +570,9 @@
 }
 /* Épisode suivant (le prochain à regarder) : mis en avant par son cadre, son fond, l'étiquette « À suivre », son numéro
    aux couleurs de la marque et un titre plus grand ; sur téléphone, seule carte en colonne (miniature sur toute la largeur). */
-.fiche-episodes .episodes--fiche .episode--suivant .episode__titre { font-size: var(--step-1); }
+/* Titre plus grand sur la ligne d'un titre ordinaire (corps : 1,55) : la rangée de cartes ne rétrécit pas quand l'épisode
+   n'est plus « À suivre » (Tout cocher). */
+.fiche-episodes .episodes--fiche .episode--suivant .episode__titre { font-size: var(--step-1); line-height: calc(1.55 * var(--step-0)); }
 .fiche-episodes .episodes--fiche .episode--suivant .episode__vignette:not(.episode__vignette--image) .episode__num { font-size: var(--step-3); }
 /* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
    projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en

@@ -15,8 +15,9 @@
  * Retirer à tout moment (retour de l'humain du 2026-12-09) : film vu, « Retirer ce visionnage » (le dernier, s'il y en a
  * plusieurs) ; série, « Tout décocher la série » (volet de confirmation, partials/suivi/retirer).
  * Membre (V3) : cœur (favori) et « Ajouter à une liste » en pied de panneau (App\Communaute\Blocs::fiche).
- * data-phrase-bloc et data-phrase-apres (zones.js) : phrase d'un geste dont le formulaire disparaît (Tout cocher, dernier
- * épisode) posée sous l'état, près du geste, avec JavaScript.
+ * data-phrase-bloc et data-phrase-apres (zones.js) : phrase d'un geste dont le formulaire disparaît (dernier épisode)
+ * posée sous l'état, près du geste, avec JavaScript ; « Tout cocher la série » : après ce qui prend sa place, à sa hauteur
+ * (data-phrase-apres="serie" : « Écrire ton avis » et la phrase du revoir).
  * Visiteur sans compte : le panneau devient une invitation courte ; « Vu », « Ajouter » et « Noter » sont des liens vers
  * la création de compte (fenêtre du compte avec JavaScript), avec retour sur la fiche et le geste demandé, fait une fois
  * le compte confirmé (App\Suivi\GesteAttente). Aucun formulaire, aucune session.
@@ -143,12 +144,15 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
     'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e($titre . ' ' . $suivant['code']) . '</span>',
 ]) ?>
     </div>
-<?php elseif ($suivi['complet']): ?>
+<?php elseif ($suivi['complet']): $pronom = $type === 'anime' ? 'le' : 'la'; ?>
+<?php // Mêmes lignes que l'épisode à cocher (étiquette, ligne, grand bouton) : le panneau garde sa hauteur quand la
+      // dernière coche finit la série, et la retrouve après « Annuler ». ?>
     <div class="p10-panneau__suivant">
-      <p class="p10-sous">Tout est coché. Tu la revois ? Les cases repartent de zéro, tes passages restent comptés.</p>
+      <p class="p10-panneau__libelle">Tout est coché</p>
+      <p class="vedette__ep"><strong><?= (int) $suivi['vus'] ?> sur <?= (int) $suivi['total'] ?></strong> <?= $suivi['total'] > 1 ? 'épisodes vus' : 'épisode vu' ?></p>
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/revoir/', 'retour' => $retour, 'champs' => ['id' => $tmdb],
-    'bouton' => 'bouton-secondaire', 'contenu' => 'Je la revois<span class="sr"> : ' . e($titre) . '</span>',
+    'bouton' => 'bouton-secondaire suivi-revoir', 'contenu' => 'Je ' . $pronom . ' revois<span class="sr"> : ' . e($titre) . '</span>',
 ]) ?>
     </div>
 <?php endif ?>
@@ -172,6 +176,12 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
     'confirmer' => 'Tout cocher ' . $titre . ' ?', 'date' => 'le-serie',
     'bouton' => 'lien suivi-tout__bouton', 'contenu' => 'Tout cocher la série',
 ]) ?>
+<?php elseif ($media === 'serie' && $suivi['complet']): // À la place de « Tout cocher la série », à sa hauteur (suivi.css) : ce qui sert une fois la série finie. ?>
+<?php $monAvis = ($m = App\Membre\MembreAuth::current()) !== null ? Avis::mien((int) $m['id'], 'serie', $tmdb, 0) : null; ?>
+    <div class="suivi-panneau__fin" data-phrase-apres="serie">
+      <a class="lien suivi-tout__bouton" href="#avis-moi"><?= ($monAvis['texte'] ?? null) !== null ? 'Relire ton avis' : 'Écrire ton avis' ?><span class="sr"> sur <?= e($titre) ?></span></a>
+      <p class="p10-sous">Je <?= $pronom ?> revois : les cases repartent de zéro, tes passages restent comptés.</p>
+    </div>
 <?php endif ?>
 <?php if ($media === 'serie' && $suivi['vusPassage'] !== []): ?>
 <?php partial('suivi/retirer', ['tmdb' => $tmdb, 'portee' => 'serie', 'saison' => null, 'nombre' => count($suivi['vusPassage']), 'retour' => $retour, 'titre' => $titre]) ?>

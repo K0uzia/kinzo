@@ -70,6 +70,11 @@
 .suivi-panneau__place { min-height: 1lh; }
 .suivi-panneau__place--amis { min-height: calc(1lh + 1rem + var(--target)); }
 .suivi-panneau__place--retirer { height: var(--target); }
+/* Série finie : « Je la revois » à la hauteur du grand bouton Vu ; « Écrire ton avis » et la phrase du revoir tiennent la
+   place de « Tout cocher la série » (son bouton, puis « Vu un autre jour ? » : deux cibles). */
+.suivi-panneau .suivi-revoir { width: 100%; min-height: 3.5rem; font-size: var(--step-0); }
+.suivi-panneau__fin { display: grid; align-content: start; justify-items: start; min-height: calc(2 * var(--target) + var(--space-1)); }
+.suivi-panneau__fin .suivi-tout__bouton { display: inline-flex; align-items: center; }
 .suivi-statut .bouton-secondaire { min-height: 3rem; }
 .suivi-tout__bouton { min-height: var(--target); padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25rem; color: var(--color-text); background: none; cursor: pointer; }
 
