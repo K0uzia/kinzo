@@ -62,6 +62,11 @@ foreach ([2, 1, 1, 3, 1, 2, 3, 1, 1, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1] as $k =
     }
     $finCode += $largeur + ($k % 2 === 0 ? 0 : 1);
 }
+// Sons (config/recap.php) : leurs seuls noms quand chacun est /assets/son/{nom}.mp3 (recap.js en refait l'adresse),
+// sinon nom et fichier en JSON.
+$fichiers = array_map(static fn (array $s): string => (string) $s['fichier'], (array) config('recap.sons', []));
+$sons = array_filter($fichiers, static fn (string $f, string $n): bool => $f !== '/assets/son/' . $n . '.mp3', ARRAY_FILTER_USE_BOTH) === []
+    ? implode(' ', array_keys($fichiers)) : (string) json_encode($fichiers, JSON_UNESCAPED_SLASHES);
 $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" preserveAspectRatio="none" focusable="false" aria-hidden="true">' . $barres . '</svg>';
 ?>
 <?php partial('ariane', ['etapes' => $ariane]) ?>
@@ -87,7 +92,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
 <?php endforeach ?>
         <li class="recap__barre"><span class="recap__remplie"></span></li>
       </ol>
-      <button class="recap__lecture recap__son" type="button" hidden aria-pressed="false" data-recap-son data-sons="<?= e((string) json_encode(array_map(static fn (array $s): string => (string) $s['fichier'], (array) config('recap.sons', [])), JSON_UNESCAPED_SLASHES)) ?>" data-son-module="<?= e(asset('/assets/js/recap-son.js')) ?>">
+      <button class="recap__lecture recap__son" type="button" hidden aria-pressed="false" data-recap-son data-sons="<?= e($sons) ?>" data-son-module="<?= e(asset('/assets/js/recap-son.js')) ?>">
         <svg class="ico" width="1.25em" height="1.25em" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 9.5 H7 L11.5 5.5 V18.5 L7 14.5 H3.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path class="recap__son-coupe" d="M15.5 9.5 L20.5 14.5 M20.5 9.5 L15.5 14.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="recap__son-ondes" d="M15 9 Q17 12 15 15 M18 6.5 Q21.5 12 18 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         <span class="sr">Son</span>
       </button>
@@ -408,7 +413,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
   <button class="recap__fleche recap__fleche--suiv" type="button" hidden data-recap-suiv><span>Suivant</span><?php partial('icone', ['nom' => 'chevron']) ?></button>
   <p class="sr" aria-live="polite" data-recap-annonce></p>
 <?php if ($moi): ?>
-  <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-partage-module="<?= e(asset('/assets/js/recap-partage.js')) ?>" data-recap-partage>
+  <dialog class="fenetre recap-partage" id="recap-partage" aria-labelledby="rp-titre" data-partage-module="<?= e(asset('/assets/js/recap-partage.js')) ?>" data-partage-feuille="<?= e(asset('/assets/css/recap-partage.css')) ?>" data-recap-partage>
     <div class="recap-partage__haut">
       <h2 class="fenetre__titre" id="rp-titre">Partager ton Wrapped</h2>
       <button class="icone-bouton" type="button" data-fenetre-fermer aria-label="Fermer"><?php partial('icone', ['nom' => 'fermer']) ?></button>

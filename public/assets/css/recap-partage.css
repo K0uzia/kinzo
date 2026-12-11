@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Fenêtre du partage de l'image du Wrapped (recap.php, recap-partage.js) : format, aperçu, actions. Feuille demandée par
+   recap.js avec le module, au premier clic sur « Partager l'image » (la fenêtre ne s'ouvre qu'avec JavaScript) : rien
+   de tout cela ne pèse sur la page ni sur la lecture. Posée après fenetres.css : la fenêtre garde la largeur de
+   .fenetre (30 rem). */
+.recap-partage[open] { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); }
+.recap-partage .bouton, .recap-partage .bouton-secondaire { max-width: 100%; }
+.recap-partage__haut { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); width: 100%; }
+.recap-partage .fenetre__intro { max-width: 36ch; margin: 0; text-align: center; }
+.recap-format { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.recap-format__titre { width: 100%; margin-bottom: var(--space-1); padding: 0; font-weight: 700; text-align: center; }
+.recap-format__choix {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-height: var(--target);
+  padding: 0.375rem 1rem 0.375rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  transition: border-color var(--duration-fast) var(--ease);
+  cursor: pointer;
+}
+.recap-format__choix:hover { border-color: var(--color-accent); }
+.recap-format__choix:has(:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.recap-format__choix input { grid-row: span 2; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--color-accent); }
+.recap-format__taille { grid-column: 2; font-size: var(--step--1); font-weight: 400; line-height: 1.2; color: var(--color-text-muted); }
+/* Aperçu : la place de l'image est réservée à son format (rien ne saute quand elle arrive). */
+.recap-partage__apercu { display: grid; place-items: center; width: auto; height: min(15rem, 28dvh); aspect-ratio: 9 / 16; border-radius: var(--radius); background: var(--color-bg); overflow: hidden; }
+.recap-partage__apercu[data-format="carre"] { aspect-ratio: 1; }
+.recap-partage__image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.recap__boutons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); margin: 0; }
+.recap__boutons [data-recap-occupe] { opacity: 0.7; cursor: progress; }
+.recap__boutons [hidden] { display: none; }
+/* Message réservé d'une ligne : il ne fait rien sauter en arrivant. */
+.recap__statut { min-height: 1.5em; max-width: 36ch; margin: 0; text-align: center; }

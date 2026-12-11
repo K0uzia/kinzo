@@ -329,7 +329,11 @@ $ok(str_contains($html, 'data-site="' . parse_url((string) config('legal.url'), 
 // page ; chaque fichier existe, sous CC0 ou CC BY (décision du 2026-12-10), cité sur /credits/ et dans NOTICE.
 $ok(preg_match('/<button class="recap__lecture recap__son" type="button" hidden aria-pressed="false" data-recap-son data-sons="([^"]+)" data-son-module="[^"]*\/recap-son\.js[^"]*">/', $html, $m) === 1
     && preg_match('/<audio|<video|\.mp3"[^>]*rel="preload"/', $html) !== 1, 'son : bouton Son caché sans JavaScript, coupé, aucun lecteur ni préchargement');
-$fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
+// Noms seuls quand chaque fichier est /assets/son/{nom}.mp3 (recap.js refait l'adresse), sinon JSON.
+$attribut = html_entity_decode($m[1] ?? '{}', ENT_QUOTES);
+$fichiers = str_starts_with($attribut, '{') ? json_decode($attribut, true)
+    : array_combine($n = explode(' ', $attribut), array_map(static fn (string $x): string => '/assets/son/' . $x . '.mp3', $n));
+$ok(is_array($fichiers) && $fichiers === array_map(static fn (array $s): string => (string) $s['fichier'], (array) config('recap.sons')), 'son : chaque fichier relu depuis la page tel que config/recap.php le déclare');
 $sons = (array) config('recap.sons');
 $notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
 $credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');

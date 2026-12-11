@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Récap annuel, partage du dernier écran (recap.js) : image PNG (story 1080 x 1920 ou carré 1080 x 1080) dessinée dans
    un canvas avec les polices et les couleurs du site, partagée (API Web Share) ou téléchargée, avec un texte court à
-   copier ; lien secret du récap (lien(), plus bas). Module demandé par recap.js à l'arrivée sur le dernier écran ou au
-   premier clic sur « Partager l'image », jamais avec la page (data-partage-module). */
+   copier ; lien secret du récap (lien(), plus bas). Module demandé par recap.js au premier clic sur « Partager
+   l'image » ou au premier envoi d'un formulaire du lien secret, jamais avec la page (data-partage-module). */
 
 /** Fenêtre du partage : { preparer, ouvrir }. quitterPlein() : le récap sort du plein écran du navigateur (recap.js). */
 export function partage({ racine, fin, fenetre, quitterPlein }) {
@@ -199,8 +199,8 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
     ctx.globalAlpha = 1;
     return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error('canvas'))), 'image/png'));
   };
-  // Images préparées d'avance (arrivée sur le dernier écran, changement de format) : le partage part dans le geste
-  // de l'utilisateur, sans attente que certains navigateurs refuseraient.
+  // Images préparées d'avance (ouverture de la fenêtre, changement de format) : le partage part dans le geste de
+  // l'utilisateur, sans attente que certains navigateurs refuseraient.
   const pretes = new Map();
   const preparer = (f = format()) => {
     if (!pretes.has(f)) pretes.set(f, dessiner(f).catch((err) => { pretes.delete(f); throw err; }));
@@ -293,7 +293,8 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
 
 /* Lien secret du récap (templates/recap/lien.php) : créé ou coupé sans recharger (réponse JSON), puis partagé par le
    navigateur (navigator.share) ou copié ; la confirmation reste sur le bouton jusqu'à l'action suivante, jamais dans une
-   bulle. Ce module arrive avec le dernier écran : avant lui, les deux formulaires s'envoient tels quels. */
+   bulle. recap.js demande ce module au premier envoi et le lui rejoue ; sans JavaScript, les deux formulaires
+   s'envoient tels quels. */
 function lien(bloc, annee, occupe) {
   if (!bloc || bloc.hasAttribute('data-recap-lien-pret')) return;
   bloc.setAttribute('data-recap-lien-pret', '');

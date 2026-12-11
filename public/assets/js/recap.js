@@ -19,7 +19,7 @@
 // Dernier écran : image PNG (story 1080 x 1920 ou carré 1080 x 1080) dessinée dans un canvas avec les polices et
 // l'affiche servies par Kinzo, partagée par l'API Web Share du navigateur (aucun script ni bouton tiers), sinon
 // téléchargée, avec un texte court à copier ; et le lien secret du récap, créé, partagé ou coupé sans recharger
-// (recap-partage.js, chargé à la demande).
+// (recap-partage.js, chargé au premier geste de partage, jamais pendant la lecture).
 // Sans JavaScript : les écrans restent les uns sous les autres (recap.css).
 (() => {
   const racine = document.querySelector('[data-recap]:not([data-recap-pret])');
@@ -95,7 +95,6 @@
   let immersif = false;
   const raisons = new Set();
   let courant = 0;
-  let image = null; // image du dernier écran (plus bas)
   // Temps de la mise en scène avant que le texte soit lisible (amorce du titre, recap.css --t3) : ajouté à la durée.
   const AMORCE = 700; // amorce du titre (recap.css, recap-e-amorce), rythme d'un réel (retour du 2026-12-10)
 
@@ -371,7 +370,9 @@
     const c = audioCtx;
     import(boutonSon.dataset.sonModule).then((m) => {
       if (c !== audioCtx) return;
-      son = m.creer(c, JSON.parse(boutonSon.dataset.sons || '{}'));
+      // Noms seuls (fichiers /assets/son/{nom}.mp3, recap.php), sinon nom et fichier en JSON.
+      const s = boutonSon.dataset.sons || '';
+      son = m.creer(c, s.startsWith('{') ? JSON.parse(s) : Object.fromEntries(s.split(' ').filter(Boolean).map((n) => [n, '/assets/son/' + n + '.mp3'])));
       if (courant === dernier) son.eteindre(0); // son mis sur l'écran final : la musique ne part pas
       regler();
       projeter();
@@ -560,13 +561,22 @@
     if (!e || !e.hidden || !racine.classList.contains('recap--anime')) return;
     e.classList.add('recap__ecran--pret');
     e.hidden = false;
-    elargir(e);
-    if (son) relever(e); // éléments qui sonnent, relevés hors du passage
-    const { sur, r, rs } = mesurer(e, k);
-    preparations.set(e, {
-      cle: cleDe(e),
-      defile: e.scrollHeight > e.clientHeight + 1,
-      sur: sur ? { x: r.left - rs.left, y: r.top - rs.top, width: r.width, height: r.height } : null,
+    // En trois temps, chacun dans sa propre image : le navigateur met l'écran en page dans son rendu, puis la taille du
+    // grand chiffre est relue sur cette mise en page déjà faite, puis les mesures de l'entrée ; jamais une longue tâche
+    // au milieu de l'écran courant. Préparation abandonnée si l'écran a changé d'état entre-temps (passage, sortie).
+    const pret = () => e.classList.contains('recap__ecran--pret') && !e.hidden;
+    const ensuite = (f) => requestAnimationFrame(() => setTimeout(() => { if (pret()) f(); }, 0));
+    ensuite(() => {
+      elargir(e);
+      if (son) relever(e); // éléments qui sonnent, relevés hors du passage
+      ensuite(() => {
+        const { sur, r, rs } = mesurer(e, k);
+        preparations.set(e, {
+          cle: cleDe(e),
+          defile: e.scrollHeight > e.clientHeight + 1,
+          sur: sur ? { x: r.left - rs.left, y: r.top - rs.top, width: r.width, height: r.height } : null,
+        });
+      });
     });
   };
   // Mesures de l'écran qui entre : celles de sa préparation quand elles valent encore (même scène, écran qui ne défile
@@ -723,8 +733,6 @@
         if (courant === cible) try { history.replaceState(history.state, '', adresse); } catch { /* adresse inchangée */ }
       }, 0));
     }
-    // Image à partager dessinée une fois le billet arrivé et ses chiffres comptés (le dessin occupe le fil principal).
-    if (cible === dernier) setTimeout(() => { if (courant === dernier) preparerImage(); }, anime ? 1800 : 0);
     // Le bouton devenu inactif ne garde pas le focus : il passe à l'autre.
     if (document.activeElement && document.activeElement.disabled) (cible === 0 ? suiv : prec).focus();
   };
@@ -945,9 +953,10 @@
   });
 
   // ------------------------------------------------------------ image à partager ou à télécharger
-  // Dessin de l'image et fenêtre du partage : module recap-partage.js (data-partage-module), demandé à l'arrivée sur le
-  // dernier écran ou au premier clic sur « Partager l'image », jamais avec la page.
-  function preparerImage() { if (image) image.preparer().catch(() => null); }
+  // Dessin de l'image et fenêtre du partage : module recap-partage.js (data-partage-module), demandé au premier clic
+  // sur « Partager l'image » (l'image se dessine à l'ouverture de la fenêtre, avant le clic sur Partager) ou au premier
+  // envoi d'un formulaire du lien secret, rejoué une fois le module là ; jamais avec la page ni pendant la lecture
+  // (12 Ko et le dessin d'une image de 1080 x 1920 épargnés à qui ne partage pas).
   const fin = ecrans[dernier];
   const fenetre = racine.querySelector('[data-recap-partage]');
   if (fenetre) fenetre.addEventListener('close', () => { fenetreFermee = performance.now(); });
@@ -955,11 +964,29 @@
   if (fenetre && typeof fenetre.showModal === 'function' && 'toBlob' in HTMLCanvasElement.prototype) {
     let partage = null;
     const quitterPlein = () => { if (plein && document.exitFullscreen) { plein = false; document.exitFullscreen().catch(() => null); } };
-    const chargerPartage = () => partage || (partage = import(fenetre.dataset.partageModule)
-      .then((m) => m.partage({ racine, fin, fenetre, quitterPlein }), (x) => { partage = null; throw x; }));
+    // Feuille de la fenêtre (recap-partage.css) avec le module : la fenêtre ne s'ouvre qu'une fois mise en forme.
+    const feuille = () => new Promise((ok) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = fenetre.dataset.partageFeuille;
+      l.onload = ok;
+      l.onerror = ok;
+      document.head.append(l);
+    });
+    const chargerPartage = () => partage || (partage = Promise.all([import(fenetre.dataset.partageModule), feuille()])
+      .then(([m]) => m.partage({ racine, fin, fenetre, quitterPlein }), (x) => { partage = null; throw x; }));
     ouvrir.hidden = false;
-    image = { preparer: () => chargerPartage().then((p) => p.preparer()) };
     ouvrir.addEventListener('click', () => { chargerPartage().then((p) => p.ouvrir(), () => null); });
+    // Lien secret : le premier envoi attend le module, qui le reprend (module absent : envoi ordinaire, comme sans
+    // JavaScript) ; ensuite, ses propres écouteurs passent avant celui-ci (data-recap-lien-pret).
+    const lien = fin.querySelector('[data-recap-lien]');
+    // Lien tout juste créé sans JavaScript (adresse affichée) : son bouton revient, il partage cette adresse.
+    if (lien) lien.querySelector('[data-recap-lien-creer]').hidden = false;
+    if (lien) lien.addEventListener('submit', (ev) => {
+      if (lien.hasAttribute('data-recap-lien-pret')) return;
+      ev.preventDefault();
+      const form = ev.target;
+      chargerPartage().then(() => form.requestSubmit(), () => form.submit());
+    });
   }
-  if (courant === dernier) preparerImage();
 })();

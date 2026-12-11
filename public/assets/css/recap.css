@@ -31,7 +31,6 @@
   padding: var(--space-5) var(--e-pad);
   text-align: left;
   color: var(--e-texte);
-  background: var(--e-fond);
   overflow: hidden;
 }
 .recap__ecran--ambre { --e-fond: var(--color-marque); --e-texte: var(--color-marque-texte); --e-accent: var(--color-marque-texte); }
@@ -69,7 +68,7 @@
 .recap__phrase { max-width: 24ch; font-size: var(--step-2); line-height: 1.22; text-wrap: pretty; overflow-wrap: anywhere; }
 @container ecran (min-width: 16rem) { .recap__insec { white-space: nowrap; } }
 .recap__aide { font-size: var(--step--1); color: color-mix(in srgb, var(--e-texte) 82%, var(--e-fond)); }
-.recap__ecran .affiche { border: 0; box-shadow: var(--shadow-levee); }
+.recap__ecran .affiche { border: 0; }
 .recap__ecran .affiche img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
 
 /* ------------------------------------------------------------ plein : image plein cadre, texte en bas (ouverture, série terminée) */
@@ -136,17 +135,18 @@
 .recap-legende .recap__grand { font-size: clamp(3rem, 0.5rem + 24cqi, 10rem); }
 .recap-legende .recap__phrase { flex: 1 1 9rem; padding-bottom: 0.4em; font-size: var(--step-1); }
 
-/* ------------------------------------------------------------ liste : le classement des séries */
+/* ------------------------------------------------------------ liste : le classement des séries, en tableau des séances
+   (panneau sombre rayé, lettres capitales) */
 .recap-c-liste > .recap__grand { font-size: clamp(4rem, 0.5rem + 34cqi, 14rem); }
-.recap-classement { display: grid; gap: var(--space-3); list-style: none; counter-reset: rang; margin-top: auto; padding: 0; }
+.recap-classement { display: grid; gap: var(--space-3); list-style: none; counter-reset: rang; margin-top: auto; padding: var(--space-3); border: 0.4rem solid color-mix(in srgb, var(--r-texte) 14%, var(--r-fond)); border-radius: 0.5rem; color: var(--r-texte); background: repeating-linear-gradient(to bottom, transparent 0 2.4rem, color-mix(in srgb, var(--r-texte) 5%, transparent) 2.4rem 2.5rem), var(--r-fond); box-shadow: 0 2rem 3rem -1.5rem var(--e-ombre); }
 .recap-classement li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--space-2); row-gap: 0.375rem; counter-increment: rang; }
-.recap-classement li::before { content: counter(rang); grid-row: 1 / 3; font: 700 var(--step-2)/1 var(--font-titres); }
-.recap-classement__titre { font: 700 var(--step-1)/1.15 var(--font-titres); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.recap-classement li::before { content: counter(rang); grid-row: 1 / 3; font: 700 var(--step-2)/1 var(--font-titres); color: var(--color-marque); }
+.recap-classement__titre { display: -webkit-box; -webkit-box-orient: vertical; font: 700 var(--step-0)/1.15 var(--font-ui); text-transform: uppercase; letter-spacing: 0.02em; text-overflow: ellipsis; -webkit-line-clamp: 2; overflow: hidden; }
 .recap-classement__nombre { font-size: var(--step-0); font-variant-numeric: tabular-nums; }
-.recap-classement__barre { display: block; grid-column: 2 / -1; height: 0.5rem; border-radius: var(--radius-pill); overflow: hidden; corner-shape: round; }
+.recap-classement__barre { display: block; grid-column: 2 / -1; height: 0.5rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--r-texte) 18%, transparent); overflow: hidden; corner-shape: round; }
 /* Part remplie : une boîte (largeur en attribut du SVG, la CSP refuse les styles en ligne) aux bouts ronds, qui glisse
    dans le rail sans jamais s'étirer (retour de l'humain du 2026-12-10 : bouts « trop pointus » d'un SVG étiré). */
-.recap-classement__part { display: block; border-radius: inherit; corner-shape: round; }
+.recap-classement__part { display: block; border-radius: inherit; background: var(--color-marque); corner-shape: round; }
 /* Écran étroit au regard du texte (texte agrandi) : le nombre d'épisodes passe sous le titre au lieu de le pousser hors
    du tableau ; sans effet à la taille normale (15 rem à 320 px). */
 @container ecran (max-width: 14rem) {
@@ -275,7 +275,7 @@
 .recap-eventail ~ .recap__phrase { margin-bottom: auto; }
 
 /* ------------------------------------------------------------ portrait : la tête la plus croisée */
-.recap-portrait { position: relative; display: block; flex: 1 1 auto; min-height: 12rem; margin-inline: calc(-1 * var(--space-2)); border-radius: var(--radius-grand); background: var(--r-surface); overflow: hidden; }
+.recap-portrait { position: relative; display: block; flex: 1 1 auto; min-height: 12rem; margin-inline: calc(-1 * var(--space-2)); border: 0.45rem solid color-mix(in srgb, var(--r-texte) 12%, var(--r-surface)); border-radius: var(--radius-grand); background: var(--r-surface); overflow: hidden; }
 .recap-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .recap-portrait::after { position: absolute; inset: 0; content: ""; background: linear-gradient(to top, var(--e-fond) 0%, transparent 45%); }
 /* Le nom sous le miroir de la loge, jamais sur ses ampoules. */
@@ -340,7 +340,7 @@
 .recap-c-podium > .recap__sur { align-self: center; }
 
 /* ------------------------------------------------------------ livres : un livre par lecture */
-.recap-livres { display: block; width: 100%; max-height: 12rem; margin-block: auto; }
+.recap-livres { display: block; width: 100%; max-height: 46cqh; margin-block: auto; }
 .recap-livres--un { width: min(30%, 6rem); }
 .recap-livres rect:not([fill], [class]) { fill: var(--r-accent); }
 .recap-livres .recap-livres__fond { fill: var(--e-doux); }
@@ -348,8 +348,8 @@
 
 /* ------------------------------------------------------------ duo : l'âme sœur de l'année (ami le plus compatible) */
 .recap-duo { display: flex; justify-content: center; align-items: flex-start; gap: clamp(1rem, 6cqi, 3rem); margin-top: auto; }
-.recap-duo__membre { display: grid; justify-items: center; gap: var(--space-1); font-weight: 700; }
-.recap-duo__avatar { width: clamp(3.5rem, 28cqi, 8rem); height: clamp(3.5rem, 28cqi, 8rem); border: 0.25rem solid var(--e-fond); border-radius: 50%; color: var(--color-marque-texte); background: var(--color-marque); }
+.recap-duo__membre { position: relative; display: grid; justify-items: center; gap: var(--space-1); font-weight: 700; }
+.recap-duo__avatar { position: relative; width: clamp(3.5rem, 28cqi, 8rem); height: clamp(3.5rem, 28cqi, 8rem); border: 0.25rem solid var(--e-fond); border-radius: 50%; color: var(--color-marque-texte); background: var(--color-marque); }
 .recap-duo__membre + .recap-duo__membre .recap-duo__avatar { color: var(--color-marque-2-texte); background: var(--r-fond); }
 /* Deux fauteuils côte à côte, jamais l'un sur l'autre (retour de l'humain du 2026-12-10) ; un pseudo long passe à la
    ligne sous son avatar (deux lignes au plus), sans déborder sur le voisin. */
@@ -495,6 +495,7 @@
 /* L'objet souvenir : un billet de cinéma (corps sombre, talon ambre détachable, encoches et pointillés), sur le modèle de
    l'image partagée. Sur téléphone, le talon fait le bas du billet. */
 .recap-fin__ticket {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   margin-block: auto;
@@ -502,7 +503,6 @@
   background: linear-gradient(155deg, color-mix(in srgb, var(--r-texte) 7%, var(--r-surface)) 0%, var(--r-surface) 55%);
   box-shadow: 0 2.5rem 4rem -1.5rem var(--e-ombre), 0 0.5rem 1rem var(--e-ombre);
 }
-.recap-fin__ticket { position: relative; }
 .recap-fin__ticket > .recap-fin__titre { padding: var(--space-3) var(--space-3) 0; }
 .recap-fin__ticket > .recap-fin__corps { grid-template-rows: auto 1fr; padding: var(--space-2) var(--space-3) var(--space-3); }
 .recap-fin__ticket .recap-fin__billet { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: var(--space-4); margin: 0; padding: var(--space-4); border-radius: 0 0 var(--radius-grand) var(--radius-grand); color: var(--color-marque-texte); background: var(--color-marque); }
@@ -535,41 +535,6 @@
 .recap-lien__bouton-couper { min-height: 2rem; padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; color: var(--e-texte); background: none; cursor: pointer; }
 .recap-lien [data-recap-occupe] { opacity: 0.7; cursor: progress; }
 .recap-lien [data-recap-lien-statut]:empty { display: none; }
-
-/* ------------------------------------------------------------ fenêtre de partage (recap.js) : format, aperçu, actions */
-.recap-partage { width: min(100% - 2rem, 28rem); }
-.recap-partage[open] { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-3); }
-.recap-partage .bouton, .recap-partage .bouton-secondaire { max-width: 100%; }
-.recap-partage__haut { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); width: 100%; }
-.recap-partage .fenetre__intro { max-width: 36ch; margin: 0; text-align: center; }
-.recap-format { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
-.recap-format__titre { width: 100%; margin-bottom: var(--space-1); padding: 0; font-weight: 700; text-align: center; }
-.recap-format__choix {
-  display: inline-grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  column-gap: 0.5rem;
-  min-height: var(--target);
-  padding: 0.375rem 1rem 0.375rem 0.75rem;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font-weight: 700;
-  transition: border-color var(--duration-fast) var(--ease);
-  cursor: pointer;
-}
-.recap-format__choix:hover { border-color: var(--color-accent); }
-.recap-format__choix:has(:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
-.recap-format__choix input { grid-row: span 2; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--color-accent); }
-.recap-format__taille { grid-column: 2; font-size: var(--step--1); font-weight: 400; line-height: 1.2; color: var(--color-text-muted); }
-/* Aperçu : la place de l'image est réservée à son format (rien ne saute quand elle arrive). */
-.recap-partage__apercu { display: grid; place-items: center; width: auto; height: min(15rem, 28dvh); aspect-ratio: 9 / 16; border-radius: var(--radius); background: var(--color-bg); overflow: hidden; }
-.recap-partage__apercu[data-format="carre"] { aspect-ratio: 1; }
-.recap-partage__image { display: block; width: 100%; height: 100%; object-fit: contain; }
-.recap__boutons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-2); margin: 0; }
-.recap__boutons [data-recap-occupe] { opacity: 0.7; cursor: progress; }
-.recap__boutons [hidden] { display: none; }
-/* Message réservé d'une ligne : il ne fait rien sauter en arrivant. */
-.recap__statut { min-height: 1.5em; max-width: 36ch; margin: 0; text-align: center; }
 
 /* ------------------------------------------------------------ sans JavaScript : cartes portrait les unes sous les autres */
 .recap:not(.recap--story) .recap__ecran--salle { --e-fond: var(--r-surface); }
@@ -920,9 +885,13 @@ html.recap-immersif { overflow: hidden; }
    sous le seuil de trois par seconde, WCAG 2.3.1), avec la sonnette du guichet (recap.js). */
 #ecran-heures .recap__compte--impact { animation: recap-e-clignote 700ms steps(1, end) both, recap-e-impact 460ms var(--ease-ressort) both; }
 @keyframes recap-e-clignote { 0%, 50% { opacity: 1; } 20%, 70% { opacity: 0.2; } 35%, 85% { opacity: 1; } }
-/* Lueur en filtre (drop-shadow, même rayon que l'ombre du texte qu'elle remplace) : animée par le compositeur, sans
-   repeindre le chiffre à chaque image. */
-@keyframes recap-e-impact { 0% { filter: none; transform: none; } 35% { filter: drop-shadow(0 0 0.3em color-mix(in srgb, var(--color-marque) 85%, transparent)); transform: scale(1.1); } 100% { filter: none; transform: none; } }
+/* Le chiffre dépasse en transform seul ; sa lueur est la copie qui a compté, réduite à son ombre ambre (texte
+   transparent), qui s'allume et s'éteint en opacité. Les deux tournent sur le compositeur : une lueur en filtre
+   (drop-shadow) ne s'y anime pas et repeignait le chiffre à chaque image (Chromium). Rayon double de l'ancien filtre :
+   même halo à l'écran (captures comparées au sommet de l'impact, Chromium et Firefox). */
+@keyframes recap-e-impact { 35% { transform: scale(1.1); } }
+.recap__compte--impact:not(.recap__compte--en-cours) .recap__compte-vu { display: inline; color: transparent; text-shadow: 0 0 0.6em color-mix(in srgb, var(--color-marque) 85%, transparent); animation: recap-e-lueur 460ms var(--ease-ressort) both; }
+@keyframes recap-e-lueur { 0%, 100% { opacity: 0; } 35% { opacity: 1; } }
 /* Moments forts (recap.js, feter) : éclat ambre qui s'ouvre et confettis de pellicule partis de l'élément. */
 .recap-confettis { position: absolute; inset: 0; overflow: hidden; z-index: 3; pointer-events: none; }
 /* Éclat : un disque de 42,4 vmax de rayon (le même que celui de l'ancien carré de 120 vmax, transparent à mi-rayon de son
@@ -1091,21 +1060,13 @@ html.recap-immersif { overflow: hidden; }
 .recap-livres .recap-livres__ombre-clair { stop-color: color-mix(in srgb, var(--color-marque-2) 70%, var(--color-ombre)); }
 .recap-livres .recap-livres__lumiere-clair { stop-color: color-mix(in srgb, var(--color-marque-2) 80%, var(--color-marque-2-texte)); }
 .recap-livres .recap-livres__planche { fill: color-mix(in srgb, var(--color-marque) 40%, var(--color-marque-2)); }
-.recap-livres { max-height: 46cqh; }
 /* Le meuble : montants en bois sombre, fond d'étagère plus sombre encore ; vu de trois quarts sur grand écran. */
 .recap-livres .recap-livres__meuble { fill: color-mix(in srgb, var(--color-marque-2) 35%, var(--color-ombre)); }
 .recap-livres .recap-livres__fond-meuble { fill: color-mix(in srgb, var(--color-marque-2) 12%, var(--color-ombre)); }
 .recap--anime .recap__ecran--joue .recap-salle__ecran { animation: recap-e-arrive 420ms var(--ease) calc(var(--t2) - 300ms) both; }
 /* Horloge : une graduation par heure de la journée. */
 .recap-anneau .recap-anneau__heures { stroke: color-mix(in srgb, var(--e-texte) 45%, transparent); stroke-width: 4; }
-/* Tableau des séances : panneau sombre rayé, lettres capitales. */
-.recap-classement { padding: var(--space-3) var(--space-3); border: 0.4rem solid color-mix(in srgb, var(--r-texte) 14%, var(--r-fond)); border-radius: 0.5rem; color: var(--r-texte); background: repeating-linear-gradient(to bottom, transparent 0 2.4rem, color-mix(in srgb, var(--r-texte) 5%, transparent) 2.4rem 2.5rem), var(--r-fond); box-shadow: 0 2rem 3rem -1.5rem var(--e-ombre); }
-.recap-classement li::before { color: var(--color-marque); }
-.recap-classement__titre { display: -webkit-box; -webkit-box-orient: vertical; font: 700 var(--step-0)/1.15 var(--font-ui); text-transform: uppercase; letter-spacing: 0.02em; white-space: normal; -webkit-line-clamp: 2; }
-.recap-classement__barre { background: color-mix(in srgb, var(--r-texte) 18%, transparent); }
-.recap-classement__part { background: var(--color-marque); }
 /* Loge : le miroir encadré d'ampoules. */
-.recap-portrait { border: 0.45rem solid color-mix(in srgb, var(--r-texte) 12%, var(--r-surface)); }
 /* Ampoules du miroir de loge (retour de l'humain du 2026-12-10 : des ampoules se chevauchaient aux angles, d'autres
    dépassaient) : une ampoule par case de --pas, réparties par background-repeat: space (autant de cases entières que la
    longueur en contient, écart égal entre elles, la première et la dernière dans les angles) ; rangées du haut et du bas
@@ -1129,12 +1090,9 @@ html.recap-immersif { overflow: hidden; }
 }
 .recap .recap__ecran:is(.recap-c-affiche, .recap-c-podium) { padding-inline: calc(9% + 1rem); }
 /* Fauteuils côte à côte sous les deux avatars. */
-.recap-duo__membre { position: relative; }
 .recap-duo__membre::before { position: absolute; top: 48%; right: -8%; bottom: 1.4em; left: -8%; content: ""; border-radius: 1.25rem 1.25rem 0.4rem 0.4rem; background: color-mix(in srgb, var(--e-fauteuil) 85%, var(--e-fond)); box-shadow: inset 0 -0.6rem 0 color-mix(in srgb, var(--color-ombre) 30%, transparent), 0 1rem 1.5rem -0.75rem var(--e-ombre); z-index: -1; }
-.recap-duo__avatar { position: relative; }
 /* Affiches du mur dans des caissons lumineux (cadre crème et lueur ambre en ombres). */
 .recap-mur .affiche { box-shadow: 0 0 0 0.2rem var(--e-fond), 0 0 0 0.45rem color-mix(in srgb, var(--color-marque-2-texte) 80%, transparent), 0 0 2rem color-mix(in srgb, var(--color-marque) 30%, transparent), 0 1.5rem 3rem -1rem var(--e-ombre); }
-/* Cimetière : sol et brume. */
 /* Ticket de fin : chiffres et palmarès serrés en haut, code-barres sur le talon. */
 .recap-fin__ticket .recap-fin__podium { align-self: start; margin-top: var(--space-3); }
 /* Ouverture sur téléphone : l'image de fond (paysage, sans titre incrusté) presque entière, comme un écran de cinéma en
@@ -1240,9 +1198,8 @@ html.recap-immersif { overflow: hidden; }
   .recap--story :is(.recap-mois__graphe, .recap-mois__noms) { font-size: clamp(1.0625rem, 0.5rem + 0.9cqi, 1.75rem); }
   /* anneau : la journée en très grand, le chiffre au centre */
   .recap--story .recap-anneau .recap__grand { margin-top: -0.5em; font-size: min(14cqh, 7cqi); }
-  .recap--story .recap-anneau__part-texte { margin-top: min(16cqh, 8cqi); }
+  .recap--story .recap-anneau__part-texte { margin-top: min(16cqh, 8cqi); font-size: clamp(1.25rem, 2.6cqh, 2rem); }
   .recap--story .recap-anneau ~ .recap__phrase { align-self: auto; text-align: left; }
-  .recap--story .recap-anneau__part-texte { font-size: clamp(1.25rem, 2.6cqh, 2rem); }
   /* mot : le nom sur toute la largeur, la bande d'affiches qui traverse en haut */
   .recap--story .recap-c-mot { justify-content: safe flex-end; }
   .recap--story .recap-c-mot > .recap__grand--long { width: 100%; font-size: min(20cqh, 12cqi); }
@@ -1270,8 +1227,7 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-note .recap__grand { width: clamp(7rem, 11cqi, 13rem); font-size: clamp(3rem, 5.5cqi, 6.5rem); }
   .recap--story .recap-note + .recap__phrase { align-self: auto; text-align: left; }
   /* duo, tombes, pile : en grand de l'autre côté */
-  .recap--story .recap-duo { display: flex; justify-content: center; align-items: center; }
-  .recap--story .recap-duo { gap: clamp(2rem, 5cqi, 6rem); }
+  .recap--story .recap-duo { display: flex; justify-content: center; align-items: center; gap: clamp(2rem, 5cqi, 6rem); }
   /* Avatars plus petits quand le texte agrandi prend la hauteur (borne en rem : sans effet à la taille normale, jusqu'à
      1366 x 650) : fauteuils, chiffre et phrase tiennent dans l'écran sans le faire défiler. */
   .recap--story .recap-duo__avatar { width: min(13cqi, 18cqh, 30cqh - 4.5rem); height: min(13cqi, 18cqh, 30cqh - 4.5rem); border-width: 0.4rem; }
@@ -1288,8 +1244,7 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-fin__affiche { width: min(100%, (100cqh - 20rem) / 1.5); }
   .recap--story .recap-livres__echelle { font-size: clamp(1.0625rem, 0.5rem + 0.8cqi, 1.5rem); }
   /* Talon plein : le temps en haut, les jours au milieu, un grand code-barres en bas, une rangée de trous de poinçon. */
-  .recap--story .recap-fin__ticket .recap-fin__billet { background: radial-gradient(circle, var(--e-fond) 0 0.22rem, transparent 0.26rem) 50% 0.8rem / 1.1rem 1.1rem repeat-x, var(--color-marque); }
-  .recap--story .recap-fin__ticket .recap-fin__billet { grid-area: billet; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; justify-items: center; gap: var(--space-4); margin: 0; padding: calc(var(--space-4) + 1.25rem) var(--space-4) var(--space-4); border-left: var(--filet-fort) dashed color-mix(in srgb, var(--color-marque-texte) 45%, transparent); border-radius: 0 var(--radius-grand) var(--radius-grand) 0; text-align: center; }
+  .recap--story .recap-fin__ticket .recap-fin__billet { grid-area: billet; grid-template-columns: minmax(0, 1fr); align-content: space-evenly; justify-items: center; gap: var(--space-4); margin: 0; padding: calc(var(--space-4) + 1.25rem) var(--space-4) var(--space-4); border-left: var(--filet-fort) dashed color-mix(in srgb, var(--color-marque-texte) 45%, transparent); border-radius: 0 var(--radius-grand) var(--radius-grand) 0; text-align: center; background: radial-gradient(circle, var(--e-fond) 0 0.22rem, transparent 0.26rem) 50% 0.8rem / 1.1rem 1.1rem repeat-x, var(--color-marque); }
   .recap--story .recap-fin__ticket .recap-fin__billet::before, .recap--story .recap-fin__ticket .recap-fin__billet::after { top: auto; left: -0.875rem; right: auto; translate: 0; }
   .recap--story .recap-fin__ticket .recap-fin__billet::before { top: -0.875rem; }
   .recap--story .recap-fin__ticket .recap-fin__billet::after { bottom: -0.875rem; }
@@ -1307,7 +1262,7 @@ html.recap-immersif { overflow: hidden; }
      centrée, fauteuils côte à côte centrés, loge encadrée), après les règles des écrans à deux côtés qu'elles remplacent. */
   .recap--story .recap-c-plein .recap__fond { inset: 0; aspect-ratio: auto; }
   /* Compositions centrées : le décor s'efface au centre, sous le texte, et reste visible sur les bords. */
-  .recap--story :is(.recap-c-geant, .recap-c-affiche, .recap-c-podium, .recap-c-duo) { --e-masque: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, color-mix(in srgb, var(--color-ombre) 60%, transparent) 70%, var(--color-ombre) 100%); }
+  .recap--story :is(.recap-c-geant, .recap-c-affiche, .recap-c-podium, .recap-c-duo, .recap-c-cases) { --e-masque: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, color-mix(in srgb, var(--color-ombre) 60%, transparent) 70%, var(--color-ombre) 100%); }
   .recap--story .recap-c-geant:has(.recap-billets) { align-items: center; text-align: center; }
   .recap--story .recap-c-geant:has(.recap-billets) > .recap__grand { margin-bottom: 0.16em; }
   /* Grand écran (mesuré à 60 images par seconde) : les gradins pivotent vers l'écran de la salle. */
@@ -1332,12 +1287,8 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap__ecran--miroir .recap-portrait { right: 54%; left: var(--e-pad); }
   .recap--story .recap-portrait::after, .recap--story .recap__ecran--miroir .recap-portrait::after { background: linear-gradient(to top, color-mix(in srgb, var(--e-fond) 70%, transparent) 0, transparent 30%); }
   .recap--story .recap-portrait__ampoules { --pas: min(2.2rem, 5cqi); }
-}
-
-/* Cases sur grand écran : côte à côte sur toute la largeur, visuel en grand au-dessus du chiffre ; décor effacé au
-   centre, visible sur les bords (comme les compositions centrées). */
-@container scene (orientation: landscape) and (min-width: 48rem) {
-  .recap--story .recap-c-cases { --e-masque: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, color-mix(in srgb, var(--color-ombre) 60%, transparent) 70%, var(--color-ombre) 100%); }
+  /* Cases : côte à côte sur toute la largeur, visuel en grand au-dessus du chiffre ; décor effacé au centre, visible
+     sur les bords (comme les compositions centrées, plus haut). */
   .recap--story .recap-c-cases > .recap-cases { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-content: stretch; gap: clamp(1rem, 3cqi, 3.5rem); flex: 1 1 auto; width: 100%; min-height: 0; }
   .recap--story .recap-c-cases > .recap-cases--1 { grid-template-columns: minmax(0, 1fr); width: min(100%, 56cqi); margin-inline: auto; }
   .recap--story .recap-case {
