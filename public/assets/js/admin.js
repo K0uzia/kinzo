@@ -13,6 +13,8 @@
   'use strict';
 
   /* ------------------------------------------------------------ 1. confirmations */
+  // Déclencheurs d'une fenêtre de confirmation (sans JavaScript : lien vers la page de confirmation).
+  if (typeof HTMLDialogElement === 'function') document.querySelectorAll('[data-confirmer]').forEach((el) => el.setAttribute('aria-haspopup', 'dialog'));
   document.addEventListener('click', (e) => {
     const declencheur = e.target instanceof Element ? e.target.closest('[data-confirmer]') : null;
     if (!declencheur) return;

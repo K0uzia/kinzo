@@ -279,9 +279,8 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 </header>
 <main id="contenu" tabindex="-1"<?php foreach ($auGeste as $nom => $valeur): ?> <?= $nom ?>="<?= e($valeur) ?>"<?php endforeach ?>>
 <?= $content ?>
-<?php if ($compte): ?>
+<?php // Région d'annonce de la page, vide au chargement : gestes de suivi (membre) et message posé après un envoi (site.js). ?>
 <p class="sr" role="status" data-suivi-annonce></p>
-<?php endif ?>
 </main>
 <footer class="pied">
   <div class="conteneur pied__colonnes">

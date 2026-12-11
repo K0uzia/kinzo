@@ -58,6 +58,16 @@
   document.addEventListener('error', (e) => cassee(e.target), true);
   [...document.images].forEach((img) => { if (img.complete && img.naturalWidth === 0 && img.getAttribute('src') !== 'data:,') cassee(img); });
 
+  /* ------------------------------------------------------------ message de la page */
+  // Phrase posée par le serveur après un envoi (partials/messages.php, sous le titre) : une région role="status" déjà
+  // remplie au chargement n'est pas lue par les lecteurs d'écran. Sa phrase est redite par la région d'annonce de la page
+  // (layout.php), vide au chargement. Une phrase qui prend le focus (autofocus) se lit d'elle-même.
+  const messagePage = document.querySelector('main .message[role="status"]:not([autofocus])');
+  const regionPage = document.querySelector('[data-suivi-annonce]');
+  if (messagePage && regionPage && !messagePage.closest('dialog, [hidden]') && messagePage.textContent.trim() !== '') {
+    setTimeout(() => { if (regionPage.textContent === '') regionPage.textContent = messagePage.textContent.replace(/\s+/g, ' ').trim(); }, 600);
+  }
+
   /* ------------------------------------------------------------ fenêtres */
   const declencheurs = new WeakMap();
   const ouvrir = (fenetre, origine) => {
@@ -465,5 +475,28 @@
       const suivre = new MutationObserver(() => { if (!form.hasAttribute('aria-busy')) { suivre.disconnect(); reposer(); } });
       requestAnimationFrame(() => { if (form.hasAttribute('aria-busy')) suivre.observe(form, { attributes: true, attributeFilter: ['aria-busy'] }); });
     }, true);
+  }
+
+  /* ------------------------------------------------------------ déclencheurs de fenêtres */
+  // aria-haspopup="dialog" sur ce qui ouvre une fenêtre quand JavaScript est là (sans lui : lien vers la page, volet
+  // déplié dans la page, envoi direct) : recherche, volets des formulaires, images de la galerie, coches qui demandent
+  // « Vu quand ? » ou une confirmation. Posé au chargement et sur ce qu'une zone relue ajoute (zones.js).
+  if (typeof HTMLDialogElement === 'function' && 'showModal' in HTMLDialogElement.prototype) {
+    const ouvreFenetre = [
+      fr ? '[data-recherche-ouvrir]' : '',
+      fenForm ? 'details[data-fenetre-titre]:not([open]) > summary, a[data-fenetre-volet]' : '',
+      '[data-galerie] a[href]',
+      srcSuivi ? 'form[data-suivi][data-suivi-confirmer] > button[type="submit"], form[data-suivi] > fieldset[data-suivi-quand] ~ button[type="submit"]' : '',
+    ].filter(Boolean).join(', ');
+    const marquer = (racineMarque) => {
+      if (racineMarque.matches && racineMarque.matches(ouvreFenetre)) racineMarque.setAttribute('aria-haspopup', 'dialog');
+      if (racineMarque.querySelectorAll) racineMarque.querySelectorAll(ouvreFenetre).forEach((el) => el.setAttribute('aria-haspopup', 'dialog'));
+    };
+    marquer(document);
+    const principalMarque = document.getElementById('contenu');
+    if (principalMarque) {
+      new MutationObserver((changements) => changements.forEach((c) => c.addedNodes.forEach((n) => { if (n.nodeType === 1) marquer(n); })))
+        .observe(principalMarque, { childList: true, subtree: true });
+    }
   }
 })();

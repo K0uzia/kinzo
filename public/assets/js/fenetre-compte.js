@@ -17,6 +17,13 @@
   });
   const vues = [...fc.querySelectorAll('[data-compte-vue]')];
   const parPage = new Map(vues.map((v) => [v.dataset.page, v]));
+  // Liens vers la connexion, la création de compte ou le mot de passe oublié : ils ouvrent la fenêtre (aria-haspopup).
+  document.querySelectorAll('a[href]').forEach((a) => {
+    try {
+      const u = new URL(a.href, location.href);
+      if (u.origin === location.origin && parPage.has(u.pathname) && !fc.contains(a)) a.setAttribute('aria-haspopup', 'dialog');
+    } catch (err) { /* adresse illisible : lien laissé tel quel */ }
+  });
   const montrer = (vue, focaliser) => {
     vues.forEach((v) => { v.hidden = v !== vue; });
     fc.setAttribute('aria-labelledby', vue.getAttribute('aria-labelledby'));

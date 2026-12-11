@@ -75,7 +75,10 @@ export const ouvrirVolet = (() => {
     // Copie d'un fondu de sortie pas encore fini : remplacée par le vrai contenu.
     contenu.replaceChildren(...[...v.childNodes].filter((n) => n !== resume));
     fen.showModal();
-    const premier = contenu.querySelector('textarea, input:not([type="hidden"]), select');
+    // Premier champ visible : un champ masqué (identifiant pour le gestionnaire de mots de passe, input hidden) ne
+    // prend pas le focus, qui tomberait sinon sur « Fermer ».
+    const premier = [...contenu.querySelectorAll('textarea, input:not([type="hidden"]), select')]
+      .find((c) => !c.disabled && c.getClientRects().length > 0);
     if (premier) premier.focus();
   };
   // Volet replié, ou lien qui le nomme : la fenêtre au lieu du dépliement (un volet déjà ouvert, après une erreur sans
