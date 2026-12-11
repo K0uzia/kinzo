@@ -38,13 +38,14 @@ export function partage({ racine, fin, fenetre, quitterPlein }) {
   };
 
   const couleur = (nom) => getComputedStyle(fin).getPropertyValue(nom).trim();
-  const charger = (src) => new Promise((ok) => {
-    if (!src) { ok(null); return; }
+  // Image décodée hors du fil principal (decode) avant d'être dessinée : sinon drawImage la décode sur lui, pendant
+  // l'écran final.
+  const charger = (src) => {
+    if (!src) return Promise.resolve(null);
     const img = new Image();
-    img.onload = () => ok(img);
-    img.onerror = () => ok(null);
     img.src = src;
-  });
+    return img.decode().then(() => img, () => (img.complete && img.naturalWidth ? img : null));
+  };
   // Texte sur une largeur donnée : taille réduite jusqu'à ce qu'il tienne.
   const ajuster = (ctx, t, graisse, taille, famille, largeur) => {
     let s = taille;

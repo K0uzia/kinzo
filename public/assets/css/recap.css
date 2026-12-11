@@ -567,8 +567,6 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap--story .recap__cadre { position: relative; }
 /* La scène est un conteneur de taille : chaque écran se compose à la largeur et à la hauteur de la scène (cqi, cqh). */
 .recap--story .recap__scene {
-  --px: 0;
-  --py: 0;
   position: relative;
   container: scene / size;
   height: max(30rem, calc(100svh - var(--entete-h) - 3.5rem));
@@ -580,6 +578,8 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap--story .recap__ecran { position: absolute; inset: 0 0 4.5rem; min-height: 0; padding: 3.5rem 2.5rem var(--space-5); overflow: hidden; }
 .recap--story .recap__ecran--defile { overflow-y: auto; }
 .recap--story .recap__ecran[hidden] { display: none; }
+/* Écran suivant préparé (recap.js, preparer) : mis en page d'avance, ni dessiné, ni lu, ni atteint. */
+.recap--story .recap__ecran--pret { visibility: hidden; }
 .recap--story .recap__scene { -webkit-touch-callout: none; user-select: none; touch-action: manipulation; }
 .recap--story .recap__ecran::before, .recap--story .recap__ecran::after { top: 3.5rem; }
 /* Haut de l'écran : la progression (une pastille sombre, segments remplis en ambre : passés pleins, courant qui se
@@ -621,9 +621,14 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap__minuteur > span + span > span { clip-path: inset(0 0 0 50%); }
 @keyframes recap-minuteur-a { from { transform: rotate(0deg); } 50%, to { transform: rotate(180deg); } }
 @keyframes recap-minuteur-b { from, 50% { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+/* Copies des deux animations pour l'écran suivant (recap.js alterne les classes : l'anneau repart de zéro sans relire le style). */
+@keyframes recap-minuteur-a2 { from { transform: rotate(0deg); } 50%, to { transform: rotate(180deg); } }
+@keyframes recap-minuteur-b2 { from, 50% { transform: rotate(0deg); } to { transform: rotate(180deg); } }
 .recap__minuteur--court > span:first-child > span { animation: recap-minuteur-a var(--duree, 7s) linear both; }
 .recap__minuteur--court > span + span > span { animation: recap-minuteur-b var(--duree, 7s) linear both; }
-.recap--arret .recap__minuteur--court > span > span { animation-play-state: paused; }
+.recap__minuteur--court-2 > span:first-child > span { animation: recap-minuteur-a2 var(--duree, 7s) linear both; }
+.recap__minuteur--court-2 > span + span > span { animation: recap-minuteur-b2 var(--duree, 7s) linear both; }
+.recap--arret :is(.recap__minuteur--court, .recap__minuteur--court-2) > span > span { animation-play-state: paused; }
 /* Son : haut-parleur barré tant qu'il est coupé (aria-pressed="false"), avec ses ondes une fois mis. */
 .recap__son[aria-pressed="false"] .recap__son-ondes, .recap__son[aria-pressed="true"] .recap__son-coupe { display: none; }
 .recap__son[aria-pressed="true"] { border-color: var(--r-accent); }
@@ -673,9 +678,11 @@ html:has(.recap--story) { scroll-padding-bottom: 0; }
 .recap__fleche--suiv { right: var(--space-4); }
 /* Chiffre qui compte (recap.js) : le vrai texte et sa copie qui compte dans la même case ; pendant le compte, le vrai
    texte est effacé à la vue (il reste lu par les lecteurs d'écran) et la case garde sa largeur finale. */
-.recap__compte { display: inline-grid; }
+.recap__compte { position: relative; display: inline-grid; }
 .recap__compte > * { grid-area: 1 / 1; }
-.recap__compte-vu { display: none; }
+/* La copie qui compte est posée sur le vrai texte, dans une boîte à la taille de la case et fermée à la mise en page
+   (contain) : chaque chiffre écrit ne remet en page qu'elle, jamais l'écran (ni ses requêtes de conteneur). */
+.recap__compte-vu { position: absolute; inset: 0; display: none; contain: size layout style; }
 .recap__compte--en-cours .recap__compte-vrai { opacity: 0; }
 .recap__compte--en-cours .recap__compte-vu { display: inline; }
 
@@ -883,10 +890,14 @@ html.recap-immersif { overflow: hidden; }
    sous le seuil de trois par seconde, WCAG 2.3.1), avec la sonnette du guichet (recap.js). */
 #ecran-heures .recap__compte--impact { animation: recap-e-clignote 700ms steps(1, end) both, recap-e-impact 460ms var(--ease-ressort) both; }
 @keyframes recap-e-clignote { 0%, 50% { opacity: 1; } 20%, 70% { opacity: 0.2; } 35%, 85% { opacity: 1; } }
-@keyframes recap-e-impact { 0% { transform: none; } 35% { text-shadow: 0 0 0.3em color-mix(in srgb, var(--color-marque) 85%, transparent); transform: scale(1.1); } 100% { text-shadow: none; transform: none; } }
+/* Lueur en filtre (drop-shadow, même rayon que l'ombre du texte qu'elle remplace) : animée par le compositeur, sans
+   repeindre le chiffre à chaque image. */
+@keyframes recap-e-impact { 0% { filter: none; transform: none; } 35% { filter: drop-shadow(0 0 0.3em color-mix(in srgb, var(--color-marque) 85%, transparent)); transform: scale(1.1); } 100% { filter: none; transform: none; } }
 /* Moments forts (recap.js, feter) : éclat ambre qui s'ouvre et confettis de pellicule partis de l'élément. */
 .recap-confettis { position: absolute; inset: 0; overflow: hidden; z-index: 3; pointer-events: none; }
-.recap-eclat { position: absolute; top: var(--cy); left: var(--cx); width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--color-marque) 45%, transparent) 0, transparent 50%); animation: recap-e-eclat 900ms var(--ease) both; }
+/* Éclat : un disque de 42,4 vmax de rayon (le même que celui de l'ancien carré de 120 vmax, transparent à mi-rayon de son
+   coin) dans une boîte à sa mesure, deux fois moins de pixels à dessiner. */
+.recap-eclat { position: absolute; top: var(--cy); left: var(--cx); width: 86vmax; height: 86vmax; margin: -43vmax 0 0 -43vmax; border-radius: 50%; background: radial-gradient(circle 42.43vmax, color-mix(in srgb, var(--color-marque) 45%, transparent) 0, transparent 100%); animation: recap-e-eclat 900ms var(--ease) both; }
 .recap-confetti {
   position: absolute;
   top: var(--cy);
@@ -910,9 +921,18 @@ html.recap-immersif { overflow: hidden; }
 .recap--anime .recap__projecteur--b::before { animation: recap-a-balaie-2 var(--duree, 8s) linear both; }
 /* Parallaxe dans l'écran (recap.js, souris seulement) : --px et --py de -1 à 1 ; l'image recule dans son cadre (transform,
    qui s'ajoute au scale et au translate de l'ambiance, sans sortir du cadre ni faire défiler l'écran), les visuels posés
-   dans la marge de l'écran avancent (translate : leurs entrées animent transform). */
+   dans la marge de l'écran avancent (translate : leurs entrées animent transform). Propriétés non héritées, posées par
+   recap.js sur ces seuls éléments : un mouvement de souris ne recalcule qu'eux. */
+@property --px { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --py { syntax: "<number>"; inherits: false; initial-value: 0; }
 .recap--anime .recap__ecran > :is(.recap__decor, .recap__fond) img { transform: translate(calc(var(--px) * -1.25rem), calc(var(--py) * -0.75rem)); transition: transform 900ms var(--ease); }
 .recap--anime .recap__ecran > :is(.recap-classement, .recap-anneau, .recap-salle, .recap-eventail, .recap-note, .recap-livres, .recap-duo, .recap-tombes, .recap-pile) { translate: calc(var(--px) * 1rem) calc(var(--py) * 0.75rem); transition: translate 900ms var(--ease); }
+/* Calques stables pendant la lecture : l'écran affiché et ce que la souris déplace gardent leur calque du début à la fin.
+   Sans cela, chaque fin d'entrée ou de transition de la parallaxe fond l'élément dans le calque de l'écran, qui se
+   redessine en entier (image masquée et fondue comprise). */
+.recap--anime .recap__ecran:not([hidden], .recap__ecran--pret) { will-change: transform; }
+.recap--anime .recap__ecran > :is(.recap__decor, .recap__fond) img { will-change: transform; }
+.recap--anime .recap__ecran > :is(.recap-classement, .recap-anneau, .recap-salle, .recap-eventail, .recap-note, .recap-livres, .recap-duo, .recap-tombes, .recap-pile) { will-change: translate; }
 /* Le grand chiffre grossit doucement jusqu'à la fin de l'écran (scale, à part de son entrée en transform). */
 .recap--anime .recap__ecran--joue > .recap__grand { transform-origin: 0 100%; }
 .recap--anime .recap__ecran--joue > .recap__grand.recap__grand:not(.recap__grand--long) { animation: recap-e-jaillit 420ms var(--ease-ressort) var(--t2) both, recap-a-grossit var(--duree, 8s) linear both; }
