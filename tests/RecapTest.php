@@ -348,9 +348,10 @@ $ok(is_array($fichiers) && array_keys($fichiers) === ['musique', 'projecteur', '
     || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
     && str_contains($credits, "config('recap.sons'"), 'son : la musique, le projecteur, la sonnette, le vent, la cloche et les bruitages de la mise en scène (revus le 2026-12-11), présents, musique sous 600 Ko et bruitages sous 50 Ko, CC0 ou CC BY avec lien de licence, titre, auteur, source et modifications, date de lecture, cités dans NOTICE et sur /credits/');
 $ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758|CHallSmith|870811|Silent Film/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3', 'sonnette.mp3', 'vent.mp3', 'glas.mp3', 'bulle-1.mp3', 'bulle-2.mp3', 'bulle-3.mp3', 'bulle-4.mp3', 'plop.mp3', 'carte-1.mp3', 'carte-2.mp3', 'glisse.mp3', 'bois.mp3', 'remontoir.mp3', 'rideau.mp3', 'confettis.mp3', 'tampon.mp3', 'frappe.mp3', 'declic.mp3', 'interrupteur.mp3', 'livre.mp3', 'pierre.mp3', 'murmure.mp3', 'dechirure.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh, caisse enregistreuse ni ancien projecteur, aucun fichier son en trop');
-// Bruitages (revus le 2026-12-11) : chaque son que recap.js joue existe dans config/recap.php (sons) ; plus de caisse
+// Bruitages (revus le 2026-12-11) : chaque son que recap.js joue (ses appels, et les repères de la mise en scène rangés
+// dans recap-son.js) existe dans config/recap.php (sons) ; plus de caisse
 // enregistreuse ; la sonnette et la cloche restent basses (retour de l'humain : « la clochette trop fort »).
-$js = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/recap.js');
+$js = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/recap.js') . file_get_contents(dirname(__DIR__) . '/public/assets/js/recap-son.js');
 preg_match_all("/bruit\\('([a-z0-9-]+)'|son: (?:'([a-z0-9-]+)'|\\[([^\\]]+)\\])/", $js, $appels, PREG_SET_ORDER);
 $joues = [];
 foreach ($appels as $a) {

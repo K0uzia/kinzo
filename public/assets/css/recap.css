@@ -1278,7 +1278,6 @@ html.recap-immersif { overflow: hidden; }
   .recap--story .recap-c-plein .recap__fond { inset: 0; aspect-ratio: auto; }
   /* Compositions centrées : le décor s'efface au centre, sous le texte, et reste visible sur les bords. */
   .recap--story :is(.recap-c-geant, .recap-c-affiche, .recap-c-podium, .recap-c-duo, .recap-c-cases) { --e-masque: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 35%, color-mix(in srgb, var(--color-ombre) 60%, transparent) 70%, var(--color-ombre) 100%); }
-  .recap--story .recap-c-geant:has(.recap-billets) { align-items: center; text-align: center; }
   .recap--story .recap-c-geant:has(.recap-billets) > .recap__grand { margin-bottom: 0.16em; }
   /* Grand écran (mesuré à 60 images par seconde) : les gradins pivotent vers l'écran de la salle. */
   .recap--story .recap__ecran > .recap-salle { perspective: 60rem; perspective-origin: 50% 0; }
@@ -1321,6 +1320,18 @@ html.recap-immersif { overflow: hidden; }
   .recap.recap--story .recap-case .recap-tombes { align-self: center; height: auto; }
   .recap--story .recap-case .recap-tombe { font-size: clamp(0.9375rem, 0.4rem + 0.9cqi, 1.375rem); }
   .recap--story .recap-case .recap-tombe__affiche ~ :is(.recap-tombe__titre, .recap-tombe__epitaphe) { position: static; width: auto; height: auto; white-space: normal; clip-path: none; overflow: hidden; }
+  /* Écran serré (texte agrandi sur un écran bas, recap.js : il déborderait) : le podium d'un côté, le titre et la
+     phrase de l'autre. */
+  .recap--story .recap__ecran--serre > :is(.recap__sur, .recap__phrase) { align-self: flex-start; width: 40%; margin: 0; text-align: left; }
+  .recap--story .recap__ecran--serre > .recap-podium { position: absolute; top: var(--e-haut); right: calc(9% + 2rem); bottom: var(--e-bas); left: 48%; width: auto; margin: 0; }
+  /* Billet serré : marges à la place des boutons, l'affiche, les chiffres et le palmarès sur une rangée, le talon et ses
+     chiffres à la hauteur de l'écran. */
+  .recap--story .recap-fin.recap__ecran--serre { --space-3: 0.5rem; --space-4: 1rem; --space-5: 1.5rem; padding-block: 3.75rem 4.25rem; }
+  .recap--story .recap__ecran--serre .recap-fin__corps { grid-template: auto / minmax(0, 0.3fr) minmax(0, 0.4fr) minmax(0, 0.4fr); grid-template-areas: "affiche chiffres podium"; }
+  .recap--story .recap__ecran--serre .recap-fin__affiche { width: min(100%, (100cqh - 22rem) / 1.5); }
+  .recap--story .recap__ecran--serre .recap-fin__podium li { white-space: normal; }
+  .recap--story .recap__ecran--serre :is(.recap-fin__chiffres dd, .recap-fin__heures, .recap-fin__jours) { font-size: min(9cqh, 5.5cqi); }
+  .recap--story .recap__ecran--serre .recap-fin__genre dd { font-size: min(2.25rem, 6cqh); }
 }
 /* Cases : chacune arrive après le titre, l'une après l'autre ; le globe tourne d'un quart en entrant. */
 .recap--anime .recap__ecran--joue .recap-case { animation: recap-e-arrive 300ms var(--ease) calc(var(--t2) - 120ms + var(--retard, 0ms)) both; }
