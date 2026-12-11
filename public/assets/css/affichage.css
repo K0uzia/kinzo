@@ -2,7 +2,7 @@
 /* Fenêtre « Réglages d'affichage » de l'en-tête (brique composants/panneau-accessibilite, adaptée à Kinzo), chargée avec
    affichage.js au premier clic. Fenêtre de Kinzo (fenetres.css : fond, entrée, défilement de la page bloqué) : titre et
    croix en haut, quatre groupes (Thème, Texte, Lecture, Mouvement) qui défilent seuls, Réinitialiser en bas. Effets des
-   réglages (data-pref-* sur html) : site.css, présents dès le premier affichage.
+   réglages (data-pref-* sur html) : preferences.css, présents dès le premier affichage.
    Grand écran : posée sous l'en-tête, alignée sur le bord droit de sa ligne (même calcul que .conteneur, site.css), le
    fond reste clair pour voir chaque réglage s'appliquer. Téléphone : feuille posée en bas de l'écran, sur toute la
    largeur, à portée du pouce.

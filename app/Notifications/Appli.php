@@ -95,7 +95,8 @@ final class Appli
     public static function fichiers(): array
     {
         $versionnes = array_map('asset', [
-            '/assets/js/theme.js', '/assets/css/charte.css', '/assets/css/site.css', '/assets/css/legal.css', '/assets/css/fenetres.css',
+            '/assets/js/theme.js', '/assets/css/charte.css', '/assets/css/site.css', '/assets/css/preferences.css', '/assets/css/legal.css',
+            '/assets/css/fenetres.css',
             '/assets/js/site.js', '/assets/img/tmdb.svg',
         ]);
         return [self::HORS_LIGNE, ...$versionnes, ...self::fixes()];

@@ -223,17 +223,25 @@
   document.querySelectorAll('[data-affichage-formulaire] [data-affichage-envoyer]').forEach((b) => { b.remove(); });
   synchroniser();
 
-  /* Feuille du panneau, chargée avant de le montrer (sinon il paraît une image sans style). */
+  /* Feuille du panneau, chargée avant de le montrer (sinon il paraît une image sans style). Avec elle, celle des effets
+     des réglages (preferences.css, data-feuille-preferences) quand la page ne l'a pas : posée juste après site.css, à son
+     rang dans la cascade, prête avant le premier choix fait dans la fenêtre. */
   let feuille = null;
+  const poserFeuille = (href, apres) => new Promise((ok, echec) => {
+    const lien = document.createElement('link');
+    lien.rel = 'stylesheet';
+    lien.href = href;
+    lien.onload = ok;
+    lien.onerror = () => { lien.remove(); echec(); };
+    if (apres) apres.after(lien);
+    else document.head.append(lien);
+  });
   const chargerFeuille = () => {
-    feuille = feuille || new Promise((ok) => {
-      const lien = document.createElement('link');
-      lien.rel = 'stylesheet';
-      lien.href = bouton.dataset.feuille;
-      lien.onload = ok;
-      lien.onerror = () => { feuille = null; ok(); };
-      document.head.append(lien);
-    });
+    const site = document.querySelector('link[rel="stylesheet"][href*="/site.css"]');
+    feuille = feuille || Promise.all([
+      poserFeuille(bouton.dataset.feuille),
+      bouton.dataset.feuillePreferences ? poserFeuille(bouton.dataset.feuillePreferences, site) : null,
+    ]).catch(() => { feuille = null; });
     return feuille;
   };
 

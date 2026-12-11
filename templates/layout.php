@@ -152,6 +152,12 @@ if ($compte) {
         $racine = ($reglages !== null ? \App\Membre\Preferences::attributs($reglages) : $racine) + ['data-preferences' => $reglages !== null ? 'compte' : 'membre'];
     }
 }
+// Effets des réglages (preferences.css, juste après site.css) : posés quand ils peuvent servir dès l'arrivée (visiteur ou
+// membre aux réglages gardés dans le navigateur : theme.js les pose ; réglage enregistré avec le compte ; page Réglages, où
+// affichage.js les applique) ; sinon demandés par affichage.js avec sa feuille, avant que sa fenêtre paraisse.
+$feuillePreferences = ($racine['data-preferences'] ?? '') !== 'compte'
+    || array_diff(preg_grep('#^data-pref-#', array_keys($racine)), ['data-pref-spoilers']) !== []
+    || in_array('/assets/js/affichage.js', $scripts, true);
 ?>
 <!doctype html>
 <html lang="fr"<?php foreach ($racine as $nom => $valeur): ?> <?= $nom ?>="<?= e($valeur) ?>"<?php endforeach ?>>
@@ -195,6 +201,9 @@ if ($compte) {
 <?php endforeach ?>
 <link rel="stylesheet" href="<?= e(asset('/assets/css/charte.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset('/assets/css/site.css')) ?>">
+<?php if ($feuillePreferences): ?>
+<link rel="stylesheet" href="<?= e(asset('/assets/css/preferences.css')) ?>">
+<?php endif ?>
 <?php foreach ($styles as $href): ?>
 <link rel="stylesheet" href="<?= e(asset((string) $href)) ?>">
 <?php endforeach ?>
@@ -235,7 +244,7 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
 <?php endif ?>
 <?php // Réglages d'affichage, thème compris (seule commande du thème de l'en-tête) : fenêtre, sa feuille et son script chargés au premier clic (theme.js) ; avec JavaScript seulement (site.css). Membre : enregistrés avec le compte. ?>
       <div class="affichage">
-        <button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d'affichage" aria-haspopup="dialog" title="Réglages d'affichage" data-script="<?= e(asset('/assets/js/affichage.js')) ?>" data-feuille="<?= e(asset('/assets/css/affichage.css')) ?>"<?php if (isset($racine['data-preferences'])): ?> data-url="<?= e(\App\Membre\MembreMails::chemin('affichage/')) ?>" data-jeton="<?= e(\App\Core\Csrf::token()) ?>"<?php endif ?>><?php partial('icone', ['nom' => 'affichage']) ?></button>
+        <button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d'affichage" aria-haspopup="dialog" title="Réglages d'affichage" data-script="<?= e(asset('/assets/js/affichage.js')) ?>" data-feuille="<?= e(asset('/assets/css/affichage.css')) ?>"<?php if (!$feuillePreferences): ?> data-feuille-preferences="<?= e(asset('/assets/css/preferences.css')) ?>"<?php endif ?><?php if (isset($racine['data-preferences'])): ?> data-url="<?= e(\App\Membre\MembreMails::chemin('affichage/')) ?>" data-jeton="<?= e(\App\Core\Csrf::token()) ?>"<?php endif ?>><?php partial('icone', ['nom' => 'affichage']) ?></button>
       </div>
       <a class="icone-bouton" href="/recherche/" aria-label="Rechercher" data-recherche-ouvrir<?= str_starts_with($chemin, '/recherche/') ? ' aria-current="page"' : '' ?>><?php partial('icone', ['nom' => 'recherche']) ?></a>
 <?php if ($compte): ?>
@@ -293,7 +302,7 @@ $classesCorps = array_filter([$heros ? 'avec-heros' : '', $onglets ? 'avec-ongle
     </nav>
     <div class="pied__donnees">
       <h2>Données des œuvres</h2>
-      <p>Fiches et affiches : <a class="pied__tmdb-logo" href="https://www.themoviedb.org"><img src="<?= e(asset('/assets/img/tmdb.svg')) ?>" width="108" height="14" alt="TMDB"></a></p>
+      <p>Fiches et affiches : <a class="pied__tmdb-logo" href="https://www.themoviedb.org"><img src="<?= e(asset('/assets/img/tmdb.svg')) ?>" width="108" height="14" alt="TMDB" loading="lazy" decoding="async"></a></p>
       <p class="pied__tmdb">Ce site utilise TMDB et les API de TMDB, mais n'est ni approuvé, ni certifié, ni autrement validé par TMDB.</p>
     </div>
   </div>

@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Effets des réglages d'affichage (brique composants/panneau-accessibilite ; panneau : affichage.css et affichage.js),
+   posés en data-pref-* sur html avant le premier affichage (layout.php pour un membre, sinon theme.js) : un confort, jamais
+   une condition de lecture. Aucune couleur en dur : quelques tokens recalculés depuis ceux du thème actif, sombre ou clair.
+   Feuille à part, juste après site.css (même rang dans la cascade qu'avant, quand ces règles y étaient) : posée par
+   layout.php pour un visiteur, un membre dont les réglages restent dans le navigateur, la page Réglages ou un membre qui en
+   a enregistré un ; sinon demandée par affichage.js avec sa propre feuille, avant que la fenêtre paraisse. */
+/* Taille du texte : tout est en rem, tout suit (WCAG 1.4.4). */
+:root[data-pref-texte="115"] { font-size: 115%; }
+:root[data-pref-texte="130"] { font-size: 130%; }
+/* Contraste renforcé : texte secondaire, filets et contours rapprochés du texte, accent plus vif (sombre) ou plus foncé
+   (clair), focus de la couleur du texte. */
+:root[data-pref-contraste="renforce"] {
+  --color-text-muted: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+  --color-line: color-mix(in srgb, var(--color-text) 38%, var(--color-bg));
+  --color-line-strong: color-mix(in srgb, var(--color-text) 60%, var(--color-bg));
+  --color-border: color-mix(in srgb, var(--color-text) 72%, var(--color-bg));
+  --color-accent: var(--color-accent-strong);
+  --color-focus: var(--color-text);
+}
+/* Liens soulignés partout, sauf ceux qui ont la forme d'un bouton ou d'une icône. */
+:root[data-pref-liens="souligne"] a[href]:not(.bouton, .bouton-secondaire, .bouton-vu, .icone-bouton, .logo, .evitement) {
+  text-decoration-line: underline !important;
+  text-decoration-thickness: max(1px, 0.08em);
+  text-underline-offset: 0.2em;
+}
+/* Espacement du texte : interligne 1,7, lettres 0,05 em, mots 0,12 em, 1,5 em après un paragraphe. Plus doux que les
+   valeurs d'essai de WCAG 1.4.12 (0,12 em entre les lettres), que le site supporte aussi à 320 px : un confort de
+   lecture, sans pousser les mots longs hors des colonnes étroites. */
+:root[data-pref-espacement="large"] body,
+:root[data-pref-espacement="large"] body * {
+  line-height: 1.7 !important;
+  letter-spacing: 0.05em !important;
+  word-spacing: 0.12em !important;
+}
+:root[data-pref-espacement="large"] main p:not(:last-child) { margin-block-end: 1.5em !important; }
+/* Texte agrandi, espacé ou dans une police plus large : un titre fait d'un seul long mot se coupe au lieu de déborder de
+   sa colonne (overflow-wrap: anywhere compte aussi dans la largeur minimale d'une grille). */
+:root:is([data-pref-texte], [data-pref-espacement], [data-pref-police]) :is(h1, h2, h3) { overflow-wrap: anywhere; hyphens: auto; }
+/* Texte espacé ou police de l'appareil (plus large que celles de la charte) : le texte courant aussi, et les champs
+   restent dans leur colonne. Mesuré à 320 px, texte à 200 % : titres des raccourcis de l'accueil, rangées « en binôme » de
+   Mes stats, lien du haut du profil, faits, distribution et date de visionnage des fiches débordaient de 2 à 63 px. Les
+   liens de la ligne du haut et des onglets gardent leurs règles (texte masqué ou réduit, pas de coupure). */
+:root:is([data-pref-espacement], [data-pref-police]) main :is(p, li, dt, dd, summary, label, a, span) { overflow-wrap: anywhere; }
+:root:is([data-pref-espacement], [data-pref-police]) main :is(input, select, textarea) { max-width: 100%; }
+/* Mouvement réduit, même si l'appareil ne le demande pas : comme la règle du réglage de l'appareil plus haut, transitions
+   entre pages comprises ; les scripts le lisent par matchMedia (theme.js). */
+:root[data-pref-mouvement="reduit"] *,
+:root[data-pref-mouvement="reduit"] *::before,
+:root[data-pref-mouvement="reduit"] *::after { animation: none !important; transition: none !important; }
+:root[data-pref-mouvement="reduit"] { scroll-behavior: auto !important; }
+:root[data-pref-mouvement="reduit"]::view-transition-group(*),
+:root[data-pref-mouvement="reduit"]::view-transition-old(*),
+:root[data-pref-mouvement="reduit"]::view-transition-new(*) { animation: none !important; }
+/* Police plus lisible : celle de l'appareil (déjà le repli des deux polices de la charte), titres compris. */
+:root[data-pref-police="lisible"] {
+  --font-titres: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+/* Centrage optique des textes de l'en-tête (site.css, --optique-*) avec la police de l'appareil : 0,065 em sous le centre. */
+:root[data-pref-police="lisible"] { --optique-titres: -0.065em; --optique-ui: -0.065em; }

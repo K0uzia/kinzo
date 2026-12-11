@@ -119,6 +119,14 @@ $ok(strpos($html, 'theme.js') < strpos($html, '<body') && strpos($racine($html),
 $ok(preg_match('#<button class="icone-bouton" type="button" data-affichage-ouvrir aria-expanded="false" aria-label="Réglages d\'affichage"[^>]* data-url="/compte/affichage/" data-jeton="[0-9a-f]{64}">#', $html) === 1
     && str_contains($html, 'data-script="/assets/') && str_contains($html, 'data-feuille="/assets/'), 'bouton de l\'en-tête : nom accessible, script et feuille chargés au clic, adresse d\'envoi et jeton');
 $ok(!str_contains($html, 'id="affichage-panneau"'), 'panneau absent du HTML : dessiné au premier clic');
+$feuille = static fn (string $h): bool => preg_match('#<link rel="stylesheet" href="/assets/[a-z/]*site\.css[^"]*">\R<link rel="stylesheet" href="/assets/[a-z/]*preferences\.css[^"]*">#', $h) === 1;
+$ok($feuille($html) && !str_contains($html, 'data-feuille-preferences='), 'réglage enregistré avec le compte : preferences.css juste après site.css, dès l\'arrivée');
+P::enregistrer($camille, ['theme' => 'light', 'spoilers' => true]);
+$sans = $page();
+$ok(!str_contains($sans, 'preferences.css">') && preg_match('#data-affichage-ouvrir[^>]* data-feuille-preferences="/assets/[a-z/]*preferences\.css[^"]*"#', $sans) === 1,
+    'compte sans réglage d\'affichage (thème et spoilers à part) : preferences.css demandée par le panneau seulement');
+$ok($feuille(View::capture('layout', ['content' => '<h1>Essai</h1>', 'title' => 'Essai', 'scripts' => ['/assets/js/affichage.js']])), 'page Réglages (affichage.js) : preferences.css dès l\'arrivée');
+P::enregistrer($camille, ['theme' => 'dark', 'texte' => '130', 'mouvement' => true]);
 $reglages = View::capture('membre/compte', ['membre' => MembreAuth::current(), 'profil' => [], 'adresse' => [], 'motDePasse' => [], 'liens' => [], 'flashes' => [], 'affichage' => P::lire($camille)]);
 $ok(str_contains($reglages, 'action="/compte/affichage/"') && str_contains($reglages, 'id="pref-texte-130" name="texte" value="130" data-affichage="texte" checked')
     && str_contains($reglages, 'id="pref-mouvement" name="mouvement" value="1" data-affichage="mouvement" aria-describedby="pref-mouvement-aide" checked')
@@ -127,10 +135,11 @@ $ok(str_contains($reglages, 'action="/compte/affichage/"') && str_contains($regl
 
 MembreAuth::deconnexion();
 $ok(MembreAuth::connexion('noe@exemple.org', $mdp) === 'ok', 'connexion de Noé');
-$ok(str_ends_with($racine($page()), ' data-theme="dark" data-preferences="membre">'), 'membre sans réglages enregistrés : ceux du navigateur (theme.js), envoyés au premier changement');
+$noePage = $page();
+$ok(str_ends_with($racine($noePage), ' data-theme="dark" data-preferences="membre">') && $feuille($noePage), 'membre sans réglages enregistrés : ceux du navigateur (theme.js, preferences.css dès l\'arrivée), envoyés au premier changement');
 MembreAuth::deconnexion();
 $html = $page();
-$ok($racine($html) === '<html lang="fr" data-theme="dark">' && str_contains($html, 'data-affichage-ouvrir') && !str_contains($html, 'data-jeton='), 'visiteur : thème sombre, réglages du navigateur, bouton sans adresse d\'envoi');
+$ok($racine($html) === '<html lang="fr" data-theme="dark">' && str_contains($html, 'data-affichage-ouvrir') && !str_contains($html, 'data-jeton=') && $feuille($html), 'visiteur : thème sombre, réglages du navigateur (preferences.css dès l\'arrivée), bouton sans adresse d\'envoi');
 
 // ---------------------------------------------------------------- export et suppression
 $export = MembreAuth::exporter($camille);
