@@ -83,6 +83,7 @@
       nuee.append(c);
     }
     scene.append(nuee);
+    bruit('confettis', 0.16, 0, 0.95 + 0.1 * Math.random());
     setTimeout(() => nuee.remove(), 1600);
   };
   const projecteur = scene.querySelector('[data-recap-projecteur]');
@@ -225,7 +226,7 @@
       if (p < 1) compteEnCours = requestAnimationFrame(pas);
       else {
         finirComptes();
-        if (ecran.id === 'ecran-heures' && courant === ecrans.indexOf(ecran)) { bruit('sonnette', 0.5); feter(ecran); }
+        if (ecran.id === 'ecran-heures' && courant === ecrans.indexOf(ecran)) { bruit('sonnette', 0.2); feter(ecran); }
         // Le chiffre claque : il dépasse un instant, avec une lueur ambre, puis revient (recap.css, recap__compte--impact).
         actifs.forEach((c) => rejouer(c.boite, 'recap__compte--impact'));
       }
@@ -246,9 +247,9 @@
   // ------------------------------------------------------------ son
   // Coupé au départ (décision du 2026-12-09) : rien ne se charge ni ne joue avant un clic, sur Son ou sur Commencer quand
   // le son a déjà été mis (choix gardé dans le navigateur) ; recap-son.js et les sons arrivent alors. La musique joue
-  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie. Un seul bruitage (revu le 2026-12-10 :
-  // ambiance de vieux film, rien de « jeu vidéo ») : le projecteur qui démarre pendant l'amorce, jamais en mouvement
-  // réduit (pas d'amorce) ; rien aux passages d'écran.
+  // pendant la lecture en plein écran et suit Pause, l'onglet caché et la sortie. Bruitages : le projecteur qui démarre
+  // pendant l'amorce, puis ceux de la mise en scène (REPERES, plus bas) ; jamais en mouvement réduit (aucune animation).
+  // Ambiance de vieux film, rien de « jeu vidéo » (2026-12-10), rien aux passages d'écran sauf le rideau et le flash.
   const CLE_SON = 'kinzo-recap-son';
   let sonVoulu = false;
   try { sonVoulu = localStorage.getItem(CLE_SON) === '1'; } catch { /* stockage refusé : son coupé */ }
@@ -261,34 +262,107 @@
     else if (audioCtx && !audible()) audioCtx.suspend().catch(() => null);
   };
   const bruit = (nom, volume, dans, vitesse) => { if (son && auto && audible()) son.bruit(nom, volume, dans, vitesse); };
-  // Bruitages calés sur la mise en scène (revus le 2026-12-10 : ambiance de guichet et de vieux film, aucun bip) : chaque
-  // billet claque quand il se pose (touche de caisse enregistreuse, un peu plus aiguë à chaque billet : le compte monte),
-  // la sonnette du guichet quand le total d'heures s'affiche et clignote (compter) ; au cimetière, le vent et une cloche
-  // au loin, la cloche quand les tombes ont fini de se lever. Instants lus sur les animations (Web Animations) : en
-  // secondes depuis maintenant, à la part « part » de l'animation d'entrée de l'élément.
-  const instant = (el, nom, part) => {
-    const a = el.getAnimations().find((x) => x.animationName === nom);
+  // Bruitages calés sur la mise en scène (revus le 2026-12-11, retour de l'humain : « des sfx logiques avec ce qu'ils
+  // animent ») : chaque son dit ce que fait l'image, à l'instant où elle le fait. Instants lus sur les animations (Web
+  // Animations) : en secondes depuis maintenant, à la part « part » de l'animation (la première trouvée de « noms »).
+  const instant = (el, noms, part) => {
+    const a = el.getAnimations().find((x) => [].concat(noms).includes(x.animationName));
     if (!a) return null;
     const t = a.effect.getTiming();
     const maintenant = document.timeline.currentTime;
     return ((a.startTime ?? maintenant) + t.delay + part * t.duration - maintenant) / 1000;
   };
-  const bruiter = (e) => {
-    if (!son) return;
-    son.taire();
-    if (e.id === 'ecran-heures') {
-      const billets = [...e.querySelectorAll('.recap-billet')];
-      billets.forEach((b, k) => {
-        const t = instant(b, 'recap-e-tombe', 0.7);
-        if (t !== null) bruit('billet', 0.45, t, 0.9 + 0.4 * k / Math.max(1, billets.length - 1));
+  // Un repère : éléments de l'écran (sel), animation et part où le son tombe, son (ou variantes jouées tour à tour),
+  // volume (relevé au mixage : sous la musique, gain 0,5), vitesse de lecture (plus vite : plus aigu) selon le rang k sur
+  // n et l'élément ; « un » : un élément sur un, « max » : au plus tant d'éléments, « ecart » : secondes ajoutées par rang
+  // (éléments qui arrivent ensemble), « sauf » : écran qui contient ce sélecteur exclu. Volume et vitesse varient un peu
+  // à chaque coup (± 8 % et ± 3 %) : jamais deux coups identiques.
+  const REPERES = [
+    // Compteur : chaque billet qui tombe éclate comme une bulle de savon (pop pop pop), de plus en plus aigu.
+    { sel: '.recap-billet', anim: 'recap-e-tombe', part: 0.7, son: ['bulle-1', 'bulle-2', 'bulle-3', 'bulle-4'], vol: 0.22, vit: (k, n) => 0.92 + 0.38 * k / Math.max(1, n - 1) },
+    // Le grand chiffre qui jaillit : un plop rond, plus grave ; un seul par écran (deux chiffres ensemble dans les cases).
+    { sel: '.recap__grand:not(.recap__grand--long), .recap-niveau__part', anim: ['recap-e-jaillit', 'recap-e-pose'], part: 0.3, son: 'plop', vol: 0.2, vit: () => 0.78, max: 1 },
+    // Affiches qui se posent (mur, bande, éventail, podium, pile, fiche, billet de fin) : une carte posée sur la table.
+    { sel: '.recap-mur > .affiche', anim: 'recap-e-vole', part: 0.75, son: ['carte-1', 'carte-2'], vol: 0.2, vit: (k) => 0.95 + 0.05 * (k % 3) },
+    { sel: '.recap-bande > .affiche', anim: 'recap-e-arrive', part: 0.6, son: ['carte-2', 'carte-1'], vol: 0.18, vit: (k) => 1.05 + 0.05 * k },
+    { sel: '.recap-eventail > .affiche', anim: 'recap-e-deplie', part: 0.45, son: ['carte-1', 'carte-2'], vol: 0.2, vit: (k) => 1.1 + 0.06 * k },
+    { sel: '.recap-podium__place', anim: 'recap-e-arrive', part: 0.6, son: ['carte-1', 'carte-2'], vol: 0.2, vit: (k) => 0.9 + 0.08 * k },
+    { sel: '.recap-note__affiche, .recap-fin__affiche', anim: 'recap-e-pivote', part: 0.85, son: 'carte-1', vol: 0.22, vit: () => 0.9 },
+    { sel: '.recap-pile > .affiche', anim: 'recap-e-tombe', part: 0.7, son: ['carte-1', 'carte-2'], vol: 0.2, vit: (k) => 0.8 + 0.06 * k, ecart: 0.045 },
+    // Notes du podium (et note seule) : un coup de tampon encreur.
+    { sel: '.recap-podium__note, .recap-note .recap__grand', anim: 'recap-e-tampon', part: 0.55, son: 'tampon', vol: 0.3, vit: (k) => 1.04 - 0.04 * k },
+    // Classement : chaque barre glisse comme une feuille sur la table ; mois : chaque barre monte d'un coup de bois, plus
+    // aigu quand elle est plus haute, et la valeur du mois record s'allume (interrupteur).
+    { sel: '.recap-classement__part', anim: 'recap-e-allonge', part: 0, son: 'glisse', vol: 0.18, vit: (k) => 1.25 - 0.08 * k },
+    { sel: '.recap-mois__barre', anim: 'recap-e-pousse', part: 0.25, son: 'bois', vol: 0.17, vit: (k, n, el) => 0.75 + 0.6 * (parseFloat(el.getAttribute('height')) || 0) / 100 },
+    { sel: '.recap-mois__valeur', anim: 'recap-e-allume', part: 0, son: 'interrupteur', vol: 0.3, vit: () => 1.1 },
+    // Plus gros binge : l'horloge tourne, on la remonte.
+    { sel: '.recap-anneau svg', anim: 'recap-e-tourne', part: 0, son: 'remontoir', vol: 0.25, vit: () => 1 },
+    // La salle du pays se remplit : un murmure de public.
+    { sel: '.recap-salle__gradins', anim: ['recap-e-gradins', 'recap-e-gradins-large'], part: 0, son: 'murmure', vol: 0.15, vit: () => 1 },
+    // Loge de l'acteur : les ampoules du miroir s'allument (interrupteur) quand il arrive.
+    { sel: '.recap-portrait', anim: 'recap-e-arrive', part: 0.5, son: 'interrupteur', vol: 0.42, vit: () => 0.95 },
+    // Nom en grand, lettre à lettre : une touche de machine à écrire toutes les trois lettres (pas sous les barres des mois).
+    { sel: '.recap__grand--long .recap__lettre', anim: 'recap-e-lettre', part: 0, son: 'frappe', vol: 0.28, vit: (k) => 0.92 + 0.06 * (k % 4), un: 3, max: 5, sauf: '.recap-mois' },
+    // Équivalences : les livres posés sur l'étagère, le globe qui tourne.
+    { sel: '.recap-livres', anim: 'recap-e-arrive', part: 0.7, son: 'livre', vol: 0.25, vit: () => 1 },
+    { sel: '.recap-globe', anim: 'recap-e-globe', part: 0, son: 'glisse', vol: 0.14, vit: () => 0.75 },
+    // Âme sœur : les deux fauteuils glissent l'un vers l'autre.
+    { sel: '.recap-duo__membre', anim: ['recap-e-gauche', 'recap-e-droite'], part: 0, son: 'glisse', vol: 0.16, vit: (k) => 0.95 + 0.15 * k },
+    // Cimetière : chaque tombe se lève (pierre qui frotte).
+    { sel: '.recap-tombe', anim: 'recap-e-leve', part: 0, son: 'pierre', vol: 0.16, vit: (k) => 0.88 + 0.1 * k },
+    // Billet de fin : le talon qu'on déchire.
+    { sel: '.recap-fin__billet', anim: 'recap-e-arrive', part: 0.35, son: 'dechirure', vol: 0.16, vit: () => 1 },
+  ];
+  // Éléments qui sonnent dans un écran, relevés une fois (à sa préparation, 1,5 s avant son entrée, sinon à son
+  // premier passage) : rien n'est cherché dans la page au passage.
+  const sonores = new Map();
+  const relever = (e) => {
+    if (!sonores.has(e)) {
+      sonores.set(e, {
+        reperes: REPERES.filter((r) => !r.sauf || !e.querySelector(r.sauf))
+          .map((r) => ({ r, els: [...e.querySelectorAll(r.sel)] }))
+          .filter((x) => x.els.length),
+        tombe: e.querySelector('.recap-tombe'),
       });
     }
-    const tombe = e.querySelector('.recap-tombe');
-    const t = tombe ? instant(tombe, 'recap-e-leve', 0) : null;
-    if (t !== null) {
-      bruit('vent', 0.7, t);
-      bruit('glas', 0.35, t + 0.4);
-    }
+    return sonores.get(e);
+  };
+  // Instants lus après l'image du passage (getAnimations relit alors un style déjà calculé, au lieu d'en forcer le
+  // calcul pendant le passage) ; chaque bruitage reste calé sur son animation, qui démarre plus tard (délais, cascades).
+  let aBruiter = 0;
+  const bruiter = (e) => {
+    cancelAnimationFrame(aBruiter);
+    if (!son) return;
+    son.taire();
+    // Entrées qui sont des gestes de salle : le rideau qui s'ouvre (il bouge à 18 % de son animation), le flash de
+    // pellicule (déclic d'obturateur, à l'instant même). Les autres passages d'écran restent muets.
+    if (e.dataset.entree === 'flash') bruit('declic', 0.4, 0);
+    const { reperes, tombe } = relever(e);
+    aBruiter = requestAnimationFrame(() => {
+      if (ecrans[courant] !== e) return;
+      if (e.dataset.entree === 'rideau') {
+        const t = instant(rideau.firstElementChild, 'recap-e-rideau-g', 0.15);
+        if (t !== null) bruit('rideau', 0.25, t, 0.85);
+      }
+      reperes.forEach(({ r, els }) => {
+        let joues = 0;
+        els.forEach((el, k) => {
+          if ((r.un && k % r.un) || (r.max && joues >= r.max)) return;
+          const t = instant(el, r.anim, r.part);
+          if (t === null) return;
+          const nom = Array.isArray(r.son) ? r.son[k % r.son.length] : r.son;
+          bruit(nom, r.vol * (0.92 + 0.16 * Math.random()), t + (r.ecart || 0) * k, r.vit(k, els.length, el) * (0.97 + 0.06 * Math.random()));
+          joues += 1;
+        });
+      });
+      // Cimetière : le vent se lève avec les tombes, la cloche sonne au loin, bas (retour du 2026-12-11 : trop forte).
+      const t = tombe ? instant(tombe, 'recap-e-leve', 0) : null;
+      if (t !== null) {
+        bruit('vent', 0.26, t);
+        bruit('glas', 0.12, t + 0.4);
+      }
+    });
   };
   const chargerSon = () => {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -311,7 +385,7 @@
     son.pret('projecteur').then(() => {
       if (projete || !scene.classList.contains('recap--decompte')) return;
       projete = true;
-      bruit('projecteur', 0.8);
+      bruit('projecteur', 0.6);
     });
   };
 
@@ -474,6 +548,7 @@
     e.classList.add('recap__ecran--pret');
     e.hidden = false;
     elargir(e);
+    if (son) relever(e); // éléments qui sonnent, relevés hors du passage
     const { sur, r, rs } = mesurer(e, k);
     preparations.set(e, {
       cle: cleDe(e),
@@ -613,8 +688,7 @@
     // Fin du Wrapped : la musique s'éteint en fondu (1,5 s) et ne repart pas en boucle ; Lecture depuis le début la relance.
     if (cible === dernier && son) son.eteindre(1.5);
     const t2 = anime ? jouer(e, cible, arriere, point, mesure, visible) : 0;
-    if (anime) bruiter(e);
-    else if (son) son.taire();
+    if (!anime && son) son.taire();
     demarrerBarre(cible);
     appliquer();
     poser(compteur, (cible + 1) + ' / ' + ecrans.length);
@@ -622,7 +696,12 @@
     suiv.disabled = cible === dernier;
     if (annoncer) {
       annonce.textContent = annonces[cible];
-      if (anime) compter(e, t2);
+      if (anime) {
+        compter(e, t2);
+        // Bruitages : le déclic du flash tout de suite, les autres programmés à l'image suivante (bruiter), une fois le
+        // style du passage calculé.
+        bruiter(e);
+      }
       // Adresse : seulement après un geste ou un défilement (un fragment posé au chargement ferait défiler la page). Posée
       // après l'image suivante : Chromium remet la page en forme pour la poser (jusqu'à 70 ms d'un passage d'écran
       // mesurées, processeur ralenti 4 fois) ; une fois l'écran dessiné, il n'y a plus rien à refaire.

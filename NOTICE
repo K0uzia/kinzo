@@ -30,7 +30,8 @@ pas couverts par la GPL.
   pour l'attribution demandée par ses conditions d'utilisation de l'API ; hors licence de ce dépôt.
 - Polices Oswald et Source Sans 3 : SIL Open Font License 1.1, de leurs auteurs respectifs.
 - Sons du Wrapped (public/assets/son/) : hors licence de ce dépôt, chacun sous sa licence Creative Commons, lue sur
-  la page de chaque son le 2026-12-10 ; coupés, fondus et réencodés pour Kinzo (détail dans config/recap.php, sons).
+  la page de chaque son le 2026-12-10 ou le 2026-12-11 ; coupés, fondus et réencodés pour Kinzo (détail dans
+  config/recap.php, sons).
   - musique.mp3 : « Essaouira », par Amine Maxwell, sous Creative Commons Attribution 4.0 International (CC BY 4.0,
     https://creativecommons.org/licenses/by/4.0/). Source d'origine : https://soundcloud.com/aminemaxwell/essaouira ;
     fichier repris de https://archive.org/details/amine-maxwell-essaouira (licence lue sur cette page). Modifié pour
@@ -39,8 +40,6 @@ pas couverts par la GPL.
   - projecteur.mp3 : « 35mm-film-projector-start.mp3 », par imagery2, https://freesound.org/people/imagery2/sounds/458569/,
     versé au domaine public par son auteur sous Creative Commons Zero 1.0
     (https://creativecommons.org/publicdomain/zero/1.0/) ; aperçu MP3 de Freesound, coupé, fondu et réencodé.
-  - billet.mp3 : « Antique Cash Register », par sound_and_fury, https://freesound.org/people/sound_and_fury/sounds/878692/,
-    Creative Commons Zero 1.0 ; aperçu MP3 de Freesound : une seule frappe de touche, filtrée, fondue et réencodée.
   - sonnette.mp3 : « desk bell center.mp3 », par tonmayster, https://freesound.org/people/tonmayster/sounds/685111/,
     Creative Commons Zero 1.0 ; aperçu MP3 de Freesound : un seul coup, aigus adoucis, fondu et réencodé.
   - vent.mp3 : « Halloween - Graveyard At Night Howling Wind.mp3 », par mistersherlock,
@@ -48,6 +47,72 @@ pas couverts par la GPL.
     5,5 s coupées, fondues et réencodées.
   - glas.mp3 : « funeral bell-cloche funèbre.wav », par aoristos, https://freesound.org/people/aoristos/sounds/329324/,
     Creative Commons Zero 1.0 ; aperçu MP3 de Freesound : un seul coup de cloche, filtré, fondu et réencodé.
+  - bulle-1.mp3 : « Soap bubbles pop », par bojan_t95, https://freesound.org/people/bojan_t95/sounds/507006/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,125 à 0,215 s, graves coupés sous 150 Hz, fondus de 4 et 30 ms,
+    niveau harmonisé (+0,2 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - bulle-2.mp3 : « Soap bubbles pop », par bojan_t95, https://freesound.org/people/bojan_t95/sounds/507006/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,54 à 0,62 s, graves coupés sous 150 Hz, fondus de 4 et 30 ms,
+    niveau harmonisé (-3,3 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - bulle-3.mp3 : « Soap bubbles pop », par bojan_t95, https://freesound.org/people/bojan_t95/sounds/507006/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,688 à 0,775 s, graves coupés sous 150 Hz, fondus de 4 et 30 ms,
+    niveau harmonisé (-5,2 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - bulle-4.mp3 : « Soap bubbles pop », par bojan_t95, https://freesound.org/people/bojan_t95/sounds/507006/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,99 à 1,065 s, graves coupés sous 150 Hz, fondus de 4 et 30 ms,
+    niveau harmonisé (+4,4 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - plop.mp3 : « Plop! », par Breviceps, https://freesound.org/people/Breviceps/sounds/447910/, Creative Commons Zero
+    1.0 ; aperçu MP3 de Freesound, de 0 à 0,2 s, graves coupés sous 90 Hz, fondus de 2 et 60 ms, niveau harmonisé
+    (-11,2 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - carte-1.mp3 : « Playing Card Deal Variation 1 », par el_boss, https://freesound.org/people/el_boss/sounds/571577/,
+    Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,24 à 0,47 s, graves coupés sous 120 Hz, aigus coupés
+    au-dessus de 12 kHz, fondus de 5 et 60 ms, niveau harmonisé (-1,4 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - carte-2.mp3 : « Playing Card Deal Variation 2 », par el_boss, https://freesound.org/people/el_boss/sounds/571576/,
+    Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,235 à 0,42 s, graves coupés sous 120 Hz, aigus coupés
+    au-dessus de 12 kHz, fondus de 5 et 60 ms, niveau harmonisé (-2,9 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - glisse.mp3 : « sliding paper on table.wav », par 123jorre456,
+    https://freesound.org/people/123jorre456/sounds/46631/, Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de
+    12,28 à 12,78 s, graves coupés sous 200 Hz, aigus coupés au-dessus de 11 kHz, fondus de 40 et 150 ms, niveau
+    harmonisé (+29,5 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - bois.mp3 : « wood block », par thomasjaunism, https://freesound.org/people/thomasjaunism/sounds/218461/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0 à 0,33 s, graves coupés sous 150 Hz, fondus de 2 et 120 ms,
+    niveau harmonisé (-13,5 dB), mono, MP3 24 kHz à 40 kbit/s.
+  - remontoir.mp3 : « Antique Pocket Watch Ticking and Winding », par apintofmild,
+    https://freesound.org/people/apintofmild/sounds/847217/, Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de
+    75 à 75,62 s, graves coupés sous 300 Hz, aigus coupés au-dessus de 11 kHz, fondus de 10 et 80 ms, niveau harmonisé
+    (+6,8 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - rideau.mp3 : « Curtains Opening or Closing 3 Short.wav », par RutgerMuller,
+    https://freesound.org/people/RutgerMuller/sounds/51139/, Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de
+    0,17 à 0,75 s, graves coupés sous 120 Hz, aigus coupés au-dessus de 7 kHz, fondus de 20 et 200 ms, niveau
+    harmonisé (-3 dB), mono, MP3 24 kHz à 40 kbit/s.
+  - confettis.mp3 : « Confetti Rustle.wav », par KalhanRaina, https://freesound.org/people/KalhanRaina/sounds/416453/,
+    Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,2 à 1,8 s, graves coupés sous 250 Hz, aigus coupés
+    au-dessus de 11 kHz, fondus de 15 et 600 ms, niveau harmonisé (+1,6 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - tampon.mp3 : « traditional stamp.wav », par I.fekry, https://freesound.org/people/I.fekry/sounds/470710/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,48 à 0,95 s, graves coupés sous 60 Hz, aigus coupés au-dessus de
+    9 kHz, fondus de 3 et 150 ms, niveau harmonisé (-10,3 dB), mono, MP3 24 kHz à 40 kbit/s.
+  - frappe.mp3 : « Typewriter snippet 02 », par cabled_mess, https://freesound.org/people/cabled_mess/sounds/360602/,
+    Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0 à 0,12 s, graves coupés sous 200 Hz, fondus de 2 et 40
+    ms, niveau harmonisé (-0,1 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - declic.mp3 : « Old SLR film camera film advance lever and shutter button click », par khenshom,
+    https://freesound.org/people/khenshom/sounds/516486/, Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de 3,76
+    à 4,08 s, graves coupés sous 300 Hz, aigus coupés au-dessus de 12 kHz, fondus de 4 et 60 ms, niveau harmonisé
+    (+0,1 dB), mono, MP3 32 kHz à 48 kbit/s.
+  - interrupteur.mp3 : « light_switch03 », par funkysandwich,
+    https://freesound.org/people/funkysandwich/sounds/870282/, Creative Commons Zero 1.0 ; aperçu MP3 de Freesound, de
+    0,05 à 0,2 s, graves coupés sous 150 Hz, fondus de 3 et 50 ms, niveau harmonisé (+2,5 dB), mono, MP3 32 kHz à 48
+    kbit/s.
+  - livre.mp3 : « Book Drop - 1 », par SpaceJoe, https://freesound.org/people/SpaceJoe/sounds/484897/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 0,29 à 0,75 s, graves coupés sous 60 Hz, aigus coupés au-dessus de
+    9 kHz, fondus de 3 et 150 ms, niveau harmonisé (-16,8 dB), mono, MP3 24 kHz à 40 kbit/s.
+  - pierre.mp3 : « Stone Sliding », par qubodup, https://freesound.org/people/qubodup/sounds/743262/, Creative Commons
+    Zero 1.0 ; aperçu MP3 de Freesound, de 0 à 0,39 s, graves coupés sous 120 Hz, aigus coupés au-dessus de 9 kHz,
+    fondus de 20 et 90 ms, niveau harmonisé (-4,3 dB), mono, MP3 24 kHz à 40 kbit/s.
+  - murmure.mp3 : « Murmur 1.wav », par jayfrosting, https://freesound.org/people/jayfrosting/sounds/333395/, Creative
+    Commons Zero 1.0 ; aperçu MP3 de Freesound, de 1 à 3 s, graves coupés sous 150 Hz, aigus coupés au-dessus de 7
+    kHz, fondus de 350 et 700 ms, niveau harmonisé (+13,2 dB), mono, MP3 24 kHz à 40 kbit/s.
+  - dechirure.mp3 : « Tearing paper - 1 », par Valerie-Vivegnis,
+    https://freesound.org/people/Valerie-Vivegnis/sounds/759317/, Creative Commons Zero 1.0 ; aperçu MP3 de Freesound,
+    de 1,25 à 1,58 s, graves coupés sous 200 Hz, aigus coupés au-dessus de 12 kHz, fondus de 4 et 80 ms, niveau
+    harmonisé (-5,9 dB), mono, MP3 32 kHz à 48 kbit/s.
 - Table de correspondance des anime : AnimeAPI (https://github.com/nattadasu/animeApi), par nattadasu, compilée
   notamment à partir d'Anime Offline Database (manami-project) ; données sous Open Database License 1.0
   (https://opendatacommons.org/licenses/odbl/1-0/) et Database Contents License 1.0. Elle n'est pas stockée dans ce

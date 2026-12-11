@@ -333,12 +333,29 @@ $fichiers = json_decode(html_entity_decode($m[1] ?? '{}', ENT_QUOTES), true);
 $sons = (array) config('recap.sons');
 $notice = (string) file_get_contents(dirname(__DIR__) . '/NOTICE');
 $credits = (string) file_get_contents(dirname(__DIR__) . '/templates/legal/credits.php');
-$ok(is_array($fichiers) && array_keys($fichiers) === ['musique', 'projecteur', 'billet', 'sonnette', 'vent', 'glas'] && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
+$ok(is_array($fichiers) && array_keys($fichiers) === ['musique', 'projecteur', 'sonnette', 'vent', 'glas', 'bulle-1', 'bulle-2', 'bulle-3', 'bulle-4', 'plop', 'carte-1', 'carte-2', 'glisse', 'bois', 'remontoir', 'rideau', 'confettis', 'tampon', 'frappe', 'declic', 'interrupteur', 'livre', 'pierre', 'murmure', 'dechirure'] && array_filter($sons, static fn (array $s): bool => !is_file(dirname(__DIR__) . '/public' . $s['fichier'])
     || filesize(dirname(__DIR__) . '/public' . $s['fichier']) > (str_ends_with($s['fichier'], '/musique.mp3') ? 600 : 50) * 1024 || !in_array($s['licence'], ['CC0 1.0', 'CC BY 4.0'], true) || !str_starts_with((string) ($s['licence_url'] ?? ''), 'https://creativecommons.org/')
     || !str_starts_with($s['source'], 'https://') || ($s['source_nom'] ?? '') === '' || $s['titre'] === '' || $s['auteur'] === '' || $s['modif'] === ''
     || !str_contains($notice, basename($s['fichier'])) || !str_contains($notice, $s['source']) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $s['lu_le']) !== 1) === []
-    && str_contains($credits, "config('recap.sons'"), 'son : la musique, le projecteur, la touche de caisse, la sonnette, le vent et la cloche (revus le 2026-12-10), présents, musique sous 600 Ko et bruitages sous 50 Ko, CC0 ou CC BY avec lien de licence, titre, auteur, source et modifications, date de lecture, cités dans NOTICE et sur /credits/');
-$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758|CHallSmith|870811|Silent Film/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3', 'billet.mp3', 'sonnette.mp3', 'vent.mp3', 'glas.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh ni ancien projecteur, aucun fichier son en trop');
+    && str_contains($credits, "config('recap.sons'"), 'son : la musique, le projecteur, la sonnette, le vent, la cloche et les bruitages de la mise en scène (revus le 2026-12-11), présents, musique sous 600 Ko et bruitages sous 50 Ko, CC0 ou CC BY avec lien de licence, titre, auteur, source et modifications, date de lecture, cités dans NOTICE et sur /credits/');
+$ok(!preg_match('/Qvantor|Chime|Achievement|Whoosh|Wide Open|Macak|253758|CHallSmith|870811|Silent Film/i', $notice . json_encode($sons)) && array_diff(array_map('basename', glob(dirname(__DIR__) . '/public/assets/son/*') ?: []), ['musique.mp3', 'projecteur.mp3', 'sonnette.mp3', 'vent.mp3', 'glas.mp3', 'bulle-1.mp3', 'bulle-2.mp3', 'bulle-3.mp3', 'bulle-4.mp3', 'plop.mp3', 'carte-1.mp3', 'carte-2.mp3', 'glisse.mp3', 'bois.mp3', 'remontoir.mp3', 'rideau.mp3', 'confettis.mp3', 'tampon.mp3', 'frappe.mp3', 'declic.mp3', 'interrupteur.mp3', 'livre.mp3', 'pierre.mp3', 'murmure.mp3', 'dechirure.mp3']) === [], 'son : plus aucun carillon, « succès », whoosh, caisse enregistreuse ni ancien projecteur, aucun fichier son en trop');
+// Bruitages (revus le 2026-12-11) : chaque son que recap.js joue existe dans config/recap.php (sons) ; plus de caisse
+// enregistreuse ; la sonnette et la cloche restent basses (retour de l'humain : « la clochette trop fort »).
+$js = (string) file_get_contents(dirname(__DIR__) . '/public/assets/js/recap.js');
+preg_match_all("/bruit\\('([a-z0-9-]+)'|son: (?:'([a-z0-9-]+)'|\\[([^\\]]+)\\])/", $js, $appels, PREG_SET_ORDER);
+$joues = [];
+foreach ($appels as $a) {
+    foreach (array_filter([$a[1] ?? '', $a[2] ?? '']) as $n) {
+        $joues[] = $n;
+    }
+    if (($a[3] ?? '') !== '') {
+        preg_match_all("/'([a-z0-9-]+)'/", $a[3], $v);
+        array_push($joues, ...$v[1]);
+    }
+}
+$ok(count($joues) >= 20 && array_diff(array_unique($joues), array_keys($sons)) === [] && !str_contains($js, "'billet'") && !str_contains(json_encode($sons), 'Cash Register')
+    && preg_match("/bruit\\('sonnette', 0\\.(\\d+)/", $js, $sn) === 1 && (float) ('0.' . $sn[1]) <= 0.25 && preg_match("/bruit\\('glas', 0\\.(\\d+)/", $js, $gl) === 1 && (float) ('0.' . $gl[1]) <= 0.15,
+    'son : chaque bruitage joué par recap.js est déclaré (config/recap.php), plus de caisse enregistreuse, sonnette et cloche basses');
 $ok(($sons['musique']['titre'] ?? '') === 'Essaouira' && ($sons['musique']['auteur'] ?? '') === 'Amine Maxwell' && ($sons['musique']['licence'] ?? '') === 'CC BY 4.0'
     && ($sons['musique']['source'] ?? '') === 'https://archive.org/details/amine-maxwell-essaouira' && ($sons['musique']['origine'] ?? '') === 'https://soundcloud.com/aminemaxwell/essaouira'
     && str_contains($notice, 'https://soundcloud.com/aminemaxwell/essaouira') && str_contains($notice, 'https://creativecommons.org/licenses/by/4.0/') && str_contains($notice, 'Amine Maxwell')
