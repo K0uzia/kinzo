@@ -219,12 +219,15 @@
 .graphe--entree .stats-colonnes__v { animation: stats-pousse 800ms var(--ease-ressort) calc(150ms + var(--delai, 0ms)) backwards; }
 @keyframes stats-allonge { from { transform: scaleX(0); } }
 @keyframes stats-pousse { from { transform: scaleY(0); } }
-/* Billet du haut (moment fort) : posé comme un ticket qu'on tend, le talon détaché glisse à sa place juste après. */
+/* Billet du haut (moment fort) : posé comme un ticket qu'on tend, le talon détaché glisse à sa place juste après. Le
+   billet entre par son seul mouvement, sans fondu : ses textes gardent leur contraste à chaque image (le fondu de 15 %
+   à 100 %, joué en 0,1 s au début du ressort, les faisait passer sous 4,5:1, relevé par axe ; même à 85 %, le
+   sur-titre ambre du thème clair restait à 3,9:1). */
 @media (prefers-reduced-motion: no-preference) {
   .stats > .stats-billet { animation: stats-billet 760ms var(--ease-ressort) backwards; }
   .stats-billet__talon { animation: stats-talon 700ms var(--ease) 220ms backwards; }
 }
-@keyframes stats-billet { from { opacity: 0.15; transform: translateY(1.5rem) rotate(-1.5deg); } }
+@keyframes stats-billet { from { transform: translateY(1.5rem) rotate(-1.5deg); } }
 @keyframes stats-talon { from { opacity: 0; transform: translateX(1.5rem) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) {
   .graphe--attente rect { opacity: 1; transform: none; }
