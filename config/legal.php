@@ -82,10 +82,10 @@ return [
         // Niveau prouvé par l'audit seulement (skill web-a11y-audit), jamais un niveau visé : null tant que le passage avec
         // un lecteur d'écran n'est pas fait.
         'niveau' => null,
-        'date_audit' => '2026-12-05',
-        'methode' => 'analyse automatique axe-core de chaque page dans les deux thèmes, fenêtres ouvertes comprises ; passe complète au clavier dans les deux sens ; largeur de 320 px, zoom du texte à 200 % ; mouvement réduit ; contrastes mesurés au pixel sur les images ; essais dans Chromium, Firefox et WebKit. Les défauts trouvés ont été corrigés puis mesurés de nouveau le même jour',
+        'date_audit' => '2026-12-11',
+        'methode' => 'audit des lecteurs d\'écran fait aux outils, en relisant page par page ce que le navigateur leur transmet (arbre d\'accessibilité : noms des boutons et des liens, titres, repères, annonces des zones qui se mettent à jour), avec l\'analyse automatique axe-core, une passe au clavier, une largeur de 320 px et le texte agrandi à 200 %, dans Chromium et Firefox. Il suit l\'audit du 5 décembre 2026 (axe-core dans les deux thèmes, contrastes mesurés au pixel, mouvement réduit, essais aussi dans WebKit). Les défauts trouvés ont été corrigés puis vérifiés de nouveau',
         'non_conformites' => [
-            'Le site n\'a pas encore été essayé avec un lecteur d\'écran (NVDA, VoiceOver) : c\'est la dernière étape avant d\'annoncer un niveau.',
+            'Le site n\'a pas encore été essayé avec un vrai lecteur d\'écran (NVDA, VoiceOver) : l\'audit du 11 décembre 2026 a lu ce que le navigateur leur transmet, pas ce qu\'ils disent vraiment. C\'est la dernière étape avant d\'annoncer un niveau.',
             'Sur un écran de 320 px de large avec le texte agrandi à 200 %, au-delà de ce que demande WCAG 2.2, la recherche, la liste des épisodes d\'une série, tes stats et les réglages défilent encore un peu de côté, et les libellés des onglets du bas se chevauchent.',
             'Le site n\'a pas encore été essayé dans Safari sur un vrai iPhone ou Mac, seulement avec son moteur (WebKit) sur un ordinateur Windows.',
         ],
