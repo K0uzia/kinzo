@@ -32,6 +32,8 @@ Seuls l'accueil public et les pages légales sont indexés ; le reste est réser
 
 Les données personnelles se limitent à l'e-mail, au pseudo, à un avatar dessiné (aucune photo), à l'historique, aux notes, aux avis et aux amitiés. L'inscription demande d'avoir 15 ans ou plus. Un compte inactif 3 ans est supprimé (avertissement 30 jours avant), les journaux techniques après 6 mois. Hors du projet : diffusion de vidéos, plateformes où regarder, critiques longues, fil public, application native, publicité, abonnement, revente de données.
 
+Un tableau de bord d'administration, réservé à l'éditeur (son compte, protégé par un second facteur), montre si les e-mails partent, si les tâches planifiées et les sauvegardes se font, réunit la modération des signalements et garde un journal de ses actions ; il ne montre jamais l'historique d'un membre ni son adresse e-mail en entier. Il est livré avant l'envoi réel des e-mails.
+
 ## Hébergement
 
 Kinzo est hébergé sur le serveur Linux de l'éditeur, sauvegardé chaque jour (copies gardées 30 jours), joint par un tunnel Cloudflare qui assure le HTTPS sans ouvrir de port. Les e-mails partent de kinzo@kouzia.com ; l'éditeur met en ligne d'après une procédure de Kouzia.

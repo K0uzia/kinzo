@@ -43,7 +43,7 @@ Les règles `web-*` et `00-organisation` s'appliquent. Ce fichier ne contient qu
 
 ## Périmètre
 
-- **Dans** : fonctions F1 à F40 du cahier des charges, livrées par versions. Premier lot : V0 (F1 à F10, F21, F26 à F29, F31, F33 à F35), confirmé le 2026-12-03 ; V1 à V3 suivent le même cycle.
+- **Dans** : fonctions F1 à F40 du cahier des charges, livrées par versions. Tableau de bord d'administration (ajout au cahier des charges, décision du 2026-12-11). Premier lot : V0 (F1 à F10, F21, F26 à F29, F31, F33 à F35), confirmé le 2026-12-03 ; V1 à V3 suivent le même cycle.
 - **Hors** (cahier des charges) : diffusion de vidéos, « où regarder », critiques longues, fil public, application native, publicité, revente de données.
 
 ## Arborescence
@@ -80,6 +80,14 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Favoris d'un profil (« Mes favoris » chez soi) | `/@pseudo/favoris/` | sans objet (selon visibilité, noindex) | `/favoris/` (301 vers ceux du membre connecté) |
 | Pas de réseau (appli installée) | `/hors-ligne/` | sans objet (noindex) | sans objet |
 | Signalements | `/admin/signalements/` | sans objet (administrateur, noindex) | sans objet |
+| Administration | `/admin/` | sans objet (administrateur, noindex) | sans objet |
+| Code d'accès de l'administration | `/admin/code/` | sans objet (administrateur, noindex) | sans objet |
+| E-mails (administration) | `/admin/e-mails/` | sans objet (administrateur, noindex) | sans objet |
+| Système (administration) | `/admin/systeme/` | sans objet (administrateur, noindex) | sans objet |
+| Journal de l'administration | `/admin/journal/` | sans objet (administrateur, noindex) | sans objet |
+| Sécurité de l'administration | `/admin/securite/` | sans objet (administrateur, noindex) | sans objet |
+| Membres (administration) | `/admin/membres/` | sans objet (administrateur, noindex) | sans objet |
+| Un membre (administration) | `/admin/membres/:pseudo/` | sans objet (administrateur, noindex) | sans objet |
 | Défis | `/defis/` | sans objet | sans objet |
 | Un défi | `/defis/:slug/` | sans objet | sans objet |
 | Mentions légales | `/mentions/` | indexable | sans objet |
@@ -189,6 +197,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-08 | Modération : signalements traités gardés 6 mois après la décision, journal des décisions (identifiants seulement, ajout seul) gardé 1 an, purge par `scripts/cron.php` | réponse de l'humain (« 6 mois et 1 an ») ; délai de contestation de 6 mois (DSA art. 20) |
 | 2026-12-08 | Validation 4 bis : PV de recette V1, V2 et V3 validés par Alexandre Kouziaeff, avec leurs réserves | accord écrit de l'humain (« 5. ok »), enregistré par `make valider` |
 | 2026-12-11 | Page `/explorer/` nommée « Listes des membres » (onglet de Découvrir), confirmée ; remplace « nom à confirmer par l'humain » de la décision du 2026-12-08 | réponse de l'humain (« 5 oui ») |
+| 2026-12-11 | Tableau de bord d'administration ajouté au cahier des charges : `/admin/`, `/admin/code/`, `/admin/e-mails/`, `/admin/systeme/`, `/admin/journal/`, `/admin/securite/` avant l'envoi réel des e-mails, `/admin/membres/` ensuite (recherche, renvoi du lien de confirmation, lien de nouveau mot de passe, suppression sur demande écrite, jamais d'adresse en clair ni d'historique), messagerie IMAP plus tard ; administrateur seul (l'humain, son compte membre), second facteur TOTP avec 10 codes de secours (remise à zéro en ligne de commande), zone d'administration fermée après 15 min d'inactivité et 1 h au plus (avertissement 2 min avant), journal des actions en ajout seul gardé un an (identifiants seulement, confidentialité complétée), e-mails abandonnés effacés à 30 jours, relance une fois par message si son lien est encore valable, e-mail d'essai vers l'adresse de l'administrateur seulement, plafond d'envoi réglable (50 par heure en attendant la limite réelle), résumé par e-mail une fois par jour au plus et seulement s'il y a une alerte, SPF, DKIM et DMARC vérifiés en lecture seule depuis Système, « Administration » à la place de « Signalements » dans le menu du compte avec le nombre d'alertes ; gabarit du site ; envoi SMTP branché comme pour l'ERP Kouzia | réponses de l'humain aux questions de `docs/maquettes/admin/README.md` (« tout recommandé », « pour le smtp on fera comme pour l'ERP Kouzia ») |
 
 ## Modèle à respecter
 
@@ -227,6 +236,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 7 | Mise en ligne de la V0 | dossier de livraison | procédure `web-release` | reportée (2026-12-06), procédure prête |
 | 8 | Usage seul pendant un mois | notes d'usage | rapport hebdo | reporté avec l'étape 7 |
 | 9 | V1, V2, V3 | même cycle, étapes 5 à 7 | idem | V1 intégrée en local (commit du 2026-12-07) ; V2 livrée en local (2026-12-07) ; V3 intégrée en local (commits du 2026-12-08), à montrer à l'humain ; recettes V1, V2, V3 validées le 2026-12-08 (avec réserves) |
+| 10 | Tableau de bord d'administration | maquette `docs/maquettes/admin/` validée, puis code et tests | `make verify` vert | proposition validée le 2026-12-11, intégration en cours |
 
 ## À fournir
 
@@ -237,6 +247,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Sauvegarde planifiée du CT du hub dans Proxmox vers un autre stockage, chaque jour après 3 h 30 | l'humain | avant l'étape 7 | étape 7 |
 | Clés `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (créées par `make vapid`, affichées une fois) saisies dans le hub, jamais dans le chat ; `/sw.js` et `/manifest.json` sans cache long dans le bloc nginx | l'humain | avant la mise en ligne de la V3 | notifications |
 | Vérification de kinzo.kouzia.com dans Google Search Console et Bing Webmaster Tools (par DNS), envoi du sitemap | l'humain | après l'étape 7 | rien |
+| Limite d'envoi par heure et par jour de la messagerie de kouzia.com ; ouverture de la sortie SMTP (465 ou 587) du serveur du hub ; SPF, DKIM et DMARC de kouzia.com | l'humain | avant l'envoi réel | envoi réel des e-mails |
 
 ## Règles propres au projet
 
