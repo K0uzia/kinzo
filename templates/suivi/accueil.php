@@ -77,7 +77,7 @@ ob_start();
     'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true, 'classe' => 'heros-reprendre__coche',
     'champs' => ['media' => 'serie', 'id' => (int) $o['tmdb_id'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
     'bouton' => 'bouton-vu heros-reprendre__vu',
-    'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e((string) $o['titre'] . ' ' . $s['code']) . '</span>',
+    'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e(Format::titrePrecis((string) $o['titre'], (string) $o['type'], isset($o['annee']) ? (int) $o['annee'] : null) . ' ' . $s['code']) . '</span>',
 ]) ?>
 </div>
 <?php endif ?>
@@ -164,7 +164,7 @@ $accroche = (string) ob_get_clean();
     'champs' => ['media' => 'serie', 'id' => (int) $o['tmdb_id'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
     // Un seul bouton plein « Vu » sur la page : celui du haut (« Reprendre ») ; ceux d'« À cocher » à contour.
     'bouton' => 'bouton-secondaire reprise__vu',
-    'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e((string) $o['titre'] . ' ' . $s['code']) . '</span>',
+    'contenu' => $iconeCoche . 'Vu<span class="sr"' . $champ('nom') . '> : ' . e(Format::titrePrecis((string) $o['titre'], (string) $o['type'], isset($o['annee']) ? (int) $o['annee'] : null) . ' ' . $s['code']) . '</span>',
 ]) ?>
       </div>
     </li>

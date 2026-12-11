@@ -25,6 +25,7 @@ use App\Core\View;
 use App\Defis\Defis;
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
+use App\Oeuvres\Format;
 
 $d = $defi;
 $p = $progression;
@@ -256,7 +257,7 @@ $vignette = static function (array $o, string $sous, bool $compte = false) use (
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'defi-cocher__formulaire',
     'champs' => ['media' => (string) $t['media'], 'id' => (int) $t['tmdb_id'], 'portee' => $serie ? 'serie' : 'film'],
     'bouton' => 'bouton-secondaire defi-cocher__vu',
-    'etiquette' => 'Cocher ' . $nom . ($serie ? ' comme vue en entier' : ' comme vu'),
+    'etiquette' => 'Cocher ' . Format::titrePrecis($nom, $type, $t['annee'] !== null ? (int) $t['annee'] : null) . ($serie ? ' comme vue en entier' : ' comme vu'),
     'confirmer' => $serie ? 'Cocher toute la série ?' : null,
     'contenu' => $iconeCoche . '<span>Vu</span>',
 ]) ?>

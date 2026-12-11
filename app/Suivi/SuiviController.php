@@ -326,14 +326,15 @@ final class SuiviController
         $cible = Geste::cible($action, $_POST, self::champ($_POST, 'suivant') === '1', self::champ($_POST, 'lieu'));
         $noter = $d !== null && $d['media'] === 'film' && empty($d['retire']) ? self::noter($membre, $d['tmdb']) : null;
         $message = (string) $r['message'] . ($noter !== null ? ' Tu lui mets combien ?' : '');
+        $contexte = is_string($r['contexte'] ?? null) ? $r['contexte'] : null;
         if ($json && $d !== null) {
             // Sans rechargement : suivi.js pose la phrase et « Annuler » à côté du bouton ; rien n'est gardé pour la page suivante.
             // relire : l'état renvoyé ne suffit pas à une page à zones (statut changé), qui relit ses zones (zones.js).
             $annuler = ['url' => self::ANNULER, 'token' => (string) $r['jeton'], 'back' => $retour, 'cible' => $cible ?? ''];
-            json_response(['ok' => true, 'message' => $message, 'annuler' => $annuler, 'noter' => $noter, 'etat' => self::etat($membre, $d), 'relire' => !empty($r['recharger'])]);
+            json_response(['ok' => true, 'message' => $message, 'contexte' => $contexte, 'annuler' => $annuler, 'noter' => $noter, 'etat' => self::etat($membre, $d), 'relire' => !empty($r['recharger'])]);
         }
         if ($cible !== null) {
-            Geste::retenir($cible, $message, (string) $r['jeton'], $retour, $noter);
+            Geste::retenir($cible, $message, (string) $r['jeton'], $retour, $noter, $contexte);
         } else {
             Session::flash((string) $r['message'], 'succes');
         }
@@ -396,7 +397,7 @@ final class SuiviController
                 'code' => $s['code'],
                 'titre' => $s['titre'] ?? '',
                 'duree' => Format::duree($s['duree']),
-                'nom' => ' : ' . $oeuvre['titre'] . ' ' . $s['code'],
+                'nom' => ' : ' . Format::titrePrecis((string) $oeuvre['titre'], (string) $oeuvre['type'], isset($oeuvre['annee']) ? (int) $oeuvre['annee'] : null) . ' ' . $s['code'],
             ],
             'semaine' => self::semaine($membre),
         ];

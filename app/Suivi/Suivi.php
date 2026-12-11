@@ -325,7 +325,10 @@ final class Suivi
                     $fin = $titre . ' : vue en entier' . ($passage > 1 ? ' (' . $passage . ' fois).' : '.');
                     $message = $d['portee'] === 'serie' ? $fin : $message . ' ' . $fin;
                 }
-                return ['message' => $message, 'recharger' => $d['portee'] !== 'episode' || $etat['complet']];
+                // Épisode ou saison : la phrase affichée ne redit pas la série (elle est à côté) ; lue seule par un lecteur
+                // d'écran, elle la nomme (contexte, texte masqué).
+                $contexte = in_array($d['portee'], ['episode', 'saison'], true) && !$etat['complet'] ? $titre : null;
+                return ['message' => $message, 'contexte' => $contexte, 'recharger' => $d['portee'] !== 'episode' || $etat['complet']];
             });
         } catch (Confirmer $c) {
             return ['etat' => 'confirmer', 'question' => $c->getMessage(), 'bouton' => $c->bouton, 'texte' => $c->texte, 'retirer' => $c->retirer, 'oeuvre' => $oeuvre];
@@ -407,7 +410,7 @@ final class Suivi
                 'episode' => self::code((int) $d['saison'], (int) $d['episode']) . ' décoché.',
                 'saison' => ($d['saison'] === 0 ? 'Épisodes spéciaux décochés' : 'Saison ' . $d['saison'] . ' décochée') . ' (' . $n . ($n > 1 ? ' épisodes).' : ' épisode).'),
                 default => $titre . ' : tout décoché (' . $n . ($n > 1 ? ' épisodes).' : ' épisode).'),
-            }, 'recharger' => true];
+            }, 'contexte' => $d['portee'] === 'serie' ? null : $titre, 'recharger' => true];
         });
     }
 

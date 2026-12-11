@@ -18,6 +18,7 @@ use App\Listes\Listes;
 use App\Listes\ListesController;
 use App\Oeuvres\Affiches;
 use App\Oeuvres\Catalogue;
+use App\Oeuvres\Format;
 
 $slug = (string) $liste['slug'];
 $types = ['film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
@@ -68,11 +69,13 @@ $phrasePalier = static fn (array $p): string => $p['prochain'] === null
     $langue = Catalogue::langueTitre($nom, $t['langue']);
     $image = Affiches::attributs('oeuvre', (int) $t['id'], ['a185', 'a342', 'a500'], $t['affiche'], $sizes);
     $serie = $t['media'] === 'serie';
+    // Nom du bouton : titre, type et année (deux titres homonymes de la liste restent distincts ; listes.js le reprend).
+    $precis = Format::titrePrecis($nom, $type, $t['annee']);
     $etiquette = $etat['vu']
-        ? $nom . ', vu. Cocher un nouveau visionnage'
-        : 'Cocher ' . $nom . ($serie ? ' comme vue en entier' : ' comme vu');
+        ? $precis . ', vu. Cocher un nouveau visionnage'
+        : 'Cocher ' . $precis . ($serie ? ' comme vue en entier' : ' comme vu');
 ?>
-    <li class="liste-titre<?= $etat['vu'] ? ' liste-titre--vu' : '' ?>" value="<?= (int) $t['rang'] ?>" data-listes-titre="<?= e($cle) ?>">
+    <li class="liste-titre<?= $etat['vu'] ? ' liste-titre--vu' : '' ?>" value="<?= (int) $t['rang'] ?>" data-listes-titre="<?= e($cle) ?>" data-listes-nom="<?= e($precis) ?>">
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'liste-titre__formulaire',
     'champs' => ['media' => (string) $t['media'], 'id' => (int) $t['tmdb_id'], 'portee' => $serie ? 'serie' : 'film'],

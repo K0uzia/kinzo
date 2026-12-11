@@ -59,7 +59,7 @@ $colonnes = static function (array $points, string $classe = '') use ($pc): void
   <section class="stats-billet<?= $m === 0 ? ' stats-billet--vide' : '' ?>" aria-labelledby="t-billet">
     <div class="stats-billet__principal">
       <div class="stats-billet__chiffre">
-      <h2 class="stats-billet__sur" id="t-billet"><?= $jamais ? 'Ton compteur' : e(Stats::PERIODES[$periode]) ?><span class="sr">, ton temps devant l'écran</span></h2>
+      <h2 class="stats-billet__sur" id="t-billet"><?= $jamais ? 'Ton compteur' : e(Stats::PERIODES[$periode]) ?><span class="sr"> : ton temps devant l'écran</span></h2>
       <p class="stats-billet__temps"><?php if ($m < 60): ?><span class="stats-billet__nombre"><?= $m ?></span><span class="stats-billet__unite"><?= $m > 0 ? "\u{00A0}min" : "\u{00A0}h" ?></span><?php else: ?><span class="stats-billet__nombre" data-monte="100"><?= intdiv($m, 60) ?></span><span class="stats-billet__unite">&nbsp;h</span><?php if ($m % 60 > 0): ?><span class="stats-billet__nombre stats-billet__nombre--minutes">&nbsp;<?= sprintf('%02d', $m % 60) ?></span><?php endif ?><?php endif ?> <span class="stats-billet__legende">devant l'écran</span></p>
       </div>
       <div class="stats-billet__suite">

@@ -191,8 +191,11 @@
     tous('[data-geste]').forEach((el) => el.remove());
   }
 
-  /** Phrase du geste et « Annuler » posés juste après le formulaire utilisé : vrai formulaire POST (rechargement). */
-  function poserGeste(form, message, annuler, jetonCsrf, noter) {
+  /**
+   * Phrase du geste et « Annuler » posés juste après le formulaire utilisé : vrai formulaire POST (rechargement).
+   * contexte : titre de la série d'un épisode ou d'une saison, lu avant la phrase (texte masqué, App\Suivi\Geste).
+   */
+  function poserGeste(form, message, annuler, jetonCsrf, noter, contexte) {
     oublierGestes();
     const bloc = document.createElement(annuler ? 'form' : 'p');
     bloc.className = annuler ? 'geste' : 'geste geste--erreur';
@@ -200,7 +203,13 @@
     const phrase = document.createElement('span');
     phrase.className = 'geste__texte';
     phrase.id = 'geste-texte';
-    phrase.textContent = message;
+    if (contexte) {
+      const titre = document.createElement('span');
+      titre.className = 'sr';
+      titre.textContent = contexte + ' : ';
+      phrase.append(titre);
+    }
+    phrase.append(message);
     bloc.append(phrase);
     if (noter) {
       // P10 : « Noter » vers la note de la fiche (App\Suivi\Geste, même lien sans JavaScript).
@@ -233,7 +242,7 @@
       bloc.append(' ', bouton);
     }
     form.after(bloc);
-    annoncer(message);
+    annoncer(contexte ? contexte + ' : ' + message : message);
     return bloc;
   }
 
@@ -421,7 +430,7 @@
     // sous l'état, là où la page relue la gardera (zones.js), sans saut. « Tout cocher la série » : juste après lui, comme
     // dans la page relue après ce qui prend sa place, à sa hauteur (data-phrase-apres="serie").
     const lieu = (reponse.etat.complet === true && form.closest('[data-phrase-bloc]') && !(form.elements.portee && form.elements.portee.value === 'serie') && document.querySelector('[data-phrase-apres]')) || form;
-    const geste = poserGeste(lieu, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter);
+    const geste = poserGeste(lieu, reponse.message, reponse.annuler, form.elements._csrf ? form.elements._csrf.value : '', reponse.noter, typeof reponse.contexte === 'string' ? reponse.contexte : '');
     // Titre maintenant dans la liste : « Ajouter à Ma liste » (recherche, accueil) cède la place à « Dans Ma liste »,
     // posé caché juste avant (confirmation sur le bouton lui-même, décision du 2026-12-08) ; série finie : « Tout vu »
     // se cache. Le focus passe au lien « Dans Ma liste », sinon à la phrase.

@@ -55,7 +55,7 @@ $coche = static function (array $t, string $classe) use ($retour, $iconeCoche): 
     'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true,
     'champs' => ['media' => 'serie', 'id' => (int) $t['tmdb'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
     'bouton' => 'bouton-secondaire liste-vu',
-    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cle) . '"> : ' . e($nomTitre . ' ' . $s['code']) . '</span>',
+    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cle) . '"> : ' . e(($t['titre'] !== null ? Format::titrePrecis($nomTitre, (string) $t['type'], $t['annee']) : $nomTitre) . ' ' . $s['code']) . '</span>',
 ]) ?>
     </div>
 <?php

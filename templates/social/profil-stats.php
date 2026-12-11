@@ -73,7 +73,7 @@ $barres = static function (array $valeurs, callable $classe): void {
 <?php if ($communs !== []): ?>
   <section class="profil-stats__communs" aria-labelledby="t-communs">
     <div class="titre-ligne" data-apparition>
-      <h2 id="t-communs">Vos titres en commun <span class="profil-compte"><?= count($communs) ?></span></h2>
+      <h2 id="t-communs">Vos titres en commun <span class="profil-compte"><span class="sr">: </span><?= count($communs) ?></span></h2>
 <?php if ($relation === 'amis'): ?>
       <a class="lien-fleche" href="/@<?= e($p) ?>/vs/">Comparer<span class="sr"> avec <?= e($p) ?></span><?php partial('icone', ['nom' => 'chevron']) ?></a>
 <?php endif ?>

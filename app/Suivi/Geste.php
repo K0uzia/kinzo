@@ -24,7 +24,7 @@ final class Geste
     private const CIBLE = '/^(film|serie):[1-9][0-9]{0,9}\|((vu|retirer):(film|serie|saison:[0-9]{1,4}|episode:[0-9]{1,4}:[0-9]{1,4})|statut|revoir|note)\|[01]\|[a-z]{0,12}$/';
 
     private static bool $lu = false;
-    /** @var ?array{message: string, cible: string, jeton: ?string, retour: string, lien: ?array{href: string, texte: string, detail: string}} */
+    /** @var ?array{message: string, cible: string, jeton: ?string, retour: string, lien: ?array{href: string, texte: string, detail: string}, contexte?: ?string} */
     private static ?array $courant = null;
     /** @var list<array{poids: int, focus: bool}> */
     private static array $marques = [];
@@ -55,15 +55,16 @@ final class Geste
     /**
      * Retient le geste pour la page suivante ; remplace le précédent. $jeton null : simple confirmation (« Annulé. »).
      * $lien : suite proposée dans la phrase (P10 : « Noter » après un film vu, « Écrire ton avis » après la note).
+     * $contexte : titre de la série d'un épisode ou d'une saison, lu avant la phrase par un lecteur d'écran (texte masqué).
      * @param ?array{href: string, texte: string, detail: string} $lien
      */
-    public static function retenir(string $cible, string $message, ?string $jeton, string $retour, ?array $lien = null): void
+    public static function retenir(string $cible, string $message, ?string $jeton, string $retour, ?array $lien = null, ?string $contexte = null): void
     {
         if (preg_match(self::CIBLE, $cible) !== 1) {
             return;
         }
         Session::start();
-        $_SESSION['geste'] = ['message' => $message, 'cible' => $cible, 'jeton' => $jeton, 'retour' => $retour, 'lien' => $lien];
+        $_SESSION['geste'] = ['message' => $message, 'cible' => $cible, 'jeton' => $jeton, 'retour' => $retour, 'lien' => $lien, 'contexte' => $contexte];
     }
 
     /** Cible postée par « Annuler » (champ caché), ou null. */
@@ -87,6 +88,9 @@ final class Geste
             $l = self::$courant['lien'] ?? null;
             if (self::$courant !== null && !(is_array($l) && is_string($l['href'] ?? null) && is_local_path($l['href']) && is_string($l['texte'] ?? null) && is_string($l['detail'] ?? null))) {
                 self::$courant['lien'] = null;
+            }
+            if (self::$courant !== null && !is_string(self::$courant['contexte'] ?? null)) {
+                self::$courant['contexte'] = null;
             }
         }
         return self::$courant;
@@ -182,18 +186,19 @@ final class Geste
         $af = $focus ? ' autofocus' : '';
         $l = $g['lien'] ?? null;
         $lien = $l !== null ? ' <a class="geste__lien" href="' . e($l['href']) . '">' . e($l['texte']) . '<span class="sr">' . e($l['detail']) . '</span></a>' : '';
+        $contexte = is_string($g['contexte'] ?? null) && $g['contexte'] !== '' ? '<span class="sr">' . e($g['contexte']) . ' : </span>' : '';
         if ($g['jeton'] === null) {
             // Confirmation sans « Annuler » (note, « Annulé. ») : coche et phrase, comme les autres envois (messages
             // « confirmation ») ; la note ne change pas d'allure sur son bouton, la phrase seule la confirme.
             return '<p class="geste message--fait" data-geste tabindex="-1"' . $af . '>' . trim(View::capture('partials/icone', ['nom' => 'coche']))
-                . '<span>' . e($g['message']) . $lien . '</span></p>';
+                . '<span>' . $contexte . e($g['message']) . $lien . '</span></p>';
         }
         return '<form class="geste" method="post" action="/suivi/annuler/" data-geste>'
             . Csrf::field()
             . '<input type="hidden" name="token" value="' . e($g['jeton']) . '">'
             . '<input type="hidden" name="back" value="' . e($g['retour']) . '">'
             . '<input type="hidden" name="cible" value="' . e($g['cible']) . '">'
-            . '<span class="geste__texte" id="geste-texte">' . e($g['message']) . '</span>' . $lien . ' '
+            . '<span class="geste__texte" id="geste-texte">' . $contexte . e($g['message']) . '</span>' . $lien . ' '
             . '<button class="geste__annuler" type="submit" aria-describedby="geste-texte"' . $af . '>Annuler</button>'
             . '</form>';
     }

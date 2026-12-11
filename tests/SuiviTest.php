@@ -260,7 +260,7 @@ $avant = $nbVus($alex);
 [, $e] = $poster(['media' => 'serie', 'id' => '100', 'portee' => 'episode', 'saison' => '1', 'episode' => '1', 'retour' => '/serie/100/'], [S::class, 'vu']);
 $geste = $_SESSION['geste'] ?? [];
 $ok($e !== null && $e->status === 303 && $e->location === '/serie/100/' && $nbVus($alex) === $avant + 1, 'sans JavaScript : coche puis redirection 303 vers la page d\'origine');
-$ok(preg_match('/^[a-f0-9]{32}$/', (string) ($geste['jeton'] ?? '')) === 1 && $geste['message'] === 'S01 É01 coché.' && $geste['cible'] === 'serie:100|vu:episode:1:1|0|' && ($_SESSION['flash'] ?? []) === [], 'sans JavaScript : le geste est gardé pour la page suivante, aucune notification');
+$ok(preg_match('/^[a-f0-9]{32}$/', (string) ($geste['jeton'] ?? '')) === 1 && $geste['message'] === 'S01 É01 coché.' && ($geste['contexte'] ?? null) === 'La Série' && $geste['cible'] === 'serie:100|vu:episode:1:1|0|' && ($_SESSION['flash'] ?? []) === [], 'sans JavaScript : le geste est gardé pour la page suivante, aucune notification');
 // Page suivante : « Annuler » juste après la case cochée, focus posé dessus, aucune bulle ni délai.
 $page = static function () use ($appeler): string {
     $_SERVER['REQUEST_METHOD'] = 'GET';
@@ -271,7 +271,7 @@ $page = static function () use ($appeler): string {
 };
 $html = $page();
 $ok(preg_match('#data-episode="1:1">\s*<form class="episode__coche".*?</form>\s*<form class="geste" method="post" action="/suivi/annuler/" data-geste>#s', $html) === 1 && substr_count($html, 'data-geste') === 1, 'sans JavaScript : « Annuler » posé sur la ligne de l\'épisode coché, une seule fois');
-$ok(str_contains($html, 'name="token" value="' . $geste['jeton'] . '"') && str_contains($html, '<span class="geste__texte" id="geste-texte">S01 É01 coché.</span> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button>'), 'sans JavaScript : phrase du geste et focus sur « Annuler »');
+$ok(str_contains($html, 'name="token" value="' . $geste['jeton'] . '"') && str_contains($html, '<span class="geste__texte" id="geste-texte"><span class="sr">La Série : </span>S01 É01 coché.</span> <button class="geste__annuler" type="submit" aria-describedby="geste-texte" autofocus>Annuler</button>'), 'sans JavaScript : phrase du geste, série nommée en texte masqué, et focus sur « Annuler »');
 $ok(!str_contains($html, '<!--geste:') && !str_contains($html, 'class="notes"') && !str_contains($html, 'notifications.js') && !str_contains($html, 'data-annuler-secondes'), 'aucune bulle flottante, aucun délai, aucune marque oubliée');
 $ok(!str_contains($page(), 'data-geste'), 'au changement de page ou au rechargement, « Annuler » n\'est plus proposé');
 $_POST = ['_csrf' => Csrf::token(), 'token' => $geste['jeton'], 'back' => '/serie/100/', 'cible' => $geste['cible']];
@@ -441,7 +441,7 @@ $_GET = ['q' => 'serie'];
 $_SERVER['REQUEST_URI'] = '/recherche/?q=serie';
 [$html] = $appeler(static fn () => O::recherche());
 $ok(str_contains($html, 'data-suivi-libelle="serie:100">En cours</span>') && str_contains($html, 'name="retour" value="/recherche/?q=serie"'), 'recherche : état « En cours » écrit dans le résultat, retour à la même recherche');
-$ok(str_contains($html, 'Ajouter à Ma liste<span class="sr"> : Le Film, dans À voir</span>') && str_contains($html, 'name="portee" value="film"'), 'recherche : « Vu » et « Ajouter à Ma liste » (libellé explicite) sur un film absent de la liste');
+$ok(preg_match('#Ajouter à Ma liste<span class="sr"> : Le Film \(film(, \d{4})?\), dans À voir</span>#', $html) === 1 && str_contains($html, 'name="portee" value="film"'), 'recherche : « Vu » et « Ajouter à Ma liste » (libellé explicite) sur un film absent de la liste');
 $ok(preg_match('#<a class="bouton-secondaire bouton-dans-liste" id="dans-liste-film-500" href="/liste/\?statut=a_voir" data-suivi-dans-liste="film:500" hidden>#', $html) === 1
     && preg_match('#<a class="bouton-secondaire bouton-dans-liste" id="dans-liste-serie-100" href="/liste/\?statut=en_cours" data-suivi-dans-liste="serie:100">#', $html) === 1,
     'recherche : « Dans Ma liste » caché avant l\'ajout (suivi.js le montre), montré pour un titre de la liste, vers l\'onglet de son statut');

@@ -124,7 +124,7 @@ $largeur = static fn (int $n): int => $n > 0 ? max(2, (int) round(80 * $n / $max
 <?php if ($ensemble !== []): ?>
   <section class="vs-bloc" aria-labelledby="t-ensemble">
     <div class="titre-ligne">
-      <h2 id="t-ensemble">Vus tous les deux <span class="profil-compte"><?= $c['communs'] ?></span></h2>
+      <h2 id="t-ensemble">Vus tous les deux <span class="profil-compte"><span class="sr">: </span><?= $c['communs'] ?><span class="sr"> titre<?= $c['communs'] > 1 ? 's' : '' ?></span></span></h2>
 <?php if ($c['communs'] > count($ensemble)): ?>
       <p class="p10-sous vs-bloc__nombre">Les <?= count($ensemble) ?> derniers sur <?= $c['communs'] ?></p>
 <?php endif ?>

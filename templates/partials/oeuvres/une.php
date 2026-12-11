@@ -76,7 +76,8 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
 <?php partial('ariane', ['etapes' => $etapes]) ?>
     <div class="conteneur fiche-heros__texte">
       <p class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></p>
-      <h1 id="t-oeuvre"><?= Format::mots($titre) ?></h1>
+<?php // Titre en capitales par la feuille de style : nom lu depuis une copie en casse normale (une capitale se lit lettre à lettre). ?>
+      <h1 id="t-oeuvre"><span aria-hidden="true"><?= Format::mots($titre) ?></span><span class="sr"><?= e($titre) ?></span></h1>
 <?php if ($meta !== []): ?>
       <p class="meta"><?= e(implode(' · ', $meta)) ?></p>
 <?php endif ?>
@@ -141,7 +142,7 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
     'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true,
     'champs' => ['media' => 'serie', 'id' => $tmdb, 'portee' => 'episode', 'saison' => $suivant['saison'], 'episode' => $suivant['episode']],
     'bouton' => 'bouton-vu bouton-vu--grand',
-    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e($titre . ' ' . $suivant['code']) . '</span>',
+    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e(Format::titrePrecis($titre, $type, isset($oeuvre['annee']) ? (int) $oeuvre['annee'] : null) . ' ' . $suivant['code']) . '</span>',
 ]) ?>
     </div>
 <?php elseif ($suivi['complet']): $pronom = $type === 'anime' ? 'le' : 'la'; ?>

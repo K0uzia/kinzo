@@ -238,9 +238,11 @@ if ($candidats !== []) {
     $langue = $o !== null ? Catalogue::langueTitre($nom, $o['langue']) : null;
     $image = $o !== null ? Affiches::attributs('oeuvre', (int) $o['id'], ['a185', 'a342', 'a500'], $o['affiche'], $sizes) : null;
     $serie = $t['media'] === 'serie';
-    $etiquette = $etat['vu'] ? $nom . ', vu. Cocher un nouveau visionnage' : 'Cocher ' . $nom . ($serie ? ' comme vue en entier' : ' comme vu');
+    // Nom du bouton : titre, type et année (deux titres homonymes de la liste restent distincts ; listes.js le reprend).
+    $precis = $o !== null ? Format::titrePrecis($nom, $type, isset($o['annee']) ? (int) $o['annee'] : null) : $nom;
+    $etiquette = $etat['vu'] ? $precis . ', vu. Cocher un nouveau visionnage' : 'Cocher ' . $precis . ($serie ? ' comme vue en entier' : ' comme vu');
 ?>
-      <li class="liste-titre<?= $etat['vu'] ? ' liste-titre--vu' : '' ?>" value="<?= (int) $t['rang'] ?>" data-listes-titre="<?= e($cle) ?>">
+      <li class="liste-titre<?= $etat['vu'] ? ' liste-titre--vu' : '' ?>" value="<?= (int) $t['rang'] ?>" data-listes-titre="<?= e($cle) ?>" data-listes-nom="<?= e($precis) ?>">
 <?php partial('suivi/formulaire', [
     'action' => '/suivi/vu/', 'retour' => $retour, 'classe' => 'liste-titre__formulaire',
     'champs' => ['media' => $t['media'], 'id' => (int) $t['tmdb_id'], 'portee' => $serie ? 'serie' : 'film'],

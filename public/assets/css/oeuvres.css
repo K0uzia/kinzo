@@ -75,6 +75,8 @@
   overflow-wrap: anywhere;
   text-shadow: 0 0.125rem 1rem var(--h-fond);
 }
+/* Copie lue par les lecteurs d'écran (une.php) : en casse normale, les capitales ne sont que visuelles. */
+.fiche-heros h1 .sr { text-transform: none; }
 .fiche-heros .meta { font-weight: 600; overflow-wrap: anywhere; }
 .fiche-heros__resume { color: color-mix(in srgb, var(--h-texte) 90%, var(--h-fond)); }
 .fiche-heros__actions .lien-fleche { gap: 0.5rem; color: var(--h-texte); }

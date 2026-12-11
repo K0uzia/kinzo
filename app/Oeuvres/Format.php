@@ -89,6 +89,15 @@ final class Format
         return $statut === null ? '' : (self::STATUTS[$statut] ?? '');
     }
 
+    /**
+     * Titre suivi de son type et de son année, pour le nom lu d'un bouton : deux titres homonymes d'une même liste (Dune
+     * de 1984 et de 2021) ne donnent jamais deux boutons au même nom. « Dune (film, 2021) », « Dune (série) » sans année.
+     */
+    public static function titrePrecis(string $titre, string $type, ?int $annee): string
+    {
+        return $titre . ' (' . mb_strtolower(self::type($type)) . ($annee !== null ? ', ' . $annee : '') . ')';
+    }
+
     public static function type(string $type): string
     {
         return match ($type) {

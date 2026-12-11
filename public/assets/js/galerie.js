@@ -208,7 +208,9 @@ export async function ouvrir(lien) {
   const section = liste.closest('section');
   const h2 = section ? section.querySelector('h2') : null;
   const h1 = document.querySelector('main h1');
-  fen.querySelector('.galerie__titre').textContent = `${h2 ? h2.textContent.trim() : 'Images'}${h1 ? ' de ' + h1.textContent.replace(/\s+/g, ' ').trim() : ''}`;
+  // Titre d'une fiche : sa copie en casse normale (une.php) plutôt que le texte affiché en double.
+  const nomH1 = h1 ? (h1.querySelector(':scope > .sr') || h1).textContent.replace(/\s+/g, ' ').trim() : '';
+  fen.querySelector('.galerie__titre').textContent = `${h2 ? h2.textContent.trim() : 'Images'}${nomH1 ? ' de ' + nomH1 : ''}`;
   montrer(i);
   fen.showModal();
   fen.querySelector('.galerie__fermer').focus();

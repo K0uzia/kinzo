@@ -94,7 +94,7 @@ $carte = static function (array $t, bool $vedette) use ($presents, $n): void {
 <?php foreach ($presents as $pseudo): ?>
             <input type="hidden" name="avec[]" value="<?= e($pseudo) ?>">
 <?php endforeach ?>
-            <button class="<?= $vedette ? 'bouton' : 'bouton-secondaire' ?>" type="submit">On lance<span class="sr"> : <?= e($t['titre']) ?></span></button>
+            <button class="<?= $vedette ? 'bouton' : 'bouton-secondaire' ?>" type="submit">On lance<span class="sr"> : <?= e(Format::titrePrecis((string) $t['titre'], (string) $t['type'], isset($t['annee']) ? (int) $t['annee'] : null)) ?></span></button>
           </form>
 <?php if ($vedette): ?>
           <p class="p10-sous ce-soir__note">« On lance » met le titre dans ta liste<?= $presents !== [] ? ' et note avec qui tu le regardes' : '' ?> ; une série passe En cours. Les listes de tes amis ne bougent pas.</p>

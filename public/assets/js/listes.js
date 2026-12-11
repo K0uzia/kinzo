@@ -74,8 +74,8 @@
     li.classList.add('liste-titre--vu');
     libelle.className = 'statut-titre statut-titre--vu';
     const bouton = li.querySelector('.liste-titre__cocher');
-    const nom = li.querySelector('.liste-titre__nom');
-    if (bouton && nom) bouton.setAttribute('aria-label', `${nom.textContent}, vu. Cocher un nouveau visionnage`);
+    const nom = li.dataset.listesNom || (li.querySelector('.liste-titre__nom') || {}).textContent;
+    if (bouton && nom) bouton.setAttribute('aria-label', `${nom}, vu. Cocher un nouveau visionnage`);
     const vus = Number((page.querySelector('[data-listes-vus]') || {}).textContent) || 0;
     progression(vus + 1);
   }

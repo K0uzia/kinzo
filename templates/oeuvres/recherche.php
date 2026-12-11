@@ -111,6 +111,8 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
     $ligne = $modele ? null : ($suivis[$cleOeuvre] ?? null);
     // Titre dans les textes masqués : marqué dans le modèle seulement (recherche.js l'y pose), écrit tel quel sinon.
     $nomSr = $modele ? '<span data-r="titre"></span>' : ($langueTitre !== null ? '<span lang="' . e($langueTitre) . '">' . e($titre) . '</span>' : e($titre));
+    // Type et année après le titre : deux résultats homonymes (Dune de 1984 et de 2021) ont des boutons aux noms distincts.
+    $nomSr .= $modele ? '<span data-r="precision"></span>' : e(Format::titrePrecis('', $sorte, $r['annee'] !== null ? (int) $r['annee'] : null));
 ?>
     <li class="resultats__ligne">
       <a class="resultat" href="<?= e($modele ? '/recherche/' : Catalogue::lien($sorte, $tmdb)) ?>" data-r="lien">

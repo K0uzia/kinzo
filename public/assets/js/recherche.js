@@ -158,6 +158,9 @@
     badge.textContent = pastille.textContent;
     badge.className = pastille.className + ' resultat__badge';
     q('annee').textContent = r.annee ? ' ' + r.annee : '';
+    // Type et année dans les noms des boutons (App\Oeuvres\Format::titrePrecis) : deux titres homonymes restent distincts.
+    const precision = ' (' + (TYPES[r.type] || 'Film').toLowerCase() + (r.annee ? ', ' + r.annee : '') + ')';
+    li.querySelectorAll('[data-r="precision"]').forEach((p) => { p.textContent = precision; });
     const etatTitre = q('etat');
     etatTitre.textContent = r.etat || '';
     etatTitre.dataset.suiviLibelle = r.media + ':' + r.id;

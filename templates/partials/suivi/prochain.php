@@ -23,6 +23,6 @@ $iconeCoche = (string) ob_get_clean();
     'action' => '/suivi/vu/', 'retour' => $retour, 'suivant' => true, 'lieu' => 'barre',
     'champs' => ['media' => 'serie', 'id' => (int) $oeuvre['tmdb_id'], 'portee' => 'episode', 'saison' => $s['saison'], 'episode' => $s['episode']],
     'bouton' => 'bouton-vu',
-    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e((string) $oeuvre['titre'] . ' ' . $s['code']) . '</span>',
+    'contenu' => $iconeCoche . 'Vu<span class="sr" data-suivi-champ="nom" data-suivi-oeuvre="' . e($cleOeuvre) . '"> : ' . e(App\Oeuvres\Format::titrePrecis((string) $oeuvre['titre'], (string) $oeuvre['type'], isset($oeuvre['annee']) ? (int) $oeuvre['annee'] : null) . ' ' . $s['code']) . '</span>',
 ]) ?>
 </aside>

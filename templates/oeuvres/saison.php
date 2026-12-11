@@ -72,7 +72,7 @@ $adressePage = static fn (int $k): string => '/serie/' . $id . '/saison/' . $num
       </div>
       <div class="oeuvre-saison__texte">
         <p class="oeuvre-saison__serie"><a href="<?= e($lienOeuvre) ?>"><?= e((string) $oeuvre['titre']) ?></a></p>
-        <h1 id="t-saison"><?= e($nom) ?></h1>
+        <h1 id="t-saison"><span aria-hidden="true"><?= e($nom) ?></span><span class="sr"><?= e($nom) ?></span></h1>
 <?php if ($meta !== []): ?>
         <p class="meta"><?= e(implode(' · ', $meta)) ?></p>
 <?php endif ?>

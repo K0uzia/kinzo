@@ -29,7 +29,7 @@ $autres = array_filter($comptes, static fn (int $n, string $l): bool => $n > 0 &
 <section class="conteneur profil-section profil-top" aria-labelledby="t-top-profil">
   <div class="titre-ligne" data-apparition>
     <h2 id="t-top-profil"><?= $moi ? 'Ton top 10' : 'Son top 10' ?><?php if ($titres !== []): ?> <span class="profil-top__liste"><?= e(Top::LISTES[$liste]) ?></span><?php endif ?></h2>
-    <a class="lien-fleche" href="<?= e(AvisController::adresseTop($p, $liste)) ?>"><?= $moi ? ($total > 0 ? 'Ranger mon top' : 'Mon top 10') : 'Voir son top' ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
+    <a class="lien-fleche" href="<?= e(AvisController::adresseTop($p, $liste)) ?>"><?= $moi ? ($total > 0 ? 'Ranger mon top' : 'Mon top 10<span class="sr"> : ' . e(mb_strtolower(Top::LISTES[$liste])) . ', le remplir</span>') : 'Voir son top' ?><?php partial('icone', ['nom' => 'chevron']) ?></a>
   </div>
 <?php if ($autres !== []): ?>
   <p class="profil-top__autres">Aussi :<?php foreach ($autres as $l => $n): ?> <a class="profil-top__autre" href="<?= e(AvisController::adresseTop($p, (string) $l)) ?>"><?= e(Top::LISTES[$l]) ?> <span><?= $n ?><span class="sr"> titre<?= $n > 1 ? 's' : '' ?></span></span></a><?php endforeach ?></p>

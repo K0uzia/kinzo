@@ -155,7 +155,7 @@ $cote = static function () use ($formulaire, $bloquesBloc, $recues): void {
 <?php if (!$ajoutApres) $cote() ?>
   <section class="amis-mes" aria-labelledby="t-mes-amis">
     <div class="amis-mes__tete">
-      <h2 id="t-mes-amis">Mes amis <span class="amis-mes__nombre"><?= $nbAmis ?></span></h2>
+      <h2 id="t-mes-amis">Mes amis <span class="amis-mes__nombre"><span class="sr">: </span><?= $nbAmis ?></span></h2>
 <?php if ($nbAmis >= 3): ?>
       <nav class="amis-tri" aria-label="Trier tes amis" data-amis-tri>
         <ul class="segment">
