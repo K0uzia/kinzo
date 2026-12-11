@@ -15,7 +15,7 @@
 .legal__fiche {
   display: grid;
   gap: 0.75rem;
-  padding: 1.5rem;
+  padding: min(1.5rem, 7.5vw);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-grand);
   background: var(--color-surface);
@@ -71,5 +71,5 @@
    rembourrées (un mot plus long que la ligne passe à la ligne : overflow-wrap de .legal). */
 .legal__cartes { container-type: inline-size; }
 @container (max-width: 16rem) {
-  .legal__cartes li { padding: 0.75rem; }
+  .legal__cartes li { padding: min(0.75rem, 3.75vw); }
 }

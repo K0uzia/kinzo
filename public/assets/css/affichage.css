@@ -10,9 +10,9 @@
    display allow-discrete) ; sans elle, titre, corps et pied passaient en ligne pendant le fondu. */
 .fenetre--affichage {
   flex-direction: column;
-  width: min(100% - 2rem, 28rem);
+  width: min(100% - min(2rem, 10vw), 28rem);
   max-height: calc(100dvh - var(--entete-h) - 1.5rem);
-  margin: calc(var(--entete-h) + 0.5rem) calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2) auto auto;
+  margin: calc(var(--entete-h) + 0.5rem) calc((100% - min(100% - min(2rem, 10vw), clamp(60rem, 86vw, 100rem))) / 2) auto auto;
   padding: 0;
   overflow: hidden;
 }
@@ -31,7 +31,7 @@
   padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--color-line);
 }
-.affichage__titre { min-width: 0; font: 700 var(--step-2)/1.1 var(--font-titres); overflow-wrap: anywhere; }
+.affichage__titre { min-width: 0; font: 700 min(var(--step-2), 10vw)/1.1 var(--font-titres); overflow-wrap: anywhere; }
 .affichage__fermer { flex: none; }
 .affichage__fermer:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: calc(-1 * var(--focus-largeur)); }
 

@@ -81,7 +81,7 @@ img[hidden] { display: none !important; }
 a { color: inherit; }
 /* Un mot plus long que la colonne (texte agrandi à 200 % sur téléphone) passe à la ligne au lieu de faire défiler la page. */
 h1, h2, h3 { margin: 0; font-family: var(--font-titres); font-weight: 800; line-height: 1.1; overflow-wrap: break-word; text-wrap: balance; }
-h2 { font-size: var(--step-2); }
+h2 { font-size: min(var(--step-2), 10vw); }
 h3 { font-size: var(--step-1); font-weight: 700; }
 p { margin: 0; text-wrap: pretty; }
 ul, ol { list-style: none; margin: 0; padding: 0; }
@@ -89,7 +89,9 @@ small { font-size: 0.45em; font-weight: 600; }
 .ico { flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.conteneur { width: min(100% - 2rem, clamp(60rem, 86vw, 100rem)); margin-inline: auto; }
+/* Marges plafonnées en vw (min(2rem, 10vw), et de même dans les composants : min(1rem, 5vw)...) : identiques à taille
+   normale dès 320 px ; texte agrandi sur un écran étroit, elles ne mangent plus la ligne (mots coupés, débordements). */
+.conteneur { width: min(100% - min(2rem, 10vw), clamp(60rem, 86vw, 100rem)); margin-inline: auto; }
 .evitement {
   position: absolute;
   top: -10rem;
@@ -234,7 +236,7 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   justify-content: center;
   gap: 0.5rem;
   min-height: 3rem;
-  padding: 0.75rem 1.5rem;
+  padding: 0.75rem min(1.5rem, 7.5vw);
   border: 0;
   border-radius: var(--radius);
   font: 700 var(--step-0)/1.2 var(--font-ui);
@@ -250,14 +252,14 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
   .bouton:hover, .bouton-vu:hover { color: var(--color-bouton-texte); background: color-mix(in srgb, var(--color-bouton) 85%, var(--color-text)); box-shadow: 0 0.625rem 1.5rem -0.625rem color-mix(in srgb, var(--color-bouton) 75%, transparent); transform: translateY(-0.125rem); }
   :is(.bouton, .bouton-vu):hover:focus:not(:focus-visible) { box-shadow: none; transform: none; }
 }
-.bouton-vu { min-height: 2.75rem; padding: 0.5rem 1rem; }
+.bouton-vu { min-height: 2.75rem; padding: 0.5rem min(1rem, 5vw); }
 .bouton-secondaire {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5rem min(1rem, 5vw);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   font: 600 var(--step--1)/1.2 var(--font-ui);
@@ -422,15 +424,15 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
    y est la largeur de la ligne, 100cqi celle de l'en-tête (conteneur), leur demi-différence la marge à droite de la
    ligne. Haut laissé à sa place, sous l'avatar. */
 .entete__ligne { position: relative; }
-.menu-compte { --menu-l: min(12rem, 100cqi - 2rem); --avatar-l: 2.75rem; position: static; }
+.menu-compte { --menu-l: min(12rem, 100cqi - min(2rem, 10vw)); --avatar-l: 2.75rem; position: static; }
 .menu-compte > summary { position: relative; list-style: none; cursor: pointer; }
 .menu-compte > summary::-webkit-details-marker { display: none; }
 .menu-compte[open] > summary { outline: var(--filet-fort) solid var(--color-marque-sur-fond); outline-offset: 0.125rem; }
 .menu-compte[open] > summary::after { position: absolute; top: calc(100% + 0.625rem - 0.4375rem + 1px); left: 50%; content: ""; width: 0.875rem; height: 0.875rem; border-top: 1px solid var(--color-border); border-left: 1px solid var(--color-border); background: var(--color-surface); transform: translateX(-50%) rotate(45deg); z-index: 31; }
-.menu-compte__panneau { position: absolute; right: max(calc(var(--avatar-l) / 2 - var(--menu-l) / 2), calc(1rem - (100cqi - 100%) / 2)); width: var(--menu-l); margin-top: 0.625rem; padding: 0.5rem; border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
-.menu-compte__qui { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-line); font: 700 var(--step-0)/1.2 var(--font-titres); overflow-wrap: anywhere; }
+.menu-compte__panneau { position: absolute; right: max(calc(var(--avatar-l) / 2 - var(--menu-l) / 2), calc(min(1rem, 5vw) - (100cqi - 100%) / 2)); width: var(--menu-l); margin-top: 0.625rem; padding: min(0.5rem, 2.5vw); border: 1px solid var(--color-border); border-radius: var(--radius); color: var(--color-text); background: var(--color-surface); box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--color-bg) 70%, transparent); z-index: 30; }
+.menu-compte__qui { padding: 0.5rem min(0.75rem, 3.75vw); border-bottom: 1px solid var(--color-line); font: 700 var(--step-0)/1.2 var(--font-titres); overflow-wrap: anywhere; }
 .menu-compte__panneau ul { padding-block: 0.25rem; border-bottom: 1px solid var(--color-line); }
-.menu-compte__panneau :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius-small); font: 600 var(--step-0)/1.2 var(--font-ui); text-align: left; text-decoration: none; color: inherit; background: transparent; cursor: pointer; }
+.menu-compte__panneau :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 min(0.75rem, 3.75vw); border: 0; border-radius: var(--radius-small); font: 600 var(--step-0)/1.2 var(--font-ui); text-align: left; text-decoration: none; overflow-wrap: anywhere; color: inherit; background: transparent; cursor: pointer; }
 .menu-compte__panneau form { margin-top: 0.25rem; }
 .menu-compte__panneau :is(a, button):hover, .menu-compte__panneau a[aria-current] { text-decoration: underline 2px var(--color-marque-sur-fond); text-underline-offset: 0.4em; }
 .menu-compte[open] .menu-compte__panneau { transform-origin: top; animation: panneau-entre var(--duration-fast) var(--ease) both; }

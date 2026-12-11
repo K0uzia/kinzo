@@ -189,7 +189,7 @@
 .mbr--auth:has(.mbr-carte--large) { max-width: 38rem; }
 /* Réglages et Importer : largeur des autres pages de la section « Moi » (.conteneur, site.css), le bandeau et le fil
    d'Ariane alignés sur le logo de l'en-tête. */
-.mbr--compte { width: min(100% - 2rem, clamp(60rem, 86vw, 100rem)); padding-inline: 0; padding-bottom: 0; }
+.mbr--compte { width: min(100% - min(2rem, 10vw), clamp(60rem, 86vw, 100rem)); padding-inline: 0; padding-bottom: 0; }
 /* Fil d'Ariane sur l'axe de la page du compte (plus étroite que .conteneur), à la hauteur des autres pages. */
 .mbr > .ariane { width: auto; margin-block: calc(-1 * var(--space-5)) var(--space-3); }
 .mbr > .ariane a:not(.bouton, .bouton-secondaire) { color: inherit; }
@@ -222,7 +222,7 @@
   color: var(--color-accent);
 }
 .mbr-carte__surtitre + .mbr-carte__titre { margin-top: calc(var(--space-3) * -1); }
-.mbr-carte__titre { font-size: var(--step-2); font-weight: 700; line-height: 1.15; }
+.mbr-carte__titre { font-size: min(var(--step-2), 10vw); font-weight: 700; line-height: 1.15; }
 .mbr-carte__intro { color: var(--color-text-muted); }
 .mbr-carte__bas {
   padding-top: var(--space-3);

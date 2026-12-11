@@ -67,7 +67,7 @@
 .pied { margin-top: 0; }
 
 @media (max-width: 63.99rem) {
-  .tendances__affiches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tendances__affiches { grid-template-columns: repeat(auto-fill, minmax(max(28%, 4rem), 1fr)); }
   .etapes-p10 { grid-template-columns: 1fr; }
   .promesses__bande { grid-template-columns: minmax(0, 1fr); }
 }

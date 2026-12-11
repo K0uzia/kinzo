@@ -132,12 +132,13 @@ form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]:not(.stat
 @media (max-width: 47.99rem) {
   .episodes--suivi .episode__meta { grid-column: 3; }
   .prochain-barre {
+    container: prochain / inline-size;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
+    gap: min(var(--space-3), 5vw);
+    padding: var(--space-2) min(var(--space-3), 5vw);
     border-top: 1px solid var(--color-line);
     background: var(--color-surface);
   }
@@ -146,6 +147,14 @@ form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]:not(.stat
   .prochain-barre__texte strong { font-size: var(--step-0); }
   .prochain-barre__titre { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   .prochain-barre > .geste { flex-basis: 100%; margin: 0; }
+  /* Texte très agrandi (barre de moins de 15 fois la taille du texte : jamais à taille normale, 16,9 dès 320 px) : « Vu »
+     reste à droite du texte au lieu de passer dessous ; la barre, toujours visible, garde la moitié de sa hauteur. */
+  @container prochain (max-width: 14.99em) {
+    .prochain-barre__texte { flex: 1 1 0; }
+    .prochain-barre__texte > :not(.prochain-barre__titre) { white-space: nowrap; }
+    .prochain-barre .bouton-vu { gap: min(0.5rem, 2.5vw); }
+    .prochain-barre .bouton-vu .ico { width: min(1.25em, 7.5vw); height: min(1.25em, 7.5vw); }
+  }
   /* La barre du bas porte le bouton principal : le « Vu » du panneau, même épisode, passe en secondaire. */
   body:has(> .prochain-barre) .p10-panneau .bouton-vu--grand,
   body:has(> .prochain-barre) .p10-panneau .bouton-vu--grand:hover {

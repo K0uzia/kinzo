@@ -94,7 +94,7 @@
 /* Durées : commande segmentée commune (site.css, .segment, boutons radio), sur toute la largeur du formulaire, quatre
    parts égales. */
 .ce-soir__temps { width: 100%; }
-.ce-soir__temps > * { flex: 1 1 0; }
+.ce-soir__temps > * { flex: 1 1 3.75rem; }
 .ce-soir__trouver { justify-self: center; min-width: min(10rem, 100%); }
 
 /* Après l'envoi : le formulaire replié en une ligne de résumé, « Modifier » le rouvre (details, sans script). */

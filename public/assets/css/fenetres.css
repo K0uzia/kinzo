@@ -2,7 +2,7 @@
 /* Fenêtres de Kinzo (site.js) : recherche sous l'en-tête et compte au centre, dialog natif ouvert par showModal.
    Reprises de la brique composants/dialogue (fond, entrée en opacité et glissement, défilement de la page bloqué). */
 .fenetre {
-  width: min(100% - 2rem, 30rem);
+  width: min(100% - min(2rem, 10vw), 30rem);
   max-width: none;
   max-height: calc(100dvh - 2rem);
   margin: auto;
@@ -36,7 +36,7 @@
    la croix et le corps passaient en ligne pendant le fondu. */
 .fenetre:is(.fenetre--compte, .fenetre--formulaire) { container-type: inline-size; flex-direction: column; padding: 0; overflow: hidden; }
 :is(.fenetre--compte, .fenetre--formulaire)[open] { display: flex; }
-.fenetre--formulaire { width: min(100% - 2rem, 36rem); }
+.fenetre--formulaire { width: min(100% - min(2rem, 10vw), 36rem); }
 .fenetre__formulaire { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
 .fenetre__fermer { flex: none; align-self: flex-end; margin: var(--space-2) var(--space-2) 0; }
 .fenetre__corps { flex: 1 1 auto; min-height: 0; padding: 0 var(--space-4) var(--space-4); overflow: auto; scroll-padding-block: var(--space-3); }
@@ -48,11 +48,11 @@
 .fenetre__titre { font-size: var(--step-2); line-height: 1.1; }
 .fenetre__intro, .fenetre__bas { color: var(--color-text-muted); }
 .fenetre__bas a { color: var(--color-text); }
-.fenetre--compte:has([data-compte-vue="inscription"]:not([hidden])) { width: min(100% - 2rem, 36rem); }
+.fenetre--compte:has([data-compte-vue="inscription"]:not([hidden])) { width: min(100% - min(2rem, 10vw), 36rem); }
 
 /* Recherche : barre centrée juste sous l'en-tête, un peu détachée ; résultats en liens. */
 .fenetre--recherche {
-  width: min(100% - 2rem, 44rem);
+  width: min(100% - min(2rem, 10vw), 44rem);
   max-height: calc(100dvh - var(--entete-h, 4.5rem) - 2rem);
   margin: calc(var(--entete-h, 4.5rem) + 0.75rem) auto auto;
   padding: var(--space-3);
@@ -112,8 +112,8 @@
 /* Fenêtre du compte très étroite en rem (texte agrandi à 200 % sur 320 px ; jamais à taille normale) : marges
    intérieures réduites, le bouton tient dans la fenêtre. */
 @container (max-width: 9rem) {
-  .fenetre__corps { padding-inline: var(--space-2); }
-  :is(.fenetre--compte, .fenetre--formulaire) .bouton { padding-inline: 0.5rem; }
+  .fenetre__corps { padding-inline: min(var(--space-2), 2.5vw); }
+  :is(.fenetre--compte, .fenetre--formulaire) .bouton { padding-inline: min(0.5rem, 2.5vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fenetre, .fenetre::backdrop, .fenetre-recherche__resultat { transition: none; }

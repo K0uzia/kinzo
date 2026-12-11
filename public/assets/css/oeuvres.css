@@ -40,7 +40,7 @@
    cas) : 4,5:1 au moins pour le texte courant, 3:1 pour le titre, de 1024 à 2560 px. Posé dans le cadre de l'image (même
    boîte que la scène) : il la suit pendant la transition vers la fiche (theme.js). */
 .fiche-heros__image::after {
-  --h-texte-fin: calc((100% - min(100% - 2rem, clamp(60rem, 86vw, 100rem))) / 2 + 40rem);
+  --h-texte-fin: calc((100% - min(100% - min(2rem, 10vw), clamp(60rem, 86vw, 100rem))) / 2 + 40rem);
   position: absolute;
   inset: 0;
   content: "";
@@ -68,7 +68,7 @@
 /* Le texte couvre la scène, panneau compris : seul son contenu reçoit les clics. */
 .fiche-heros__texte > * { max-width: 40rem; pointer-events: auto; }
 .fiche-heros h1 {
-  font-size: clamp(2.75rem, 2rem + 3vw, 4rem);
+  font-size: min(clamp(2.75rem, 2rem + 3vw, 4rem), 15vw);
   line-height: 0.95;
   text-transform: uppercase;
   letter-spacing: 0.01em;
@@ -553,7 +553,7 @@
 }
 @media (max-width: 47.99rem) {
   
-  .rangee { --carte: 8rem; gap: var(--space-3); margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
+  .rangee { --carte: 8rem; gap: var(--space-3); margin-inline: calc(-1 * min(1rem, 5vw)); padding-inline: min(1rem, 5vw); scroll-padding-inline: min(1rem, 5vw); }
   .rangee--personnes { --carte: 6.5rem; }
   .fiche-tete:has(> .defileur:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .fiche-tete:has(> .defileur:not([hidden])) > .defileur { grid-row: 1 / span 2; grid-column: 2; }
@@ -567,6 +567,13 @@
   .saison-pastille__nom { flex-wrap: wrap; white-space: normal; }
   .liees[data-onglets-pret] .liees__onglets { max-width: 100%; }
   .liees[data-onglets-pret] .fiche-tete--petite { display: none; }
+}
+/* Texte très agrandi sur un écran étroit (section de moins de 15 fois la taille du texte : jamais à taille normale, 16,9
+   dès 320 px) : flèches sous le titre, qui garde toute la ligne (« Distribution » coupé en cinq morceaux sinon). */
+.fiche-section:not(.fiche-episodes) > .conteneur:has(> .fiche-tete > .defileur) { container: fiche-tete / inline-size; }
+@container fiche-tete (max-width: 14.99em) {
+  .fiche-tete:has(> .defileur:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .fiche-tete:has(> .defileur:not([hidden])) > .defileur { grid-row: auto; grid-column: 1; }
 }
 /* Épisode suivant (le prochain à regarder) : mis en avant par son cadre, son fond, l'étiquette « À suivre », son numéro
    aux couleurs de la marque et un titre plus grand ; sur téléphone, seule carte en colonne (miniature sur toute la largeur). */

@@ -76,7 +76,7 @@
 .liste-perso--grande .pile { --pile-l: clamp(6rem, 2rem + 9vw, 11rem); width: auto; }
 .liste-perso--grande :is(.pile--n1, .pile--n2) { --pile-l: clamp(7rem, 4rem + 7vw, 11rem); }
 .liste-perso--grande .liste-perso__rang { width: auto; font-size: calc(var(--step-3) * 2.6); }
-.liste-perso--grande .liste-carte__nom { font-size: var(--step-3); line-height: 1.05; }
+.liste-perso--grande .liste-carte__nom { font-size: min(var(--step-3), 10vw); line-height: 1.05; }
 .liste-perso--grande .liste-perso__chiffre { font-size: var(--step-3); }
 .liste-perso--grande .listes-barre { max-width: 24rem; }
 .liste-perso__fond { position: absolute; inset: 0; z-index: -1; }
@@ -87,13 +87,13 @@
 :root[data-theme="light"] :is(.listes-perso__vedette, .favoris-une, .liste-perso-page) { --s-fond: var(--color-text); --s-texte: var(--color-bg); --s-ambre: var(--color-marque); }
 :root[data-theme="light"] :is(.liste-perso--fond, .favoris-une__lien--fond, .liste-perso-page__scene) { --color-surface: var(--s-fond); --color-bg: var(--s-fond); --color-text: var(--s-texte); --color-text-muted: color-mix(in srgb, var(--s-texte) 80%, var(--s-fond)); --color-marque-sur-fond: var(--s-ambre); --color-marque-soft: color-mix(in srgb, var(--s-ambre) 20%, transparent); --color-line: color-mix(in srgb, var(--s-texte) 16%, transparent); --color-line-strong: color-mix(in srgb, var(--s-texte) 32%, transparent); --color-border: color-mix(in srgb, var(--s-texte) 50%, transparent); --color-focus: var(--s-ambre); color: var(--color-text); }
 @container (max-width: 40rem) {
-  .liste-perso--grande { --carte-pad: var(--space-4); grid-template-columns: minmax(0, 1fr); grid-template-areas: "scene" "texte"; gap: var(--space-4); min-height: 0; }
+  .liste-perso--grande { --carte-pad: min(var(--space-4), 7.5vw); --rang-l: min(3.5rem, 17.5vw); grid-template-columns: minmax(0, 1fr); grid-template-areas: "scene" "texte"; gap: var(--space-4); min-height: 0; }
   .liste-perso--grande .liste-perso__scene { justify-self: stretch; }
   .liste-perso--grande .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1)) / 4); }
-  .liste-perso--grande.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1) - 3.5rem - var(--space-2)) / 4); }
-  .liste-perso--grande .liste-perso__rang { width: 3.5rem; font-size: calc(var(--step-3) * 1.8); }
+  .liste-perso--grande.liste-perso--rang .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2px - 3 * var(--space-1) - var(--rang-l) - var(--space-2)) / 4); }
+  .liste-perso--grande .liste-perso__rang { width: var(--rang-l); font-size: min(calc(var(--step-3) * 1.8), 18vw); }
   .liste-perso--fond .liste-perso__scene { padding-top: max(3rem, calc(100cqi * 9 / 16 - 7rem)); }
-  .liste-perso--grande .liste-carte__nom { font-size: var(--step-2); }
+  .liste-perso--grande .liste-carte__nom { font-size: min(var(--step-2), 10vw); }
   .liste-perso__fond { inset: 0 0 auto; height: calc(100cqi * 9 / 16); }
   .liste-perso__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 40%, transparent) 55%, color-mix(in srgb, var(--color-surface) 15%, transparent) 100%); }
 }
@@ -135,7 +135,7 @@
 .liste-form .champ :is(input, textarea) { background: var(--color-bg); }
 .liste-form__visibilite { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .liste-form__visibilite legend { margin-bottom: var(--space-1); padding: 0; font-weight: 600; }
-.liste-form__choix { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
+.liste-form__choix { display: flex; align-items: flex-start; gap: min(var(--space-3), 5vw); padding: min(var(--space-3), 5vw); border: 1px solid var(--color-line); border-radius: var(--radius); transition: border-color var(--duration-fast) var(--ease); cursor: pointer; }
 .liste-form__choix:hover { border-color: var(--color-text-muted); }
 .liste-form__choix:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .liste-form__choix input { margin-top: 0.125rem; }
@@ -148,6 +148,7 @@
 /* Page d'une liste : tête des Incontournables, actions sur une rangée, gestion repliée. */
 .liste-perso-page__auteur { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; color: var(--color-text-muted); }
 .liste-perso-page__auteur .avatar { width: 2.5rem; height: 2.5rem; }
+.liste-perso-page__auteur > span { min-width: 0; overflow-wrap: anywhere; }
 .liste-perso-page__description { white-space: pre-line; overflow-wrap: anywhere; }
 .liste-perso-page__masquee { display: grid; gap: var(--space-2); width: min(100%, var(--measure)); margin-inline: auto; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius-grand); text-align: left; background: var(--color-danger-soft); }
 .liste-perso-page__masquee p { margin: 0; overflow-wrap: anywhere; }
@@ -237,7 +238,7 @@
 
 /* Téléphone : trois affiches par rangée dans la page d'une liste (au lieu de deux), comme une liste de Letterboxd. */
 @media (max-width: 29.99rem) {
-  .liste-perso-page .listes-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+  .liste-perso-page .listes-grille { grid-template-columns: repeat(auto-fill, minmax(max(28%, 4rem), 1fr)); gap: var(--space-3) var(--space-2); }
   .liste-perso-page .liste-titre__coche { right: var(--space-1); bottom: var(--space-1); }
 }
 @media (max-width: 47.99rem) {
@@ -248,7 +249,7 @@
   .liste-ajout__resultat { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
   .liste-ajout__libelle { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
   .liste-ajout__resultat .bouton-secondaire { width: var(--target); padding: 0; }
-  .liste-form, .liste-gestion__supprimer { padding: var(--space-3); }
+  .liste-form, .liste-gestion__supprimer { padding: min(var(--space-3), 5vw); }
 }
 @media (prefers-reduced-motion: reduce) {
   .liste-nouvelle__ouvrir, .liste-gestion__ouvrir, .liste-form__choix { transition: none; }
@@ -530,16 +531,16 @@
 .explorer .liste-perso--grande .liste-perso__fond::after { background: linear-gradient(90deg, var(--color-surface) 0%, color-mix(in srgb, var(--color-surface) 75%, transparent) 25%, transparent 55%), linear-gradient(0deg, color-mix(in srgb, var(--color-surface) 50%, transparent), transparent 40%); }
 /* Colonne moyenne ou étroite : l'image entière en bandeau 16:9 en haut, rien posé dessus ; les affiches dessous. */
 @container (max-width: 64rem) {
-  .explorer .liste-perso--grande { --carte-pad: var(--space-4); grid-template-areas: "pile pile" "rang texte"; gap: var(--space-4) var(--space-3); padding-right: var(--carte-pad); }
+  .explorer .liste-perso--grande { --carte-pad: var(--space-4); grid-template-areas: "pile pile" "rang texte"; gap: var(--space-4) min(var(--space-3), 5vw); padding-right: var(--carte-pad); }
   .explorer .liste-perso--grande:not(.liste-perso--rang) { grid-template-areas: "pile" "texte"; }
   .explorer .liste-perso--grande.liste-perso--fond { padding-top: calc(100cqi * 9 / 16 + var(--space-3)); }
-  .explorer .liste-perso--grande .liste-perso__rang { font-size: calc(var(--step-3) * 1.8); }
+  .explorer .liste-perso--grande .liste-perso__rang { font-size: min(calc(var(--step-3) * 1.8), 18vw); }
   .explorer .liste-perso--grande .pile { --pile-l: min(10rem, calc((100cqi - 2 * var(--carte-pad) - 3 * var(--space-1)) / 4)); }
   .explorer .liste-perso--grande .liste-perso__fond { inset: 0 0 auto; width: auto; height: calc(100cqi * 9 / 16); }
   .explorer .liste-perso--grande .liste-perso__fond::after { background: linear-gradient(0deg, var(--color-surface) 0%, transparent 30%); }
 }
 @container (max-width: 40rem) {
-  .explorer .liste-perso--grande { --carte-pad: var(--space-3); }
+  .explorer .liste-perso--grande { --carte-pad: min(var(--space-3), 5vw); }
   .explorer .liste-perso--grande .pile { --pile-l: calc((100cqi - 2 * var(--carte-pad) - 2 * var(--space-1)) / 3); }
   .explorer .liste-perso--grande .pile__affiche:nth-child(n + 4) { display: none; }
 }
