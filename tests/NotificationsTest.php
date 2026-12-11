@@ -462,6 +462,23 @@ $html = $reglages();
 $ok(str_contains($html, 'id="notifications"') && str_contains($html, 'data-notif-cle="' . $cles['public'] . '"') && str_contains($html, 'Chrome sur Android') && str_contains($html, 'name="id" value="')
     && str_contains($html, 'data-notif-empreinte="' . hash('sha256', 'https://fcm.googleapis.com/fcm/send/alex-pixel') . '"') && !str_contains($html, 'alex-pixel'), 'réglages : section, clé publique, appareils avec « Retirer », adresse d\'envoi jamais écrite dans la page');
 $ok(preg_match('/<div class="notif" data-notif[^>]* hidden>/', $html) === 1 && str_contains($html, 'data-notif-sans-script'), 'réglages : boutons montrés par le script seulement, phrase sans JavaScript');
+$extras = [];
+foreach (['ipad', 'mac', 'pc', 'tele'] as $i => $nom) {
+    $extras[] = 'https://fcm.googleapis.com/fcm/send/alex-' . $nom;
+    Abonnements::enregistrer($alex, $abo(end($extras)), 'Chrome');
+    if ($i === 1) {
+        $html = $reglages();
+        $ok(substr_count($html, 'class="notif__appareil"') === 3 && !str_contains($html, 'notif__suite'), 'réglages, 3 appareils : tous visibles, sans dépliant');
+    }
+}
+$html = $reglages();
+$debut = (int) strpos($html, '<details class="notif__suite">');
+$ok($debut > 0 && str_contains($html, 'Voir les 3 autres appareils') && substr_count(substr($html, 0, $debut), 'class="notif__appareil"') === 2
+    && substr_count(substr($html, $debut), 'class="notif__appareil"') === 3 && substr_count($html, 'action="/notifications/retirer/">') === 5,
+    'réglages, 5 appareils : les 2 plus récents visibles, les 3 autres dans le dépliant natif, chacun avec « Retirer » (sans JavaScript)');
+foreach ($extras as $endpoint) {
+    Db::run('DELETE FROM notifications_abonnements WHERE endpoint_hash = ?', [hash('sha256', $endpoint)]);
+}
 $_ENV['VAPID_PRIVATE_KEY'] = '';
 Vapid::oublier();
 $ok(!str_contains($reglages(), 'id="notifications"') && !str_contains($reglages(), '#notifications'), 'réglages sans clés VAPID : section et lien absents');

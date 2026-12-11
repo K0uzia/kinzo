@@ -1,27 +1,54 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Réglages, section « Notifications » (templates/notifications/reglage.php) : état de cet appareil, boutons, liste des
-   appareils abonnés (nom, date, « Retirer » aligné à droite ; empilés sur téléphone ou texte agrandi). */
+   appareils abonnés (une ligne par appareil, dépliant au-delà de 3). */
 /* Deux colonnes sur une carte large (cet appareil à gauche, appareils abonnés à droite), empilées sinon. */
 .notif__colonnes, .notif__colonne { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .notif__colonne > * { margin: 0; }
 @container (min-width: 50rem) {
   .notif__colonnes { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; column-gap: var(--space-5); }
 }
-.notif { display: grid; gap: var(--space-3); }
+.notif { display: grid; gap: var(--space-2); }
 .notif[hidden] { display: none; }
 .notif__etat { color: var(--color-text); }
+/* Aucun bouton à montrer (refus du navigateur, navigateur sans notifications) : pas de rangée vide ni de son écart. */
+.notif .mbr-actions:not(:has(> :not([hidden]))) { display: none; }
+/* Effet de la déconnexion : sous les boutons de cet appareil. La colonne de gauche fixe la hauteur de la rubrique, la
+   liste des appareils (2 ou 3 lignes visibles) tient dans la sienne. */
+.notif__note { font-size: var(--step--1); line-height: 1.5; color: var(--color-text-muted); }
 .notif__titre { font-size: var(--step-0); font-weight: 700; }
-.notif__appareils { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+.notif__appareils { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-bg); }
+/* Une ligne par appareil : nom et date l'un sous l'autre, « Retirer » à droite ; le bouton passe dessous seulement si la
+   ligne manque de place (téléphone étroit, texte agrandi). */
 .notif__appareil {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   align-items: center;
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--color-line);
+  padding: var(--space-1) var(--space-3);
 }
-.notif__appareil:last-child { border-bottom: 1px solid var(--color-line); }
+.notif__appareil + .notif__appareil { border-top: 1px solid var(--color-line); }
 .notif__appareil > form { margin-left: auto; }
-.notif__nom { flex: 1 1 12rem; font-weight: 700; }
+.notif__appareil .bouton-secondaire { max-width: 100%; overflow-wrap: break-word; }
+.notif__texte { display: grid; flex: 1 1 9rem; gap: 0.125rem; min-width: 0; }
+.notif__nom { font: 600 var(--step-0)/1.3 var(--font-ui); overflow-wrap: anywhere; }
 .notif__ici { font-weight: 400; color: var(--color-text-muted); }
-.notif__date { color: var(--color-text-muted); }
+.notif__date { font-size: var(--step--1); line-height: 1.4; color: var(--color-text-muted); }
+/* Au-delà de 3 appareils : dépliant natif sous les 2 plus récents. Le résumé reste en place à l'ouverture comme à la
+   fermeture (la suite s'ouvre dessous) ; seul le chevron tourne. */
+.notif__suite > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--target);
+  font-weight: 600;
+  cursor: pointer;
+}
+.notif__suite > summary::-webkit-details-marker { display: none; }
+.notif__suite > summary:hover { text-decoration: underline; text-underline-offset: 0.25rem; }
+.notif__suite > summary .ico { flex: none; transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease); }
+.notif__suite[open] > summary .ico { transform: rotate(-90deg); }
+.notif__suite[open] .notif__voir, .notif__suite:not([open]) .notif__masquer { display: none; }
+.notif__suite > .notif__appareils { margin-top: var(--space-2); }
