@@ -158,6 +158,13 @@
       navigator.clipboard.writeText(copier.dataset.amisCopier).then(() => {
         const texte = copier.querySelector('[data-amis-copier-texte]');
         if (texte) texte.textContent = 'Copié';
+        // Le nom du bouton qui a le focus change sans être relu par les lecteurs d'écran : la région d'annonce de la page
+        // (layout.php) le dit, vidée puis remplie pour être relue à chaque copie.
+        const annonce = document.querySelector('[data-suivi-annonce]');
+        if (annonce) {
+          annonce.textContent = '';
+          setTimeout(() => { annonce.textContent = 'Pseudo copié.'; }, 50);
+        }
       }, () => { /* presse-papiers refusé : le pseudo reste lisible à côté */ });
     }
   });
