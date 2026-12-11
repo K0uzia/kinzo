@@ -307,11 +307,16 @@ $ok(preg_match('/<div class="recap__haut" hidden data-recap-haut>/', $html) === 
 $ok(str_contains($html, '>Mettre en pause<') && substr_count($html, 'class="recap__remplie"') === substr_count($html, ' data-ecran'), 'story : bouton Pause nommé, une barre par écran');
 $ok(preg_match('/id="ecran-ouverture".*?<p class="recap__depart" hidden data-recap-depart><button class="bouton recap__commencer" type="button" data-recap-commencer>Commencer<\/button>/s', $html) === 1
     && preg_match('/<button class="recap__lecture recap__quitter" type="button" hidden data-recap-quitter aria-label="Quitter le plein écran">/', $html) === 1
-    && substr_count($html, '<span class="recap__projecteur" aria-hidden="true" data-recap-projecteur></span>') === 1,
-    'plein écran : Commencer sur l\'ouverture et Quitter, cachés sans JavaScript ; un seul faisceau décoratif pour la scène');
+    && substr_count($html, '<span class="recap__projecteur" aria-hidden="true" inert data-recap-projecteur>') === 1,
+    'plein écran : Commencer sur l\'ouverture et Quitter, cachés sans JavaScript ; un seul faisceau décoratif et inerte pour la scène');
+// Firefox : le multiply du décor remplacé par son équivalent sans mélange (filtre #recap-ombre, une fois dans la page) ;
+// décor et image de l'ouverture dans des calques qui défilent, inertes (jamais atteints au clavier).
+$ok(substr_count($html, '<filter id="recap-ombre" color-interpolation-filters="sRGB">') === 1
+    && preg_match_all('/<span class="recap__fond" aria-hidden="true" inert><span class="recap__cale"><img /', $html) === substr_count($html, 'class="recap__fond"'),
+    'Firefox : filtre du décor présent une fois, image de l\'ouverture dans son calque, décor et fond inertes');
 // Décor des écrans : l'image de fond d'un titre du membre, décorative, chargée à l'approche ; côtés alternés sur grand écran.
-preg_match_all('/<span class="recap__decor" aria-hidden="true"><img [^>]*>/', $html, $decors);
-$ok(array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
+preg_match_all('/<span class="recap__decor" aria-hidden="true" inert><img [^>]*>/', $html, $decors);
+$ok(count($decors[0]) > 0 && count($decors[0]) === substr_count($html, 'class="recap__decor"') && array_filter($decors[0], static fn (string $d): bool => !str_contains($d, 'alt=""') || !str_contains($d, 'loading="lazy"') || !preg_match('#src="/images/oeuvre/\d+/f\d+\.webp#', $d)) === [],
     'décor : image de fond servie par Kinzo, décorative (alt vide), chargée à l\'approche (' . count($decors[0]) . ' écrans)');
 preg_match_all('/<section [^>]*data-ecran[^>]*>/', $html, $sections);
 $avecDuree = array_filter($sections[0], static fn (string $s): bool => preg_match('/data-duree="(\d+)"/', $s, $m) === 1 && (int) $m[1] >= 4500 && (int) $m[1] <= 6500);

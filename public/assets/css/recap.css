@@ -73,7 +73,7 @@
 
 /* ------------------------------------------------------------ plein : image plein cadre, texte en bas (ouverture, série terminée) */
 .recap-c-plein { justify-content: safe flex-end; }
-.recap__fond { position: absolute; inset: 0; max-width: none; overflow: hidden; z-index: 0; }
+.recap__fond, .recap__cale { position: absolute; inset: 0; max-width: none; overflow: hidden; z-index: 0; }
 .recap__fond img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .recap__fond::after {
   position: absolute;
@@ -106,8 +106,8 @@
 .recap__decor img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; opacity: 0.26; }
 /* Le mélange se fait sur le décor (l'élément masqué), pas sur l'image : un masque isole ses enfants du fond de l'écran. */
 .recap__ecran:is(.recap__ecran--ambre, .recap__ecran--rouge) .recap__decor { mix-blend-mode: multiply; }
-.recap__ecran--ambre .recap__decor img { opacity: 0.2; filter: grayscale(1) contrast(1.2); }
-.recap__ecran--rouge .recap__decor img { opacity: 0.6; filter: grayscale(1) contrast(1.15); }
+.recap__ecran--ambre .recap__decor img { opacity: 0.2; filter: grayscale(1) contrast(1.2) var(--e-filtre,); }
+.recap__ecran--rouge .recap__decor img { opacity: 0.6; filter: grayscale(1) contrast(1.15) var(--e-filtre,); }
 .recap__ecran .affiche { box-shadow: 0 1.5rem 3rem -1rem var(--e-ombre), 0 0.25rem 0.75rem var(--e-ombre); }
 /* Lumière : halo de la teinte peint avec le fond de l'écran (aucun calque de plus à composer), faisceau du projecteur
    (.recap__projecteur, plus bas) qui balaie l'écran. Le décor reste immobile pendant la lecture (la souris seule le
@@ -714,6 +714,18 @@ html.recap-immersif { overflow: hidden; }
     conic-gradient(from 152deg at 50% 0, transparent 0deg, var(--e-faisceau) 4deg 52deg, transparent 56deg);
   transform: rotate(-16deg);
   transform-origin: 50% 0;
+}
+/* Firefox (WebRender) : tout ce qui bouge au-dessus d'un calque le fait redessiner, décor masqué et teinté compris (10 à
+   30 images par seconde mesurées sans processeur graphique). Un élément qui défile (overflow: scroll, barre masquée) a
+   son propre calque, gardé d'une image à l'autre : le faisceau y tourne seul, le décor et l'image de l'ouverture (dans
+   .recap__cale, sous son dégradé) y restent dessinés. Un mélange (mix-blend-mode) n'importe où dans la scène défait ces
+   calques : sur l'ambre et le rouge, le multiply du décor est remplacé par son équivalent exact, du noir dont l'opacité
+   vaut 1 moins le gris de l'image (filtre #recap-ombre, dans le projecteur, ajouté par --e-filtre au gris de l'image), le masque passant du décor à l'image.
+   Rendu identique (écart de 10 sur 255 au plus, mesuré) ; ces éléments sont inertes (sinon Tab s'y arrête). */
+@supports (-moz-appearance: none) {
+  .recap--anime :is(.recap__projecteur, .recap__decor, .recap__cale) { overflow: scroll; scrollbar-width: none; }
+  .recap--anime .recap__ecran .recap__decor { --e-filtre: url(#recap-ombre); mask: none; mix-blend-mode: normal; }
+  .recap--anime .recap__decor img { mask-image: var(--e-masque); }
 }
 /* Rideau rouge fauteuil : fermé sur la scène, il s'ouvre en deux pans (départ, puis un écran sur quatre). */
 .recap__rideau { position: absolute; inset: 0; display: none; z-index: 2; pointer-events: none; }

@@ -107,7 +107,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
     <span class="recap__rideau" aria-hidden="true"><span></span><span></span></span>
     <span class="recap__flash" aria-hidden="true"></span>
     <span class="recap__decompte" aria-hidden="true" data-recap-decompte><span class="recap__decompte-cadran"><span class="recap__decompte-balai"></span><svg class="recap__decompte-mire" viewBox="0 0 100 100" focusable="false"><circle cx="50" cy="50" r="49"/><circle cx="50" cy="50" r="41"/></svg><span class="recap__decompte-chiffres"><span>3</span><span>2</span><span>1</span></span></span><span class="recap__decompte-aide"><span class="recap__aide-doigt">Touche l'écran pour passer</span><span class="recap__aide-souris">Clique ou appuie sur une touche pour passer</span></span></span>
-    <span class="recap__projecteur" aria-hidden="true" data-recap-projecteur></span>
+    <span class="recap__projecteur" aria-hidden="true" inert data-recap-projecteur><svg width="0" height="0"><filter id="recap-ombre" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 1 0"/></filter></svg></span>
 <?php foreach ($ecrans as $i => $e):
     $t = $i === 0 ? 'h1' : 'h2';
     $c = (string) $e['compo'];
@@ -126,7 +126,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
 <?php if (!empty($e['decor']) && ($di = Affiches::attributs('oeuvre', (int) $e['decor']['oeuvre_id'], Affiches::FOND, $e['decor']['fond'], '100vw')) !== null):
     // Décor : l'image de fond d'un titre du membre lié à l'écran (Recap::calculer), en duo de couleurs sur l'ambre et le
     // rouge ; recap.js en tire la teinte des lumières de l'écran. ?>
-      <span class="recap__decor" aria-hidden="true"><img <?= $di ?> alt="" width="1280" height="720" loading="lazy" decoding="async" data-recap-teinte></span>
+      <span class="recap__decor" aria-hidden="true" inert><img <?= $di ?> alt="" width="1280" height="720" loading="lazy" decoding="async" data-recap-teinte></span>
 <?php endif ?>
 <?php if ($c === 'plein'):
     // Image plein cadre sous un dégradé sombre (décision du 2026-12-04) : l'image de fond (sans texte incrusté) du titre
@@ -135,7 +135,7 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
     $img = Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], Affiches::FOND, $o['fond'] ?? null, '100vw')
         ?? Affiches::attributs('oeuvre', (int) $o['oeuvre_id'], Affiches::AFFICHE_GRANDE, $o['affiche'], '(orientation: landscape) 60vw, 100vw');
     if ($img !== null): ?>
-      <span class="recap__fond" aria-hidden="true"><img <?= $img ?> alt="" width="1280" height="720"<?= $i === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?> decoding="async" data-recap-teinte></span>
+      <span class="recap__fond" aria-hidden="true" inert><span class="recap__cale"><img <?= $img ?> alt="" width="1280" height="720"<?= $i === 0 ? ' fetchpriority="high"' : ' loading="lazy"' ?> decoding="async" data-recap-teinte></span></span>
 <?php endif ?>
       <?= $sur ?>
 
@@ -316,14 +316,16 @@ $codeBarres = '<svg class="recap-fin__code" viewBox="0 0 ' . $finCode . ' 20" pr
           <div class="recap-case__visuel"<?= $cle !== 'cimetiere' ? ' aria-hidden="true"' : '' ?>>
 <?php if ($cle === 'harry_potter'):
     // Un livre par lecture (20 au plus, un livre pour plusieurs lectures au-delà, écrit sous les livres), sinon un seul
-    // livre rempli à la part lue ; dix livres par étagère, hauteurs et teintes de dos variées (ordre fixe).
+    // livre rempli à la part lue (son dos vide dessous ; un livre lu n'en a pas, son dos plein le couvrirait) ; dix livres
+    // par étagère, hauteurs et teintes de dos variées (ordre fixe). Chaque livre dans un groupe déplacé, en coordonnées
+    // relatives : le balisage se répète d'un livre à l'autre (poids de la page).
     $r = (float) $p['ratio'];
     $lectures = $r >= 0.95 ? (int) round($r) : 1;
     $par = (int) ceil($lectures / 20);
     $nb = (int) ceil($lectures / $par);
     $col = min(10, $nb);
     $lignes = (int) ceil($nb / 10); ?>
-            <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" viewBox="-5 -5 <?= $col * 9 + 8 ?> <?= $lignes * 30 + 8 ?>" focusable="false"><defs><linearGradient id="recap-dos"><stop offset="0" class="recap-livres__ombre"/><stop offset="0.35" class="recap-livres__lumiere"/><stop offset="1" class="recap-livres__ombre"/></linearGradient><linearGradient id="recap-dos-clair"><stop offset="0" class="recap-livres__ombre-clair"/><stop offset="0.35" class="recap-livres__lumiere-clair"/><stop offset="1" class="recap-livres__ombre-clair"/></linearGradient></defs><rect class="recap-livres__meuble" x="-5" y="-5" width="<?= $col * 9 + 8 ?>" height="<?= $lignes * 30 + 8 ?>" rx="1.5"/><rect class="recap-livres__fond-meuble" x="-2.5" y="-2.5" width="<?= $col * 9 + 3 ?>" height="<?= $lignes * 30 + 3 ?>" rx="0.8"/><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 10) * 9; $base = intdiv($k, 10) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><rect class="recap-livres__fond" x="<?= $x ?>" y="<?= $y ?>" width="7" height="<?= $h ?>" rx="0.8"/><rect fill="url(#recap-dos<?= $k % 3 === 1 ? '-clair' : '' ?>)" x="<?= $x ?>" y="<?= $haut ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php if ($r >= 0.95): ?><rect class="recap-livres__tranche" x="<?= $x + 0.7 ?>" y="<?= $y + 0.4 ?>" width="5.6" height="0.9" rx="0.3"/><rect class="recap-livres__etiquette" x="<?= $x + 1.6 ?>" y="<?= round($y + $h * 0.3, 2) ?>" width="3.8" height="<?= round($h * 0.22, 2) ?>" rx="0.4"/><?php endif ?><?php if ($k % 10 === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
+            <svg class="recap-livres<?= $nb === 1 ? ' recap-livres--un' : '' ?>" viewBox="-5 -5 <?= $col * 9 + 8 ?> <?= $lignes * 30 + 8 ?>" focusable="false"><defs><linearGradient id="recap-dos"><stop offset="0" class="recap-livres__ombre"/><stop offset="0.35" class="recap-livres__lumiere"/><stop offset="1" class="recap-livres__ombre"/></linearGradient><linearGradient id="recap-dos-clair"><stop offset="0" class="recap-livres__ombre-clair"/><stop offset="0.35" class="recap-livres__lumiere-clair"/><stop offset="1" class="recap-livres__ombre-clair"/></linearGradient></defs><rect class="recap-livres__meuble" x="-5" y="-5" width="<?= $col * 9 + 8 ?>" height="<?= $lignes * 30 + 8 ?>" rx="1.5"/><rect class="recap-livres__fond-meuble" x="-2.5" y="-2.5" width="<?= $col * 9 + 3 ?>" height="<?= $lignes * 30 + 3 ?>" rx="0.8"/><?php for ($k = 0; $k < $nb; $k++): $x = ($k % 10) * 9; $base = intdiv($k, 10) * 30 + 26; $h = $nb === 1 ? 24 : 19 + (7 * $k + 3) % 6; $y = $base - $h; $haut = $r < 0.95 ? round($y + $h * (1 - $r), 2) : $y; ?><g transform="translate(<?= $x ?> <?= $y ?>)"><?php if ($r < 0.95): ?><rect class="recap-livres__fond" width="7" height="<?= $h ?>" rx="0.8"/><rect fill="url(#recap-dos<?= $k % 3 === 1 ? '-clair' : '' ?>)" y="<?= round($haut - $y, 2) ?>" width="7" height="<?= round($base - $haut, 2) ?>" rx="0.8"/><?php else: ?><rect fill="url(#recap-dos<?= $k % 3 === 1 ? '-clair' : '' ?>)" width="7" height="<?= $h ?>" rx="0.8"/><rect class="recap-livres__tranche" x="0.7" y="0.4" width="5.6" height="0.9" rx="0.3"/><rect class="recap-livres__etiquette" x="1.6" y="<?= round($h * 0.3, 2) ?>" width="3.8" height="<?= round($h * 0.22, 2) ?>" rx="0.4"/><?php endif ?></g><?php if ($k % 10 === 0): ?><rect class="recap-livres__planche" x="-2" y="<?= $base ?>" width="<?= $col * 9 + 2 ?>" height="2.2" rx="0.6"/><?php endif ?><?php endfor ?></svg>
 <?php if ($par > 1): ?>
             <span class="recap-livres__echelle">Un livre pour <?= $par ?> lectures</span>
 <?php endif ?>
