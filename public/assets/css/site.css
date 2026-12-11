@@ -870,14 +870,19 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
   }
 }
 
-/* Entrées au défilement (site.js, brique apparition-defilement). */
+/* Entrées au défilement (site.js, brique apparition-defilement). Transition sur l'arrivée seulement : un bloc hors de
+   l'écran est masqué d'un coup au chargement, sans fondu de 1 à 0 que personne ne voit (un contrôle de contraste lancé
+   pendant ce fondu mesurait le texte à demi transparent). */
 .apparition {
   opacity: 0;
   transform: translateY(1.25rem);
+}
+.apparition.apparu {
+  opacity: 1;
+  transform: none;
   transition: opacity var(--duration-base) var(--ease), transform var(--duration-base) var(--ease);
   transition-delay: calc(var(--rang, 0) * 70ms);
 }
-.apparition.apparu { opacity: 1; transform: none; }
 
 /* Animations en deux niveaux (docs/maquettes/animations.md). Page rendue d'avance (theme.js, data-prerendu) : tout attend
    qu'elle soit montrée ; zone relue après une action (zones.js, data-relue) : les entrées ne rejouent pas (feuilles de page). */
