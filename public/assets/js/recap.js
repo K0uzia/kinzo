@@ -31,6 +31,14 @@
   const prec = racine.querySelector('[data-recap-prec]');
   const suiv = racine.querySelector('[data-recap-suiv]');
   const annonce = racine.querySelector('[data-recap-annonce]');
+  // Annonce lue puis effacée : restée dans la région, elle se relirait à la lecture de la page, après l'écran qu'elle
+  // vient de dire (le texte d'un écran est déjà dans la page).
+  let effacerAnnonce = 0;
+  const dire = (t) => {
+    annonce.textContent = t;
+    clearTimeout(effacerAnnonce);
+    effacerAnnonce = setTimeout(() => { annonce.textContent = ''; }, 6000);
+  };
   const lecture = racine.querySelector('[data-recap-lecture]');
   const lectureNom = racine.querySelector('[data-recap-lecture-nom]');
   const commencer = racine.querySelector('[data-recap-commencer]');
@@ -687,7 +695,7 @@
     prec.disabled = cible === 0;
     suiv.disabled = cible === dernier;
     if (annoncer) {
-      annonce.textContent = annonces[cible];
+      dire(annonces[cible]);
       if (anime) {
         compter(e, t2);
         // Bruitages : le déclic du flash tout de suite, les autres programmés à l'image suivante (bruiter), une fois le
@@ -793,7 +801,7 @@
     joue = !joue;
     if (!joue) terminerEntrees();
     appliquer();
-    annonce.textContent = joue ? 'Lecture.' : 'En pause.';
+    dire(joue ? 'Lecture.' : 'En pause.');
   };
 
   racine.classList.add('recap--story');
@@ -887,7 +895,7 @@
     try { localStorage.setItem(CLE_SON, sonVoulu ? '1' : '0'); } catch { /* choix gardé pour cette page seulement */ }
     if (sonVoulu) chargerSon();
     regler();
-    annonce.textContent = sonVoulu ? (immersif ? 'Son mis.' : 'Son mis : il joue pendant la lecture.') : 'Son coupé.';
+    dire(sonVoulu ? (immersif ? 'Son mis.' : 'Son mis : il joue pendant la lecture.') : 'Son coupé.');
   });
   // Page quittée (lien, retour, fermeture) : plus aucun son, contexte audio rendu.
   addEventListener('pagehide', () => { if (audioCtx) { audioCtx.close().catch(() => null); audioCtx = null; son = null; } });

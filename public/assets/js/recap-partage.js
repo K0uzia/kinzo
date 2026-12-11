@@ -340,7 +340,11 @@ function lien(bloc, annee, occupe) {
     try {
       await navigator.clipboard.writeText(url);
       bouton.textContent = 'Lien copié';
-      dire('Colle-le où tu veux.');
+      // « Lien copié » en texte masqué : la phrase seule, lue sans le bouton, ne dirait pas ce qu'il faut coller.
+      const fait = document.createElement('span');
+      fait.className = 'sr';
+      fait.textContent = 'Lien copié. ';
+      statut.replaceChildren(fait, 'Colle-le où tu veux.');
     } catch {
       montre.hidden = false;
       champ.focus();
