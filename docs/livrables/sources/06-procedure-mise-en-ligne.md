@@ -23,8 +23,8 @@ Liste complète des variables lues par le code (`app/`, `config/`, `scripts/`, `
 | `TMDB_API_READ` | jeton de lecture (v4) de l'API de TMDB, envoyé en en-tête | oui (ou `TMDB_API_KEY`) | compte TMDB, Paramètres, API, « Jeton d'accès en lecture à l'API » |
 | `TMDB_API_KEY` | clé v3 de TMDB, seulement sans jeton v4 (elle passe dans l'adresse appelée) | non | même page de TMDB |
 | `MAIL_CATCHER` | capteur d'e-mails du hub ; prime sur le SMTP | oui tant que l'envoi réel n'est pas ouvert | valeur fixe `127.0.0.1:1025` |
-| `MAIL_FROM`, `MAIL_FROM_NAME` | expéditeur | non (`kinzo@kouzia.com` et « Kinzo » par défaut) | rien à produire |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | envoi réel (port 465 par défaut) | non, seulement le jour où l'envoi réel est ouvert | messagerie de kouzia.com (mot de passe d'application) |
+| `SMTP_FROM` (ancien nom `MAIL_FROM` accepté), `MAIL_FROM_NAME` | expéditeur | non (`kinzo@kouzia.com` et « Kinzo » par défaut) | rien à produire |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` (ancien nom `SMTP_PASSWORD` accepté) | envoi réel, mêmes noms que l'ERP Kouzia (`SMTP_SECURE=true` : SSL, port 465 par défaut ; `false` : STARTTLS obligatoire, port 587 par défaut) | non, seulement le jour où l'envoi réel est ouvert | messagerie de kouzia.com (mot de passe de la boîte mail, pas celui du panneau) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | signature des notifications de nouveaux épisodes (Web Push). Sans elles : notifications coupées (message au journal), le reste du site marche | oui pour les notifications (V3) | `make vapid` dans le dossier du paquet (étape 2 : il n'a pas de `.env`, la commande ne refuse donc pas) ; affichées une fois. Ne plus les changer : tous les appareils devraient se réabonner |
 | `IMAGES_DIR` | dossier des affiches converties | non : `data/images` par défaut (dossier persistant) | ne pas saisir |
 | `DB_DSN`, `DB_USER`, `DB_PASSWORD` | autre base que SQLite | non : refusées par le hub ; vides, la base est `data/kinzo.sqlite` | ne pas saisir, ne pas créer de base MariaDB |
@@ -165,7 +165,7 @@ Envoyer `kinzo-<commit>.zip` dans le hub, puis publier.
 
 Scripts, `scripts/migrate.php`, sans argument.
 
-**Vérifier** : « N migration(s) appliquée(s) ; base à jour (N au total). », N étant le nombre de fichiers de `migrations/` du paquet (27 au commit `b22a079`), code 0. Puis `https://kinzo.kouzia.com/` répond 200 avec le titre de l'accueil.
+**Vérifier** : « N migration(s) appliquée(s) ; base à jour (N au total). », N étant le nombre de fichiers de `migrations/` du paquet (28 au commit `a175abc`, dont `600_administration.sql`), code 0. Puis `https://kinzo.kouzia.com/` répond 200 avec le titre de l'accueil.
 
 ### Étape 8. Alexandre : son compte et le rôle d'administrateur
 
