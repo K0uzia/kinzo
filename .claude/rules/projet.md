@@ -188,6 +188,7 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | 2026-12-08 | Parcours et interface à revoir en entier (nouveau visiteur, nouveau membre, membre habitué : navigation, accès aux pages, profil) : proposition à valider avant l'intégration | demande de l'humain |
 | 2026-12-08 | Modération : signalements traités gardés 6 mois après la décision, journal des décisions (identifiants seulement, ajout seul) gardé 1 an, purge par `scripts/cron.php` | réponse de l'humain (« 6 mois et 1 an ») ; délai de contestation de 6 mois (DSA art. 20) |
 | 2026-12-08 | Validation 4 bis : PV de recette V1, V2 et V3 validés par Alexandre Kouziaeff, avec leurs réserves | accord écrit de l'humain (« 5. ok »), enregistré par `make valider` |
+| 2026-12-11 | Page `/explorer/` nommée « Listes des membres » (onglet de Découvrir), confirmée ; remplace « nom à confirmer par l'humain » de la décision du 2026-12-08 | réponse de l'humain (« 5 oui ») |
 
 ## Modèle à respecter
 
