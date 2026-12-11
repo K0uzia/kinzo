@@ -721,11 +721,14 @@ html.recap-immersif { overflow: hidden; }
    .recap__cale, sous son dégradé) y restent dessinés. Un mélange (mix-blend-mode) n'importe où dans la scène défait ces
    calques : sur l'ambre et le rouge, le multiply du décor est remplacé par son équivalent exact, du noir dont l'opacité
    vaut 1 moins le gris de l'image (filtre #recap-ombre, dans le projecteur, ajouté par --e-filtre au gris de l'image), le masque passant du décor à l'image.
-   Rendu identique (écart de 10 sur 255 au plus, mesuré) ; ces éléments sont inertes (sinon Tab s'y arrête). */
+   Rendu identique (écart de 10 sur 255 au plus, mesuré) ; ces éléments sont inertes (sinon Tab s'y arrête). Seul écart :
+   le mur d'affiches et l'éventail ne dérivent pas pendant l'écran (leurs affiches et leurs ombres redessinées à chaque
+   image : 23 et 34 images par seconde avec la dérive, 56 sans ; sans les ombres, 46 et 51). */
 @supports (-moz-appearance: none) {
   .recap--anime :is(.recap__projecteur, .recap__decor, .recap__cale) { overflow: scroll; scrollbar-width: none; }
   .recap--anime .recap__ecran .recap__decor { --e-filtre: url(#recap-ombre); mask: none; mix-blend-mode: normal; }
   .recap--anime .recap__decor img { mask-image: var(--e-masque); }
+  .recap.recap--anime .recap__ecran--joue :is(.recap-mur, .recap-eventail) { animation: none; }
 }
 /* Rideau rouge fauteuil : fermé sur la scène, il s'ouvre en deux pans (départ, puis un écran sur quatre). */
 .recap__rideau { position: absolute; inset: 0; display: none; z-index: 2; pointer-events: none; }
