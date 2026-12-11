@@ -147,6 +147,14 @@
 /* Part remplie : une boîte (largeur en attribut du SVG, la CSP refuse les styles en ligne) aux bouts ronds, qui glisse
    dans le rail sans jamais s'étirer (retour de l'humain du 2026-12-10 : bouts « trop pointus » d'un SVG étiré). */
 .recap-classement__part { display: block; border-radius: inherit; corner-shape: round; }
+/* Écran étroit au regard du texte (texte agrandi) : le nombre d'épisodes passe sous le titre au lieu de le pousser hors
+   du tableau ; sans effet à la taille normale (15 rem à 320 px). */
+@container ecran (max-width: 14rem) {
+  .recap .recap-classement { padding-inline: 5cqi; }
+  .recap-classement li { grid-template-columns: auto minmax(0, 1fr); }
+  .recap-classement li::before { grid-row: 1 / 4; }
+  .recap-classement__nombre, .recap-classement__barre { grid-column: 2; }
+}
 
 /* ------------------------------------------------------------ barres : l'année mois par mois */
 .recap-mois { display: grid; grid-template-rows: minmax(8rem, 1fr) auto; gap: var(--space-1); flex: 1 1 auto; margin-top: var(--space-2); }
@@ -162,7 +170,12 @@
 /* Nom court du mois quand la place le permet, sinon son initiale seule (::first-letter, le reste à taille nulle). */
 @container ecran (max-width: 33.99rem) {
   .recap-mois__noms > * { font-size: 0; }
-  .recap-mois__noms > ::first-letter { font-size: var(--step-0); }
+  .recap-mois__noms > ::first-letter { font-size: min(var(--step-0), 7.5cqi); }
+}
+/* Texte agrandi sur un écran étroit : écarts, initiales et durée du record suivent la largeur de l'écran (douze colonnes
+   tiennent toujours) ; sans effet à la taille normale (7,5 cqi dépasse --step-0 dès 320 px). */
+@container ecran (max-width: 16rem) {
+  .recap-mois__graphe, .recap-mois__noms { gap: 1.4cqi; font-size: min(var(--step-0), 7.5cqi); }
 }
 
 /* ------------------------------------------------------------ anneau : la journée du binge */
@@ -453,6 +466,10 @@
 .recap-fin__podium ol { display: grid; gap: 0.125rem; list-style: none; counter-reset: podium; margin: 0; padding: 0; font-weight: 700; line-height: 1.2; }
 .recap-fin__podium li { counter-increment: podium; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
 .recap-fin__podium li::before { content: counter(podium); margin-right: 0.375rem; font: 700 var(--step-1) var(--font-titres); color: var(--r-accent); }
+/* Colonne étroite (téléphone, texte agrandi) : un titre long passe sur deux lignes au lieu d'être coupé dès la première. */
+@container ecran (max-width: 40rem) {
+  .recap-fin__podium li { display: -webkit-box; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; -webkit-line-clamp: 2; }
+}
 /* Billet : le temps à gauche, les jours sur le talon, une perforation et deux encoches entre eux. */
 .recap-fin__billet {
   position: relative;
@@ -817,8 +834,21 @@ html.recap-immersif { overflow: hidden; }
   pointer-events: none;
 }
 .recap__compteur[hidden] { display: none; }
-/* Scène très étroite (320 px) : le compteur (décoratif, l'annonce dit le rang) laisse la place à Précédent et Suivant. */
-@media (max-width: 22rem) { .recap__compteur { display: none; } }
+/* Récap étroit au regard du texte (en rem : téléphone, texte agrandi) : Précédent, le compteur et Suivant ne se touchent
+   jamais. De 22 à 26 rem (390 px), boutons resserrés autour du compteur ; sous 22 rem (320 px), le compteur
+   (décoratif, l'annonce dit le rang) laisse la place ; sous 19,5 rem (texte agrandi), Précédent et Suivant ne gardent
+   que leur flèche, leur nom reste lu (texte masqué). */
+@container recap (min-width: 22.01rem) and (max-width: 26rem) {
+  .recap__fleche { gap: 0.375rem; padding-inline: 0.75rem; }
+  .recap__fleche--prec { left: 1rem; }
+  .recap__fleche--suiv { right: 1rem; }
+  .recap__compteur { padding-inline: 0.6rem; }
+}
+@container recap (max-width: 22rem) { .recap__compteur { display: none; } }
+@container recap (max-width: 19.5rem) {
+  .recap__fleche { width: var(--target); padding: 0; }
+  .recap__fleche > span { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+}
 
 /* Mots et lettres (recap.js) : chacun dans sa boîte pour arriver l'un après l'autre (--i : son rang). */
 .recap__mot, .recap__lettre { display: inline-block; }
@@ -1110,12 +1140,14 @@ html.recap-immersif { overflow: hidden; }
 /* Ouverture sur téléphone : l'image de fond (paysage, sans titre incrusté) presque entière, comme un écran de cinéma en
    haut de la salle, au lieu d'un recadrage en hauteur qui n'en gardait qu'un détail. */
 .recap--story .recap-c-plein .recap__fond { inset: 3.5rem 0 auto; aspect-ratio: 4 / 3; }
-/* Ouverture sur une scène en portrait, texte agrandi (320 px, 200 %) : le texte qui ne tient plus déborde vers le bas
-   (l'écran défile, recap.js) au lieu de passer sous la progression ; marges, perforations et bouton Commencer bornés
-   à la largeur de la scène. Sans effet à la taille de texte normale (bornes égales à 320 px, au-dessus ensuite). */
+/* Scène en portrait, texte agrandi (320 px, 200 %) : marges et perforations de chaque écran bornées à la largeur de la
+   scène (en rem, elles mangeaient la moitié de la place du texte). L'ouverture : le texte qui ne tient plus déborde
+   vers le bas (l'écran défile, recap.js) au lieu de passer sous la progression ; bouton Commencer borné à la scène.
+   Sans effet à la taille de texte normale (bornes égales à 320 px, au-dessus ensuite). */
 @container scene (orientation: portrait) {
-  .recap--story .recap__ecran:has(.recap__commencer) { justify-content: safe flex-end; padding-inline: min(2.5rem, 12.5cqi); }
-  .recap--story .recap__ecran:has(.recap__commencer)::before, .recap--story .recap__ecran:has(.recap__commencer)::after { width: min(1.5rem, 10cqi); }
+  .recap--story .recap__ecran { padding-inline: min(2.5rem, 12.5cqi); }
+  .recap--story .recap__ecran::before, .recap--story .recap__ecran::after { width: min(1.5rem, 10cqi); }
+  .recap--story .recap__ecran:has(.recap__commencer) { justify-content: safe flex-end; }
   /* L'année entière sur une ligne : le plancher de 3,5 rem ne dépasse plus la largeur de l'écran. */
   .recap--story .recap__ecran:has(.recap__commencer) > .recap__grand--court { font-size: clamp(min(3.5rem, 0.5rem + 30cqi), 0.5rem + 30cqi, 13rem); }
   .recap--story .recap__commencer { min-width: min(11rem, 100%); max-width: 100%; padding-inline: min(1.5rem, 10cqi); }
@@ -1240,7 +1272,9 @@ html.recap-immersif { overflow: hidden; }
   /* duo, tombes, pile : en grand de l'autre côté */
   .recap--story .recap-duo { display: flex; justify-content: center; align-items: center; }
   .recap--story .recap-duo { gap: clamp(2rem, 5cqi, 6rem); }
-  .recap--story .recap-duo__avatar { width: min(13cqi, 18cqh); height: min(13cqi, 18cqh); border-width: 0.4rem; }
+  /* Avatars plus petits quand le texte agrandi prend la hauteur (borne en rem : sans effet à la taille normale, jusqu'à
+     1366 x 650) : fauteuils, chiffre et phrase tiennent dans l'écran sans le faire défiler. */
+  .recap--story .recap-duo__avatar { width: min(13cqi, 18cqh, 30cqh - 4.5rem); height: min(13cqi, 18cqh, 30cqh - 4.5rem); border-width: 0.4rem; }
   .recap--story .recap-duo__nom { max-width: min(17cqi, 30cqh); font-size: clamp(1.125rem, 0.5rem + 1cqi, 1.75rem); }
   .recap--story .recap-duo ~ * { align-self: auto; text-align: left; }
   .recap--story .recap-pile__affiche { width: min(17cqi, (100cqh - 14rem) * 0.5); margin-top: 10cqh; }

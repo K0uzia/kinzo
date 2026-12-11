@@ -509,22 +509,35 @@
     const cle = cleDe(e);
     const connue = tailles.get(cle);
     if (connue) {
-      if (connue.g && connue.g.style.fontSize !== connue.taille) connue.g.style.fontSize = connue.taille;
+      connue.forEach(([el, t]) => { if (el.style.fontSize !== t) el.style.fontSize = t; });
       return;
     }
+    const poses = [];
+    tailles.set(cle, poses);
+    // Largeur hors transformation : mesuré pendant qu'il jaillit (scale 0,55) ou grossit, le texte aurait été agrandi
+    // d'autant (« 202 » puis « 6 », constaté à 2560 px à l'entrée du plein écran).
+    const echelle = (el) => (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1) || 1;
+    // Nom en grand (genre, acteur, mois) : réduit seulement si son mot le plus long, grossi de 8 % pendant la lecture,
+    // dépasse sa colonne (texte agrandi sur un écran étroit) ; jamais coupé.
+    e.querySelectorAll('.recap__grand--long').forEach((n) => {
+      n.style.removeProperty('font-size');
+      const dispo = n.clientWidth;
+      const ech = echelle(n);
+      let mot = 0;
+      n.querySelectorAll('.recap__mots').forEach((m) => { mot = Math.max(mot, m.getBoundingClientRect().width / ech); });
+      if (dispo && mot * 1.08 > dispo) n.style.fontSize = Math.floor(parseFloat(getComputedStyle(n).fontSize) * dispo / (mot * 1.08)) + 'px';
+      poses.push([n, n.style.fontSize]);
+    });
     const grand = large();
     const g = e.querySelector(':scope > .recap__grand:not(.recap__grand--long)' + (grand ? ', :scope > .recap-legende > .recap__grand' : ''));
     e.querySelectorAll('.recap-legende > .recap__grand').forEach((x) => { if (x !== g) x.style.removeProperty('font-size'); });
-    tailles.set(cle, { g, taille: '' });
     if (!g) return;
     g.style.removeProperty('font-size');
+    poses.push([g, '']);
     const dispo = g.clientWidth;
     const r = document.createRange();
     r.selectNodeContents(g);
-    // Largeur du texte hors transformation : mesuré pendant qu'il jaillit (scale 0,55) ou grossit, le chiffre aurait
-    // été agrandi d'autant et coupé en deux lignes (« 202 » puis « 6 », constaté à 2560 px à l'entrée du plein écran).
-    const echelle = g.offsetWidth ? g.getBoundingClientRect().width / g.offsetWidth : 1;
-    const l = r.getBoundingClientRect().width / (echelle || 1);
+    const l = r.getBoundingClientRect().width / echelle(g);
     const taille = parseFloat(getComputedStyle(g).fontSize);
     if (!l || !dispo) return;
     // Sous les deux fauteuils de l'âme sœur, moins haut : avatars, chiffre et phrase tiennent dans l'écran (1366 x 650).
@@ -533,7 +546,7 @@
     // Plus grand quand la place le permet ; plus petit quand le chiffre déborde (texte agrandi, écran étroit ou bas).
     if (cible > taille * 1.05 || l > dispo) {
       g.style.fontSize = Math.floor(cible) + 'px'; // mesuré sur la mise en page du moment (zoom compris)
-      tailles.set(cle, { g, taille: g.style.fontSize });
+      poses[poses.length - 1][1] = g.style.fontSize;
     }
   };
   // Écran suivant préparé pendant la lecture du courant (1,5 s après son entrée) : affiché mais invisible
