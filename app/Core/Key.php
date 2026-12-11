@@ -47,4 +47,19 @@ final class Key
     {
         return hash_hmac('sha256', $purpose, self::app(), true);
     }
+
+    /**
+     * Sous-clé de 32 octets dérivée par HKDF (RFC 5869, SHA-256) pour un usage nommé : secrets chiffrés au repos et
+     * empreintes à clé des nouveaux modules (second facteur de l'administration). La clé de l'application est lue par
+     * app() seule, puis validée strictement (64 caractères hexadécimaux, rule lecons-securite) : une clé mal recopiée
+     * n'est jamais tronquée en silence.
+     */
+    public static function hkdf(string $usage): string
+    {
+        $hex = self::app();
+        if (preg_match('/^[0-9a-fA-F]{64}$/', $hex) !== 1) {
+            throw new \RuntimeException('APP_KEY invalide : 64 caractères hexadécimaux attendus.');
+        }
+        return hash_hkdf('sha256', (string) hex2bin($hex), 32, 'kinzo/' . $usage);
+    }
 }

@@ -13,7 +13,10 @@ namespace App\Core;
  *   1. MAIL_CATCHER=127.0.0.1:1025 (.env) : capteur local (Mailpit ou équivalent), en clair, adresse de bouclage seulement ;
  *      il prime pour qu'une préproduction n'envoie jamais de vrai e-mail ;
  *   2. Mailer::$configProvider : réglages lus ailleurs (back-office, base), mot de passe chiffré par Mailer::seal() ;
- *   3. .env : SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, MAIL_FROM, MAIL_FROM_NAME.
+ *   3. .env, mêmes noms que l'ERP Kouzia (apps/api/src/lib/email/smtp.ts) : SMTP_HOST, SMTP_PORT, SMTP_SECURE (« true » :
+ *      SSL implicite, « false » : STARTTLS obligatoire ; absent : SSL sur le port 465, STARTTLS ailleurs), SMTP_USER,
+ *      SMTP_PASS, SMTP_FROM ; noms d'avant gardés en repli (SMTP_PASSWORD, MAIL_FROM), MAIL_FROM_NAME pour le nom affiché.
+ *      Port par défaut : 465, ou 587 avec SMTP_SECURE=false. Le mot de passe ne se règle jamais depuis une page.
  * En local sans réglage, le message est écrit dans data/mail.log au lieu d'être envoyé.
  */
 final class Mailer
@@ -42,17 +45,68 @@ final class Mailer
         }
         $cfg = self::$configProvider !== null ? (self::$configProvider)() : null;
         if ($cfg === null && ($_ENV['SMTP_HOST'] ?? '') !== '' && ($_ENV['SMTP_USER'] ?? '') !== '') {
+            $secure = self::secureEnv();
             $cfg = [
                 'host' => (string) $_ENV['SMTP_HOST'],
-                'port' => (int) (($_ENV['SMTP_PORT'] ?? '') ?: 465),
+                'port' => (int) (($_ENV['SMTP_PORT'] ?? '') ?: ($secure === false ? 587 : 465)),
                 'user' => (string) $_ENV['SMTP_USER'],
-                'password' => (string) ($_ENV['SMTP_PASSWORD'] ?? ''),
-            ];
+                'password' => (string) (($_ENV['SMTP_PASS'] ?? '') ?: ($_ENV['SMTP_PASSWORD'] ?? '')),
+            ] + ($secure !== null ? ['secure' => $secure] : []);
         }
         if ($cfg === null || $cfg['host'] === '' || $cfg['user'] === '' || $cfg['password'] === '') {
             return null;
         }
         return $cfg + ['from' => self::defaultFrom($cfg['user']), 'from_name' => self::defaultName()];
+    }
+
+    /** SMTP_SECURE de l'ERP : vrai (SSL implicite), faux (STARTTLS), null si absent (déduit du port). */
+    private static function secureEnv(): ?bool
+    {
+        return match (strtolower(trim((string) ($_ENV['SMTP_SECURE'] ?? '')))) {
+            'true', '1', 'ssl', 'yes', 'oui' => true,
+            'false', '0', 'starttls', 'no', 'non' => false,
+            default => null,
+        };
+    }
+
+    /**
+     * Mode d'envoi actif, pour l'administration : « capteur » (MAIL_CATCHER, aucun e-mail ne part vraiment), « smtp »
+     * (serveur réel), « fichier » (local sans réglage : data/mail.log), « aucun » (serveur sans réglage : rien ne part).
+     */
+    public static function mode(): string
+    {
+        return match (true) {
+            self::catcher() !== null => 'capteur',
+            self::config() !== null => 'smtp',
+            is_local() => 'fichier',
+            default => 'aucun',
+        };
+    }
+
+    /**
+     * Réglages affichables (jamais le mot de passe) : serveur, port, chiffrement, expéditeur, identifiant tel quel (à
+     * masquer par l'appelant), mot de passe présent ou non.
+     * @return array{mode: string, hote: ?string, port: ?int, chiffrement: ?string, expediteur: string, identifiant: ?string, mot_de_passe: bool}
+     */
+    public static function resume(): array
+    {
+        $mode = self::mode();
+        $c = in_array($mode, ['capteur', 'smtp'], true) ? self::config() : null;
+        return [
+            'mode' => $mode,
+            'hote' => $c['host'] ?? null,
+            'port' => isset($c['port']) ? (int) $c['port'] : null,
+            'chiffrement' => $c === null ? null : (!empty($c['plain']) ? 'aucun (bouclage local)' : (self::ssl($c) ? 'SSL dès la connexion' : 'STARTTLS obligatoire')),
+            'expediteur' => (string) ($c['from'] ?? self::defaultFrom('')),
+            'identifiant' => $c !== null && ($c['user'] ?? '') !== '' ? (string) $c['user'] : null,
+            'mot_de_passe' => $c !== null && ($c['password'] ?? '') !== '',
+        ];
+    }
+
+    /** @param array<string, mixed> $config */
+    private static function ssl(array $config): bool
+    {
+        return empty($config['plain']) && (isset($config['secure']) ? (bool) $config['secure'] : (int) $config['port'] === 465);
     }
 
     /**
@@ -200,14 +254,27 @@ final class Mailer
             self::smtp($config);
             return null;
         } catch (\RuntimeException $e) {
-            $error = $e->getMessage();
-            return match (true) {
-                str_contains($error, ' 535') || str_contains($error, ': 535') => 'Le serveur refuse cet identifiant ou ce mot de passe.',
-                str_starts_with($error, 'connexion impossible') => 'Le serveur ne répond pas : vérifiez son adresse et le port.',
-                str_starts_with($error, 'STARTTLS') => 'Le serveur ne propose pas de connexion chiffrée sur ce port : essayez le port 465.',
-                default => 'Connexion refusée (' . $error . ').',
-            };
+            return self::cause($e->getMessage(), (int) $config['port']);
         }
+    }
+
+    /**
+     * Cause d'un refus en clair (messages repris de l'ERP Kouzia, formatSmtpError) : identifiant refusé, expéditeur
+     * refusé, port fermé ou serveur muet, chiffrement absent. Le texte d'origine peut citer une adresse : l'appelant le
+     * masque avant de l'afficher (App\Admin\Masque::texte).
+     */
+    public static function cause(string $error, ?int $port = null): string
+    {
+        $surPort = $port !== null && $port > 0 ? ' ' . $port : '';
+        return match (true) {
+            str_contains($error, ' 535') || str_contains($error, ': 535') => 'Le serveur refuse cet identifiant ou ce mot de passe : il faut l\'adresse complète et le mot de passe de la boîte mail (pas celui du panneau de l\'hébergeur), ou un mot de passe d\'application.',
+            preg_match('/55[034].*MAIL FROM/', $error) === 1 => 'Le serveur refuse cet expéditeur : l\'adresse d\'envoi doit être la boîte elle-même, ou un alias autorisé de cette boîte.',
+            str_starts_with($error, 'connexion impossible') => 'Port fermé ou serveur injoignable : rien ne répond sur le port' . $surPort . '. Vérifie l\'adresse, le port et le pare-feu du serveur (sortie vers ce port).',
+            str_starts_with($error, 'délai dépassé') => 'Le serveur ne répond plus (délai dépassé) : réessaie plus tard, ou vérifie le port' . $surPort . '.',
+            str_starts_with($error, 'STARTTLS') => 'Le serveur ne propose pas de connexion chiffrée sur ce port : essaie le port 465 avec SMTP_SECURE=true.',
+            $error === 'serveur d\'envoi non réglé' => 'Aucun serveur d\'envoi réglé.',
+            default => 'Connexion refusée (' . $error . ').',
+        };
     }
 
     /** Dernier échec passager (serveur injoignable, délai, réponse 4xx, réglage absent) : à retenter plus tard. */
@@ -257,7 +324,7 @@ final class Mailer
     private static function smtp(array $config, ?string $from = null, string $to = '', string $message = ''): void
     {
         $plain = !empty($config['plain']);
-        $ssl = !$plain && $config['port'] === 465;
+        $ssl = self::ssl($config);
         $socket = @stream_socket_client(($ssl ? 'ssl://' : 'tcp://') . $config['host'] . ':' . $config['port'], $errno, $errstr, 15);
         if ($socket === false) {
             throw new \RuntimeException("connexion impossible : $errstr");
@@ -384,7 +451,7 @@ final class Mailer
 
     private static function defaultFrom(string $fallback): string
     {
-        return (string) (($_ENV['MAIL_FROM'] ?? '') ?: config('app.mail_from', '') ?: $fallback);
+        return (string) (($_ENV['SMTP_FROM'] ?? '') ?: ($_ENV['MAIL_FROM'] ?? '') ?: config('app.mail_from', '') ?: $fallback);
     }
 
     private static function defaultName(): string

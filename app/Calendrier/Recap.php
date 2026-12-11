@@ -108,7 +108,7 @@ final class Recap
                     if ($message === null) {
                         throw new \RuntimeException('adresse du site inconnue (APP_URL)');
                     }
-                    Outbox::queue((string) $l['email'], $message['subject'], $message['text'], $message['html'], null, 0);
+                    Outbox::queue((string) $l['email'], $message['subject'], $message['text'], $message['html'], null, 0, 'recap-semaine');
                     self::$dernier = ['to' => (string) $l['email']] + $message;
                     return true;
                 });

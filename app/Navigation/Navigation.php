@@ -58,7 +58,8 @@ final class Navigation
     }
 
     /**
-     * Menu du compte (avatar de l'en-tête) : adresse => [libellé, rattachement] ; Signalements pour l'administrateur.
+     * Menu du compte (avatar de l'en-tête) : adresse => [libellé, rattachement] ; Administration pour l'administrateur
+     * (décision du 2026-12-11), avec le nombre d'alertes du tableau de bord (App\Admin\Alertes::nombre).
      * @param array<string, mixed> $compte
      * @return array<string, array{0: string, 1: list<string>}>
      */
@@ -67,7 +68,18 @@ final class Navigation
         return [
             self::profil($compte) => ['Mon profil', ['profil']],
             \App\Membre\MembreMails::page() => ['Réglages', ['reglages']],
-        ] + ($admin ? [\App\Communaute\ModerationController::ADRESSE => ['Signalements', ['signalements']]] : []);
+        ] + ($admin ? ['/admin/' => [self::administration((int) $compte['id']), ['administration']]] : []);
+    }
+
+    /** « Administration », suivi du nombre d'alertes quand il y en a (« Administration (2 alertes) »). */
+    private static function administration(int $id): string
+    {
+        try {
+            $n = \App\Admin\Alertes::nombre($id);
+        } catch (\Throwable) {
+            $n = 0;
+        }
+        return 'Administration' . ($n > 0 ? ' (' . $n . ($n > 1 ? ' alertes)' : ' alerte)') : '');
     }
 
     /**
@@ -105,7 +117,7 @@ final class Navigation
             self::sous($chemin, [\App\Membre\MembreMails::page(), \App\Membre\MembreMails::chemin('suppression/')]) => 'reglages',
             self::sous($chemin, ['/amis/', '/@']) => 'amis',
             self::sous($chemin, ['/recherche/']) => 'recherche',
-            self::sous($chemin, [\App\Communaute\ModerationController::ADRESSE]) => 'signalements',
+            self::sous($chemin, ['/admin/']) => 'administration',
             default => null,
         };
     }

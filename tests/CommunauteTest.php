@@ -18,6 +18,7 @@ $_ENV['DB_DSN'] = 'sqlite:' . $base;
 $_ENV['TMDB_API_READ'] = '';
 $_ENV['TMDB_API_KEY'] = '';
 require dirname(__DIR__) . '/app/bootstrap.php';
+require __DIR__ . '/admin-zone.php';
 
 use App\Communaute\Blocs;
 use App\Communaute\CommunauteController as C;
@@ -305,6 +306,9 @@ $ok($e !== null && $e->status === 404 && $e->getMessage() === '', 'administratio
 $ok(Moderation::poserAdmin('boss', true) && !Moderation::poserAdmin('personne', true), 'rôle administrateur : posé par pseudo (script), pseudo inconnu refusé');
 $ok($connecter('boss'), 'compte boss (administrateur) connecté');
 $get('/admin/signalements/');
+[, $e] = $appeler([M::class, 'page']);
+$ok($e !== null && $e->location === '/admin/securite/', 'administration : sans second facteur, renvoyé vers Sécurité (enrôlement)');
+$ok(ouvrir_zone_admin($boss, $mdp), 'administration : second facteur enrôlé, zone ouverte');
 [$html, $e] = $appeler([M::class, 'page']);
 $ok($e === null && str_contains($html, 'Soirées frissons') && str_contains($html, 'Liens de téléchargement.') && str_contains($html, 'action="/admin/signalements/decider/"'), 'administration : contenu signalé, motifs et décisions');
 $post(['sorte' => 'liste', 'id' => (string) $publique['id'], 'decision' => 'masquer', 'raison' => ''], false);
@@ -468,6 +472,9 @@ $ok($e !== null && $e->status === 400, 'avis public : ni vote ni favori (sorte h
 $ok(Moderation::signaler($lea, 'avis', $avisLea, 'spam', '')['etat'] === 'refuse', 'avis public : son auteur ne le signale pas');
 $ok($connecter('boss'), 'compte boss (administrateur) connecté');
 $get('/admin/signalements/');
+[, $e] = $appeler([M::class, 'page']);
+$ok($e !== null && $e->location === '/admin/code/?retour=' . rawurlencode('/admin/signalements/'), 'administration : nouvelle connexion, code d\'accès redemandé');
+$ok(ouvrir_zone_admin($boss, $mdp), 'administration : zone ouverte de nouveau');
 [$html] = $appeler([M::class, 'page']);
 $ok(str_contains($html, 'Avis public') && str_contains($html, 'Achetez sur pirate.exemple') && str_contains($html, 'href="/film/500/#avis-' . $avisLea . '"'), 'administration : avis signalé, son texte et le lien vers lui sur la fiche');
 Mails::$dernier = null;

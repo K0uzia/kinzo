@@ -81,7 +81,7 @@ final class Mails
         if (MembreMails::urlPublique() === null) {
             return;
         }
-        Outbox::queue($to, $sujet, $texte, null, null, 0);
+        Outbox::queue($to, $sujet, $texte, null, null, 0, 'moderation');
         Outbox::flushAfterResponse();
         self::$dernier = ['to' => $to, 'subject' => $sujet, 'text' => $texte];
     }

@@ -20,6 +20,7 @@ $_ENV['DB_DSN'] = 'sqlite:' . $base;
 $_ENV['TMDB_API_READ'] = '';
 $_ENV['TMDB_API_KEY'] = '';
 require dirname(__DIR__) . '/app/bootstrap.php';
+require __DIR__ . '/admin-zone.php';
 
 use App\Calendrier\CalendrierController;
 use App\Communaute\CommunauteController;
@@ -140,12 +141,14 @@ $ok(str_contains($compte($html), '<a href="/@alex/" aria-current="true">Mon prof
     '/stats/ : « Mon profil » courante dans le menu du compte');
 $ok(App\Navigation\Navigation::rubrique('/@alex/top/', 'alex') === 'profil' && App\Navigation\Navigation::rubrique('/stats/wrapped/2026/', 'alex') === 'profil'
     && App\Navigation\Navigation::rubrique('/@lea/top/', 'alex') === 'amis' && App\Navigation\Navigation::rubrique('/reglages/import/', 'alex') === 'reglages'
-    && App\Navigation\Navigation::rubrique('/admin/signalements/', 'alex') === 'signalements' && App\Navigation\Navigation::rubrique('/mentions/', 'alex') === null,
-    'rubriques : section Moi (top, récap) au profil, profil d\'un ami dans Amis, import aux Réglages, Signalements à part, pages légales sans rubrique');
+    && App\Navigation\Navigation::rubrique('/admin/signalements/', 'alex') === 'administration' && App\Navigation\Navigation::rubrique('/mentions/', 'alex') === null,
+    'rubriques : section Moi (top, récap) au profil, profil d\'un ami dans Amis, import aux Réglages, Administration à part, pages légales sans rubrique');
 App\Communaute\Moderation::poserAdmin('alex', true);
+$alex = (int) App\Core\Db::run('SELECT id FROM membres WHERE pseudo = ?', ['alex'])->fetchColumn();
+$ok(ouvrir_zone_admin($alex, $mdp), 'administration : second facteur enrôlé, zone ouverte');
 [$html, $e] = $page('/admin/signalements/', [App\Communaute\ModerationController::class, 'page']);
-$ok($e === null && str_contains($compte($html), '<a href="/admin/signalements/" aria-current="page">Signalements</a>') && substr_count($compte($html), 'aria-current') === 1,
-    '/admin/signalements/ : « Signalements » courante, seule, dans le menu du compte de l\'administrateur');
+$ok($e === null && preg_match('#<a href="/admin/" aria-current="true">Administration( \(\d+ alertes?\))?</a>#', $compte($html)) === 1 && substr_count($compte($html), 'aria-current') === 1,
+    '/admin/signalements/ : « Administration » courante, seule, dans le menu du compte de l\'administrateur (avec le nombre d\'alertes)');
 App\Communaute\Moderation::poserAdmin('alex', false);
 
 [$html] = $page('/calendrier/', [CalendrierController::class, 'page']);

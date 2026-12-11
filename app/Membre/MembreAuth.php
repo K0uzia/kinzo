@@ -86,7 +86,8 @@ final class MembreAuth
     public static function deconnexion(): void
     {
         Session::resume();
-        unset($_SESSION['membre']);
+        // Zone d'administration et enrôlement en cours (App\Admin\Zone) fermés avec la connexion.
+        unset($_SESSION['membre'], $_SESSION['admin_zone'], $_SESSION['admin_enrolement']);
         Session::regenerate();
         Csrf::rotate();
     }
@@ -482,6 +483,7 @@ final class MembreAuth
         Session::regenerate();
         Csrf::rotate();
         $_SESSION['membre'] = ['id' => $id, 'depuis' => time(), 'vu' => time(), 'empreinte' => self::empreinte($hachage)];
+        unset($_SESSION['admin_zone'], $_SESSION['admin_enrolement']);
         Db::run('UPDATE membres SET echecs = 0, bloque_jusqua = NULL, derniere_connexion = ? WHERE id = ?', [now(), $id]);
         Inactifs::reprise($id);
         FormGuard::clear('membre-connexion');

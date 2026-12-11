@@ -54,13 +54,9 @@ return [
         'min_seconds' => 3,
         'max_age' => 7200,
     ],
-    // Back-office (contrat des modules, NOTES.md). guard : classe qui implémente App\Admin\AdminGuard,
-    // fournie par modules/authentification-admin (App\Admin\TwoFactorGuard). Vide tant qu'aucun module d'administration n'est installé.
-    'admin' => [
-        'base' => '/admin',
-        'guard' => '',
-        'layout' => 'admin/layout',
-    ],
+    // Tableau de bord d'administration (contrat des modules, NOTES.md) : garde App\Admin\Garde (rôle du membre et second
+    // facteur), durées de la zone, plafond d'envoi, conservation.
+    'admin' => require __DIR__ . '/admin.php',
 
     // Réglages des modules : un fichier par module, inclus ici, lus par config('contact.destinataire').
     'legal' => require __DIR__ . '/legal.php',

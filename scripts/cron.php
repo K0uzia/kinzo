@@ -58,7 +58,14 @@ $tasks = [
     // Comptes sans connexion (décision du 2026-12-03) : avertis 30 jours avant les 3 ans, supprimés à 3 ans. Avant
     // l'envoi ci-dessous, pour que leurs e-mails partent au même passage.
     'comptes sans connexion' => static fn (): string => App\Membre\Inactifs::tache(),
+    // Administration (décision du 2026-12-11) : résumé des alertes à l'administrateur, une fois par jour au plus et
+    // seulement s'il y a une alerte, mis en file avant l'envoi ci-dessous.
+    'résumé des alertes' => static fn (): string => App\Admin\Resume::tache(),
     'e-mails différés' => static fn (): string => App\Core\Outbox::flush() . ' envoyé(s)',
+    // E-mails abandonnés effacés 30 jours après l'abandon (adresse et corps compris), compteurs d'envoi après 90 jours ;
+    // journal de l'administration gardé un an.
+    'e-mails abandonnés et journal' => static fn (): string => App\Core\Outbox::purgerAbandonnes() . ' e-mail(s) ou compteur(s) effacé(s), '
+        . App\Admin\Journal::purger() . ' ligne(s) du journal',
     'comptes et liens membres' => static fn (): string => App\Membre\MembreAuth::purger() . ' purgé(s)',
     'limites de débit' => static fn (): string => App\Core\FormGuard::purge() . ' trace(s) purgée(s)',
     // TMDB API Terms §1.C : contenu gardé 6 mois au plus. Rafraîchi par lots avant la limite, supprimé au-delà.
@@ -91,15 +98,29 @@ $tasks = [
 ];
 
 $report = [];
+$resultats = [];
 $code = 0;
+$debut = microtime(true);
 foreach ($tasks as $name => $task) {
+    $t0 = microtime(true);
     try {
-        $report[] = "$name : " . $task();
+        $compte = $task();
+        $report[] = "$name : " . $compte;
+        $resultats[$name] = ['ok' => true, 'compte' => $compte, 'duree' => microtime(true) - $t0];
     } catch (Throwable $e) {
         error_log("Tâche planifiée « $name » : " . $e->getMessage());
         $report[] = "$name : échec (voir le journal)";
+        $resultats[$name] = ['ok' => false, 'compte' => 'échec : ' . $e->getMessage(), 'duree' => microtime(true) - $t0];
         $code = 1;
     }
+}
+
+// Compte rendu gardé pour l'administration (/admin/systeme/) : dernier passage, durée et résultat de chaque tâche.
+try {
+    App\Admin\Taches::enregistrer($resultats, $debut, microtime(true));
+} catch (Throwable $e) {
+    error_log('Tâche planifiée : compte rendu non enregistré : ' . $e->getMessage());
+    $code = 1;
 }
 
 fwrite(STDOUT, date('Y-m-d H:i') . ' ' . implode(' ; ', $report) . PHP_EOL);

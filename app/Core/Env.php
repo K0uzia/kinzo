@@ -13,7 +13,8 @@ final class Env
     /** Variables reprises de l'environnement du processus même absentes du .env. Ajouter ici celles du projet. */
     private const KEYS = [
         'APP_ENV', 'APP_URL', 'APP_KEY', 'DB_DSN', 'DB_USER', 'DB_PASSWORD',
-        'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM', 'MAIL_FROM_NAME', 'MAIL_CATCHER',
+        // Envoi : noms de l'ERP Kouzia (SMTP_SECURE, SMTP_PASS, SMTP_FROM), anciens noms gardés en repli (App\Core\Mailer).
+        'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PASSWORD', 'SMTP_FROM', 'MAIL_FROM', 'MAIL_FROM_NAME', 'MAIL_CATCHER',
         'TMDB_API_READ', 'TMDB_API_KEY', 'BACKUP_KEY', 'BACKUP_REMOTE', 'IMAGES_DIR', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY',
     ];
 

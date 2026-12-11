@@ -1,0 +1,78 @@
+<?php
+// SPDX-License-Identifier: GPL-3.0-or-later
+declare(strict_types=1);
+
+/*
+ * Routes du tableau de bord d'administration (décision du 2026-12-11). Dans app/routes.php, après la communauté :
+ *   (require __DIR__ . '/Admin/routes.php')($router);
+ * Toutes sous /admin/ (security.private_prefixes : noindex, no-store). Chaque adresse répond aux deux méthodes : celle
+ * qui n'est pas prévue passe d'abord par la garde (404 pour tout non-administrateur, comme une adresse inconnue : un 405
+ * avec son en-tête Allow dirait que l'adresse existe), puis renvoie l'administrateur vers la page.
+ */
+
+use App\Admin\AccesController as A;
+use App\Admin\AdminController as T;
+use App\Admin\EmailsController as E;
+use App\Admin\Garde;
+use App\Communaute\ModerationController;
+use App\Core\HttpException;
+use App\Core\Router;
+
+return static function (Router $router): void {
+    $pages = [
+        '/admin/' => [T::class, 'tableau'],
+        '/admin/code/' => [A::class, 'code'],
+        '/admin/securite/' => [A::class, 'securite'],
+        '/admin/e-mails/' => [E::class, 'page'],
+        '/admin/e-mails/retirer/' => [E::class, 'confirmerRetrait'],
+        '/admin/systeme/' => [T::class, 'systeme'],
+        '/admin/journal/' => [T::class, 'journal'],
+        '/admin/session/etat/' => [A::class, 'etat'],
+    ];
+    $envois = [
+        '/admin/code/' => [A::class, 'verifier'],
+        '/admin/sortir/' => [A::class, 'sortir'],
+        '/admin/session/prolonger/' => [A::class, 'prolonger'],
+        '/admin/securite/enroler/' => [A::class, 'enroler'],
+        '/admin/securite/confirmer/' => [A::class, 'confirmer'],
+        '/admin/securite/codes/' => [A::class, 'codes'],
+        '/admin/e-mails/tester/' => [E::class, 'tester'],
+        '/admin/e-mails/essai/' => [E::class, 'essai'],
+        '/admin/e-mails/relancer/' => [E::class, 'relancer'],
+        '/admin/e-mails/retirer/' => [E::class, 'retirer'],
+        '/admin/e-mails/plafond/' => [E::class, 'plafond'],
+        '/admin/systeme/dns/' => [T::class, 'dns'],
+    ];
+    foreach ($pages as $chemin => $action) {
+        $router->get($chemin, $action);
+    }
+    foreach ($envois as $chemin => $action) {
+        $router->post($chemin, $action);
+    }
+    // Méthode non prévue : garde d'abord (404 hors administrateur), puis retour à la page la plus proche.
+    $proche = static function (string $chemin): string {
+        $parent = preg_replace('#[^/]+/$#', '', $chemin) ?? Garde::BASE;
+        return in_array($parent, ['/admin/session/', '/admin/'], true) || $parent === '' ? Garde::BASE : $parent;
+    };
+    foreach (array_diff_key($envois, $pages) as $chemin => $_) {
+        $router->get($chemin, static function () use ($chemin, $proche): void {
+            Garde::administrateur();
+            throw HttpException::redirect($proche($chemin));
+        });
+    }
+    foreach (array_diff_key($pages, $envois) as $chemin => $_) {
+        $router->post($chemin, static function () use ($chemin): void {
+            Garde::administrateur();
+            throw HttpException::redirect($chemin === '/admin/session/etat/' ? Garde::BASE : $chemin);
+        });
+    }
+    // Signalements (App\Communaute\ModerationController) : même règle pour la méthode non prévue.
+    $router->post(ModerationController::ADRESSE, static function (): void {
+        Garde::administrateur();
+        throw HttpException::redirect(ModerationController::ADRESSE);
+    });
+    $router->get(ModerationController::ADRESSE . 'decider/', static function (): void {
+        Garde::administrateur();
+        throw HttpException::redirect(ModerationController::ADRESSE);
+    });
+};

@@ -61,7 +61,8 @@ $bande = static function (array $o): string {
 };
 $signalements = array_sum(array_map(static fn (array $x): int => count($x['signalements']), $ouverts));
 ?>
-<?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/admin/signalements/', 'Signalements']]]) ?>
+<?php // Page de l'administration (décision du 2026-12-11) : fil d'Ariane Accueil › Administration › Signalements et sous-navigation de l'administration. ?>
+<?= View::capture('admin/tete', ['courante' => '/admin/signalements/', 'titre' => 'Signalements']) ?>
 <div class="conteneur moderation">
   <header class="moderation__tete">
     <div class="listes-perso__tete">
@@ -149,3 +150,4 @@ $signalements = array_sum(array_map(static fn (array $x): int => count($x['signa
 <?php endif ?>
   </section>
 </div>
+<?= View::capture('admin/minuteur', ['zone' => $zone ?? []]) ?>
