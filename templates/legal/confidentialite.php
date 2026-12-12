@@ -36,7 +36,7 @@ $email = (string) config('legal.email', '');
   </section>
   <section aria-labelledby="c-destinataires">
     <h2 id="c-destinataires">Qui voit tes données</h2>
-    <p>Personne d'autre que l'éditeur de Kinzo. Rien n'est vendu ni partagé. Cloudflare transporte les échanges entre ton navigateur et le serveur. Si tu actives les notifications, le service de notification de ton navigateur (Google, Mozilla, Apple ou Microsoft) reçoit l'adresse d'envoi de ton appareil et un signal vide, sans aucun texte. Les affiches sont copiées sur le serveur de Kinzo : ton navigateur ne contacte jamais TMDB.</p>
+    <p>Personne d'autre que l'éditeur de Kinzo. Rien n'est vendu ni partagé. Deux prestataires techniques traitent tes données pour le compte de Kinzo : Hostinger, qui héberge le serveur, la base et ses sauvegardes chiffrées ; Cloudflare, placé devant le site, qui reçoit chaque requête (ton adresse IP et la page demandée) pour la transmettre au serveur et le protéger, sans cookie ni script ajouté. Si tu actives les notifications, le service de notification de ton navigateur (Google, Mozilla, Apple ou Microsoft) reçoit l'adresse d'envoi de ton appareil et un signal vide, sans aucun texte. Les affiches sont copiées sur le serveur de Kinzo : ton navigateur ne contacte jamais TMDB.</p>
   </section>
   <section aria-labelledby="c-droits">
     <h2 id="c-droits">Tes droits</h2>
