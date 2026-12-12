@@ -21,6 +21,9 @@ final class AccesController
     {
         $m = Garde::administrateur();
         $id = (int) $m['id'];
+        if (Garde::codeCoupe()) {
+            throw HttpException::redirect(Garde::retour($_GET['retour'] ?? null) ?? Garde::BASE);
+        }
         if (!DeuxFacteurs::active($id)) {
             throw HttpException::redirect(Garde::SECURITE);
         }

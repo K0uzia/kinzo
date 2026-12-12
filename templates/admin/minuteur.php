@@ -10,7 +10,7 @@
 use App\Admin\Garde;
 use App\Core\Csrf;
 
-if (($zone['statut'] ?? '') !== 'valide') {
+if (($zone['statut'] ?? '') !== 'valide' || Garde::codeCoupe()) {
     return;
 }
 $retour = Garde::retour($_SERVER['REQUEST_URI'] ?? null) ?? Garde::BASE;

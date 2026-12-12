@@ -16,6 +16,9 @@ final class Env
         // Envoi : noms de l'ERP Kouzia (SMTP_SECURE, SMTP_PASS, SMTP_FROM), anciens noms gardés en repli (App\Core\Mailer).
         'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PASSWORD', 'SMTP_FROM', 'MAIL_FROM', 'MAIL_FROM_NAME', 'MAIL_CATCHER',
         'TMDB_API_READ', 'TMDB_API_KEY', 'BACKUP_KEY', 'BACKUP_REMOTE', 'IMAGES_DIR', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY',
+        // Mandataires de confiance (App\Core\Request) : « cloudflare » et, ou, des IP ou plages CIDR.
+        'TRUSTED_PROXIES',
+        'ADMIN_CODE',
     ];
 
     public static function load(string $file): void

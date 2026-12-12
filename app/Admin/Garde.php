@@ -45,6 +45,10 @@ final class Garde implements AdminGuard
     {
         $m = self::administrateur();
         $id = (int) $m['id'];
+        if (self::codeCoupe()) {
+            self::ouvrirSansCode($id);
+            return $m;
+        }
         if (!DeuxFacteurs::active($id)) {
             if ($avantEnrolement) {
                 return $m;
@@ -67,6 +71,25 @@ final class Garde implements AdminGuard
         return self::page($avantEnrolement);
     }
 
+    /**
+     * Développement seulement (demande de l'humain) : sur le serveur intégré de PHP avec APP_ENV=local, ni second facteur
+     * ni code d'accès, la zone s'ouvre d'elle-même. Jamais en ligne (ni local, ni serveur intégré). ADMIN_CODE=1 le
+     * remet, pour essayer le code sur un banc.
+     */
+    public static function codeCoupe(): bool
+    {
+        return is_local() && PHP_SAPI === 'cli-server' && ($_ENV['ADMIN_CODE'] ?? '') !== '1';
+    }
+
+    private static function ouvrirSansCode(int $membre): void
+    {
+        if (Zone::valide($membre)) {
+            Zone::toucher($membre);
+        } else {
+            Zone::ouvrir($membre);
+        }
+    }
+
     /** Chemin de retour accepté après le code : local, sous /admin/, sans « // », barre inverse ni contrôle ; sinon null. */
     public static function retour(mixed $chemin): ?string
     {
@@ -82,6 +105,9 @@ final class Garde implements AdminGuard
     public function current(): ?array
     {
         $m = MembreAuth::current();
+        if ($m !== null && self::codeCoupe() && Blocs::actif() && Moderation::estAdmin((int) $m['id'])) {
+            self::ouvrirSansCode((int) $m['id']);
+        }
         if ($m === null || !Blocs::actif() || !Moderation::estAdmin((int) $m['id']) || !Zone::valide((int) $m['id'])) {
             return null;
         }
