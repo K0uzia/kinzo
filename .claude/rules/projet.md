@@ -283,3 +283,4 @@ Tirée du cahier des charges fourni. Adresses avec barre finale (rule `web-archi
 | Date | Erreur | Cause | Règle ajoutée (où) |
 |------|--------|-------|--------------------|
 | 2026-12-03 | Tableau des pages du livrable 02 : terme interne « rule » visible du client, adresses coupées (« /listes/, ») | l'Arborescence est reprise telle quelle dans le livrable et le générateur ne garde que la première adresse d'une ligne | une adresse par ligne et aucun terme du kit dans l'Arborescence, appliqué ici (validé le 2026-12-03) |
+| 2026-12-12 | Administration dans le gabarit du site au lieu d'un vrai back-office ; réglages SMTP dans le `.env` au lieu de l'administration | recommandations faites sans lire la boîte à outils (`gabarits/admin-coquille`, `modules/envoi-email`) | règle du kit `rules/boite-a-outils.md` (« Avant de coder »), validée le 2026-12-12 ; corrections : décisions du 2026-12-12 |

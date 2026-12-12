@@ -9,6 +9,7 @@ Les composants, sections, modules et gabarits déjà réalisés vivent dans un d
 - Le socle doit correspondre (champ `socles` de la fiche). Sinon, l'adapter et le signaler.
 - Une brique proche mais pas identique : l'étendre dans le projet (variante, propriété personnalisée) plutôt que de repartir de zéro.
 - Aucune brique : coder dans le projet, puis proposer son ajout (skill `boite-a-outils`, « Ajouter »).
+- Avant de recommander une solution à l'humain (question, maquette, choix technique) pour une fonction que la boîte peut couvrir (administration, e-mails, réglages, comptes, sécurité) : lire `INDEX.md` d'abord. La recommandation part de la brique et la nomme ; tout écart à la brique est justifié par écrit. La consigne d'un agent chargé de cette fonction nomme les briques à reprendre.
 
 ## La boîte reste générique
 
