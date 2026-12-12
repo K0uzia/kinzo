@@ -25,11 +25,11 @@ interface Source
 
     /**
      * @return ?array<string, mixed> fiche, avec credits, images (fonds sans texte, affiches), videos,
-     * release_dates, recommendations et similar
+     * release_dates, recommendations et keywords
      */
     public function film(int $id): ?array;
 
-    /** @return ?array<string, mixed> fiche, avec credits, images, videos, content_ratings, recommendations et similar */
+    /** @return ?array<string, mixed> fiche, avec credits, images, videos, content_ratings, recommendations et keywords */
     public function serie(int $id): ?array;
 
     /** @return ?array<string, mixed> saga (collection) de films : nom et films (parts) ; null si inconnue */
@@ -37,7 +37,7 @@ interface Source
 
     /**
      * Découverte sans texte tapé (/discover) : $media film ou serie, $filtres parmi sort_by, with_genres, without_genres,
-     * with_original_language, vote_count.gte, primary_release_date.gte et .lte, first_air_date.gte et .lte, page.
+     * with_keywords, with_original_language, vote_count.gte, primary_release_date.gte et .lte, first_air_date.gte et .lte, page.
      * @param array<string, string|int> $filtres
      * @return array<string, mixed> page de résultats (page, total_pages, results)
      */

@@ -93,6 +93,23 @@ return [
     // dessous, le titre passe après les autres dans une recherche et n'est pas proposé en découverte).
     'note_votes_min' => ['film' => 300, 'serie' => 200],
 
+    // « Dans le même esprit » d'une fiche : une découverte de TMDB (/discover) construite sur l'œuvre, lue une fois par
+    // relecture de la fiche (Catalogue::requeteEsprit) : au plus esprit_mots_cles mots-clés de l'œuvre (l'un ou l'autre),
+    // dans l'ordre de TMDB, sans les mots-clés qui ne disent rien du sujet (esprit_mots_exclus, noms anglais de TMDB) ;
+    // titres d'au moins esprit_votes_min votes ; moins de esprit_min titres retenus : la liste n'est pas montrée.
+    'esprit_mots_cles' => 5,
+    'esprit_votes_min' => ['film' => 200, 'serie' => 100],
+    'esprit_min' => 3,
+    'esprit_mots_exclus' => [
+        'duringcreditsstinger', 'aftercreditsstinger', 'post-credits scene', 'mid-credits scene', 'woman director',
+        'female protagonist', 'male protagonist', 'based on novel or book', 'based on comic', 'based on manga',
+        'based on light novel', 'based on video game', 'based on true story', 'based on young adult novel',
+        'based on short story', 'based on play or musical', 'based on tv series', 'based on children\'s book', 'sequel',
+        'prequel', 'remake', 'live action remake', 'reboot', 'spin off', 'anime', 'animation', 'cartoon', 'cgi',
+        'cgi animation', 'computer animation', '3d', 'adult animation', 'shounen', 'shoujo', 'seinen', 'josei',
+        'independent film', 'short film', 'black and white', 'miniseries', 'tv movie', 'web series',
+    ],
+
     // Genres du filtre de la recherche : slug de l'adresse => [nom affiché, genres TMDB des films, genres TMDB des séries]
     // (GET /genre/movie|tv/list). Un genre sans équivalent chez les séries (ou les films) écarte ce média du résultat.
     'genres_filtre' => [

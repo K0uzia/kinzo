@@ -82,9 +82,10 @@ final class Tmdb implements Source, SourceGroupee
     public function film(int $id): ?array
     {
         // Fiche entière en un appel. include_image_language : images sans texte (null, candidates au fond de la fiche)
-        // et affiches en français ; vidéos (bande-annonce) en français puis en anglais.
+        // et affiches en français ; vidéos (bande-annonce) en français puis en anglais. keywords : mots-clés de l'œuvre,
+        // pour la découverte « Dans le même esprit » (Catalogue::requeteEsprit), jamais affichés.
         return $this->json('/movie/' . $id, [
-            'append_to_response' => 'credits,images,videos,release_dates,recommendations,similar',
+            'append_to_response' => 'credits,images,videos,release_dates,recommendations,keywords',
             'include_image_language' => 'null,fr', 'include_video_language' => 'fr,en',
         ]);
     }
@@ -99,7 +100,7 @@ final class Tmdb implements Source, SourceGroupee
         // TMDB joint 20 ressources au plus par appel : 7 pour la fiche, une par saison (10 au plus ici).
         $saisons = array_slice(array_values(array_unique(array_filter($numeros, static fn ($n): bool => is_int($n) && $n >= 0 && $n <= 999))), 0, 10);
         return $this->json('/tv/' . $id, [
-            'append_to_response' => implode(',', ['credits', 'aggregate_credits', 'images', 'videos', 'content_ratings', 'recommendations', 'similar',
+            'append_to_response' => implode(',', ['credits', 'aggregate_credits', 'images', 'videos', 'content_ratings', 'recommendations', 'keywords',
                 ...array_map(static fn (int $n): string => 'season/' . $n, $saisons)]),
             'include_image_language' => 'null,fr', 'include_video_language' => 'fr,en',
         ]);
@@ -115,7 +116,7 @@ final class Tmdb implements Source, SourceGroupee
         $params = ['include_adult' => 'false'];
         foreach ($filtres as $cle => $valeur) {
             // Paramètres de /discover connus seulement, valeurs déjà validées par Catalogue::decouverte.
-            if (in_array($cle, ['sort_by', 'with_genres', 'without_genres', 'with_original_language', 'vote_count.gte', 'primary_release_date.gte', 'primary_release_date.lte', 'first_air_date.gte', 'first_air_date.lte', 'page'], true)) {
+            if (in_array($cle, ['sort_by', 'with_genres', 'without_genres', 'with_keywords', 'with_original_language', 'vote_count.gte', 'primary_release_date.gte', 'primary_release_date.lte', 'first_air_date.gte', 'first_air_date.lte', 'page'], true)) {
                 $params[$cle] = (string) $valeur;
             }
         }

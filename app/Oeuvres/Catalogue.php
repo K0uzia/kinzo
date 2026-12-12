@@ -594,21 +594,25 @@ final class Catalogue
 
     // ---------------------------------------------------------------- fiches
 
-    /** Fiche d'un film, ou null s'il n'existe pas chez TMDB. @return ?array<string, mixed> */
-    public static function film(int $tmdbId): ?array
+    /**
+     * Fiche d'un film, ou null s'il n'existe pas chez TMDB. $page : fiche montrée en page (voir fiche()).
+     * @return ?array<string, mixed>
+     */
+    public static function film(int $tmdbId, bool $page = false): ?array
     {
-        return self::fiche('film', $tmdbId);
+        return self::fiche('film', $tmdbId, null, null, $page);
     }
 
     /**
      * Fiche d'une série ou d'un anime avec la liste de ses saisons, ou null.
      * $jours : fraîcheur voulue (calendrier : dates de diffusion relues plus souvent), sinon tmdb.rafraichir_jours.
      * $saison : saison que la page va montrer ; fiche à relire, ses épisodes viennent dans le même appel à TMDB.
+     * $page : fiche montrée en page (voir fiche()).
      * @return ?array<string, mixed>
      */
-    public static function serie(int $tmdbId, ?int $jours = null, ?int $saison = null): ?array
+    public static function serie(int $tmdbId, ?int $jours = null, ?int $saison = null, bool $page = false): ?array
     {
-        $oeuvre = self::fiche('serie', $tmdbId, $jours, $saison);
+        $oeuvre = self::fiche('serie', $tmdbId, $jours, $saison, $page);
         if ($oeuvre === null) {
             return null;
         }
@@ -668,13 +672,18 @@ final class Catalogue
             && Db::run("SELECT 1 FROM episodes WHERE saison_id = ? AND ($rempli) LIMIT 1", [$saison['id']])->fetchColumn() === false;
     }
 
-    /** @return ?array<string, mixed> */
-    private static function fiche(string $media, int $tmdbId, ?int $jours = null, ?int $saison = null): ?array
+    /**
+     * $page : fiche montrée en page ; lue avant « Dans le même esprit » par découverte (details sans la clé esprit), elle
+     * est relue une fois pour avoir la nouvelle liste. Les autres lectures (liste, calendrier, coches) attendent sa date.
+     * @return ?array<string, mixed>
+     */
+    private static function fiche(string $media, int $tmdbId, ?int $jours = null, ?int $saison = null, bool $page = false): ?array
     {
         $ligne = Db::run('SELECT * FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch() ?: null;
         // Fiche entière lue avant les fiches riches (details vide) : relue une fois pour avoir distribution, équipe, images.
         $fraiche = $ligne !== null && (int) $ligne['complet'] === 1 && $ligne['details'] !== null
-            && $ligne['recupere_le'] >= self::avant($jours ?? (int) config('tmdb.rafraichir_jours', 7));
+            && $ligne['recupere_le'] >= self::avant($jours ?? (int) config('tmdb.rafraichir_jours', 7))
+            && (!$page || self::avecEsprit($ligne['details']));
         if (!$fraiche) {
             try {
                 if (self::relire($media, $tmdbId, $saison) === null) {
@@ -719,7 +728,7 @@ final class Catalogue
         $extraits = self::extraire($media, $brut, $collection === null ? [] : null);
         $l['details'] = $extraits['details'];
         $id = Db::transaction(static function () use ($media, $tmdbId, $l, $brut, $extraits): int {
-            $avant = Db::run('SELECT id, affiche, fond, fonds FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch();
+            $avant = Db::run('SELECT id, affiche, fond, fonds, details FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdbId])->fetch();
             // fonds : NULL rien à choisir, liste en attente du choix, « [] » choix fait (Affiches::choisirFond).
             // Fond déjà choisi et toujours proposé par TMDB : gardé, pas de nouveau choix.
             $enAttente = is_string($l['fonds'] ?? null);
@@ -743,6 +752,11 @@ final class Catalogue
             if ($media === 'serie') {
                 self::poserSaisons($id, (array) ($brut['seasons'] ?? []));
             }
+            // « Dans le même esprit » : liste d'avant la découverte (similar de TMDB), ou œuvre sans mot-clé : retirée ;
+            // sinon gardée jusqu'à la nouvelle lecture (lireEsprit, après la page).
+            if (!$avant || !self::avecEsprit($avant['details']) || $extraits['esprit'] === null) {
+                Db::run('DELETE FROM oeuvres_liees WHERE source_id = ? AND sorte = ?', [$id, 'similaire']);
+            }
             self::poserExtraits($id, $extraits);
             return $id;
         });
@@ -755,6 +769,13 @@ final class Catalogue
         }
         if ($collection !== null) {
             self::differer(static fn () => self::lireSaga($id, $tmdbId, $collection));
+        }
+        // Après la saga (lectures différées faites dans l'ordre) : ses films sont exclus de « Dans le même esprit ».
+        if ($extraits['esprit'] !== null) {
+            $recommandes = array_values(array_filter(array_map(static fn ($r): ?int => is_array($r) && is_int($r['id'] ?? null) ? $r['id'] : null,
+                (array) ($brut['recommendations']['results'] ?? [])), 'is_int'));
+            $requete = $extraits['esprit'];
+            self::differer(static fn () => self::lireEsprit($id, $media, $tmdbId, $requete, $recommandes));
         }
         return $id;
     }
@@ -868,10 +889,11 @@ final class Catalogue
 
     /**
      * Informations de la fiche entière lues dans la réponse de TMDB (F5) : details (JSON de la colonne), personnes à
-     * photo, images supplémentaires, titres similaires, recommandés et autres films de la saga, en lignes légères.
+     * photo, images supplémentaires, titres recommandés et autres films de la saga, en lignes légères, et la requête de
+     * « Dans le même esprit » (lue à part, lireEsprit).
      * @param array<string, mixed> $t réponse de TMDB
      * @param ?array<string, mixed> $collection saga lue à part (films) ; [] : pas de saga ; null : saga pas lue ici (gardée)
-     * @return array{details: string, personnes: list<array{tmdb_id: int, nom: string, affiche: ?string}>, images: list<array{0: ?string, 1: ?string}>, similaires: ?list<array<string, mixed>>, recommandations: ?list<array<string, mixed>>, saga: ?list<array<string, mixed>>}
+     * @return array{details: string, personnes: list<array{tmdb_id: int, nom: string, affiche: ?string}>, images: list<array{0: ?string, 1: ?string}>, esprit: ?array<string, string|int>, recommandations: ?list<array<string, mixed>>, saga: ?list<array<string, mixed>>}
      */
     private static function extraire(string $media, array $t, ?array $collection): array
     {
@@ -961,6 +983,9 @@ final class Catalogue
             'saga' => $saga,
             'classification' => $classification,
             'video' => $video,
+            // Requête de « Dans le même esprit » (null : aucun mot-clé parlant, pas de liste) ; sa présence marque une
+            // fiche lue depuis l'abandon de similar (avecEsprit).
+            'esprit' => self::requeteEsprit($media, $t),
         ];
         // Images supplémentaires : fonds sans texte puis affiches, hors de celles déjà montrées en haut de fiche.
         $images = [];
@@ -992,10 +1017,112 @@ final class Catalogue
             'details' => json_encode($details, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             'personnes' => $personnes,
             'images' => $images,
-            'similaires' => is_array($t['similar'] ?? null) ? $legeres($t['similar']['results'] ?? [], $defaut) : null,
+            'esprit' => $details['esprit'],
             'recommandations' => is_array($t['recommendations'] ?? null) ? $legeres($t['recommendations']['results'] ?? [], $defaut) : null,
             'saga' => $collection !== null ? self::sagaLegere($collection, $tmdbId) : null,
         ];
+    }
+
+    // ---------------------------------------------------------------- « Dans le même esprit »
+
+    /** Vrai si details (JSON de la colonne) vient d'une lecture qui prépare « Dans le même esprit » par découverte. */
+    private static function avecEsprit(mixed $details): bool
+    {
+        $d = is_string($details) ? json_decode($details, true) : null;
+        return is_array($d) && array_key_exists('esprit', $d);
+    }
+
+    /**
+     * Requête de découverte (Source::decouvrir) de « Dans le même esprit », tirée de la fiche brute de TMDB $t (avec
+     * keywords, jamais affichés) : même média ; l'un ou l'autre des premiers mots-clés parlants (tmdb.esprit_mots_cles,
+     * sans tmdb.esprit_mots_exclus) ; genre principal (le premier de TMDB) et pas d'animation pour une œuvre en prises de
+     * vue réelles ; animation obligatoire pour une œuvre animée (les mots-clés font le reste), en japonais pour un anime ;
+     * titres les plus connus d'abord, au moins tmdb.esprit_votes_min votes. Aucun mot-clé parlant : null (ni liste ni appel).
+     * @param array<string, mixed> $t @return ?array<string, string|int>
+     */
+    public static function requeteEsprit(string $media, array $t): ?array
+    {
+        // Film : keywords.keywords ; série : keywords.results.
+        $bruts = $t['keywords'][$media === 'film' ? 'keywords' : 'results'] ?? [];
+        $exclus = array_map(static fn ($m): string => mb_strtolower((string) $m), (array) config('tmdb.esprit_mots_exclus', []));
+        $mots = [];
+        foreach ((array) $bruts as $k) {
+            if (is_array($k) && is_int($k['id'] ?? null) && $k['id'] > 0 && is_string($k['name'] ?? null)
+                && !in_array(mb_strtolower(trim($k['name'])), $exclus, true) && !in_array($k['id'], $mots, true)) {
+                $mots[] = $k['id'];
+            }
+        }
+        $mots = array_slice($mots, 0, max(1, (int) config('tmdb.esprit_mots_cles', 5)));
+        if ($mots === []) {
+            return null;
+        }
+        $genres = [];
+        foreach ((array) ($t['genres'] ?? []) as $g) {
+            if (is_array($g) && is_int($g['id'] ?? null) && $g['id'] > 0) {
+                $genres[] = $g['id'];
+            }
+        }
+        $seuils = (array) config('tmdb.esprit_votes_min', []);
+        $votes = $seuils[$media === 'film' ? 'film' : 'serie'] ?? 100;
+        $requete = ['with_keywords' => implode('|', $mots), 'sort_by' => 'vote_count.desc', 'vote_count.gte' => is_int($votes) && $votes > 0 ? $votes : 100, 'page' => 1];
+        if (in_array(self::ANIMATION, $genres, true)) {
+            $requete['with_genres'] = (string) self::ANIMATION;
+            if ($media === 'serie' && self::estAnime($genres, self::texte($t['original_language'] ?? null, 10))) {
+                $requete['with_original_language'] = 'ja';
+            }
+        } else {
+            if ($genres !== []) {
+                $requete['with_genres'] = (string) $genres[0];
+            }
+            $requete['without_genres'] = (string) self::ANIMATION;
+        }
+        return $requete;
+    }
+
+    /**
+     * Titres de « Dans le même esprit » tirés d'une page de découverte $brut, dans l'ordre de TMDB : même média, sans
+     * l'œuvre elle-même ni les titres de $exclus (identifiants TMDB : recommandés, saga), 20 au plus ; moins de
+     * tmdb.esprit_min titres : aucun (la liste ne se montre pas, jamais complétée par autre chose).
+     * @param array<string, mixed> $brut @param list<int> $exclus @return list<array<string, mixed>> lignes légères
+     */
+    public static function titresEsprit(string $media, int $tmdbId, array $brut, array $exclus): array
+    {
+        $sortie = [];
+        $vus = [$tmdbId => true] + array_fill_keys(array_values(array_filter($exclus, 'is_int')), true);
+        foreach ((array) ($brut['results'] ?? []) as $r) {
+            $l = self::ligneLegere($r, $media === 'film' ? 'movie' : 'tv');
+            if ($l === null || $l['media'] !== $media || isset($vus[$l['tmdb_id']]) || count($sortie) >= 20) {
+                continue;
+            }
+            $vus[$l['tmdb_id']] = true;
+            $sortie[] = $l;
+        }
+        return count($sortie) >= max(1, (int) config('tmdb.esprit_min', 3)) ? $sortie : [];
+    }
+
+    /**
+     * Lit « Dans le même esprit » de l'œuvre $id (TMDB $tmdbId) chez TMDB ($requete de requeteEsprit) et le réécrit en
+     * base, sans les recommandés ($recommandes) ni les films de la saga en base. TMDB muet : la liste en base reste.
+     * @param array<string, string|int> $requete @param list<int> $recommandes
+     */
+    private static function lireEsprit(int $id, string $media, int $tmdbId, array $requete, array $recommandes): void
+    {
+        try {
+            $brut = self::source()->decouvrir($media, $requete);
+        } catch (SourceIndisponible $e) {
+            error_log('Dans le même esprit, TMDB : ' . $e->getMessage());
+            return;
+        }
+        Db::transaction(static function () use ($id, $media, $tmdbId, $brut, $recommandes): void {
+            if (Db::run('SELECT id FROM oeuvres WHERE id = ?', [$id])->fetchColumn() === false) {
+                return; // fiche supprimée entre-temps
+            }
+            $saga = array_map('intval', Db::run('SELECT o.tmdb_id FROM oeuvres_liees l JOIN oeuvres o ON o.id = l.oeuvre_id WHERE l.source_id = ? AND l.sorte = ?', [$id, 'saga'])->fetchAll(\PDO::FETCH_COLUMN));
+            Db::run('DELETE FROM oeuvres_liees WHERE source_id = ? AND sorte = ?', [$id, 'similaire']);
+            foreach (self::titresEsprit($media, $tmdbId, $brut, [...$recommandes, ...$saga]) as $rang => $l) {
+                Db::run('INSERT INTO oeuvres_liees (source_id, sorte, rang, oeuvre_id) VALUES (?, ?, ?, ?)', [$id, 'similaire', $rang + 1, self::poserLegere($l)['id']]);
+            }
+        });
     }
 
     /**
@@ -1045,13 +1172,10 @@ final class Catalogue
                 Db::insert('INSERT INTO images_oeuvres (oeuvre_id, rang, affiche, fond) VALUES (?, ?, ?, ?)', [$id, $rang + 1, $affiche, $fond]);
             }
         }
-        foreach (['similaire' => $x['similaires'], 'saga' => $x['saga']] as $sorte => $lignes) {
-            if ($lignes === null) {
-                continue;
-            }
-            Db::run('DELETE FROM oeuvres_liees WHERE source_id = ? AND sorte = ?', [$id, $sorte]);
-            foreach ($lignes as $rang => $l) {
-                Db::run('INSERT INTO oeuvres_liees (source_id, sorte, rang, oeuvre_id) VALUES (?, ?, ?, ?)', [$id, $sorte, $rang + 1, self::poserLegere($l)['id']]);
+        if ($x['saga'] !== null) {
+            Db::run('DELETE FROM oeuvres_liees WHERE source_id = ? AND sorte = ?', [$id, 'saga']);
+            foreach ($x['saga'] as $rang => $l) {
+                Db::run('INSERT INTO oeuvres_liees (source_id, sorte, rang, oeuvre_id) VALUES (?, ?, ?, ?)', [$id, 'saga', $rang + 1, self::poserLegere($l)['id']]);
             }
         }
         // Recommandations lues avec la fiche : celles de l'accueil « Pour toi », comptées comme une lecture réussie.
@@ -1066,12 +1190,14 @@ final class Catalogue
     }
 
     /**
-     * Titres liés à une œuvre en cache, dans leur ordre : similaire (TMDB « similar ») ou saga (autres films de la collection).
+     * Titres liés à une œuvre en cache, dans leur ordre : similaire (« Dans le même esprit », lireEsprit) ou saga (autres
+     * films de la collection). Similaire d'une fiche lue avant la découverte (similar de TMDB, peu pertinent) : aucun.
      * @param array<string, mixed> $oeuvre @return list<array<string, mixed>>
      */
     public static function liees(array $oeuvre, string $sorte): array
     {
-        if (!in_array($sorte, ['similaire', 'saga'], true)) {
+        if (!in_array($sorte, ['similaire', 'saga'], true)
+            || ($sorte === 'similaire' && !array_key_exists('esprit', is_array($oeuvre['details'] ?? null) ? $oeuvre['details'] : []))) {
             return [];
         }
         $lignes = Db::run('SELECT o.* FROM oeuvres_liees l JOIN oeuvres o ON o.id = l.oeuvre_id WHERE l.source_id = ? AND l.sorte = ? ORDER BY l.rang', [(int) $oeuvre['id'], $sorte])->fetchAll();

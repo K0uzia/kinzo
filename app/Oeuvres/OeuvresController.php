@@ -281,7 +281,7 @@ final class OeuvresController
     public static function film(string $id): void
     {
         $membre = self::membre();
-        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::film($n), $id);
+        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::film($n, true), $id);
         self::page('oeuvres/film', (string) $oeuvre['titre'], [
             'oeuvre' => $oeuvre,
             'suivi' => Suivi::etatFilm((int) ($membre['id'] ?? self::VISITEUR), $oeuvre),
@@ -377,7 +377,7 @@ final class OeuvresController
         // Saison choisie sur la fiche (?saison=n : pastilles des saisons avec JavaScript, fiche.js ne relit que la zone des
         // épisodes) ; sans JavaScript, les pastilles mènent à la page de la saison.
         $demandee = is_string($_GET['saison'] ?? null) && preg_match(self::SAISON, $_GET['saison']) === 1 ? (int) $_GET['saison'] : null;
-        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::serie($n, null, $demandee ?? (is_numeric($vue) ? (int) $vue : 1)), $id);
+        $oeuvre = self::charger(static fn (int $n): ?array => Catalogue::serie($n, null, $demandee ?? (is_numeric($vue) ? (int) $vue : 1), true), $id);
         if ($oeuvre['type'] !== $voulu) {
             throw HttpException::redirect(Catalogue::lien((string) $oeuvre['type'], (int) $oeuvre['tmdb_id']), 301);
         }
