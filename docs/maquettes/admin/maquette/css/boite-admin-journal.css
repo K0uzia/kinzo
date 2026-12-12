@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copie telle quelle de sections/admin-journal (boîte à outils Kouzia) pour la maquette de la refonte en back-office. */
+/* Journal d'activité de la coquille admin : filtres en GET, résumé et puces, une carte par jour avec la frise
+   (.adm-frise de gabarits/admin-coquille), détail des champs modifiés dépliable, pagination (composants/pagination).
+   Résultat en pastille (composants/pastille-statut) ; échec aussi dit par l'icône d'alerte et le mot « Échec ». */
+
+.ajr { gap: var(--space-4); }
+
+/* Filtres : champs en grille fluide, boutons à la fin. */
+.ajr-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); padding: var(--space-3) var(--space-4); }
+.ajr-filtres__champs { display: grid; flex: 1 1 40rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: var(--space-3); min-width: 0; }
+.ajr-filtres__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.ajr-resume { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.ajr-resume > .adm-meta { margin: 0; font-size: var(--step--1); }
+.ajr-resume strong { color: var(--color-text); }
+.ajr-puces { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+
+/* Jour : titre dans l'en-tête de la carte. */
+.ajr-jour__titre { margin: 0; }
+.ajr-frise .adm-frise__contenu { padding-bottom: var(--space-3); }
+.ajr-action { font-weight: 600; }
+.ajr-qui { font-weight: 600; color: var(--color-text); }
+.ajr-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); }
+.ajr-meta .pastille { font-size: var(--step--2); }
+
+/* Types de la frise propres au journal (l'action le dit aussi en texte). */
+.adm-frise__evt--connexion .adm-frise__marque { color: var(--color-text-muted); }
+.adm-frise__evt--suppression .adm-frise__marque { color: var(--color-warning); }
+.adm-frise__evt--envoi .adm-frise__marque { color: var(--color-success); }
+.adm-frise__evt--export .adm-frise__marque { color: var(--color-info); }
+.adm-frise__evt--alerte .adm-frise__marque { border-color: color-mix(in srgb, var(--color-danger) 55%, transparent); background: var(--color-danger-soft); }
+
+/* Détail : avant et après des champs modifiés. */
+.ajr-detail { margin-top: var(--space-2); }
+.ajr-detail > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  list-style: none;
+  min-height: var(--target);
+  margin-block: calc((var(--target) - 1.5em) / -2);
+  padding-inline: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.ajr-detail > summary::-webkit-details-marker { display: none; }
+.ajr-detail > summary:hover { background: var(--adm-survol); }
+.ajr-detail > summary .adm-ico { width: 1rem; height: 1rem; transition: transform var(--duration-fast) var(--ease); }
+.ajr-detail[open] > summary .adm-ico { transform: rotate(90deg); }
+.ajr-detail > summary .adm-meta { font-weight: 400; }
+.ajr-changements {
+  width: 100%;
+  max-width: calc(var(--measure) * 1.25);
+  margin-top: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--step--1);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+.ajr-changements th,
+.ajr-changements td { vertical-align: top; padding: var(--space-2) var(--space-3); text-align: left; overflow-wrap: anywhere; }
+.ajr-changements thead th { border-bottom: 1px solid var(--color-line); font-size: var(--step--2); font-weight: 600; color: var(--color-text-muted); }
+.ajr-changements tbody tr + tr > * { border-top: 1px solid var(--color-line); }
+.ajr-changements tbody th { width: 28%; font-weight: 600; }
+.ajr-changements td:first-of-type { color: var(--color-text-muted); }
+
+/* Téléphone : chaque champ en bloc, Avant et Après écrits devant la valeur. */
+@media (max-width: 40em) {
+  .ajr-changements thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .ajr-changements,
+  .ajr-changements tbody,
+  .ajr-changements tr,
+  .ajr-changements th,
+  .ajr-changements td { display: block; width: auto; }
+  .ajr-changements tr { padding: var(--space-2) var(--space-3); }
+  .ajr-changements th,
+  .ajr-changements td { padding: 0; }
+  .ajr-changements tbody tr + tr > * { border-top: 0; }
+  .ajr-changements tbody tr + tr { border-top: 1px solid var(--color-line); }
+  .ajr-changements tbody th { width: auto; }
+  .ajr-changements td::before { content: attr(data-libelle) " : "; font-weight: 600; color: var(--color-text-muted); }
+  .ajr-filtres__actions { flex: 1 1 100%; }
+}
+
+.ajr .pagination { justify-content: center; margin-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ajr-detail > summary .adm-ico { transition: none; }
+}
+@media print {
+  .ajr-filtres, .ajr .pagination, .ajr .adm-entete-page__actions { display: none; }
+  .ajr-detail > summary { display: none; }
+}
+
+/* Téléphone : listes sur toute la largeur, période Du et Au côte à côte. */
+.ajr-filtres input[type="date"] { min-width: 0; }
+@media (max-width: 40em) {
+  .ajr-filtres__champs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ajr-filtres__champs > .adm-champ:has(select) { grid-column: 1 / -1; }
+  .ajr-filtres input[type="date"] { padding-inline: var(--space-2) var(--space-1); }
+}

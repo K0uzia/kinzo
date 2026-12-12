@@ -1,0 +1,217 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copie telle quelle de sections/admin-accueil (boîte à outils Kouzia) pour la maquette de la refonte en back-office. */
+/* Accueil de tableau de bord (contenu de .adm-page, dans gabarits/admin-coquille).
+   Primitives .adm-* de la coquille, boutons de composants/bouton, pastilles de composants/pastille-statut,
+   état vide de composants/etat-vide-chargement. Mise en page par requêtes de conteneur : la grille suit la
+   largeur réelle du contenu (menu latéral ouvert ou replié), pas celle de l'écran. */
+
+.adm-accueil {
+  /* Couleurs des deux séries : tokens --color-serie-* (base/tokens.css, 3:1 au moins sur la surface, dans les deux thèmes). */
+  --adm-acc-serie-1: var(--color-serie-1);
+  --adm-acc-serie-2: var(--color-serie-2);
+  --adm-acc-trace-h: clamp(13rem, 11rem + 8vw, 19rem);
+  container: adm-accueil / inline-size;
+}
+
+/* Liens d'en-tête et de pied de carte : à la taille du texte secondaire, pas du titre. */
+.adm-accueil :is(.adm-carte__entete, .adm-carte__pied) > .adm-lien { font-size: var(--step--1); }
+
+/* Téléphone : actions de l'en-tête sur toute la largeur, alerte avec l'icône à côté du texte. */
+.adm-accueil > .adm-entete-page .adm-entete-page__actions > .btn { flex: 1 1 auto; }
+@container adm-accueil (min-width: 36em) {
+  .adm-accueil > .adm-entete-page .adm-entete-page__actions > .btn { flex: none; }
+}
+.adm-accueil .adm-alerte__texte { flex-basis: 12rem; }
+
+/* == Indicateurs : bandeau de la coquille (.adm-bandeau, .adm-indicateurs), rien à ajouter ici. == */
+
+/* == Grille : graphique large et colonne latérale, empilés en dessous de 60 em. == */
+.adm-accueil__grille { display: grid; gap: var(--space-4); }
+@container adm-accueil (min-width: 60em) {
+  .adm-accueil__grille { grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr); }
+}
+@container adm-accueil (min-width: 100em) {
+  .adm-accueil__grille { grid-template-columns: minmax(0, 5fr) minmax(24rem, 2fr); }
+}
+.adm-accueil__grille > .adm-carte { display: flex; flex-direction: column; }
+
+/* == Graphique == */
+.adm-accueil__figure { display: flex; flex: 1; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); }
+.adm-accueil__legende { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--step--2); color: var(--color-text-muted); }
+.adm-accueil__cle { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); }
+.adm-accueil__cle-barre { width: 0.625rem; height: 0.875rem; border-radius: calc(var(--radius-small) / 2) calc(var(--radius-small) / 2) 0 0; background: var(--adm-acc-serie-1); }
+.adm-accueil__cle-ligne { position: relative; width: 1.25rem; height: var(--filet-fort); border-radius: var(--radius-pill); background: var(--adm-acc-serie-2); }
+.adm-accueil__cle-ligne::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--adm-acc-serie-2);
+  translate: -50% -50%;
+}
+.adm-accueil__total { margin-left: auto; }
+.adm-accueil__total strong { color: var(--color-text); }
+
+.adm-accueil__trace { position: relative; flex: 1; min-height: var(--adm-acc-trace-h); }
+.adm-accueil__trace svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.adm-accueil__trace text { font: 400 var(--step--2) / 1 var(--font-ui); font-variant-numeric: tabular-nums; fill: var(--color-text-muted); }
+.adm-accueil__trace .adm-acc-etiquette { font-weight: 700; fill: var(--color-text); }
+.adm-acc-grille { stroke: var(--color-line); stroke-width: 1; shape-rendering: crispEdges; }
+.adm-acc-base { stroke: var(--color-line-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.adm-acc-barre { fill: var(--adm-acc-serie-1); }
+.adm-acc-ligne { fill: none; stroke: var(--adm-acc-serie-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.adm-acc-point { fill: var(--adm-acc-serie-2); stroke: var(--color-surface); stroke-width: 2; }
+.adm-acc-survol { fill: var(--color-surface-2); opacity: 0; transition: opacity var(--duration-fast) var(--ease); }
+.adm-acc-survol[data-actif] { opacity: 1; }
+.adm-acc-cible { fill: transparent; cursor: crosshair; }
+
+/* Bulle au survol (souris et toucher) ; le tableau de données reste la version lue et au clavier. */
+.adm-accueil__bulle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 10rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-small);
+  font-size: var(--step--2);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  z-index: var(--z-bulle);
+  pointer-events: none;
+}
+.adm-accueil__bulle[hidden] { display: none; }
+.adm-accueil__bulle-titre { font-weight: 700; }
+.adm-accueil__bulle-ligne { display: flex; align-items: center; gap: var(--space-2); }
+.adm-accueil__bulle-ligne b { margin-left: auto; padding-left: var(--space-3); font-variant-numeric: tabular-nums; }
+
+/* Tableau de données : visible sans JavaScript, masqué visuellement (mais lu) une fois le tracé dessiné. */
+.adm-accueil__donnees:not(.adm-masque) { overflow-x: auto; }
+.adm-accueil__donnees table { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+.adm-accueil__donnees caption { padding-bottom: var(--space-2); font-weight: 600; text-align: left; }
+.adm-accueil__donnees :is(th, td) { padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-line); text-align: right; }
+.adm-accueil__donnees :is(thead th, tbody th) { text-align: left; }
+
+/* == Tâches == */
+.adm-accueil__liste-taches { flex: 1; list-style: none; margin: 0; padding: var(--space-1) 0; }
+.adm-accueil__liste-taches > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); padding: 0 var(--space-4) 0 var(--space-2); }
+.adm-accueil__liste-taches > li + li { border-top: 1px solid var(--color-line); }
+.adm-accueil__liste-taches > li > .pastille { margin-left: calc(var(--space-2) + 1.25rem + var(--space-3)); margin-bottom: var(--space-2); }
+.adm-accueil__tache {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: var(--target);
+  padding: var(--space-2);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.adm-accueil__tache:hover { background: var(--adm-survol); }
+.adm .adm-accueil__tache input[type="checkbox"] { margin-top: 0.15em; }
+.adm-accueil__tache-textes { display: grid; min-width: 0; }
+.adm-accueil__tache-titre { font-size: var(--step--1); font-weight: 600; line-height: 1.4; }
+.adm-accueil__tache:has(input:checked) .adm-accueil__tache-titre {
+  font-weight: 500;
+  text-decoration: line-through;
+  text-decoration-color: var(--color-line-strong);
+  color: var(--color-text-muted);
+}
+@container adm-accueil (min-width: 30em) {
+  .adm-accueil__liste-taches > li > .pastille { margin-left: 0; margin-bottom: 0; }
+}
+
+/* == Activité récente == */
+.adm-lignes.adm-accueil__activite > li { flex-wrap: nowrap; align-items: flex-start; padding-block: var(--space-3); }
+.adm-accueil__puce {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+}
+.adm-accueil__puce .adm-ico { width: 1rem; height: 1rem; }
+.adm-accueil__activite .adm-lignes__principal { flex: 1 1 auto; display: grid; gap: 0.125rem; }
+.adm-accueil__fait { font-size: var(--step--1); line-height: 1.45; overflow-wrap: anywhere; }
+.adm-accueil__fait .adm-lien { font-weight: 600; }
+.adm-accueil__activite .adm-lignes__valeur { padding-top: 0.1em; white-space: nowrap; }
+
+/* == Événements == */
+.adm-lignes.adm-accueil__evenements > li { flex-wrap: nowrap; }
+.adm-accueil__evenements .adm-lignes__principal { flex: 1 1 auto; }
+.adm-accueil__evenements .pastille { flex: none; }
+.adm-accueil__evenements .adm-lignes__titre { white-space: normal; }
+.adm-accueil__date {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-small);
+  line-height: 1;
+  text-align: center;
+}
+.adm-accueil__jour { font-size: var(--step-0); font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-accueil__mois { margin-top: 0.125rem; font-size: 0.75rem; color: var(--color-text-muted); }
+
+/* == Première utilisation : étapes == */
+.adm-accueil__etapes { list-style: none; counter-reset: none; margin: 0; padding: var(--space-2) var(--space-4) var(--space-3); }
+.adm-accueil__etape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+}
+.adm-accueil__etape + .adm-accueil__etape { border-top: 1px solid var(--color-line); }
+.adm-accueil__etape-repere {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+.adm-accueil__etape-textes { display: grid; flex: 1 1 14rem; gap: 0.125rem; min-width: 0; }
+.adm-accueil__etape-titre { font-size: var(--step--1); font-weight: 600; }
+.adm-accueil__etape--faite .adm-accueil__etape-repere { border-color: var(--color-success); color: var(--color-success); background: var(--color-success-soft); }
+.adm-accueil__etape--faite .adm-accueil__etape-titre { text-decoration: line-through; text-decoration-color: var(--color-line-strong); color: var(--color-text-muted); }
+.adm-accueil__etape--suivante .adm-accueil__etape-repere { border-color: var(--color-accent); color: var(--color-accent-text); background: var(--color-accent); }
+.adm-accueil__etape > .btn { margin-left: calc(2rem + var(--space-3)); }
+@container adm-accueil (min-width: 36em) {
+  .adm-accueil__etape > .btn { margin-left: 0; }
+}
+.adm-accueil--debut .adm-etat { flex: 1; align-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-acc-survol { transition: none; }
+}
+@media (forced-colors: active) {
+  .adm-acc-barre, .adm-accueil__cle-barre { fill: CanvasText; background: CanvasText; }
+  .adm-acc-ligne { stroke: Highlight; }
+  .adm-acc-point, .adm-accueil__cle-ligne, .adm-accueil__cle-ligne::after { fill: Highlight; background: Highlight; }
+}
+
+/* Aperçu du catalogue seulement. */
+.adm-accueil-demo__separateur {
+  margin: var(--space-6) 0 var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--step--1);
+  color: var(--color-text-muted);
+}

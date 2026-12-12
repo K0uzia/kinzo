@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copie telle quelle de composants/pastille-statut (boîte à outils Kouzia) pour la maquette de la refonte en back-office. */
+/* Pastille de statut : icône (ou point) et libellé écrit, fond teinté de la couleur du statut.
+   Contraste du texte vérifié à 4,5:1 sur --color-bg et --color-surface dans les deux thèmes. */
+.pastille {
+  --pastille-couleur: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.15em 0.65em;
+  border: 1px solid color-mix(in srgb, var(--pastille-couleur) 55%, transparent);
+  border-radius: var(--radius-pill);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--pastille-couleur);
+  background: color-mix(in srgb, var(--pastille-couleur) 10%, transparent);
+}
+.pastille > svg { flex: none; }
+.pastille--succes { --pastille-couleur: var(--color-success); }
+.pastille--erreur { --pastille-couleur: var(--color-danger); }
+.pastille--attention { --pastille-couleur: var(--color-warning); }
+.pastille--info { --pastille-couleur: var(--color-info); }
+.pastille--neutre { --pastille-couleur: var(--color-text-muted); }
+
+/* Point à la place de l'icône : plus discret, dans un tableau dense. Le libellé porte le sens. */
+.pastille--point::before {
+  flex: none;
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Aussi dans gabarits/socle-css. */
+.pastille .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+/* Jauge (décorative : valeur écrite à côté) */
+.jauge {
+  position: relative;
+  height: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.jauge__plein {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--valeur, 0%);
+  background: var(--color-accent);
+}
+.jauge__repere {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cible);
+  width: var(--filet-fort);
+  background: var(--color-text);
+}
+@media (forced-colors: active) {
+  .jauge__plein { background: CanvasText; }
+  .jauge__repere { background: Highlight; }
+}
+
+/* Aperçu du catalogue seulement. */
+.pastille-demo__titre { margin: var(--space-5) 0 var(--space-3); font-size: var(--step-0); font-weight: 600; color: var(--color-text-muted); }
+.pastille-demo__titre:first-child { margin-top: 0; }
+.pastille-demo { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.pastille-demo__jauge { max-width: 24rem; }
+.pastille-demo__jauge p { margin: 0 0 var(--space-2); }

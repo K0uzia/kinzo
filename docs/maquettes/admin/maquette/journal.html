@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Journal · Administration · Kinzo</title>
+<link rel="icon" href="../../../../public/assets/kinzo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../public/assets/css/charte.css">
+<link rel="stylesheet" href="css/boite-bouton.css">
+<link rel="stylesheet" href="css/boite-pastille-statut.css">
+<link rel="stylesheet" href="css/boite-admin-coquille.css">
+<link rel="stylesheet" href="css/boite-admin-accueil.css">
+<link rel="stylesheet" href="css/boite-admin-fiche.css">
+<link rel="stylesheet" href="css/boite-admin-journal.css">
+<link rel="stylesheet" href="css/boite-admin-moderation.css">
+<link rel="stylesheet" href="css/kinzo-admin.css">
+<script src="js/admin-coquille.js" defer></script>
+</head>
+<body class="adm-corps">
+<div class="adm adm-coquille" data-adm-coquille>
+  <a class="adm-evitement" href="#contenu">Aller au contenu</a>
+  <aside class="adm-barre" id="barre" data-adm-barre aria-label="Navigation de l'administration">
+    <div class="adm-barre__tete">
+      <a class="adm-marque" href="index.html"><span class="adm-marque__logo"><img src="../../../../public/assets/kinzo-mark.svg" width="32" height="32" alt=""></span><span class="adm-marque__texte"><span class="adm-marque__nom">Kinzo</span><span class="adm-marque__sous">Administration</span></span></a>
+      <button class="adm-icone-btn adm-barre__fermer" type="button" data-adm-fermer-tiroir><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="adm-masque">Fermer le menu</span></button>
+    </div>
+    <nav class="adm-nav" aria-label="Rubriques">
+      <div class="adm-nav__groupe">
+        <ul>
+          <li><a class="adm-nav__lien" href="index.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg><span class="adm-nav__texte">Tableau de bord</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g1">Surveillance</p>
+        <ul aria-labelledby="nav-g1">
+          <li><a class="adm-nav__lien" href="systeme.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span class="adm-nav__texte">Système</span><span class="adm-compteur" aria-hidden="true">1</span><span class="adm-masque">, 1 erreur</span></a></li>
+          <li><a class="adm-nav__lien" href="e-mails.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span class="adm-nav__texte">E-mails</span><span class="adm-compteur" aria-hidden="true">2</span><span class="adm-masque">, 2 abandonnés</span></a></li>
+          <li><a class="adm-nav__lien" href="journal.html" aria-current="page"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="adm-nav__texte">Journal</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g2">Communauté</p>
+        <ul aria-labelledby="nav-g2">
+          <li><a class="adm-nav__lien" href="membres.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 6.5"/></svg><span class="adm-nav__texte">Membres</span></a></li>
+          <li><a class="adm-nav__lien" href="signalements.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span class="adm-nav__texte">Signalements</span><span class="adm-compteur" aria-hidden="true">6</span><span class="adm-masque">, 6 à décider</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g3">Accès</p>
+        <ul aria-labelledby="nav-g3">
+          <li><a class="adm-nav__lien" href="securite.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"/></svg><span class="adm-nav__texte">Sécurité</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="adm-barre__pied">
+      <a class="adm-nav__lien" href="/"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="adm-nav__texte">Retour au site</span></a>
+      <button class="adm-nav__lien adm-replier" type="button" aria-pressed="false" data-adm-replier><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3zM9 4v16M16 10l-2 2 2 2"/></svg><span class="adm-nav__texte">Réduire le menu</span></button>
+    </div>
+  </aside>
+  <div class="adm-voile" data-adm-voile></div>
+  <div class="adm-colonne" data-adm-colonne>
+    <header class="adm-haut">
+      <a class="adm-marque adm-haut__marque" href="index.html"><span class="adm-marque__logo"><img src="../../../../public/assets/kinzo-mark.svg" width="32" height="32" alt=""></span><span class="adm-marque__texte"><span class="adm-marque__nom">Kinzo</span><span class="adm-marque__sous">Administration</span></span></a>
+      <nav class="adm-fil" aria-label="Fil d'Ariane">
+        <ol><li><a href="index.html">Administration</a><svg class="adm-ico adm-fil__sep" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></li><li><span aria-current="page">Journal</span></li></ol>
+      </nav>
+      <div class="adm-haut__outils">
+        <form class="adm-recherche" role="search" action="membres.html" method="get">
+          <label class="adm-masque" for="recherche-haut">Chercher un membre (pseudo ou adresse exacte)</label>
+          <svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+          <input class="adm-saisie" id="recherche-haut" type="search" name="q" placeholder="Un membre" autocomplete="off" data-adm-recherche aria-keyshortcuts="/">
+          <kbd class="adm-touche" aria-hidden="true">/</kbd>
+        </form>
+        <a class="adm-icone-btn adm-recherche-lien" href="membres.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span class="adm-masque">Chercher un membre</span></a>
+        <a class="btn btn--neutre btn--petit kza-retour-site" href="/"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Retour au site</a>
+        <p class="kza-minuteur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span><span class="kza-minuteur__long">Zone ouverte encore </span><strong><time datetime="PT13M">13 min</time></strong></span></p>
+        <form class="kza-sortir" method="post" action="#"><button class="btn btn--neutre btn--petit" type="submit"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="kza-sortir__texte">Sortir</span></button></form>
+      </div>
+    </header>
+    <main class="adm-contenu" id="contenu" tabindex="-1">
+      <div class="adm-page">
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Journal</h1>
+            <p class="adm-entete-page__sous-titre">Chaque action de l'administration, gardée un an. Rien ne s'y modifie ni ne s'y efface avant.</p>
+          </div>
+        </header>
+        <section class="adm-carte ajr" aria-labelledby="journal-titre">
+          <h2 class="adm-masque" id="journal-titre">Actions</h2>
+          <form class="ajr-filtres" method="get" action="journal.html">
+            <div class="ajr-filtres__champs">
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-sujet">Sujet</label><select class="adm-saisie" id="j-sujet" name="sujet"><option value="">Tout</option><option>Accès</option><option>E-mails</option><option>Membres</option><option>Modération</option></select></div>
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-resultat">Résultat</label><select class="adm-saisie" id="j-resultat" name="resultat"><option value="">Tous</option><option value="reussi">Réussi</option><option value="echec">Échec</option></select></div>
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-periode">Période</label><select class="adm-saisie" id="j-periode" name="periode"><option value="7" selected>7 jours</option><option value="30">30 jours</option><option value="tout">Tout</option></select></div>
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-objet">Objet</label><input class="adm-saisie" id="j-objet" name="objet" type="search" placeholder="compte 9, message 412"></div>
+            </div>
+            <div class="ajr-filtres__actions"><button class="btn btn--neutre" type="submit"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>Filtrer</button></div>
+          </form>
+          <div class="ajr-resume adm-carte__pied"><p class="adm-meta" role="status"><strong>13 actions</strong> sur 7 jours, dont 2 échecs</p></div>
+          <div class="adm-tableau-cadre">
+            <table class="adm-tableau adm-tableau--empile kza-tableau">
+              <caption class="adm-masque">Actions de l'administration sur 7 jours, les plus récentes d'abord, groupées par jour</caption>
+              <thead><tr><th scope="col">Heure</th><th scope="col">Action</th><th scope="col">Objet</th><th scope="col">Résultat</th><th scope="col">Par</th></tr></thead>
+              <tbody>
+                <tr><th scope="colgroup" colspan="5"><time datetime="2026-12-12">Aujourd'hui</time></th></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-12T17:39">17 h 39</time></td><th scope="row">Entrée dans l'administration</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">203.0.113.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-12T09:05">09 h 05</time></td><th scope="row">Résumé des alertes envoyé</th><td data-label="Objet">message 431</td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">tâche planifiée</span></td></tr>
+              </tbody>
+              <tbody>
+                <tr><th scope="colgroup" colspan="5"><time datetime="2026-12-11">Hier</time></th></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-11T21:14">21 h 14</time></td><th scope="row">Contenu masqué</th><td data-label="Objet">liste 12</td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">203.0.113.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-11T21:10">21 h 10</time></td><th scope="row">Contenu gardé</th><td data-label="Objet">défi 4</td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">203.0.113.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-11T18:03">18 h 03</time></td><th scope="row">Lien de mot de passe envoyé</th><td data-label="Objet"><a class="adm-lien" href="membre.html">compte 9 (nuit_blanche)</a></td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">203.0.113.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-11T18:01">18 h 01</time></td><th scope="row">Compte cherché par adresse</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--erreur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"/></svg>Échec</span><span class="adm-meta">aucun compte pour cette adresse</span></td><td data-label="Par"><span class="adm-mono">203.0.113.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-11T17:58">17 h 58</time></td><th scope="row">Entrée dans l'administration</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">203.0.113.*</span></td></tr>
+              </tbody>
+              <tbody>
+                <tr><th scope="colgroup" colspan="5"><time datetime="2026-12-10">Mercredi 10 décembre</time></th></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-10T09:20">09 h 20</time></td><th scope="row">E-mail relancé</th><td data-label="Objet">message 412</td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">198.51.100.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-10T09:18">09 h 18</time></td><th scope="row">Entrée dans l'administration</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">198.51.100.*</span></td></tr>
+              </tbody>
+              <tbody>
+                <tr><th scope="colgroup" colspan="5"><time datetime="2026-12-09">Mardi 9 décembre</time></th></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-09T22:41">22 h 41</time></td><th scope="row">Entrée dans l'administration</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">198.51.100.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-09T22:40">22 h 40</time></td><th scope="row">Code refusé</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--erreur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"/></svg>Échec</span><span class="adm-meta">code faux</span></td><td data-label="Par"><span class="adm-mono">198.51.100.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-09T10:12">10 h 12</time></td><th scope="row">Connexion d'envoi testée</th><td data-label="Objet"><span class="adm-meta">aucun</span></td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">198.51.100.*</span></td></tr>
+                <tr><td class="kza-date"><time datetime="2026-12-09T10:09">10 h 09</time></td><th scope="row">Plafond d'envoi changé</th><td data-label="Objet">50 par heure</td><td data-label="Résultat"><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Réussi</span></td><td data-label="Par"><span class="adm-mono">198.51.100.*</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <nav class="adm-pages" aria-label="Pages du journal"><p class="adm-pages__etat">Page 1 sur 1, 50 actions par page</p></nav>
+        </section>
+      </div>
+    </main>
+    <nav class="adm-onglets-bas" aria-label="Raccourcis">
+        <ul>
+          <li><a class="adm-onglet-bas" href="index.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg></span><span class="adm-onglet-bas__texte">Tableau</span></a></li>
+          <li><a class="adm-onglet-bas" href="systeme.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg></span><span class="adm-onglet-bas__texte">Système</span><span class="adm-compteur" aria-hidden="true">1</span><span class="adm-masque">, 1 erreur</span></a></li>
+          <li><a class="adm-onglet-bas" href="membres.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 6.5"/></svg></span><span class="adm-onglet-bas__texte">Membres</span></a></li>
+          <li><a class="adm-onglet-bas" href="signalements.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="adm-onglet-bas__texte">Signalés</span><span class="adm-compteur" aria-hidden="true">6</span><span class="adm-masque">, 6 à décider</span></a></li>
+          <li><button class="adm-onglet-bas" type="button" aria-expanded="false" aria-controls="barre" data-adm-ouvrir-tiroir hidden><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="adm-onglet-bas__texte">Menu</span></button></li>
+        </ul>
+    </nav>
+  </div>
+</div>
+</body>
+</html>

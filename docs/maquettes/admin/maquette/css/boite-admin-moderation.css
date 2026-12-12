@@ -1,0 +1,177 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copie telle quelle de sections/admin-moderation (boîte à outils Kouzia) pour la maquette de la refonte en back-office. */
+/* File de modération (sections/admin-moderation) : contributions à approuver, refuser avec motif, masquer ou bannir.
+   À charger après composants/bouton, composants/pastille-statut, composants/dialogue et gabarits/admin-coquille (.adm-*).
+   Une contribution = une carte compacte ; requêtes de conteneur sur la file (actions à droite dès 48 em de conteneur). */
+
+/* Page : la brique peut être le .adm-page elle-même ou un bloc dedans. */
+.admmod { display: grid; gap: var(--space-4); min-width: 0; }
+
+.admmod-compteur--alerte { color: var(--color-bg); background: var(--color-warning); }
+
+/* Filtres : type et recherche en GET. */
+.admmod-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin: 0; }
+.admmod-filtres > .adm-champ { flex: 0 1 14rem; }
+.admmod-filtres__recherche { flex: 1 1 16rem; max-width: 24rem; }
+
+/* Barre d'actions groupées : cases associées au formulaire par l'attribut form, marche sans JavaScript. */
+.admmod-groupe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.admmod-groupe__compte { margin: 0; font-size: var(--step--1); color: var(--color-text-muted); }
+.admmod-groupe[data-selection] .admmod-groupe__compte { font-weight: 600; color: var(--color-text); }
+.admmod-groupe__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+
+/* == File == */
+.admmod-file { container: admmod / inline-size; display: grid; gap: var(--space-3); list-style: none; margin: 0; padding: 0; }
+.admmod-item {
+  display: grid;
+  grid-template-areas:
+    "case corps"
+    "case actions"
+    "refus refus";
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  transition: border-color var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease);
+  scroll-margin-block: calc(var(--adm-haut-h, 0rem) + var(--space-3));
+}
+.admmod-item[data-courant] { border-color: var(--color-focus); box-shadow: 0 0 0 1px var(--color-focus); }
+.admmod-item:has(.admmod-item__case:checked) { background: color-mix(in srgb, var(--color-accent) 5%, var(--color-surface)); }
+/* Signalée : contour complet à la teinte d'attention, la mention est écrite dans .admmod-signal. */
+.admmod-item--signale { border-color: color-mix(in srgb, var(--color-warning) 55%, var(--color-line)); }
+
+.admmod-item__case { grid-area: case; margin-top: calc(var(--space-1) * 1.5); }
+.admmod-item__corps { grid-area: corps; display: grid; gap: var(--space-2); min-width: 0; }
+.admmod-item__tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.admmod-item__auteur { flex: 1 1 8rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; font-size: var(--step--1); font-weight: 600; }
+.admmod-item__auteur .adm-meta { font-weight: 400; }
+.admmod-item__quoi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.admmod-item__quoi time { white-space: nowrap; }
+.admmod-item__titre { font-size: var(--step-0); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.admmod-item__contexte { margin: 0; }
+/* Extrait court : trois lignes au plus ; la contribution complète s'ouvre par son lien. */
+.admmod-item__extrait {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  max-width: var(--measure);
+  font-size: var(--step--1);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+.admmod-item__plus { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); font-size: var(--step--1); }
+.admmod-item__media { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.admmod-item__media > div { display: grid; gap: var(--space-1); min-width: 0; }
+.admmod-vignette {
+  display: grid;
+  place-items: center;
+  width: clamp(5rem, 18cqi, 8rem);
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+}
+.admmod-vignette svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.admmod-signal {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, transparent);
+  border-radius: var(--radius-small);
+  font-size: var(--step--1);
+  background: var(--color-warning-soft);
+}
+.admmod-signal > .adm-ico { margin-top: 0.15em; color: var(--color-warning); }
+.admmod-signal > p { min-width: 0; }
+
+.admmod-item__actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.admmod-item__actions form { margin: 0; }
+.admmod-item__actions [data-admmod-refuser][aria-expanded="true"] { border-color: var(--color-danger); color: var(--color-danger); background: var(--color-danger-soft); }
+
+/* Refus : motif obligatoire, message facultatif, prévenir l'auteur. Rendu ouvert par le serveur (?refuser=ID) ou par le script. */
+.admmod-refus {
+  grid-area: refus;
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-2);
+}
+.admmod-refus[hidden] { display: none; }
+.admmod-motifs { min-width: 0; margin: 0; padding: 0; border: 0; }
+.admmod-motifs > legend { margin-bottom: var(--space-1); padding: 0; }
+.admmod-motifs__choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); column-gap: var(--space-4); }
+.admmod-refus textarea.admmod-refus__message { min-height: calc(var(--target) * 1.75); }
+.admmod-refus__pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+
+/* Décision prise (envoi sans rechargement) : la carte laisse place à une ligne de succès, retirée après 5 secondes. */
+.admmod-fait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-success) 45%, transparent);
+  border-radius: var(--radius);
+  font-size: var(--step--1);
+  font-weight: 600;
+  background: var(--color-success-soft);
+}
+.admmod-fait > .adm-ico { color: var(--color-success); }
+.admmod-fait--erreur { border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); background: var(--color-danger-soft); }
+.admmod-fait--erreur > .adm-ico { color: var(--color-danger); }
+.admmod-fait > p { flex: 1; min-width: 0; }
+.admmod-vide { padding: var(--space-5) var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius); text-align: center; color: var(--color-text-muted); }
+
+/* Aide des raccourcis */
+.admmod-touches { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.admmod-touches > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: baseline; gap: var(--space-3); }
+.admmod-touches dt { display: flex; gap: var(--space-1); }
+.admmod-touches dd { margin: 0; font-size: var(--step--1); }
+.admmod-bannir { display: grid; gap: var(--space-3); }
+
+/* Actions à droite du contenu quand la file est assez large. */
+@container admmod (min-width: 48em) {
+  .admmod-item__quoi { margin-left: auto; }
+  .admmod-item {
+    grid-template-areas:
+      "case corps actions"
+      "refus refus refus";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .admmod-item__actions { flex-direction: column; align-items: stretch; align-self: start; min-width: 9.5rem; }
+  .admmod-item__actions > :is(form, a, details) { display: grid; }
+  .admmod-item__actions .btn { justify-content: flex-start; }
+  .admmod-refus { margin-left: calc(1.25rem + var(--space-3)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .admmod-fait { transition: opacity var(--duration-fast) var(--ease); }
+  .admmod-fait--sortie { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admmod-item { transition: none; }
+}
+@media (forced-colors: active) {
+  .admmod-item[data-courant] { outline: var(--filet-fort) solid Highlight; }
+}

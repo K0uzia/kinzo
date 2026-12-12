@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tableau de bord · Administration · Kinzo</title>
+<link rel="icon" href="../../../../public/assets/kinzo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../public/assets/css/charte.css">
+<link rel="stylesheet" href="css/boite-bouton.css">
+<link rel="stylesheet" href="css/boite-pastille-statut.css">
+<link rel="stylesheet" href="css/boite-admin-coquille.css">
+<link rel="stylesheet" href="css/boite-admin-accueil.css">
+<link rel="stylesheet" href="css/boite-admin-fiche.css">
+<link rel="stylesheet" href="css/boite-admin-journal.css">
+<link rel="stylesheet" href="css/boite-admin-moderation.css">
+<link rel="stylesheet" href="css/kinzo-admin.css">
+<script src="js/admin-coquille.js" defer></script>
+</head>
+<body class="adm-corps">
+<div class="adm adm-coquille" data-adm-coquille>
+  <a class="adm-evitement" href="#contenu">Aller au contenu</a>
+  <aside class="adm-barre" id="barre" data-adm-barre aria-label="Navigation de l'administration">
+    <div class="adm-barre__tete">
+      <a class="adm-marque" href="index.html"><span class="adm-marque__logo"><img src="../../../../public/assets/kinzo-mark.svg" width="32" height="32" alt=""></span><span class="adm-marque__texte"><span class="adm-marque__nom">Kinzo</span><span class="adm-marque__sous">Administration</span></span></a>
+      <button class="adm-icone-btn adm-barre__fermer" type="button" data-adm-fermer-tiroir><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="adm-masque">Fermer le menu</span></button>
+    </div>
+    <nav class="adm-nav" aria-label="Rubriques">
+      <div class="adm-nav__groupe">
+        <ul>
+          <li><a class="adm-nav__lien" href="index.html" aria-current="page"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg><span class="adm-nav__texte">Tableau de bord</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g1">Surveillance</p>
+        <ul aria-labelledby="nav-g1">
+          <li><a class="adm-nav__lien" href="systeme.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span class="adm-nav__texte">Système</span><span class="adm-compteur" aria-hidden="true">1</span><span class="adm-masque">, 1 erreur</span></a></li>
+          <li><a class="adm-nav__lien" href="e-mails.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span class="adm-nav__texte">E-mails</span><span class="adm-compteur" aria-hidden="true">2</span><span class="adm-masque">, 2 abandonnés</span></a></li>
+          <li><a class="adm-nav__lien" href="journal.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="adm-nav__texte">Journal</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g2">Communauté</p>
+        <ul aria-labelledby="nav-g2">
+          <li><a class="adm-nav__lien" href="membres.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 6.5"/></svg><span class="adm-nav__texte">Membres</span></a></li>
+          <li><a class="adm-nav__lien" href="signalements.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span class="adm-nav__texte">Signalements</span><span class="adm-compteur" aria-hidden="true">6</span><span class="adm-masque">, 6 à décider</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g3">Accès</p>
+        <ul aria-labelledby="nav-g3">
+          <li><a class="adm-nav__lien" href="securite.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"/></svg><span class="adm-nav__texte">Sécurité</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="adm-barre__pied">
+      <a class="adm-nav__lien" href="/"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="adm-nav__texte">Retour au site</span></a>
+      <button class="adm-nav__lien adm-replier" type="button" aria-pressed="false" data-adm-replier><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3zM9 4v16M16 10l-2 2 2 2"/></svg><span class="adm-nav__texte">Réduire le menu</span></button>
+    </div>
+  </aside>
+  <div class="adm-voile" data-adm-voile></div>
+  <div class="adm-colonne" data-adm-colonne>
+    <header class="adm-haut">
+      <a class="adm-marque adm-haut__marque" href="index.html"><span class="adm-marque__logo"><img src="../../../../public/assets/kinzo-mark.svg" width="32" height="32" alt=""></span><span class="adm-marque__texte"><span class="adm-marque__nom">Kinzo</span><span class="adm-marque__sous">Administration</span></span></a>
+      <nav class="adm-fil" aria-label="Fil d'Ariane">
+        <ol><li><a href="index.html">Administration</a><svg class="adm-ico adm-fil__sep" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></li><li><span aria-current="page">Tableau de bord</span></li></ol>
+      </nav>
+      <div class="adm-haut__outils">
+        <form class="adm-recherche" role="search" action="membres.html" method="get">
+          <label class="adm-masque" for="recherche-haut">Chercher un membre (pseudo ou adresse exacte)</label>
+          <svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+          <input class="adm-saisie" id="recherche-haut" type="search" name="q" placeholder="Un membre" autocomplete="off" data-adm-recherche aria-keyshortcuts="/">
+          <kbd class="adm-touche" aria-hidden="true">/</kbd>
+        </form>
+        <a class="adm-icone-btn adm-recherche-lien" href="membres.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span class="adm-masque">Chercher un membre</span></a>
+        <a class="btn btn--neutre btn--petit kza-retour-site" href="/"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Retour au site</a>
+        <p class="kza-minuteur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span><span class="kza-minuteur__long">Zone ouverte encore </span><strong><time datetime="PT13M">13 min</time></strong></span></p>
+        <form class="kza-sortir" method="post" action="#"><button class="btn btn--neutre btn--petit" type="submit"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="kza-sortir__texte">Sortir</span></button></form>
+      </div>
+    </header>
+    <main class="adm-contenu" id="contenu" tabindex="-1">
+      <div class="adm-page">
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Tableau de bord</h1>
+            <p class="adm-entete-page__sous-titre"><time datetime="2026-12-12T17:52">Vendredi 12 décembre, 17 h 52</time>. 4 choses demandent ton attention, dont 1 erreur.</p>
+          </div>
+          <div class="adm-entete-page__actions">
+            <a class="btn btn--neutre btn--petit" href="journal.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>Tout le journal</a></div>
+        </header>
+        <section class="adm-carte" aria-labelledby="a-traiter">
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="a-traiter">À traiter <span class="adm-meta">4, la plus grave d'abord</span></h2></div>
+          <ul class="kza-alertes">
+            <li><span class="pastille pastille--erreur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"/></svg>Erreur</span><p class="kza-alertes__texte"><strong>Sauvegarde jamais vérifiée depuis 9 jours</strong> (seuil : 8). La dernière sauvegarde date de cette nuit à 3 h 02.</p><a class="btn btn--petit" href="systeme.html#sauvegardes">Voir les sauvegardes</a></li>
+            <li><span class="pastille pastille--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 20h-15a2 2 0 0 1-1.7-2.7zM12 9.5v4M12 16.5v.01"/></svg>Attention</span><p class="kza-alertes__texte"><strong>6 signalements à décider</strong>, le plus ancien depuis le 1er décembre (11 jours).</p><a class="btn btn--neutre btn--petit" href="signalements.html">Décider</a></li>
+            <li><span class="pastille pastille--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 20h-15a2 2 0 0 1-1.7-2.7zM12 9.5v4M12 16.5v.01"/></svg>Attention</span><p class="kza-alertes__texte"><strong>2 e-mails abandonnés</strong> après 5 essais. L'un peut être relancé.</p><a class="btn btn--neutre btn--petit" href="e-mails.html">Voir les e-mails</a></li>
+            <li><span class="pastille pastille--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 20h-15a2 2 0 0 1-1.7-2.7zM12 9.5v4M12 16.5v.01"/></svg>Attention</span><p class="kza-alertes__texte"><strong>Notifications coupées</strong> : clés d'envoi absentes des variables du site.</p><a class="btn btn--neutre btn--petit" href="systeme.html#notifications">Voir</a></li>
+          </ul>
+        </section>
+        <section class="adm-carte adm-bandeau kza-bandeau-6" aria-labelledby="indicateurs">
+          <h2 class="adm-masque" id="indicateurs">Indicateurs</h2>
+          <dl class="adm-indicateurs">
+            <div class="adm-indicateur">
+              <dt>Membres</dt>
+              <dd class="adm-indicateur__valeur">16</dd>
+              <dd class="adm-indicateur__sous">14 confirmés, 2 en attente</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--hausse"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg><span><strong>+1</strong> cette semaine</span></dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Actifs sur 7 jours</dt>
+              <dd class="adm-indicateur__valeur">12</dd>
+              <dd class="adm-indicateur__sous">75 % des comptes</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--neutre"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M16 8l4 4-4 4"/></svg><span>connectés au moins une fois</span></dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Inscriptions, 7 jours</dt>
+              <dd class="adm-indicateur__valeur">1</dd>
+              <dd class="adm-indicateur__sous">dernière le 8 décembre</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--neutre"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 7 6 6 4-4 8 8M15 17h6v-6"/></svg><span><strong>1</strong> contre 9 la semaine d'avant</span></dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Coches, 7 jours</dt>
+              <dd class="adm-indicateur__valeur">181</dd>
+              <dd class="adm-indicateur__sous">dont 0 aujourd'hui</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--hausse"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></svg><span><strong>+129</strong> contre 52 la semaine d'avant</span></dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>E-mails envoyés, 7 jours</dt>
+              <dd class="adm-indicateur__valeur">14</dd>
+              <dd class="adm-indicateur__sous">3 aujourd'hui</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 20h-15a2 2 0 0 1-1.7-2.7zM12 9.5v4M12 16.5v.01"/></svg><span><strong>2</strong> abandonnés</span></dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Signalements</dt>
+              <dd class="adm-indicateur__valeur">6</dd>
+              <dd class="adm-indicateur__sous">à décider</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span>le plus ancien depuis <strong>11 jours</strong></span></dd>
+            </div>
+          </dl>
+        </section>
+        <div class="kza-grille kza-grille--2">
+          <section class="adm-carte" aria-labelledby="graph-membres">
+            <div class="adm-carte__entete">
+              <div>
+                <h2 class="adm-carte__titre" id="graph-membres">Inscriptions et membres actifs</h2>
+                <p class="adm-meta">30 derniers jours, du 13 novembre au 12 décembre</p>
+              </div>
+            </div>
+            <figure class="kza-graph">
+              <figcaption class="kza-graph__legende"><span class="kza-graph__cle">Membres actifs</span><span class="kza-graph__cle kza-graph__cle--2">Inscriptions</span><span class="kza-graph__total"><strong>10</strong> inscriptions sur 30 jours</span></figcaption>
+              <div class="kza-graph__zone kza-graph__zone--30" aria-hidden="true">
+                <div class="kza-graph__axe-y"><span>6</span><span>4</span><span>2</span><span>0</span></div>
+                <div class="kza-graph__trace"><svg viewBox="0 0 300 100" preserveAspectRatio="none" focusable="false"><line class="kza-graph__grille" x1="0" x2="300" y1="0" y2="0"/><line class="kza-graph__grille" x1="0" x2="300" y1="33.33333333333334" y2="33.33333333333334"/><line class="kza-graph__grille" x1="0" x2="300" y1="66.66666666666667" y2="66.66666666666667"/><line class="kza-graph__base" x1="0" x2="300" y1="100" y2="100"/><rect class="kza-graph__barre" x="1.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre" x="11.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre" x="21.2" y="16.67" width="3.6" height="83.33" rx="0.6"/><rect class="kza-graph__barre" x="31.2" y="66.67" width="3.6" height="33.33" rx="0.6"/><rect class="kza-graph__barre" x="51.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre" x="71.2" y="33.33" width="3.6" height="66.67" rx="0.6"/><rect class="kza-graph__barre" x="91.2" y="66.67" width="3.6" height="33.33" rx="0.6"/><rect class="kza-graph__barre" x="111.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre" x="121.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre" x="131.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre" x="141.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre" x="151.2" y="66.67" width="3.6" height="33.33" rx="0.6"/><rect class="kza-graph__barre" x="161.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre" x="171.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre" x="181.2" y="33.33" width="3.6" height="66.67" rx="0.6"/><rect class="kza-graph__barre" x="191.2" y="16.67" width="3.6" height="83.33" rx="0.6"/><rect class="kza-graph__barre" x="201.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre" x="211.2" y="16.67" width="3.6" height="83.33" rx="0.6"/><rect class="kza-graph__barre" x="221.2" y="16.67" width="3.6" height="83.33" rx="0.6"/><rect class="kza-graph__barre" x="231.2" y="33.33" width="3.6" height="66.67" rx="0.6"/><rect class="kza-graph__barre" x="241.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre" x="251.2" y="16.67" width="3.6" height="83.33" rx="0.6"/><rect class="kza-graph__barre" x="261.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre kza-graph__barre--2" x="165.2" y="83.33" width="3.6" height="16.67" rx="0.6"/><rect class="kza-graph__barre kza-graph__barre--2" x="215.2" y="16.67" width="3.6" height="83.33" rx="0.6"/><rect class="kza-graph__barre kza-graph__barre--2" x="225.2" y="50.00" width="3.6" height="50.00" rx="0.6"/><rect class="kza-graph__barre kza-graph__barre--2" x="255.2" y="83.33" width="3.6" height="16.67" rx="0.6"/></svg></div>
+                <div class="kza-graph__axe-x"><span>13 nov.</span><span></span><span></span><span></span><span></span><span></span><span></span><span>20 nov.</span><span></span><span></span><span></span><span></span><span></span><span></span><span>27 nov.</span><span></span><span></span><span></span><span></span><span></span><span></span><span>4 déc.</span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span>12 déc.</span></div>
+              </div>
+              <p class="kza-graph__note">Membre actif : au moins une coche datée ce jour-là.</p>
+              <details class="kza-donnees">
+                <summary><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>Voir les données</summary>
+                <div class="kza-donnees__cadre" tabindex="0" role="region" aria-label="Inscriptions et membres actifs, données">
+              <table>
+                <caption>Inscriptions et membres actifs, par jour</caption>
+                <thead><tr><th scope="col">Jour</th><th scope="col">Membres actifs</th><th scope="col">Inscriptions</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><time datetime="2026-11-13">13 nov.</time></th><td>1</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-14">14 nov.</time></th><td>3</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-15">15 nov.</time></th><td>5</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-16">16 nov.</time></th><td>2</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-17">17 nov.</time></th><td>0</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-18">18 nov.</time></th><td>3</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-19">19 nov.</time></th><td>0</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-20">20 nov.</time></th><td>4</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-21">21 nov.</time></th><td>0</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-22">22 nov.</time></th><td>2</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-23">23 nov.</time></th><td>0</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-24">24 nov.</time></th><td>3</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-25">25 nov.</time></th><td>1</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-26">26 nov.</time></th><td>3</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-27">27 nov.</time></th><td>1</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-28">28 nov.</time></th><td>2</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-29">29 nov.</time></th><td>1</td><td>1</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-30">30 nov.</time></th><td>3</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-01">1 déc.</time></th><td>4</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-02">2 déc.</time></th><td>5</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-03">3 déc.</time></th><td>3</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-04">4 déc.</time></th><td>5</td><td>5</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-05">5 déc.</time></th><td>5</td><td>3</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-06">6 déc.</time></th><td>4</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-07">7 déc.</time></th><td>1</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-08">8 déc.</time></th><td>5</td><td>1</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-09">9 déc.</time></th><td>1</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-10">10 déc.</time></th><td>0</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-11">11 déc.</time></th><td>0</td><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-12">12 déc.</time></th><td>0</td><td>0</td></tr>
+                </tbody>
+              </table>
+                </div>
+              </details>
+            </figure>
+          </section>
+          <section class="adm-carte" aria-labelledby="graph-coches">
+            <div class="adm-carte__entete">
+              <div>
+                <h2 class="adm-carte__titre" id="graph-coches">Visionnages cochés</h2>
+                <p class="adm-meta">30 derniers jours, du 13 novembre au 12 décembre</p>
+              </div>
+            </div>
+            <figure class="kza-graph">
+              <figcaption class="kza-graph__legende"><span class="kza-graph__total"><strong>287</strong> coches, pic de <strong>121</strong> le 5 décembre</span></figcaption>
+              <div class="kza-graph__zone kza-graph__zone--30" aria-hidden="true">
+                <div class="kza-graph__axe-y"><span>150</span><span>100</span><span>50</span><span>0</span></div>
+                <div class="kza-graph__trace"><svg viewBox="0 0 300 100" preserveAspectRatio="none" focusable="false"><line class="kza-graph__grille" x1="0" x2="300" y1="0" y2="0"/><line class="kza-graph__grille" x1="0" x2="300" y1="33.33333333333334" y2="33.33333333333334"/><line class="kza-graph__grille" x1="0" x2="300" y1="66.66666666666667" y2="66.66666666666667"/><line class="kza-graph__base" x1="0" x2="300" y1="100" y2="100"/><rect class="kza-graph__barre" x="1.8" y="99.33" width="6.4" height="0.67" rx="0.6"/><rect class="kza-graph__barre" x="11.8" y="98.00" width="6.4" height="2.00" rx="0.6"/><rect class="kza-graph__barre" x="21.8" y="96.67" width="6.4" height="3.33" rx="0.6"/><rect class="kza-graph__barre" x="31.8" y="98.67" width="6.4" height="1.33" rx="0.6"/><rect class="kza-graph__barre" x="51.8" y="97.33" width="6.4" height="2.67" rx="0.6"/><rect class="kza-graph__barre" x="71.8" y="96.00" width="6.4" height="4.00" rx="0.6"/><rect class="kza-graph__barre" x="91.8" y="98.67" width="6.4" height="1.33" rx="0.6"/><rect class="kza-graph__barre" x="111.8" y="98.00" width="6.4" height="2.00" rx="0.6"/><rect class="kza-graph__barre" x="121.8" y="99.33" width="6.4" height="0.67" rx="0.6"/><rect class="kza-graph__barre" x="131.8" y="83.33" width="6.4" height="16.67" rx="0.6"/><rect class="kza-graph__barre" x="141.8" y="98.67" width="6.4" height="1.33" rx="0.6"/><rect class="kza-graph__barre" x="151.8" y="98.00" width="6.4" height="2.00" rx="0.6"/><rect class="kza-graph__barre" x="161.8" y="99.33" width="6.4" height="0.67" rx="0.6"/><rect class="kza-graph__barre" x="171.8" y="97.33" width="6.4" height="2.67" rx="0.6"/><rect class="kza-graph__barre" x="181.8" y="94.67" width="6.4" height="5.33" rx="0.6"/><rect class="kza-graph__barre" x="191.8" y="94.00" width="6.4" height="6.00" rx="0.6"/><rect class="kza-graph__barre" x="201.8" y="96.67" width="6.4" height="3.33" rx="0.6"/><rect class="kza-graph__barre" x="211.8" y="85.33" width="6.4" height="14.67" rx="0.6"/><rect class="kza-graph__barre" x="221.8" y="19.33" width="6.4" height="80.67" rx="0.6"/><rect class="kza-graph__barre" x="231.8" y="82.67" width="6.4" height="17.33" rx="0.6"/><rect class="kza-graph__barre" x="241.8" y="99.33" width="6.4" height="0.67" rx="0.6"/><rect class="kza-graph__barre" x="251.8" y="81.33" width="6.4" height="18.67" rx="0.6"/><rect class="kza-graph__barre" x="261.8" y="96.67" width="6.4" height="3.33" rx="0.6"/></svg></div>
+                <div class="kza-graph__axe-x"><span>13 nov.</span><span></span><span></span><span></span><span></span><span></span><span></span><span>20 nov.</span><span></span><span></span><span></span><span></span><span></span><span></span><span>27 nov.</span><span></span><span></span><span></span><span></span><span></span><span></span><span>4 déc.</span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span>12 déc.</span></div>
+              </div>
+              <p class="kza-graph__note">Coches datées seulement : les visionnages importés sans date ne comptent pas.</p>
+              <details class="kza-donnees">
+                <summary><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>Voir les données</summary>
+                <div class="kza-donnees__cadre" tabindex="0" role="region" aria-label="Visionnages cochés, données">
+              <table>
+                <caption>Visionnages cochés, par jour</caption>
+                <thead><tr><th scope="col">Jour</th><th scope="col">Coches</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><time datetime="2026-11-13">13 nov.</time></th><td>1</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-14">14 nov.</time></th><td>3</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-15">15 nov.</time></th><td>5</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-16">16 nov.</time></th><td>2</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-17">17 nov.</time></th><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-18">18 nov.</time></th><td>4</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-19">19 nov.</time></th><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-20">20 nov.</time></th><td>6</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-21">21 nov.</time></th><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-22">22 nov.</time></th><td>2</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-23">23 nov.</time></th><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-24">24 nov.</time></th><td>3</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-25">25 nov.</time></th><td>1</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-26">26 nov.</time></th><td>25</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-27">27 nov.</time></th><td>2</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-28">28 nov.</time></th><td>3</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-29">29 nov.</time></th><td>1</td></tr>
+                  <tr><th scope="row"><time datetime="2026-11-30">30 nov.</time></th><td>4</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-01">1 déc.</time></th><td>8</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-02">2 déc.</time></th><td>9</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-03">3 déc.</time></th><td>5</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-04">4 déc.</time></th><td>22</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-05">5 déc.</time></th><td>121</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-06">6 déc.</time></th><td>26</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-07">7 déc.</time></th><td>1</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-08">8 déc.</time></th><td>28</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-09">9 déc.</time></th><td>5</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-10">10 déc.</time></th><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-11">11 déc.</time></th><td>0</td></tr>
+                  <tr><th scope="row"><time datetime="2026-12-12">12 déc.</time></th><td>0</td></tr>
+                </tbody>
+              </table>
+                </div>
+              </details>
+            </figure>
+          </section>
+        </div>
+        <section class="kza-section" aria-labelledby="services">
+          <div class="kza-section__entete"><h2 class="kza-section__titre" id="services">État des services</h2><a class="adm-lien" href="systeme.html">Tout le système</a></div>
+          <ul class="kza-tuiles">
+            <li class="kza-tuile kza-tuile--ok">
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4M20 12a8 8 0 0 1-14 5.3M4 20v-4h4"/></svg></span><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>OK</span></div>
+              <h3 class="kza-tuile__nom"><a href="systeme.html#tache">Tâche planifiée</a></h3>
+              <p class="kza-tuile__valeur">Il y a 6 min</p>
+              <p class="kza-tuile__phrase">18 tâches sur 18 réussies, en 4,2 s.</p>
+            </li>
+            <li class="kza-tuile kza-tuile--erreur">
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="pastille pastille--erreur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"/></svg>Erreur</span></div>
+              <h3 class="kza-tuile__nom"><a href="systeme.html#sauvegardes">Sauvegardes</a></h3>
+              <p class="kza-tuile__valeur">Vérifiée il y a 9 jours</p>
+              <p class="kza-tuile__phrase">Seuil : 8 jours. Dernière sauvegarde cette nuit à 3 h 02.</p>
+            </li>
+            <li class="kza-tuile kza-tuile--ok">
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM8 4v16M16 4v16M4 8h4M4 12h4M4 16h4M16 8h4M16 12h4M16 16h4"/></svg></span><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>OK</span></div>
+              <h3 class="kza-tuile__nom"><a href="systeme.html#tmdb">Données de TMDB</a></h3>
+              <p class="kza-tuile__valeur">5 472 fiches</p>
+              <p class="kza-tuile__phrase">Plus ancienne : 14 jours. Aucune au-delà de 180 jours.</p>
+            </li>
+            <li class="kza-tuile kza-tuile--attention">
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg></span><span class="pastille pastille--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 20h-15a2 2 0 0 1-1.7-2.7zM12 9.5v4M12 16.5v.01"/></svg>Attention</span></div>
+              <h3 class="kza-tuile__nom"><a href="e-mails.html">E-mails</a></h3>
+              <p class="kza-tuile__valeur">2 abandonnés</p>
+              <p class="kza-tuile__phrase">SMTP réel, 3 envoyés aujourd'hui, 1 en attente.</p>
+            </li>
+            <li class="kza-tuile kza-tuile--attention">
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/></svg></span><span class="pastille pastille--attention"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.5 13A2 2 0 0 1 19.5 20h-15a2 2 0 0 1-1.7-2.7zM12 9.5v4M12 16.5v.01"/></svg>Attention</span></div>
+              <h3 class="kza-tuile__nom"><a href="systeme.html#notifications">Notifications</a></h3>
+              <p class="kza-tuile__valeur">Coupées</p>
+              <p class="kza-tuile__phrase">Clés d'envoi absentes, aucun appareil abonné.</p>
+            </li>
+          </ul>
+        </section>
+        <section class="adm-carte" aria-labelledby="activite">
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="activite">Activité récente</h2><a class="adm-lien" href="journal.html">Tout le journal</a></div>
+          <ul class="adm-lignes adm-accueil__activite">
+            <li>
+              <span class="adm-accueil__puce" aria-hidden="true"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"/></svg></span>
+              <div class="adm-lignes__principal"><p class="adm-accueil__fait">Entrée dans l'administration</p><time class="adm-meta" datetime="2026-12-12T17:39">aujourd'hui à 17 h 39</time></div>
+              <span class="adm-masque">Réussi</span>
+            </li>
+            <li>
+              <span class="adm-accueil__puce" aria-hidden="true"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a17 17 0 0 1-2.6 3.2M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a9.3 9.3 0 0 0 4.4-1.1"/></svg></span>
+              <div class="adm-lignes__principal"><p class="adm-accueil__fait">Contenu masqué : <a class="adm-lien" href="signalements.html">liste 12</a>, raison envoyée à l'auteur</p><time class="adm-meta" datetime="2026-12-11T21:14">hier à 21 h 14</time></div>
+              <span class="adm-masque">Réussi</span>
+            </li>
+            <li>
+              <span class="adm-accueil__puce" aria-hidden="true"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 9.5a4 4 0 1 0-1.7 3.3L20 20M16 16l2-2M18 18l2-2"/></svg></span>
+              <div class="adm-lignes__principal"><p class="adm-accueil__fait">Lien de mot de passe envoyé au <a class="adm-lien" href="membre.html">compte 9</a> (nuit_blanche)</p><time class="adm-meta" datetime="2026-12-11T18:03">hier à 18 h 03</time></div>
+              <span class="adm-masque">Réussi</span>
+            </li>
+            <li>
+              <span class="adm-accueil__puce" aria-hidden="true"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 0 1 14-5.3M20 4v4h-4"/></svg></span>
+              <div class="adm-lignes__principal"><p class="adm-accueil__fait">E-mail relancé : message 412, confirmation d'inscription</p><time class="adm-meta" datetime="2026-12-10T09:20">mercredi à 9 h 20</time></div>
+              <span class="adm-masque">Réussi</span>
+            </li>
+            <li>
+              <span class="adm-accueil__puce" aria-hidden="true"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"/></svg></span>
+              <div class="adm-lignes__principal"><p class="adm-accueil__fait">Code refusé à l'entrée de l'administration</p><time class="adm-meta" datetime="2026-12-09T22:40">mardi à 22 h 40</time></div>
+              <span class="pastille pastille--erreur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16h.01"/></svg>Échec</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+    <nav class="adm-onglets-bas" aria-label="Raccourcis">
+        <ul>
+          <li><a class="adm-onglet-bas" href="index.html" aria-current="page"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg></span><span class="adm-onglet-bas__texte">Tableau</span></a></li>
+          <li><a class="adm-onglet-bas" href="systeme.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg></span><span class="adm-onglet-bas__texte">Système</span><span class="adm-compteur" aria-hidden="true">1</span><span class="adm-masque">, 1 erreur</span></a></li>
+          <li><a class="adm-onglet-bas" href="membres.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 6.5"/></svg></span><span class="adm-onglet-bas__texte">Membres</span></a></li>
+          <li><a class="adm-onglet-bas" href="signalements.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="adm-onglet-bas__texte">Signalés</span><span class="adm-compteur" aria-hidden="true">6</span><span class="adm-masque">, 6 à décider</span></a></li>
+          <li><button class="adm-onglet-bas" type="button" aria-expanded="false" aria-controls="barre" data-adm-ouvrir-tiroir hidden><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="adm-onglet-bas__texte">Menu</span></button></li>
+        </ul>
+    </nav>
+  </div>
+</div>
+</body>
+</html>

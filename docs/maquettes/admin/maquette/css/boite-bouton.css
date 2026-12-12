@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copie telle quelle de composants/bouton (boîte à outils Kouzia) pour la maquette de la refonte en back-office. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  /* Sur une ligne tant qu'il tient ; plus large que son conteneur (320 px), il passe à la ligne au lieu d'être coupé. */
+  max-width: 100%;
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+  font: 600 var(--step-0) / 1.2 var(--font-ui);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease), opacity var(--duration-fast) var(--ease);
+}
+.btn:hover { opacity: 0.9; }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+
+/* Rôles */
+.btn--secondaire { color: var(--color-accent); background: transparent; }
+.btn--discret { border-color: transparent; text-decoration: underline; text-underline-offset: 0.2em; color: var(--color-text); background: transparent; }
+/* Action destructrice (supprimer, résilier) : dans une confirmation, jamais en action principale d'une page. */
+.btn--danger { border-color: var(--color-danger); color: var(--color-accent-text); background: var(--color-danger); }
+.btn--danger.btn--secondaire { color: var(--color-danger); background: transparent; }
+
+/* Icône (composants/icone-svg) : petit glissement au survol, coupé en mouvement réduit. */
+.btn svg { flex: none; width: 1.15em; height: 1.15em; transition: transform var(--duration-fast) var(--ease); }
+.btn:hover svg { transform: translateX(0.1875rem); }
+
+/* Tailles : la hauteur ne descend jamais sous --target (44 px). */
+.btn--petit { padding: var(--space-1) var(--space-3); font-size: var(--step--1); }
+.btn--grand { min-height: calc(var(--target) + var(--space-3)); padding: var(--space-3) var(--space-5); font-size: var(--step-1); }
+
+/* Icône seule : carré de la hauteur du bouton ; nom accessible obligatoire (aria-label). */
+.btn--icone { width: var(--target); padding: 0; }
+.btn--icone.btn--grand { width: calc(var(--target) + var(--space-3)); }
+.btn--icone:hover svg { transform: none; }
+
+/* Pleine largeur : formulaire étroit, pied de carte, mobile. */
+.btn--plein { display: flex; width: 100%; }
+
+.btn:disabled,
+.btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled:active,
+.btn:disabled:hover svg { transform: none; }
+
+.btn[aria-busy="true"] { cursor: progress; }
+.btn[aria-busy="true"]::after {
+  flex: none;
+  content: "";
+  width: 1em;
+  height: 1em;
+  border: var(--filet-fort) solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-rotation 0.8s linear infinite;
+}
+@keyframes btn-rotation { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn svg { transition: none; }
+  .btn:hover svg { transform: none; }
+  /* Rotation lente plutôt qu'absente : l'indicateur d'attente reste perceptible. */
+  .btn[aria-busy="true"]::after { animation-duration: 2.4s; }
+}

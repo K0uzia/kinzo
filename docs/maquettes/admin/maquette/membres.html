@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Membres · Administration · Kinzo</title>
+<link rel="icon" href="../../../../public/assets/kinzo-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../public/assets/css/charte.css">
+<link rel="stylesheet" href="css/boite-bouton.css">
+<link rel="stylesheet" href="css/boite-pastille-statut.css">
+<link rel="stylesheet" href="css/boite-admin-coquille.css">
+<link rel="stylesheet" href="css/boite-admin-accueil.css">
+<link rel="stylesheet" href="css/boite-admin-fiche.css">
+<link rel="stylesheet" href="css/boite-admin-journal.css">
+<link rel="stylesheet" href="css/boite-admin-moderation.css">
+<link rel="stylesheet" href="css/kinzo-admin.css">
+<script src="js/admin-coquille.js" defer></script>
+</head>
+<body class="adm-corps">
+<div class="adm adm-coquille" data-adm-coquille>
+  <a class="adm-evitement" href="#contenu">Aller au contenu</a>
+  <aside class="adm-barre" id="barre" data-adm-barre aria-label="Navigation de l'administration">
+    <div class="adm-barre__tete">
+      <a class="adm-marque" href="index.html"><span class="adm-marque__logo"><img src="../../../../public/assets/kinzo-mark.svg" width="32" height="32" alt=""></span><span class="adm-marque__texte"><span class="adm-marque__nom">Kinzo</span><span class="adm-marque__sous">Administration</span></span></a>
+      <button class="adm-icone-btn adm-barre__fermer" type="button" data-adm-fermer-tiroir><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg><span class="adm-masque">Fermer le menu</span></button>
+    </div>
+    <nav class="adm-nav" aria-label="Rubriques">
+      <div class="adm-nav__groupe">
+        <ul>
+          <li><a class="adm-nav__lien" href="index.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg><span class="adm-nav__texte">Tableau de bord</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g1">Surveillance</p>
+        <ul aria-labelledby="nav-g1">
+          <li><a class="adm-nav__lien" href="systeme.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg><span class="adm-nav__texte">Système</span><span class="adm-compteur" aria-hidden="true">1</span><span class="adm-masque">, 1 erreur</span></a></li>
+          <li><a class="adm-nav__lien" href="e-mails.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span class="adm-nav__texte">E-mails</span><span class="adm-compteur" aria-hidden="true">2</span><span class="adm-masque">, 2 abandonnés</span></a></li>
+          <li><a class="adm-nav__lien" href="journal.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span class="adm-nav__texte">Journal</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g2">Communauté</p>
+        <ul aria-labelledby="nav-g2">
+          <li><a class="adm-nav__lien" href="membres.html" aria-current="page"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 6.5"/></svg><span class="adm-nav__texte">Membres</span></a></li>
+          <li><a class="adm-nav__lien" href="signalements.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg><span class="adm-nav__texte">Signalements</span><span class="adm-compteur" aria-hidden="true">6</span><span class="adm-masque">, 6 à décider</span></a></li>
+        </ul>
+      </div>
+      <div class="adm-nav__groupe">
+        <p class="adm-nav__titre" id="nav-g3">Accès</p>
+        <ul aria-labelledby="nav-g3">
+          <li><a class="adm-nav__lien" href="securite.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4"/></svg><span class="adm-nav__texte">Sécurité</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="adm-barre__pied">
+      <a class="adm-nav__lien" href="/"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="adm-nav__texte">Retour au site</span></a>
+      <button class="adm-nav__lien adm-replier" type="button" aria-pressed="false" data-adm-replier><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h18v16H3zM9 4v16M16 10l-2 2 2 2"/></svg><span class="adm-nav__texte">Réduire le menu</span></button>
+    </div>
+  </aside>
+  <div class="adm-voile" data-adm-voile></div>
+  <div class="adm-colonne" data-adm-colonne>
+    <header class="adm-haut">
+      <a class="adm-marque adm-haut__marque" href="index.html"><span class="adm-marque__logo"><img src="../../../../public/assets/kinzo-mark.svg" width="32" height="32" alt=""></span><span class="adm-marque__texte"><span class="adm-marque__nom">Kinzo</span><span class="adm-marque__sous">Administration</span></span></a>
+      <nav class="adm-fil" aria-label="Fil d'Ariane">
+        <ol><li><a href="index.html">Administration</a><svg class="adm-ico adm-fil__sep" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></li><li><span aria-current="page">Membres</span></li></ol>
+      </nav>
+      <div class="adm-haut__outils">
+        <form class="adm-recherche" role="search" action="membres.html" method="get">
+          <label class="adm-masque" for="recherche-haut">Chercher un membre (pseudo ou adresse exacte)</label>
+          <svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>
+          <input class="adm-saisie" id="recherche-haut" type="search" name="q" placeholder="Un membre" autocomplete="off" data-adm-recherche aria-keyshortcuts="/">
+          <kbd class="adm-touche" aria-hidden="true">/</kbd>
+        </form>
+        <a class="adm-icone-btn adm-recherche-lien" href="membres.html"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><span class="adm-masque">Chercher un membre</span></a>
+        <a class="btn btn--neutre btn--petit kza-retour-site" href="/"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Retour au site</a>
+        <p class="kza-minuteur"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/></svg><span><span class="kza-minuteur__long">Zone ouverte encore </span><strong><time datetime="PT13M">13 min</time></strong></span></p>
+        <form class="kza-sortir" method="post" action="#"><button class="btn btn--neutre btn--petit" type="submit"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span class="kza-sortir__texte">Sortir</span></button></form>
+      </div>
+    </header>
+    <main class="adm-contenu" id="contenu" tabindex="-1">
+      <div class="adm-page">
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Membres</h1>
+            <p class="adm-entete-page__sous-titre">Pour aider un membre qui te l'a demandé. Aucune liste de comptes : on cherche un pseudo ou une adresse exacte.</p>
+          </div>
+        </header>
+        <section class="adm-carte" aria-labelledby="chercher">
+          <h2 class="adm-masque" id="chercher">Chercher un compte</h2>
+          <form class="kza-recherche" method="get" action="membres.html" role="search">
+            <div class="adm-champ"><label class="adm-champ__libelle" for="m-q">Pseudo ou adresse e-mail exacte</label><span class="adm-champ__aide" id="m-q-aide">Une adresse ne trouve que l'adresse entière, jamais un morceau.</span><input class="adm-saisie" id="m-q" name="q" type="search" value="nuit_blanche" autocomplete="off" aria-describedby="m-q-aide"></div>
+            <button class="btn" type="submit"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg>Chercher</button>
+          </form>
+          <ul class="adm-lignes" aria-label="Résultat">
+            <li><span class="adm-avatar kza-avatar" aria-hidden="true">NB</span><a class="adm-lignes__principal" href="membre.html"><span class="adm-lignes__titre">nuit_blanche</span><span class="adm-meta">compte 9, inscrit en février 2026, dernière connexion en décembre</span></a><span class="pastille pastille--succes"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6"/></svg>Confirmé</span></li>
+          </ul>
+          <div class="adm-carte__pied"><p class="adm-meta" role="status">1 compte trouvé.</p></div>
+        </section>
+        <section class="adm-carte adm-bandeau kza-bandeau-6" aria-labelledby="comptes">
+          <h2 class="adm-masque" id="comptes">Comptes</h2>
+          <dl class="adm-indicateurs">
+            <div class="adm-indicateur">
+              <dt>Comptes confirmés</dt>
+              <dd class="adm-indicateur__valeur">14</dd>
+              <dd class="adm-indicateur__sous">sur 16 comptes</dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>En attente de confirmation</dt>
+              <dd class="adm-indicateur__valeur">2</dd>
+              <dd class="adm-indicateur__sous">supprimés à 7 jours</dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Actifs sur 7 jours</dt>
+              <dd class="adm-indicateur__valeur">12</dd>
+              <dd class="adm-indicateur__sous">14 sur 30 jours</dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Inscriptions, 7 jours</dt>
+              <dd class="adm-indicateur__valeur">1</dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--neutre"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 7 6 6 4-4 8 8M15 17h6v-6"/></svg><span><strong>1</strong> contre 9 la semaine d'avant</span></dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>Avertis pour inactivité</dt>
+              <dd class="adm-indicateur__valeur">0</dd>
+              <dd class="adm-indicateur__sous">compte sans connexion depuis 3 ans</dd>
+            </div>
+            <div class="adm-indicateur">
+              <dt>À supprimer ce mois</dt>
+              <dd class="adm-indicateur__valeur">0</dd>
+              <dd class="adm-indicateur__sous">après l'avertissement</dd>
+            </div>
+          </dl>
+        </section>
+        <p class="kza-hors-carte">Jamais montré ici : le journal, les notes, les avis privés, les amis et le Wrapped d'un membre ; une adresse en entier.</p>
+      </div>
+    </main>
+    <nav class="adm-onglets-bas" aria-label="Raccourcis">
+        <ul>
+          <li><a class="adm-onglet-bas" href="index.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15a8 8 0 1 1 16 0M12 15l4-5M4 19h16"/></svg></span><span class="adm-onglet-bas__texte">Tableau</span></a></li>
+          <li><a class="adm-onglet-bas" href="systeme.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01"/></svg></span><span class="adm-onglet-bas__texte">Système</span><span class="adm-compteur" aria-hidden="true">1</span><span class="adm-masque">, 1 erreur</span></a></li>
+          <li><a class="adm-onglet-bas" href="membres.html" aria-current="page"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2.5 21a6.5 6.5 0 0 1 13 0M16 3.5a4 4 0 0 1 0 7.5M18 14.5a6.5 6.5 0 0 1 3.5 6.5"/></svg></span><span class="adm-onglet-bas__texte">Membres</span></a></li>
+          <li><a class="adm-onglet-bas" href="signalements.html"><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="adm-onglet-bas__texte">Signalés</span><span class="adm-compteur" aria-hidden="true">6</span><span class="adm-masque">, 6 à décider</span></a></li>
+          <li><button class="adm-onglet-bas" type="button" aria-expanded="false" aria-controls="barre" data-adm-ouvrir-tiroir hidden><span class="adm-onglet-bas__icone"><svg class="adm-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="adm-onglet-bas__texte">Menu</span></button></li>
+        </ul>
+    </nav>
+  </div>
+</div>
+</body>
+</html>

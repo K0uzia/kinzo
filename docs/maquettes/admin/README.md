@@ -262,3 +262,78 @@ Chaque brique reprise est adaptée à l'univers de Kinzo (tokens de la piste 10,
 13. **Menu** : « Signalements » remplacé par « Administration » dans le menu du compte, avec le nombre d'alertes ? *Recommandation : oui.*
 14. **Journal de l'administration** gardé un an, comme celui de la modération, et `/confidentialite/` complétée ? *Recommandation : oui.*
 15. **Cahier des charges** : ajouter la ligne proposée (tableau de bord d'administration) au livrable 02 et l'arborescence au mode d'emploi ? *Recommandation : oui, une fois les réponses 1 à 14 données.*
+
+## Refonte en back-office (maquette du 2026-12-12)
+
+Demande : « Tu appelles ça un dashboard administrateur ? ». L'administration intégrée le 2026-12-11 reprend le gabarit du site public (grand titre, menu du site, pied de page TMDB, sous-navigation en pastilles, sections empilées, colonne étroite à gauche sur Système) : c'est une page de contenu, pas un outil. Cette maquette la refait en vrai back-office, sur la coquille de la boîte, aux couleurs et polices de Kinzo. **Rien n'est intégré** : ni `app/`, ni `templates/`, ni `public/` ne changent.
+
+Maquette : `maquette/index.html` (tableau de bord), `systeme.html`, `e-mails.html`, `journal.html`, `signalements.html`, `membres.html`, `membre.html` (fiche d'un membre), `securite.html`. Pages générées par `node maquette/generer.mjs` (ne pas les modifier à la main). Captures dans `maquette/captures/` : chaque page à 1280 et 390 px, tableau de bord et Système aussi à 1920 px, sombre et clair ; téléphone : écran et tiroir ouvert (`index-390-ecran-*`, `index-390-tiroir-*`).
+
+### Décision à faire valider
+
+**Abandonner le gabarit du site pour l'administration au profit de la coquille d'administration** (`gabarits/admin-coquille`) : barre latérale par rubriques, barre du haut compacte, aucun menu ni pied de page du site public sous `/admin/`. Cela remplace la réponse à la question 3 (« le gabarit de Kinzo »), validée le 2026-12-11. Ce qui reste du site : les tokens de la charte (couleurs des deux thèmes, Oswald et Source Sans 3, squircles), le logo, le tutoiement, les messages dans la page (aucune bulle). Le crédit TMDB et la ligne de Kouzia ne sont pas répétés dans l'administration (pages réservées à l'administrateur, `noindex` ; ils restent sur chaque page du site).
+
+### Ce qui change
+
+| Avant (gabarit du site) | Après (coquille) |
+|-------------------------|------------------|
+| Menu public en haut, pied de page TMDB | Barre latérale : Tableau de bord ; Surveillance (Système, E-mails, Journal) ; Communauté (Membres, Signalements) ; Accès (Sécurité) ; compteurs d'alertes doublés d'un texte (« 6 à décider ») ; « Retour au site » et « Réduire le menu » au pied |
+| Sous-navigation en pastilles, grand titre Oswald | Barre du haut : fil d'Ariane (Administration › page), recherche d'un membre (touche « / »), minuteur de la zone (« Zone ouverte encore 13 min »), Sortir ; titre de page en Oswald à la taille d'un outil |
+| « À faire » en grandes cartes, « État » en quatre cartes | Carte « À traiter » : une ligne par alerte, pastille (texte et icône), phrase, action ; un seul bouton principal (la plus grave) |
+| Chiffres en cartes isolées | Bandeau de six indicateurs avec évolution écrite (membres, actifs 7 jours, inscriptions, coches, e-mails envoyés, signalements) |
+| Pas de graphique | Deux graphiques SVG sans bibliothèque, rendus par le serveur, chacun avec son tableau de données (« Voir les données ») : inscriptions et membres actifs par jour ; visionnages cochés par jour, sur 30 jours |
+| Système : blocs empilés, colonne étroite à gauche | Grille de tuiles d'état sur toute la largeur (1, 2 puis 3 colonnes ; la tuile en erreur et la dernière sur deux), détails dépliables, tableau des 18 tâches, journal PHP en tableau filtrable (niveau, source, texte) |
+| Journal en frise par jour | Tableau dense filtrable (sujet, résultat, période, objet), une rangée de titre par jour, IP masquée |
+| E-mails en cartes | Bandeau (mode, envoyés, en attente, abandonnés), file en tableau avec onglets (Tout, En attente, Abandonnés), cause sous la sorte, Relancer seulement si le lien est encore valable |
+| Signalements au style du site | File de modération de la boîte : onglets À décider, Masqués, Gardés ; filtres type et motif ; une carte par contenu (auteur, repère « Nouveau compte », motif écrit), Masquer, Garder, Voir |
+| Membres et fiche en page de contenu | Recherche en tête, bandeau de six chiffres, fiche en mise en page de fiche admin (en-tête, actions, carte Compte, frise des actions de l'administration, zone de suppression à part) |
+| Téléphone : le site | Onglets du bas (Tableau, Système, Membres, Signalés, Menu) et tiroir (focus sur l'entrée courante, Échap rend le focus à « Menu », reste de la page inerte) ; sans JavaScript, la navigation suit le contenu |
+
+### Briques reprises (boîte à outils, fiches lues)
+
+| Brique | Repris | Adapté ou laissé |
+|--------|--------|------------------|
+| `gabarits/admin-coquille` | coquille entière, primitives `.adm-*`, script (tiroir, menus, menu replié) | **cookie `adm_menu_replie` retiré** du script (engagement « aucun cookie hors session ») : préférence dans le navigateur seulement ; ni menu Créer ni cloche de notifications ; recherche limitée aux membres |
+| `sections/admin-accueil` | ordre (alerte à action, bandeau d'indicateurs, graphique avec tableau de données, activité récente) | graphique rendu par le serveur (pas de script), tâches à cocher laissées |
+| `sections/admin-statistiques` | règles des graphiques (un seul axe, deux grandeurs font deux graphiques, tableau équivalent, couleur jamais seule) | page Bilan non reprise (inutile pour un administrateur seul) |
+| `sections/admin-journal` | filtres dans l'adresse, résumé en `role="status"` | frise par jour remplacée par un tableau dense groupé par jour ; pas d'export CSV |
+| `sections/admin-liste` | structure de la file d'e-mails (onglets à compteur, tableau qui devient des cartes sous 40 em) | sans sélection multiple ni tri (trois messages au plus d'ordinaire) ; tableau de la coquille plutôt que la feuille de la brique |
+| `sections/admin-fiche` | fiche compacte avec avatar, actions, menu « Plus », frise, panneau latéral | articles et totaux laissés ; zone de suppression en carte à part |
+| `sections/admin-moderation` | onglets, filtres, carte par contenu, signalement écrit | décisions de Kinzo (Masquer, Garder) au lieu d'Approuver et Refuser ; ni raccourcis clavier ni bannissement |
+| `composants/bouton`, `composants/pastille-statut` | tels quels | |
+
+Tokens : `charte.css` de Kinzo telle quelle ; `kinzo-admin.css` porte les tokens structurels de `site.css` (que l'administration ne chargerait plus) et ceux que la coquille attend (`--gutter`, `--z-*`, `--font-mono`, `--color-*-soft`, `--color-serie-1` : ambre de la marque, `--color-serie-2` : bleu d'information), tous dérivés de la charte : aucune valeur de la charte de Kouzia.
+
+### Requêtes qui alimentent les chiffres (SQLite, relevées sur une copie de `data/dev.sqlite` le 2026-12-12)
+
+| Bloc | Requête | Valeur relevée |
+|------|---------|----------------|
+| Membres | `SELECT COUNT(*), SUM(confirme_le IS NOT NULL), SUM(confirme_le IS NULL) FROM membres` | 16, dont 14 confirmés et 2 en attente |
+| Actifs sur 7 et 30 jours | `SELECT SUM(derniere_connexion >= datetime('now', '-7 days')), SUM(derniere_connexion >= datetime('now', '-30 days')) FROM membres` | 12 et 14 |
+| Inscriptions, 7 jours et la semaine d'avant | `SELECT SUM(cree_le >= datetime('now', '-7 days')), SUM(cree_le >= datetime('now', '-14 days') AND cree_le < datetime('now', '-7 days')) FROM membres` | 1 contre 9 |
+| Avertis pour inactivité | `SELECT SUM(inactif_averti_le IS NOT NULL) FROM membres` | 0 |
+| Coches, 7 jours, semaine d'avant, aujourd'hui | `SELECT COUNT(*) FROM visionnages WHERE date_inconnue = 0 AND vu_le >= date('now', '-7 days')` (puis les bornes `-14 days` à `-7 days`, et `vu_le >= date('now')`) | 181, 52 et 0 |
+| E-mails envoyés et abandonnés | `SELECT SUM(envoyes), SUM(abandonnes) FROM outbox_compteurs WHERE heure >= strftime('%Y-%m-%d %H', 'now', '-7 days')` (aujourd'hui : `heure LIKE date('now') || '%'`) | table vide sur le poste : chiffres de la maquette **inventés à l'échelle** (14 sur 7 jours) |
+| File d'envoi | `SELECT id, to_email, sorte, attempts, send_after, failed_at, last_error, relance_le, lien_jeton FROM outbox ORDER BY failed_at IS NOT NULL, send_after` (adresse masquée par `Masque::email`) | vide : trois messages d'exemple |
+| Signalements à décider | `SELECT COUNT(DISTINCT sorte || ':' || objet_id), MIN(cree_le) FROM signalements WHERE etat = 'ouvert'` | 6, le plus ancien le 1er décembre |
+| Graphique 1, inscriptions par jour | `SELECT date(cree_le) AS j, COUNT(*) FROM membres WHERE cree_le >= date('now', '-29 days') GROUP BY j` | 10 sur 30 jours |
+| Graphique 1, membres actifs par jour | `SELECT date(vu_le) AS j, COUNT(DISTINCT membre_id) FROM visionnages WHERE date_inconnue = 0 AND vu_le >= date('now', '-29 days') GROUP BY j` | 0 à 5 par jour |
+| Graphique 2, coches par jour | `SELECT date(vu_le) AS j, COUNT(*) FROM visionnages WHERE date_inconnue = 0 AND vu_le >= date('now', '-29 days') GROUP BY j` | 287 sur 30 jours, pic de 121 le 5 décembre |
+| Données de TMDB | `SELECT COUNT(*), MIN(recupere_le), SUM(recupere_le < datetime('now', '-150 days')), SUM(recupere_le < datetime('now', '-180 days')) FROM oeuvres` | 5 472 fiches, plus ancienne de 14 jours, 0 et 0 |
+| Imports | `SELECT etat, COUNT(*) FROM imports GROUP BY etat` | aucun |
+| Notifications | `SELECT COUNT(*), SUM(echecs > 0) FROM notifications_abonnements` | 0 et 0 |
+
+À l'intégration : les jours sans ligne valent 0 (complétés en PHP sur les 30 jours) ; jours comptés au fuseau Europe/Paris (SQLite groupe en UTC : décalage à appliquer, ou regroupement en PHP). « Connexions par jour » n'existe pas en base (seule la dernière connexion est gardée) : la maquette montre les **membres actifs** (au moins une coche datée ce jour-là) ; un vrai compte des connexions demanderait un compteur par jour (table jour et nombre, sans identifiant), à décider. Index : `idx_visionnages_date` commence par `membre_id` et ne sert pas une plage de dates sur tous les membres ; sans gêne à 1 714 visionnages, un index sur `vu_le` ou le même compteur par jour quand la base grandira. Journal, journal PHP, décisions et pseudos de la maquette sont des exemples (pseudos inventés, adresses et IP de documentation masquées) : aucune donnée réelle.
+
+### Poids (gzip, mesuré)
+
+Commun à toutes les pages : feuilles et script 34,2 Ko (dont coquille 11,8 Ko), polices 43,7 Ko (déjà en cache depuis le site) ; HTML de 2,9 à 5,7 Ko. Total par page : **80,8 à 83,6 Ko**, sous l'objectif de 100 Ko. À l'intégration, les feuilles de la boîte et `kinzo-admin.css` se réunissent en une `admin.css` chargée seulement sous `/admin/`, et `site.css` (60 Ko brut) n'y est plus chargée.
+
+### Accessibilité (WCAG 2.2 AA)
+
+- axe-core (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) sur les 8 pages, à 1280 px (Chromium, sombre et clair), 1920 px (tableau de bord et Système) et 390 px (Firefox) : **aucun écart `serious` ni `critical`**, sauf un faux positif à 390 px sur Signalements : `target-size` sur deux boutons de 44 px recouverts, au chargement, par les onglets du bas collants de la coquille (vérifié : l'écart disparaît quand les onglets sont masqués ; en défilant, les boutons passent au-dessus). À l'intégration : `scroll-padding-bottom` de la hauteur des onglets.
+- Aucun défilement horizontal à 390, 1280 et 1920 px ; sans JavaScript, la navigation suit le contenu et rien ne déborde (Firefox 390, Chromium 1280).
+- Tiroir : focus sur l'entrée courante à l'ouverture, Échap le ferme et rend le focus au bouton Menu.
+- Graphiques : SVG `aria-hidden`, légende et total en texte, tableau de données (`caption`, `th scope`) dans un dépliant ; statuts en pastille avec icône et texte ; compteurs de la barre latérale doublés d'un texte ; un seul `h1` par page ; cibles de 44 px.
+- Séries des graphiques contre la surface des cartes (calculé) : ambre 9,5:1 et bleu 8,9:1 en sombre, 5,3:1 et 6,1:1 en clair. Entre elles, même clarté (1,1:1) : elles se distinguent par la teinte (orange et bleu, paire lisible en vision des couleurs altérée), par la légende écrite et par le tableau de données.
+- Non vérifié : lecteur d'écran, texte agrandi à 200 % sur 320 px.
