@@ -2709,3 +2709,6 @@ a { color: var(--color-accent); }
   .adm-carte--danger .btn { padding-inline: var(--space-2); }
 }
 .kza-remede__form { min-width: 0; max-width: 100%; }
+/* Tableau de bord : les quatre lignes des tuiles (nom, état, valeur, phrase) alignées d'une tuile à l'autre (sous-grille). */
+.kza-tuiles:not(.kza-tuiles--systeme) .kza-tuile { grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--space-2); }
+.kza-tuile__tete { align-self: start; }
