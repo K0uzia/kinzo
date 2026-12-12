@@ -6,7 +6,7 @@
  * Ordre repris de sections/admin-accueil (alerte à action, indicateurs, activité récente), sans graphique.
  * @var list<array{niveau: string, texte: string, lien: string, action: string}> $alertes @var string $mode
  * @var array<string, int> $compteurs @var array{attente: int, abandonnes: int} $nombres @var ?array<string, mixed> $cron
- * @var array<string, mixed> $sauvegarde @var int $signalements @var list<array<string, mixed>> $journal
+ * @var array<string, mixed> $sauvegarde @var int $signalements @var array<string, ?int> $membres @var list<array<string, mixed>> $journal
  * @var array<string, mixed> $zone
  */
 use App\Admin\Format;
@@ -75,6 +75,16 @@ $tachesTotal = $cron !== null ? count($cron['taches']) : 0;
         <p class="admin-carte__phrase"><?= $signalements === 0 ? 'Rien à traiter.' : 'Le plus ancien d\'abord.' ?></p>
       </li>
     </ul>
+  </section>
+
+  <section class="admin-bloc" aria-labelledby="t-membres">
+    <h2 id="t-membres">Membres</h2>
+    <dl class="admin-chiffres">
+      <div><dt>Comptes confirmés</dt><dd><?= (int) $membres['confirmes'] ?></dd></div>
+      <div><dt>Connectés sur 7 jours</dt><dd><?= (int) $membres['actifs7'] ?></dd></div>
+      <div><dt>Inscriptions de la semaine</dt><dd><?= (int) $membres['semaine'] ?></dd></div>
+    </dl>
+    <p><a class="lien" href="/admin/membres/">Chercher un compte</a></p>
   </section>
 
   <section class="admin-bloc" aria-labelledby="t-actions">

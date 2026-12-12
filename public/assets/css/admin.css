@@ -5,11 +5,12 @@
    composants/minuteur-session. */
 
 /* Page : en-tête et blocs alignés à gauche sur la même marge, comme Signalements. */
-.admin { display: grid; gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
+/* Une seule piste qui ne dépasse jamais la largeur (texte agrandi à 200 % sur 320 px : un mot long ne l'élargit pas). */
+.admin { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: var(--space-3) var(--space-6); }
 .admin__tete { display: grid; justify-items: start; gap: var(--space-2); }
 .admin__tete h1 { margin: 0; font-size: var(--titre-page-grand); }
 .admin__resume { max-width: 65ch; margin: 0; font-size: var(--step-1); color: var(--color-text-muted); }
-.admin-bloc { display: grid; align-content: start; justify-items: start; gap: var(--space-3); }
+.admin-bloc { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: var(--space-3); }
 .admin-bloc > * { margin: 0; }
 .admin-bloc > p { max-width: 65ch; }
 .admin-bloc h2, .admin-jour h2 { font-size: var(--step-2); }
@@ -31,8 +32,8 @@
 .admin-alertes { display: grid; gap: var(--space-2); list-style: none; width: 100%; margin: 0; padding: 0; }
 .admin-alerte { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
 .admin-alerte--erreur { border-color: color-mix(in srgb, var(--color-danger) 70%, var(--color-line)); }
-.admin-alerte .pastille { justify-content: center; min-width: 7rem; }
-.admin-alerte__texte { flex: 1 1 20rem; font-weight: 600; }
+.admin-alerte .pastille { justify-content: center; min-width: min(7rem, 100%); }
+.admin-alerte__texte { flex: 1 1 min(20rem, 100%); min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .admin-alerte__action { flex: none; }
 
 /* État : quatre cartes de même poids. */
@@ -56,11 +57,19 @@
 .admin-chiffres > div { display: flex; flex: 1 1 9rem; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-1); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
 .admin-chiffres dt { font-size: var(--step--1); font-weight: 600; color: var(--color-text-muted); }
 .admin-chiffres dd { margin: 0; font: 700 var(--step-3)/1 var(--font-titres); font-variant-numeric: tabular-nums; }
+/* Beaucoup de chiffres (Membres) : grille de cases égales, jamais une case seule étirée sur toute une ligne. */
+.admin-chiffres--grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); }
 .admin-chiffres .admin-chiffres__texte { font: 700 var(--step-1)/1.2 var(--font-titres); }
-.admin-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
+.admin-dl { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
 .admin-dl > div { display: contents; }
 .admin-dl dt { font-weight: 600; color: var(--color-text-muted); }
 .admin-dl dd { margin: 0; overflow-wrap: anywhere; }
+/* Colonne étroite (texte agrandi sur un petit écran) : intitulé au-dessus de sa valeur. */
+@container (max-width: 22rem) {
+  .admin-dl { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .admin-dl dd { margin-bottom: var(--space-2); }
+  .admin-dl .pastille { white-space: normal; }
+}
 .admin-mode { display: grid; justify-items: start; gap: var(--space-3); width: 100%; padding: var(--space-4); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
 .admin-mode > * { margin: 0; }
 .admin-mode__valeur .pastille { padding: 0.3em 0.9em; font-size: var(--step-1); }
@@ -113,12 +122,13 @@
 .admin-jour { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
 .admin-jour h2 { margin: 0; }
 .admin-frise { display: grid; list-style: none; width: 100%; margin: 0; padding: 0; }
-.admin-frise__ligne { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: 0 0 var(--space-3) var(--space-5); }
+.admin-frise__ligne { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); min-width: 0; padding: 0 0 var(--space-3) var(--space-5); }
 .admin-frise__ligne::before { position: absolute; top: 0.4em; left: 0.25rem; content: ""; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-pill); background: var(--color-text-muted); corner-shape: round; }
 .admin-frise__ligne::after { position: absolute; top: calc(0.4em + 1rem); bottom: 0.25rem; left: 0.5938rem; content: ""; width: 1px; background: var(--color-line-strong); }
 .admin-frise__ligne:last-child::after { display: none; }
 .admin-frise__ligne--echec::before { background: var(--color-danger); }
-.admin-frise__heure { flex: none; min-width: 5rem; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.admin-frise__heure { flex: 0 1 auto; min-width: min(5rem, 100%); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.admin-frise__ligne > * { min-width: 0; overflow-wrap: anywhere; }
 .admin-frise__action { font-weight: 700; }
 .admin-frise__cause { flex-basis: 100%; max-width: 65ch; color: var(--color-text-muted); }
 .admin-frise__ip { font-size: var(--step--1); color: var(--color-text-muted); }
@@ -165,6 +175,30 @@
 .code-cases > input[aria-invalid="true"] + .cases { animation: secousse-code 360ms var(--ease); }
 @keyframes curseur-code { 50% { opacity: 0; } }
 @keyframes secousse-code { 20%, 60% { transform: translateX(-0.25rem); } 40%, 80% { transform: translateX(0.25rem); } }
+
+/* Erreur d'un champ : icône à la taille du texte, comme dans l'espace membre (.mbr). */
+.admin .champ-erreur { display: flex; align-items: flex-start; gap: var(--space-2); line-height: 1.45; }
+.admin .champ-erreur svg { flex: none; width: 1.25em; height: 1.45em; }
+
+/* Membres : recherche (point focal), fiche d'un compte, aides, zone de suppression à contour rouge. */
+.admin-recherche { width: 100%; padding: var(--space-4) var(--space-5); border: 1px solid var(--color-line-strong); border-radius: var(--radius-grand); background: var(--color-surface); }
+.admin-form--recherche { grid-template-columns: minmax(0, 1fr) auto; align-items: end; width: min(100%, 44rem); }
+.admin-form--recherche input { width: 100%; font-size: var(--step-1); }
+.admin-compte { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+.admin-compte__avatar { width: 4.5rem; height: 4.5rem; }
+.admin-compte__texte { display: grid; gap: var(--space-1); }
+.admin-compte__texte > * { margin: 0; }
+.admin-compte h1 { overflow-wrap: anywhere; }
+.admin-aides { display: grid; gap: var(--space-3); list-style: none; width: min(100%, 44rem); margin: 0; padding: 0; }
+.admin-aide { display: grid; justify-items: start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-grand); background: var(--color-surface); }
+.admin-aide > *, .admin-aide form { margin: 0; }
+.admin-danger { width: min(100%, 44rem); padding: var(--space-4); border: 1px solid var(--color-danger); border-radius: var(--radius-grand); }
+.admin-suppression { width: 100%; }
+.admin-suppression .admin-confirmer__actions { justify-self: stretch; }
+@media (max-width: 34.99em) {
+  .admin-recherche { padding: var(--space-3); }
+  .admin-form--recherche { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Avertissement avant la fermeture de la zone (composants/minuteur-session). */
 .minuteur__dialogue[open] { display: grid; gap: var(--space-3); }

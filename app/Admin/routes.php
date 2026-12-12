@@ -14,6 +14,7 @@ use App\Admin\AccesController as A;
 use App\Admin\AdminController as T;
 use App\Admin\EmailsController as E;
 use App\Admin\Garde;
+use App\Admin\MembresController as M;
 use App\Communaute\ModerationController;
 use App\Core\HttpException;
 use App\Core\Router;
@@ -28,6 +29,7 @@ return static function (Router $router): void {
         '/admin/systeme/' => [T::class, 'systeme'],
         '/admin/journal/' => [T::class, 'journal'],
         '/admin/session/etat/' => [A::class, 'etat'],
+        '/admin/membres/' => [M::class, 'page'],
     ];
     $envois = [
         '/admin/code/' => [A::class, 'verifier'],
@@ -42,6 +44,7 @@ return static function (Router $router): void {
         '/admin/e-mails/retirer/' => [E::class, 'retirer'],
         '/admin/e-mails/plafond/' => [E::class, 'plafond'],
         '/admin/systeme/dns/' => [T::class, 'dns'],
+        '/admin/membres/' => [M::class, 'chercher'],
     ];
     foreach ($pages as $chemin => $action) {
         $router->get($chemin, $action);
@@ -66,6 +69,19 @@ return static function (Router $router): void {
             throw HttpException::redirect($chemin === '/admin/session/etat/' ? Garde::BASE : $chemin);
         });
     }
+    // Fiche d'un compte et ses actions (après les adresses fixes). Méthode non prévue : garde, puis retour à la fiche.
+    $router->get('/admin/membres/{pseudo}/', [M::class, 'voir']);
+    $router->get('/admin/membres/{pseudo}/supprimer/', [M::class, 'confirmerSuppression']);
+    $router->post('/admin/membres/{pseudo}/confirmation/', [M::class, 'confirmation']);
+    $router->post('/admin/membres/{pseudo}/mot-de-passe/', [M::class, 'motDePasse']);
+    $router->post('/admin/membres/{pseudo}/supprimer/', [M::class, 'supprimer']);
+    $versFiche = static function (string $pseudo): void {
+        Garde::administrateur();
+        throw HttpException::redirect(preg_match('/^[a-z0-9_]{3,20}$/', $pseudo) === 1 ? M::fiche($pseudo) : M::ADRESSE);
+    };
+    $router->post('/admin/membres/{pseudo}/', $versFiche);
+    $router->get('/admin/membres/{pseudo}/confirmation/', $versFiche);
+    $router->get('/admin/membres/{pseudo}/mot-de-passe/', $versFiche);
     // Signalements (App\Communaute\ModerationController) : même règle pour la méthode non prévue.
     $router->post(ModerationController::ADRESSE, static function (): void {
         Garde::administrateur();

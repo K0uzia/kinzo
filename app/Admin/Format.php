@@ -19,6 +19,13 @@ final class Format
         return (int) date('j', $t) . ($t !== false && date('j', $t) === '1' ? 'er' : '') . "\u{00A0}" . self::MOIS[(int) date('n', $t) - 1] . ' ' . date('Y', $t);
     }
 
+    /** « décembre 2026 » : une date au mois près (connexion, inscription d'un membre). */
+    public static function mois(string $date): string
+    {
+        $t = strtotime($date);
+        return $t === false ? $date : self::MOIS[(int) date('n', $t) - 1] . ' ' . date('Y', $t);
+    }
+
     /** « 11 décembre 2026 à 14 h 05 ». */
     public static function moment(string $date): string
     {

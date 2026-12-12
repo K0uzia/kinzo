@@ -15,12 +15,13 @@ use App\Core\View;
  */
 final class Vue
 {
-    /** Pages de la sous-navigation, dans l'ordre (Membres viendra ensuite). */
+    /** Pages de la sous-navigation, dans l'ordre. */
     public const PAGES = [
         '/admin/' => 'Tableau de bord',
         '/admin/e-mails/' => 'E-mails',
         '/admin/systeme/' => 'Système',
         '/admin/signalements/' => 'Signalements',
+        '/admin/membres/' => 'Membres',
         '/admin/journal/' => 'Journal',
         '/admin/securite/' => 'Sécurité',
     ];

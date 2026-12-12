@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Administration (/admin/), amélioration progressive : tout marche sans ce script.
    1. Fenêtres de confirmation : un déclencheur [data-confirmer="<id>"] (lien vers la page de confirmation, ou bouton
-      montré avec JavaScript seulement) ouvre le dialog.fenetre de cet id ; focus rendu au déclencheur à la fermeture.
+      montré avec JavaScript seulement) ouvre le dialog.fenetre de cet id, focus sur son premier champ (sinon Annuler) ;
+      focus rendu au déclencheur à la fermeture.
       Fond, croix [data-fenetre-fermer] et piège du focus : site.js (commun aux fenêtres).
    2. Saisie du code en cases (brique composants/saisie-code) : un seul vrai champ, les cases suivent sa valeur, son
       curseur et sa sélection ; collage nettoyé ; envoi automatique une fois le code complet ([data-envoi-auto]).
@@ -23,7 +24,8 @@
     e.preventDefault();
     fenetre.addEventListener('close', () => { if (declencheur.isConnected) declencheur.focus(); }, { once: true });
     fenetre.showModal();
-    const premier = fenetre.querySelector('[data-fenetre-fermer], button');
+    // Premier champ à remplir (pseudo de la suppression d'un compte), sinon Annuler.
+    const premier = fenetre.querySelector('input:not([type="hidden"]), [data-fenetre-fermer], button');
     if (premier) premier.focus();
   });
 

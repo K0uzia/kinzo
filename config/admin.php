@@ -41,6 +41,12 @@ return [
     // E-mail d'essai : un par minute au plus.
     'essai_secondes' => 60,
 
+    // Membres : délai entre deux liens de même type envoyés pour un compte (un double clic n'envoie qu'un e-mail) ;
+    // recherches par adresse e-mail permises sur cette durée (minutes), au-delà la recherche attend.
+    'lien_secondes' => 120,
+    'recherches_adresse' => 10,
+    'recherches_minutes' => 15,
+
     // Journal de l'administration : gardé un an (déclencheur de la migration 600), puis purgé.
     'journal_jours' => 365,
     'journal_par_page' => 50,

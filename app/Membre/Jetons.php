@@ -32,6 +32,31 @@ final class Jetons
     }
 
     /**
+     * Comme emettre, sauf si un lien de ce type a été émis pour ce compte depuis $secondes : alors rien, et null.
+     * Une seule instruction d'écriture décide (INSERT … WHERE NOT EXISTS, verrou d'écriture pris avant la lecture) :
+     * deux demandes simultanées (double clic dans l'administration) n'émettent qu'un lien, donc un seul e-mail.
+     * @return ?string jeton en clair, ou null si un lien récent existe déjà
+     */
+    public static function emettreSiLibre(int $membreId, string $type, int $minutes, int $secondes): ?string
+    {
+        self::type($type);
+        $jeton = bin2hex(random_bytes(32));
+        $hash = hash('sha256', $jeton);
+        return Db::transaction(static function () use ($membreId, $type, $minutes, $secondes, $hash, $jeton): ?string {
+            $pris = Db::run(
+                'INSERT INTO membre_jetons (membre_id, type, jeton_hash, donnee, expire_le, cree_le)
+                 SELECT ?, ?, ?, NULL, ?, ? WHERE NOT EXISTS (SELECT 1 FROM membre_jetons WHERE membre_id = ? AND type = ? AND cree_le >= ?)',
+                [$membreId, $type, $hash, date('Y-m-d H:i:s', time() + max(1, $minutes) * 60), now(), $membreId, $type, date('Y-m-d H:i:s', time() - max(1, $secondes))]
+            )->rowCount() === 1;
+            if (!$pris) {
+                return null;
+            }
+            Db::run('UPDATE membre_jetons SET utilise_le = ? WHERE membre_id = ? AND type = ? AND utilise_le IS NULL AND jeton_hash <> ?', [now(), $membreId, $type, $hash]);
+            return $jeton;
+        });
+    }
+
+    /**
      * Lien encore valable (sans le consommer), pour afficher la page qui l'utilise.
      * @return array{membre_id: int, donnee: ?string}|null
      */

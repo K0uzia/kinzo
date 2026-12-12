@@ -4,7 +4,8 @@
  * Journal de l'administration (/admin/journal/) : filtres dans l'adresse (liens), une carte par jour (Aujourd'hui, Hier,
  * date) avec sa frise, résultat en pastille, IP masquée ; décisions de modération comprises. Repris de
  * sections/admin-journal (sans export : un seul administrateur). Pagination par 50.
- * @var list<array<string, mixed>> $lignes @var int $total @var string $filtre @var string $periode @var int $page @var int $pages
+ * Le pseudo d'un compte est rappelé à côté de son numéro tant que le compte existe (le journal ne garde que le numéro).
+ * @var list<array<string, mixed>> $lignes @var array<int, string> $pseudos @var int $total @var string $filtre @var string $periode @var int $page @var int $pages
  * @var array<string, mixed> $zone
  */
 use App\Admin\Format;
@@ -65,7 +66,9 @@ $objets = ['message' => 'message', 'compte' => 'compte', 'reglage' => 'réglage'
       <li class="admin-frise__ligne<?= $l['reussi'] ? '' : ' admin-frise__ligne--echec' ?>">
         <span class="admin-frise__heure"><?= e(Format::heure((string) $l['date'])) ?></span>
         <span class="admin-frise__action"><?= e($l['libelle']) ?></span>
-<?php if ($l['sorte'] !== null || $l['objet'] !== null): ?>
+<?php if ($l['sorte'] === 'compte' && $l['objet'] !== null && isset($pseudos[$l['objet']])): ?>
+        <span>compte <?= (int) $l['objet'] ?> (<a class="lien" href="<?= e(App\Admin\MembresController::fiche($pseudos[$l['objet']])) ?>"><?= e($pseudos[$l['objet']]) ?></a>)</span>
+<?php elseif ($l['sorte'] !== null || $l['objet'] !== null): ?>
         <span><?= e(($objets[$l['sorte']] ?? (string) $l['sorte']) . ($l['objet'] !== null ? ' ' . $l['objet'] : '')) ?></span>
 <?php endif ?>
         <?= View::capture('admin/pastille', $l['reussi'] ? ['ton' => 'succes', 'texte' => 'Réussi'] : ['ton' => 'erreur', 'texte' => 'Échec']) ?>

@@ -36,6 +36,7 @@ final class AdminController
             'cron' => $cron,
             'sauvegarde' => $sauvegarde,
             'signalements' => $signalements,
+            'membres' => Membres::chiffres(),
             'journal' => Journal::dernieres(5),
         ]);
     }
@@ -77,8 +78,10 @@ final class AdminController
         $page = is_string($_GET['page'] ?? null) && preg_match('/^[1-9][0-9]{0,4}$/', $_GET['page']) === 1 ? (int) $_GET['page'] : 1;
         $r = Journal::lire($filtre, $periode, $page);
         $parPage = (int) config('admin.journal_par_page', 50);
+        $comptes = array_map(static fn (array $l): int => (int) $l['objet'], array_filter($r['lignes'], static fn (array $l): bool => $l['sorte'] === 'compte' && $l['objet'] !== null));
         Vue::page('journal', 'Journal', $m, [
             'lignes' => $r['lignes'],
+            'pseudos' => Membres::pseudos(array_values($comptes)),
             'total' => $r['total'],
             'filtre' => $filtre,
             'periode' => $periode,

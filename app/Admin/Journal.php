@@ -9,7 +9,7 @@ use App\Core\Request;
 
 /**
  * Journal de l'administration (table admin_journal, migration 600), en ajout seul : chaque entrée dans l'administration,
- * chaque code refusé, chaque action sur les e-mails ou la sécurité. Identifiants seulement (compte administrateur,
+ * chaque code refusé, chaque action sur les e-mails, la sécurité ou un compte de membre. Identifiants seulement (compte administrateur,
  * sorte et numéro de l'objet), IP masquée, cause filtrée (Masque::texte) : jamais d'adresse, de pseudo, de jeton ni de
  * corps d'e-mail (RGPD art. 5, 1, c). Lu avec les décisions de modération (moderation_journal), gardé un an.
  * Repris de modules/journal-ajout-seul (déclencheurs, filtre à l'écriture) et de sections/admin-journal (lecture
@@ -34,10 +34,14 @@ final class Journal
         'emails.retrait' => 'E-mail retiré',
         'emails.plafond' => 'Plafond d\'envoi changé',
         'emails.resume' => 'Résumé des alertes envoyé',
+        'membres.recherche' => 'Compte cherché par adresse',
+        'membres.confirmation' => 'Lien de confirmation renvoyé',
+        'membres.mot-de-passe' => 'Lien de mot de passe envoyé',
+        'membres.suppression' => 'Suppression d\'un compte à sa demande',
     ];
 
     /** Filtres de la page (moins de 7 : boutons visibles). */
-    public const FILTRES = ['tout' => 'Tout', 'acces' => 'Accès', 'emails' => 'E-mails', 'moderation' => 'Modération'];
+    public const FILTRES = ['tout' => 'Tout', 'acces' => 'Accès', 'emails' => 'E-mails', 'membres' => 'Membres', 'moderation' => 'Modération'];
     public const PERIODES = ['7' => '7 jours', '30' => '30 jours', 'tout' => 'Tout'];
 
     /** Sortes d'objet permises (liste blanche). */
@@ -81,9 +85,9 @@ final class Journal
             if ($filtre === 'acces') {
                 $sql .= ' AND (action LIKE ? OR action LIKE ?)';
                 array_push($params, 'acces.%', 'securite.%');
-            } elseif ($filtre === 'emails') {
+            } elseif ($filtre === 'emails' || $filtre === 'membres') {
                 $sql .= ' AND action LIKE ?';
-                $params[] = 'emails.%';
+                $params[] = $filtre . '.%';
             }
             $parties[] = $sql;
         }
@@ -106,7 +110,9 @@ final class Journal
                 'date' => (string) $r['cree_le'],
                 'action' => $moderation ? 'moderation.' . $action : $action,
                 'libelle' => $moderation ? (self::MODERATION[$action] ?? 'Décision de modération') : (self::ACTIONS[$action] ?? $action),
-                'categorie' => $moderation ? 'moderation' : (str_starts_with($action, 'emails.') ? 'emails' : 'acces'),
+                'categorie' => $moderation ? 'moderation' : match (strstr($action, '.', true)) {
+                    'emails' => 'emails', 'membres' => 'membres', default => 'acces',
+                },
                 'sorte' => $r['sorte'] !== null ? (string) $r['sorte'] : null,
                 'objet' => $r['objet'] !== null ? (int) $r['objet'] : null,
                 'reussi' => $r['resultat'] === 'reussi',
