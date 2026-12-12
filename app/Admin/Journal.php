@@ -69,10 +69,12 @@ final class Journal
     }
 
     /**
-     * Entrées filtrées, les plus récentes d'abord, décisions de modération comprises.
+     * Entrées filtrées, les plus récentes d'abord, décisions de modération comprises. $resultat : « reussi » ou « echec » ;
+     * $objet : [sorte, numéro] (« compte 9 »), sorte de la liste blanche SORTES seulement.
+     * @param ?array{0: string, 1: int} $objet
      * @return array{lignes: list<array{date: string, action: string, libelle: string, categorie: string, sorte: ?string, objet: ?int, reussi: bool, cause: ?string, ip: ?string}>, total: int}
      */
-    public static function lire(string $filtre = 'tout', string $periode = '30', int $page = 1, ?int $parPage = null): array
+    public static function lire(string $filtre = 'tout', string $periode = '30', int $page = 1, ?int $parPage = null, ?string $resultat = null, ?array $objet = null): array
     {
         $parPage ??= (int) config('admin.journal_par_page', 50);
         $filtre = isset(self::FILTRES[$filtre]) ? $filtre : 'tout';
@@ -89,11 +91,24 @@ final class Journal
                 $sql .= ' AND action LIKE ?';
                 $params[] = $filtre . '.%';
             }
+            if ($resultat !== null) {
+                $sql .= ' AND resultat = ?';
+                $params[] = $resultat;
+            }
+            if ($objet !== null) {
+                $sql .= ' AND objet_sorte = ? AND objet_id = ?';
+                array_push($params, $objet[0], $objet[1]);
+            }
             $parties[] = $sql;
         }
-        if (in_array($filtre, ['tout', 'moderation'], true) && \App\Communaute\Blocs::actif()) {
-            $parties[] = 'SELECT cree_le, decision AS action, sorte, objet_id AS objet, ? AS resultat, NULL AS cause, NULL AS ip, id, 1 AS moderation FROM moderation_journal WHERE cree_le >= ?';
+        if (in_array($filtre, ['tout', 'moderation'], true) && $resultat !== 'echec' && ($objet === null || in_array($objet[0], ['liste', 'defi', 'avis'], true)) && \App\Communaute\Blocs::actif()) {
+            $sql = 'SELECT cree_le, decision AS action, sorte, objet_id AS objet, ? AS resultat, NULL AS cause, NULL AS ip, id, 1 AS moderation FROM moderation_journal WHERE cree_le >= ?';
             array_push($params, 'reussi', $depuis);
+            if ($objet !== null) {
+                $sql .= ' AND sorte = ? AND objet_id = ?';
+                array_push($params, $objet[0], $objet[1]);
+            }
+            $parties[] = $sql;
         }
         if ($parties === []) {
             return ['lignes' => [], 'total' => 0];

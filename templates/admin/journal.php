@@ -1,23 +1,28 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Journal de l'administration (/admin/journal/) : filtres dans l'adresse (liens), une carte par jour (Aujourd'hui, Hier,
- * date) avec sa frise, résultat en pastille, IP masquée ; décisions de modération comprises. Repris de
- * sections/admin-journal (sans export : un seul administrateur). Pagination par 50.
- * Le pseudo d'un compte est rappelé à côté de son numéro tant que le compte existe (le journal ne garde que le numéro).
- * @var list<array<string, mixed>> $lignes @var array<int, string> $pseudos @var int $total @var string $filtre @var string $periode @var int $page @var int $pages
- * @var array<string, mixed> $zone
+ * Journal de l'administration (/admin/journal/, maquette docs/maquettes/admin/maquette/journal.html) : filtres dans
+ * l'adresse (sujet, résultat, période, objet), résumé en role="status", tableau dense groupé par jour (heure, action,
+ * objet, résultat et cause, IP masquée ou « tâche planifiée »), décisions de modération comprises, pagination par 50.
+ * Repris de sections/admin-journal (sans export : un seul administrateur). Le pseudo d'un compte est rappelé à côté de son
+ * numéro tant que le compte existe (le journal ne garde que le numéro).
+ * @var list<array<string, mixed>> $lignes @var array<int, string> $pseudos @var int $total @var int $echecs @var string $filtre
+ * @var string $periode @var string $resultat @var string $objet @var ?array{0: string, 1: int} $objetLu @var int $page @var int $pages
  */
 use App\Admin\Format;
+use App\Admin\Icones;
 use App\Admin\Journal;
-use App\Core\View;
+use App\Admin\MembresController;
 
-// Adresse d'un filtre : valeurs par défaut (tout, 30 jours, page 1) omises.
-$adresse = static function (array $q): string {
+$ico = static fn (string $nom): string => Icones::svg($nom);
+// Adresse d'une page : valeurs par défaut (tout, 30 jours, page 1) omises.
+$adresse = static function (int $p) use ($filtre, $periode, $resultat, $objet): string {
     $q = array_filter([
-        'filtre' => ($q['filtre'] ?? 'tout') !== 'tout' ? $q['filtre'] : null,
-        'periode' => ($q['periode'] ?? '30') !== '30' ? $q['periode'] : null,
-        'page' => ($q['page'] ?? 1) > 1 ? $q['page'] : null,
+        'filtre' => $filtre !== 'tout' ? $filtre : null,
+        'periode' => $periode !== '30' ? $periode : null,
+        'resultat' => $resultat !== '' ? $resultat : null,
+        'objet' => $objet !== '' ? $objet : null,
+        'page' => $p > 1 ? $p : null,
     ], static fn ($v): bool => $v !== null);
     return '/admin/journal/' . ($q !== [] ? '?' . http_build_query($q) : '');
 };
@@ -25,76 +30,60 @@ $jours = [];
 foreach ($lignes as $l) {
     $jours[substr((string) $l['date'], 0, 10)][] = $l;
 }
-$nomJour = static function (string $jour): string {
-    return match ($jour) {
-        date('Y-m-d') => 'Aujourd\'hui',
-        date('Y-m-d', time() - 86400) => 'Hier',
-        default => Format::jour($jour),
-    };
-};
+$nomJour = static fn (string $jour): string => match ($jour) { date('Y-m-d') => 'Aujourd\'hui', date('Y-m-d', time() - 86400) => 'Hier', default => Format::jour($jour) };
 $objets = ['message' => 'message', 'compte' => 'compte', 'reglage' => 'réglage', 'liste' => 'liste', 'defi' => 'défi', 'avis' => 'avis'];
+$sur = $periode === 'tout' ? '' : ' sur ' . Journal::PERIODES[$periode];
+$resume = ($total > 1 ? $total . ' actions' : ($total === 1 ? 'Une action' : 'Aucune action')) . $sur . ($echecs > 0 ? ', dont ' . $echecs . ($echecs > 1 ? ' échecs' : ' échec') : '');
 ?>
-<?= View::capture('admin/tete', ['courante' => '/admin/journal/', 'titre' => 'Journal']) ?>
-<div class="conteneur admin">
-  <header class="admin__tete">
-    <h1>Journal</h1>
-    <p class="admin__resume">Chaque action de l'administration, gardée un an. Rien ne s'y modifie ni ne s'y efface avant.</p>
-  </header>
-
-  <nav class="admin-filtres" aria-label="Filtrer le journal">
-    <ul aria-label="Sujet">
-<?php foreach (Journal::FILTRES as $cle => $nom): ?>
-      <li><a href="<?= e($adresse(['filtre' => $cle, 'periode' => $periode])) ?>"<?= $cle === $filtre ? ' aria-current="true"' : '' ?>><?= e($nom) ?></a></li>
-<?php endforeach ?>
-    </ul>
-    <ul aria-label="Période">
-<?php foreach (Journal::PERIODES as $cle => $nom): ?>
-      <li><a href="<?= e($adresse(['filtre' => $filtre, 'periode' => (string) $cle])) ?>"<?= (string) $cle === $periode ? ' aria-current="true"' : '' ?>><?= e($nom) ?></a></li>
-<?php endforeach ?>
-    </ul>
-  </nav>
-  <p class="admin-note"><?= $total > 1 ? $total . ' actions' : ($total === 1 ? 'Une action' : 'Aucune action') ?><?= $periode === 'tout' ? '' : ' sur ' . e(Journal::PERIODES[$periode]) ?>.</p>
-
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Journal</h1>
+            <p class="adm-entete-page__sous-titre">Chaque action de l'administration, gardée un an. Rien ne s'y modifie ni ne s'y efface avant.</p>
+          </div>
+        </header>
+        <section class="adm-carte ajr" aria-labelledby="journal-titre">
+          <h2 class="adm-masque" id="journal-titre">Actions</h2>
+          <form class="ajr-filtres" method="get" action="/admin/journal/">
+            <div class="ajr-filtres__champs">
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-sujet">Sujet</label><select class="adm-saisie" id="j-sujet" name="filtre"><?php foreach (Journal::FILTRES as $cle => $nom): ?><option value="<?= e($cle) ?>"<?= $cle === $filtre ? ' selected' : '' ?>><?= e($nom) ?></option><?php endforeach ?></select></div>
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-resultat">Résultat</label><select class="adm-saisie" id="j-resultat" name="resultat"><option value="">Tous</option><option value="reussi"<?= $resultat === 'reussi' ? ' selected' : '' ?>>Réussi</option><option value="echec"<?= $resultat === 'echec' ? ' selected' : '' ?>>Échec</option></select></div>
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-periode">Période</label><select class="adm-saisie" id="j-periode" name="periode"><?php foreach (Journal::PERIODES as $cle => $nom): ?><option value="<?= e((string) $cle) ?>"<?= (string) $cle === $periode ? ' selected' : '' ?>><?= e($nom) ?></option><?php endforeach ?></select></div>
+              <div class="adm-champ"><label class="adm-champ__libelle" for="j-objet">Objet</label><input class="adm-saisie" id="j-objet" name="objet" type="search" value="<?= e($objet) ?>" placeholder="compte 9, message 412" autocomplete="off"></div>
+            </div>
+            <div class="ajr-filtres__actions"><button class="btn btn--neutre" type="submit"><?= $ico('loupe') ?>Filtrer</button></div>
+          </form>
+          <div class="ajr-resume adm-carte__pied"><p class="adm-meta" role="status"><strong><?= e($resume) ?></strong><?= $objet !== '' && $objetLu === null ? ' (objet non reconnu : « compte 9 », « message 412 »)' : '' ?></p></div>
 <?php if ($lignes === []): ?>
-  <p class="admin-vide">Rien dans cette période.</p>
+          <div class="adm-carte__corps"><p class="adm-meta">Rien dans cette période.</p></div>
 <?php else: ?>
+          <div class="adm-tableau-cadre">
+            <table class="adm-tableau adm-tableau--empile kza-tableau">
+              <caption class="adm-masque">Actions de l'administration, les plus récentes d'abord, groupées par jour</caption>
+              <thead><tr><th scope="col">Heure</th><th scope="col">Action</th><th scope="col">Objet</th><th scope="col">Résultat</th><th scope="col">Par</th></tr></thead>
 <?php foreach ($jours as $jour => $entrees): ?>
-  <section class="admin-jour" aria-labelledby="j-<?= e($jour) ?>">
-    <h2 id="j-<?= e($jour) ?>"><?= e($nomJour($jour)) ?></h2>
-    <ol class="admin-frise">
+              <tbody>
+                <tr><th scope="colgroup" colspan="5"><time datetime="<?= e($jour) ?>"><?= e($nomJour($jour)) ?></time></th></tr>
 <?php foreach ($entrees as $l): ?>
-      <li class="admin-frise__ligne<?= $l['reussi'] ? '' : ' admin-frise__ligne--echec' ?>">
-        <span class="admin-frise__heure"><?= e(Format::heure((string) $l['date'])) ?></span>
-        <span class="admin-frise__action"><?= e($l['libelle']) ?></span>
-<?php if ($l['sorte'] === 'compte' && $l['objet'] !== null && isset($pseudos[$l['objet']])): ?>
-        <span>compte <?= (int) $l['objet'] ?> (<a class="lien" href="<?= e(App\Admin\MembresController::fiche($pseudos[$l['objet']])) ?>"><?= e($pseudos[$l['objet']]) ?></a>)</span>
-<?php elseif ($l['sorte'] !== null || $l['objet'] !== null): ?>
-        <span><?= e(($objets[$l['sorte']] ?? (string) $l['sorte']) . ($l['objet'] !== null ? ' ' . $l['objet'] : '')) ?></span>
-<?php endif ?>
-        <?= View::capture('admin/pastille', $l['reussi'] ? ['ton' => 'succes', 'texte' => 'Réussi'] : ['ton' => 'erreur', 'texte' => 'Échec']) ?>
-<?php if ($l['cause'] !== null): ?>
-        <span class="admin-frise__cause"><?= e((string) $l['cause']) ?></span>
-<?php endif ?>
-<?php if ($l['ip'] !== null): ?>
-        <span class="admin-frise__ip">depuis <?= e((string) $l['ip']) ?></span>
-<?php endif ?>
-      </li>
+                <tr>
+                  <td class="kza-date"><time datetime="<?= e(str_replace(' ', 'T', substr((string) $l['date'], 0, 16))) ?>"><?= e(Format::heure((string) $l['date'])) ?></time></td>
+                  <th scope="row"><?= e((string) $l['libelle']) ?></th>
+                  <td data-label="Objet"><?php if ($l['sorte'] === 'compte' && $l['objet'] !== null && isset($pseudos[$l['objet']])): ?>compte <?= (int) $l['objet'] ?> (<a class="adm-lien" href="<?= e(MembresController::fiche($pseudos[$l['objet']])) ?>"><?= e($pseudos[$l['objet']]) ?></a>)<?php elseif ($l['sorte'] !== null || $l['objet'] !== null): ?><?= e(($objets[$l['sorte']] ?? (string) $l['sorte']) . ($l['objet'] !== null ? ' ' . $l['objet'] : '')) ?><?php else: ?><span class="adm-meta">aucun</span><?php endif ?></td>
+                  <td data-label="Résultat"><?= Icones::pastille($l['reussi'] ? 'succes' : 'erreur', $l['reussi'] ? 'Réussi' : 'Échec') ?><?php if ($l['cause'] !== null): ?><span class="adm-meta"><?= e((string) $l['cause']) ?></span><?php endif ?></td>
+                  <td data-label="Par"><?php if ($l['ip'] !== null): ?><span class="adm-mono"><?= e((string) $l['ip']) ?></span><?php else: ?><span class="adm-meta"><?= $l['categorie'] === 'moderation' ? 'administration' : ($l['action'] === 'emails.resume' ? 'tâche planifiée' : 'serveur') ?></span><?php endif ?></td>
+                </tr>
 <?php endforeach ?>
-    </ol>
-  </section>
+              </tbody>
 <?php endforeach ?>
+            </table>
+          </div>
 <?php endif ?>
-
-<?php if ($pages > 1): ?>
-  <nav class="admin-pages" aria-label="Pages du journal">
+          <nav class="adm-pages" aria-label="Pages du journal">
 <?php if ($page > 1): ?>
-    <a class="bouton-secondaire" href="<?= e($adresse(['filtre' => $filtre, 'periode' => $periode, 'page' => $page - 1])) ?>">Plus récentes</a>
+            <a class="btn btn--neutre btn--petit" href="<?= e($adresse($page - 1)) ?>">Plus récentes</a>
 <?php endif ?>
-    <span>Page <?= $page ?> sur <?= $pages ?></span>
+            <p class="adm-pages__etat">Page <?= $page ?> sur <?= $pages ?>, <?= (int) config('admin.journal_par_page', 50) ?> actions par page</p>
 <?php if ($page < $pages): ?>
-    <a class="bouton-secondaire" href="<?= e($adresse(['filtre' => $filtre, 'periode' => $periode, 'page' => $page + 1])) ?>">Plus anciennes</a>
+            <a class="btn btn--neutre btn--petit" href="<?= e($adresse($page + 1)) ?>">Plus anciennes</a>
 <?php endif ?>
-  </nav>
-<?php endif ?>
-</div>
-<?= View::capture('admin/minuteur', ['zone' => $zone]) ?>
+          </nav>
+        </section>

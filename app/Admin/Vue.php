@@ -9,34 +9,56 @@ use App\Core\Session;
 use App\Core\View;
 
 /**
- * Rendu des pages de l'administration dans le gabarit du site (décision du 2026-12-11 : un seul style, messages dans la
- * page) : noindex, feuilles de l'espace membre (champs) et de l'administration (admin.css, chargée sous /admin/ seulement),
- * script de l'administration (fenêtres de confirmation, cases du code, avertissement avant la fermeture de la zone).
+ * Rendu des pages de l'administration dans la coquille de back-office (décision du 2026-12-12, gabarit
+ * templates/admin/coquille.php, maquette docs/maquettes/admin/maquette/) : barre latérale par rubriques avec compteurs,
+ * barre du haut (fil d'Ariane, recherche d'un membre, minuteur de la zone, Retour au site, Sortir), onglets du bas au
+ * téléphone ; ni menu ni pied de page du site public, admin.css seule (avec charte.css). Messages dans la page.
  */
 final class Vue
 {
-    /** Pages de la sous-navigation, dans l'ordre. */
-    public const PAGES = [
-        '/admin/' => 'Tableau de bord',
-        '/admin/e-mails/' => 'E-mails',
-        '/admin/systeme/' => 'Système',
-        '/admin/signalements/' => 'Signalements',
-        '/admin/membres/' => 'Membres',
-        '/admin/journal/' => 'Journal',
-        '/admin/securite/' => 'Sécurité',
+    /**
+     * Rubriques de la barre latérale, dans l'ordre : clé => [libellé, adresse, icône, groupe, libellé court des onglets du
+     * bas (null : absente des onglets)].
+     */
+    public const RUBRIQUES = [
+        'tableau' => ['Tableau de bord', '/admin/', 'accueil', null, 'Tableau'],
+        'systeme' => ['Système', '/admin/systeme/', 'systeme', 'Surveillance', 'Système'],
+        'emails' => ['E-mails', '/admin/e-mails/', 'emails', 'Surveillance', null],
+        'journal' => ['Journal', '/admin/journal/', 'journal', 'Surveillance', null],
+        'membres' => ['Membres', '/admin/membres/', 'membres', 'Communauté', 'Membres'],
+        'signalements' => ['Signalements', '/admin/signalements/', 'signalements', 'Communauté', 'Signalés'],
+        'securite' => ['Sécurité', '/admin/securite/', 'securite', 'Accès', null],
     ];
 
-    /** @param array<string, mixed> $donnees @param array<string, mixed> $membre */
+    /** Rubrique courante de chaque gabarit. */
+    private const COURANTES = [
+        'tableau' => 'tableau', 'systeme' => 'systeme', 'emails' => 'emails', 'emails-retirer' => 'emails', 'journal' => 'journal',
+        'membres' => 'membres', 'membre' => 'membres', 'membre-supprimer' => 'membres', 'signalements' => 'signalements',
+        'securite' => 'securite', 'code' => null,
+    ];
+
+    /**
+     * $donnees peut porter : 'fil' (list<array{0: string, 1?: string}> : libellé, adresse ; la dernière étape sans adresse),
+     * 'fiche' (vrai : page sous une rubrique, marquée aria-current="true"), 'isolee' (vrai : sans barre latérale ni
+     * onglets du bas, code d'accès et Sécurité avant l'enrôlement).
+     * @param array<string, mixed> $donnees @param array<string, mixed> $membre
+     */
     public static function page(string $gabarit, string $titre, array $membre, array $donnees = []): void
     {
+        $id = (int) $membre['id'];
+        $courant = self::COURANTES[$gabarit] ?? null;
+        $isolee = (bool) ($donnees['isolee'] ?? $gabarit === 'code');
+        $fil = $donnees['fil'] ?? ($gabarit === 'tableau' ? [['Administration', Garde::BASE], ['Tableau de bord']] : [['Administration', Garde::BASE], [$titre]]);
         View::render('admin/' . $gabarit, $donnees + [
-            'title' => $titre === 'Administration' ? 'Administration' : $titre . ' · Administration',
-            'noindex' => true,
+            'title' => ($gabarit === 'tableau' ? 'Tableau de bord' : $titre) . ' · Administration',
             'membre' => $membre,
-            'zone' => Zone::etat((int) $membre['id']),
-            'styles' => ['/assets/css/espace-membre.css', '/assets/css/admin.css'],
-            'scripts' => ['/assets/js/admin.js'],
-        ], (string) config('admin.layout', 'layout'));
+            'zone' => Zone::etat($id),
+            'courant' => $courant,
+            'fil' => $fil,
+            'fiche' => (bool) ($donnees['fiche'] ?? in_array($gabarit, ['membre', 'membre-supprimer', 'emails-retirer'], true)),
+            'isolee' => $isolee,
+            'rubriques' => $isolee ? [] : Alertes::rubriques($id),
+        ], (string) config('admin.layout', 'admin/coquille'));
     }
 
     /** Message de la page suivante (sous le titre) puis retour à $chemin. */

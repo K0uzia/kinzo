@@ -147,7 +147,7 @@ $ok(MembreAuth::connexion('patron.secret@exemple.org', 'quatre chats sur le toit
 [$html, $e] = $get('/admin/systeme/');
 $ok($e === null && str_contains($html, 'id="t-tmdb"') && str_contains($html, 'id="t-imports"') && str_contains($html, 'id="t-notifications"') && str_contains($html, 'id="t-serveur"') && str_contains($html, 'id="t-journal-php"'),
     'page Système : TMDB, imports, notifications, serveur, journal PHP');
-$ok(str_contains($html, 'Des fiches dépassent 180 jours') && str_contains($html, '<details class="admin-deplier">') && str_contains($html, 'Présentes'), 'page Système : alerte des 180 jours, journal PHP dans un dépliant, clés présentes');
+$ok(str_contains($html, 'Des fiches dépassent 180 jours') && str_contains($html, '<table class="adm-tableau adm-tableau--empile kza-tableau">') && str_contains($html, 'Présentes'), 'page Système : alerte des 180 jours, journal PHP en tableau, clés présentes');
 $ok(!str_contains($html, (string) $_ENV['VAPID_PUBLIC_KEY']) && !str_contains($html, (string) $_ENV['VAPID_PRIVATE_KEY']) && !str_contains($html, 'lea.martin') && !str_contains($html, '198.51.100.23'),
     'page Système : ni valeur de clé, ni adresse, ni IP en clair');
 

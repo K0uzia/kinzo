@@ -1,114 +1,136 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Tableau de bord de l'administration (/admin/, maquette docs/maquettes/admin/README.md) : ce qui demande une action, la
- * plus grave d'abord ; puis l'état de chaque domaine en une carte (chiffre et phrase) ; puis les dernières actions.
- * Ordre repris de sections/admin-accueil (alerte à action, indicateurs, activité récente), sans graphique.
- * @var list<array{niveau: string, texte: string, lien: string, action: string}> $alertes @var string $mode
+ * Tableau de bord de l'administration (/admin/, maquette docs/maquettes/admin/maquette/index.html) : « À traiter » (une
+ * ligne par alerte, la plus grave d'abord, un seul bouton principal), bandeau de six indicateurs avec leur évolution
+ * écrite, deux graphiques sur 30 jours (SVG rendu par le serveur, tableau de données), état des services en tuiles,
+ * activité récente. Ordre repris de sections/admin-accueil. Vraies données seulement (App\Admin\Indicateurs).
+ * @var list<array{niveau: string, texte: string, lien: string, action: string}> $alertes
  * @var array<string, int> $compteurs @var array{attente: int, abandonnes: int} $nombres @var ?array<string, mixed> $cron
- * @var array<string, mixed> $sauvegarde @var int $signalements @var array<string, ?int> $membres @var list<array<string, mixed>> $journal
- * @var array<string, mixed> $zone
+ * @var array<string, mixed> $sauvegarde @var array<string, ?int> $membres @var array<string, mixed> $semaine
+ * @var array{jours: list<string>, inscriptions: list<int>, actifs: list<int>, coches: list<int>} $series
+ * @var array<string, mixed> $tmdb @var array<string, mixed> $notifications @var list<array<string, mixed>> $journal
  */
 use App\Admin\Format;
+use App\Admin\Icones;
+use App\Admin\MembresController;
+use App\Admin\Tuiles;
 use App\Core\View;
 
+$ico = static fn (string $nom): string => Icones::svg($nom);
+$nb = static fn (int $v): string => number_format($v, 0, ',', "\u{202F}");
 $n = count($alertes);
-$modes = ['capteur' => 'E-mails capturés', 'smtp' => 'SMTP réel', 'fichier' => 'Fichier local', 'aucun' => 'Aucun envoi'];
-$tachesOk = $cron !== null ? count(array_filter($cron['taches'], static fn (array $t): bool => !empty($t['ok']))) : 0;
-$tachesTotal = $cron !== null ? count($cron['taches']) : 0;
+$erreurs = count(array_filter($alertes, static fn (array $a): bool => $a['niveau'] === 'erreur'));
+$jours = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+$mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+$maintenant = ucfirst($jours[(int) date('w')]) . ' ' . date('j') . (date('j') === '1' ? 'er' : '') . ' ' . $mois[(int) date('n') - 1] . ', ' . Format::heure(date('Y-m-d H:i:s'));
+$resume = $n === 0 ? 'Tout va bien.' : ($n > 1 ? $n . ' choses demandent ton attention' : 'Une chose demande ton attention') . ($erreurs > 0 ? ($erreurs > 1 ? ', dont ' . $erreurs . ' erreurs.' : ', dont 1 erreur.') : '.');
+// Évolution écrite : [classe, icône, texte HTML].
+$evolution = static function (int $maintenant, int $avant, string $unite = '') use ($nb): array {
+    $d = $maintenant - $avant;
+    return [$d > 0 ? 'hausse' : 'neutre', $d > 0 ? 'hausse' : ($d < 0 ? 'baisse' : 'stable'), '<strong>' . ($d > 0 ? '+' . $nb($d) : $nb($maintenant)) . '</strong> contre ' . $nb($avant) . ' la semaine d\'avant'];
+};
+$total = (int) $membres['confirmes'] + (int) $membres['attente'];
+$s = $semaine;
+$indicateurs = [
+    ['Membres', $nb($total), (int) $membres['confirmes'] . ' confirmé' . ($membres['confirmes'] > 1 ? 's' : '') . ', ' . (int) $membres['attente'] . ' en attente',
+        $s['inscriptions7'] > 0 ? ['hausse', 'hausse', '<strong>+' . (int) $s['inscriptions7'] . '</strong> cette semaine'] : ['neutre', 'stable', 'aucune inscription cette semaine']],
+    ['Actifs sur 7 jours', $nb((int) $membres['actifs7']), ($membres['confirmes'] > 0 ? (int) round(100 * $membres['actifs7'] / $membres['confirmes']) : 0) . "\u{00A0}% des comptes confirmés", ['neutre', 'stable', 'connectés au moins une fois']],
+    ['Inscriptions, 7 jours', $nb((int) $s['inscriptions7']), $s['derniereInscription'] !== null ? 'dernière le ' . Format::jour((string) $s['derniereInscription']) : 'aucune pour l\'instant', $evolution((int) $s['inscriptions7'], (int) $s['inscriptionsAvant'])],
+    ['Coches, 7 jours', $nb((int) $s['coches7']), 'dont ' . (int) $s['cochesAujourdhui'] . ' aujourd\'hui', $evolution((int) $s['coches7'], (int) $s['cochesAvant'])],
+    ['E-mails envoyés, 7 jours', $nb((int) $compteurs['semaine']), (int) $compteurs['aujourdhui'] . ' aujourd\'hui',
+        $nombres['abandonnes'] > 0 ? ['attention', 'attention', '<strong>' . (int) $nombres['abandonnes'] . '</strong> abandonné' . ($nombres['abandonnes'] > 1 ? 's' : '')] : ['neutre', 'ok', 'aucun abandonné']],
+    ['Signalements', $nb((int) $s['signalements']), 'à décider',
+        $s['signalements'] > 0 && $s['signalementPremier'] !== null ? ['attention', 'horloge', 'le plus ancien depuis <strong>' . e(Format::duree(time() - (int) strtotime((string) $s['signalementPremier']))) . '</strong>'] : ['neutre', 'ok', 'rien à décider']],
+];
+$j0 = Format::jour($series['jours'][0]);
+$j1 = Format::jour($series['jours'][count($series['jours']) - 1]);
+$periode = '30 derniers jours, du ' . e(preg_replace('/ \d{4}$/', '', $j0)) . ' au ' . e(preg_replace('/ \d{4}$/', '', $j1));
+$sommeIns = array_sum($series['inscriptions']);
+$sommeCoches = array_sum($series['coches']);
+$pic = $sommeCoches > 0 ? array_search(max($series['coches']), $series['coches'], true) : false;
+$tuiles = [
+    ['Tâche planifiée', '/admin/systeme/#tache', 'tache', Tuiles::tache($cron)],
+    ['Sauvegardes', '/admin/systeme/#sauvegardes', 'base', Tuiles::sauvegardes($sauvegarde)],
+    ['Données de TMDB', '/admin/systeme/#tmdb', 'film', Tuiles::tmdb($tmdb)],
+    ['E-mails', '/admin/e-mails/', 'emails', Tuiles::emails()],
+    ['Notifications', '/admin/systeme/#notifications', 'cloche', Tuiles::notifications($notifications)],
+];
+$icones = ['acces' => 'securite', 'securite' => 'securite', 'emails' => 'envoi', 'membres' => 'cle', 'moderation' => 'masquer'];
+$objets = ['message' => 'message', 'compte' => 'compte', 'reglage' => 'réglage', 'liste' => 'liste', 'defi' => 'défi', 'avis' => 'avis'];
 ?>
-<?= View::capture('admin/tete', ['courante' => '/admin/', 'titre' => 'Administration']) ?>
-<div class="conteneur admin">
-  <header class="admin__tete">
-    <h1>Administration</h1>
-    <p class="admin__resume"><?= $n === 0 ? 'Tout va bien.' : ($n > 1 ? $n . ' choses demandent ton attention.' : 'Une chose demande ton attention.') ?><?php if ($cron !== null): ?> Dernier passage de la tâche planifiée <?= e(Format::ilYa($cron['fin'])) ?>.<?php endif ?></p>
-  </header>
-
-  <section class="admin-bloc" aria-labelledby="t-a-faire">
-    <h2 id="t-a-faire">À faire</h2>
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Tableau de bord</h1>
+            <p class="adm-entete-page__sous-titre"><time datetime="<?= e(date('Y-m-d\TH:i')) ?>"><?= e($maintenant) ?></time>. <?= e($resume) ?></p>
+          </div>
+          <div class="adm-entete-page__actions"><a class="btn btn--neutre btn--petit" href="/admin/journal/"><?= $ico('journal') ?>Tout le journal</a></div>
+        </header>
+        <section class="adm-carte" id="t-a-faire" aria-labelledby="a-traiter">
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="a-traiter">À traiter <span class="adm-meta"><?= $n === 0 ? 'rien pour l\'instant' : $n . ($n > 1 ? ', la plus grave d\'abord' : '') ?></span></h2></div>
 <?php if ($n === 0): ?>
-    <p class="admin-ok"><?= View::capture('admin/pastille', ['ton' => 'succes', 'texte' => 'Tout va bien']) ?> Rien ne demande d'action pour l'instant.</p>
+          <ul class="kza-alertes"><li><?= Icones::pastille('succes', 'Tout va bien') ?><p class="kza-alertes__texte">Rien ne demande d'action pour l'instant.</p></li></ul>
 <?php else: ?>
-    <ul class="admin-alertes">
-<?php foreach ($alertes as $a): ?>
-      <li class="admin-alerte admin-alerte--<?= e($a['niveau']) ?>">
-        <?= View::capture('admin/pastille', ['ton' => $a['niveau'], 'texte' => $a['niveau'] === 'erreur' ? 'Erreur' : 'Attention']) ?>
-        <span class="admin-alerte__texte"><?= e($a['texte']) ?></span>
-        <a class="bouton-secondaire admin-alerte__action" href="<?= e($a['lien']) ?>"><?= e($a['action']) ?><span class="sr"> : <?= e($a['texte']) ?></span></a>
-      </li>
+          <ul class="kza-alertes">
+<?php foreach ($alertes as $i => $a): ?>
+            <li><?= Icones::pastille($a['niveau'], $a['niveau'] === 'erreur' ? 'Erreur' : 'Attention') ?><p class="kza-alertes__texte"><?= e($a['texte']) ?></p><a class="btn<?= $i === 0 ? '' : ' btn--neutre' ?> btn--petit" href="<?= e($a['lien']) ?>"><?= e($a['action']) ?><span class="adm-masque"> : <?= e($a['texte']) ?></span></a></li>
 <?php endforeach ?>
-    </ul>
+          </ul>
 <?php endif ?>
-  </section>
-
-  <section class="admin-bloc" aria-labelledby="t-etat">
-    <h2 id="t-etat">État</h2>
-    <ul class="admin-cartes">
-      <li class="admin-carte">
-        <h3 class="admin-carte__titre"><a href="/admin/e-mails/">E-mails</a></h3>
-        <p class="admin-carte__chiffre"><?= (int) $compteurs['aujourdhui'] ?><span class="admin-carte__unite"> envoyé<?= $compteurs['aujourdhui'] > 1 ? 's' : '' ?> aujourd'hui</span></p>
-        <p class="admin-carte__phrase"><?= e($modes[$mode] ?? $mode) ?> · <?= (int) $nombres['attente'] ?> en attente<?= $nombres['abandonnes'] > 0 ? ' · ' . (int) $nombres['abandonnes'] . ' abandonné' . ($nombres['abandonnes'] > 1 ? 's' : '') : '' ?></p>
-      </li>
-      <li class="admin-carte">
-        <h3 class="admin-carte__titre"><a href="/admin/systeme/#taches">Tâche planifiée</a></h3>
-<?php if ($cron === null): ?>
-        <p class="admin-carte__chiffre">Jamais<span class="admin-carte__unite"> passée</span></p>
-        <p class="admin-carte__phrase">Aucun compte rendu sur ce serveur.</p>
-<?php else: ?>
-        <p class="admin-carte__chiffre"><?= $tachesOk ?><span class="admin-carte__unite"> sur <?= $tachesTotal ?> réussies</span></p>
-        <p class="admin-carte__phrase">Passée le <?= e(Format::moment($cron['fin'])) ?>.</p>
-<?php endif ?>
-      </li>
-      <li class="admin-carte">
-        <h3 class="admin-carte__titre"><a href="/admin/systeme/#sauvegardes">Sauvegardes</a></h3>
-<?php if (!$sauvegarde['lisible']): ?>
-        <p class="admin-carte__chiffre">Illisible</p>
-        <p class="admin-carte__phrase">L'état des sauvegardes ne se lit pas.</p>
-<?php else: ?>
-        <p class="admin-carte__chiffre"><?= (int) $sauvegarde['nombre'] ?><span class="admin-carte__unite"> gardée<?= $sauvegarde['nombre'] > 1 ? 's' : '' ?></span></p>
-        <p class="admin-carte__phrase"><?= $sauvegarde['derniere'] !== null ? 'Dernière le ' . e(Format::moment((string) $sauvegarde['derniere']['date'])) : 'Aucune sauvegarde' ?><?= $sauvegarde['verification'] !== null ? ' · vérifiée le ' . e(Format::jour((string) $sauvegarde['verification']['date'])) : ' · jamais vérifiée' ?>.</p>
-<?php endif ?>
-      </li>
-      <li class="admin-carte">
-        <h3 class="admin-carte__titre"><a href="/admin/signalements/">Signalements</a></h3>
-        <p class="admin-carte__chiffre"><?= $signalements ?><span class="admin-carte__unite"> à décider</span></p>
-        <p class="admin-carte__phrase"><?= $signalements === 0 ? 'Rien à traiter.' : 'Le plus ancien d\'abord.' ?></p>
-      </li>
-    </ul>
-  </section>
-
-  <section class="admin-bloc" aria-labelledby="t-membres">
-    <h2 id="t-membres">Membres</h2>
-    <dl class="admin-chiffres">
-      <div><dt>Comptes confirmés</dt><dd><?= (int) $membres['confirmes'] ?></dd></div>
-      <div><dt>Connectés sur 7 jours</dt><dd><?= (int) $membres['actifs7'] ?></dd></div>
-      <div><dt>Inscriptions de la semaine</dt><dd><?= (int) $membres['semaine'] ?></dd></div>
-    </dl>
-    <p><a class="lien" href="/admin/membres/">Chercher un compte</a></p>
-  </section>
-
-  <section class="admin-bloc" aria-labelledby="t-actions">
-    <h2 id="t-actions">Dernières actions</h2>
+        </section>
+        <section class="adm-carte adm-bandeau kza-bandeau-6" aria-labelledby="indicateurs">
+          <h2 class="adm-masque" id="indicateurs">Indicateurs</h2>
+          <dl class="adm-indicateurs">
+<?php foreach ($indicateurs as [$libelle, $valeur, $sous, $evo]): ?>
+            <div class="adm-indicateur">
+              <dt><?= e($libelle) ?></dt>
+              <dd class="adm-indicateur__valeur"><?= e($valeur) ?></dd>
+              <dd class="adm-indicateur__sous"><?= e($sous) ?></dd>
+              <dd class="adm-indicateur__evolution adm-indicateur__evolution--<?= $evo[0] ?>"><?= $ico($evo[1]) ?><span><?= $evo[2] ?></span></dd>
+            </div>
+<?php endforeach ?>
+          </dl>
+        </section>
+        <div class="kza-grille kza-grille--2" id="t-membres">
+<?= View::capture('admin/graphique', [
+    'id' => 'graph-membres', 'titre' => 'Inscriptions et membres actifs', 'desc' => $periode, 'jours' => $series['jours'],
+    'series' => [['nom' => 'Membres actifs', 'valeurs' => $series['actifs']], ['nom' => 'Inscriptions', 'valeurs' => $series['inscriptions']]],
+    'total' => '<strong>' . $nb($sommeIns) . '</strong> inscription' . ($sommeIns > 1 ? 's' : '') . ' sur 30 jours',
+    'note' => 'Membre actif : au moins une coche datée ce jour-là.',
+]) ?>
+<?= View::capture('admin/graphique', [
+    'id' => 'graph-coches', 'titre' => 'Visionnages cochés', 'desc' => $periode, 'jours' => $series['jours'],
+    'series' => [['nom' => 'Coches', 'valeurs' => $series['coches']]],
+    'total' => '<strong>' . $nb($sommeCoches) . '</strong> coche' . ($sommeCoches > 1 ? 's' : '') . ($pic !== false ? ', pic de <strong>' . $nb((int) $series['coches'][$pic]) . '</strong> le ' . e(preg_replace('/ \d{4}$/', '', Format::jour($series['jours'][$pic]))) : ''),
+    'note' => 'Coches datées seulement : les visionnages importés sans date ne comptent pas.',
+]) ?>
+        </div>
+        <section class="kza-section" aria-labelledby="services">
+          <div class="kza-section__entete"><h2 class="kza-section__titre" id="services">État des services</h2><a class="adm-lien" href="/admin/systeme/">Tout le système</a></div>
+          <ul class="kza-tuiles">
+<?php foreach ($tuiles as [$nom, $href, $icone, $t]): ?>
+            <li class="kza-tuile kza-tuile--<?= e($t['ton']) ?>">
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><?= $ico($icone) ?></span><?= Icones::pastille($t['ton'], $t['etat']) ?></div>
+              <h3 class="kza-tuile__nom"><a href="<?= e($href) ?>"><?= e($nom) ?></a></h3>
+              <p class="kza-tuile__valeur"><?= e($t['valeur']) ?></p>
+              <p class="kza-tuile__phrase"><?= e($t['phrase']) ?></p>
+            </li>
+<?php endforeach ?>
+          </ul>
+        </section>
+        <section class="adm-carte" aria-labelledby="activite">
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="activite">Activité récente</h2><a class="adm-lien" href="/admin/journal/">Tout le journal</a></div>
 <?php if ($journal === []): ?>
-    <p class="admin-vide">Aucune action notée pour l'instant.</p>
+          <div class="adm-carte__corps"><p class="adm-meta">Aucune action notée pour l'instant.</p></div>
 <?php else: ?>
-    <ol class="admin-frise">
-<?php foreach ($journal as $j): ?>
-      <li class="admin-frise__ligne<?= $j['reussi'] ? '' : ' admin-frise__ligne--echec' ?>">
-        <span class="admin-frise__heure"><?= e(Format::moment($j['date'])) ?></span>
-        <span class="admin-frise__action"><?= e($j['libelle']) ?></span>
-<?php if (!$j['reussi']): ?>
-        <?= View::capture('admin/pastille', ['ton' => 'erreur', 'texte' => 'Échec']) ?>
-<?php endif ?>
-      </li>
+          <ul class="adm-lignes adm-accueil__activite">
+<?php foreach ($journal as $j): $quoi = $j['sorte'] !== null ? ($objets[$j['sorte']] ?? (string) $j['sorte']) . ($j['objet'] !== null ? ' ' . $j['objet'] : '') : ''; ?>
+            <li>
+              <span class="adm-accueil__puce" aria-hidden="true"><?= $ico($j['reussi'] ? ($icones[$j['categorie']] ?? 'journal') : 'erreur') ?></span>
+              <div class="adm-lignes__principal"><p class="adm-accueil__fait"><?= e($j['libelle']) ?><?= $quoi !== '' ? ' : ' . e($quoi) : '' ?></p><time class="adm-meta" datetime="<?= e(str_replace(' ', 'T', substr((string) $j['date'], 0, 16))) ?>"><?= e(Format::moment((string) $j['date'])) ?></time></div>
+              <?= $j['reussi'] ? '<span class="adm-masque">Réussi</span>' : Icones::pastille('erreur', 'Échec') ?>
+            </li>
 <?php endforeach ?>
-    </ol>
-    <p><a class="lien" href="/admin/journal/">Tout le journal</a></p>
+          </ul>
 <?php endif ?>
-  </section>
-  <form class="admin-sortir" method="post" action="/admin/sortir/">
-    <?= App\Core\Csrf::field() ?>
-    <button class="bouton-secondaire" type="submit">Sortir de l'administration</button>
-  </form>
-</div>
-<?= View::capture('admin/minuteur', ['zone' => $zone]) ?>
+        </section>

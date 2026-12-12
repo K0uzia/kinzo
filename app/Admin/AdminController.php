@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Admin;
 
-use App\Communaute\Blocs;
-use App\Core\Db;
 use App\Core\FormGuard;
 use App\Core\Mailer;
 use App\Core\Outbox;
@@ -13,7 +11,8 @@ use App\Core\Request;
 use App\Sauvegarde\Sauvegarde;
 
 /**
- * Tableau de bord (/admin/ : ce qui demande une action, puis l'état de chaque domaine, puis les dernières actions),
+ * Tableau de bord (/admin/ : ce qui demande une action, indicateurs, graphiques sur 30 jours, état des services,
+ * activité récente ; maquette docs/maquettes/admin/maquette/),
  * Système (/admin/systeme/ : tâche planifiée, sauvegardes, données de TMDB, imports, notifications, application,
  * connexion derrière Cloudflare, SPF, DKIM et DMARC, journal PHP, tout en lecture seule) et Journal
  * (/admin/journal/ : filtres dans l'adresse, une carte par jour). Maquettes : docs/maquettes/admin/README.md.
@@ -29,16 +28,17 @@ final class AdminController
         $_SESSION['admin_alertes'] = ['membre' => $id, 't' => time(), 'n' => count($alertes)];
         $cron = Taches::lire();
         $sauvegarde = self::sauvegardes();
-        $signalements = Blocs::actif() ? (int) Db::run('SELECT COUNT(*) FROM (SELECT DISTINCT sorte, objet_id FROM signalements WHERE etat = ?) o', ['ouvert'])->fetchColumn() : 0;
         Vue::page('tableau', 'Administration', $m, [
             'alertes' => $alertes,
-            'mode' => Mailer::mode(),
             'compteurs' => Outbox::compteurs(),
             'nombres' => Outbox::nombres(),
             'cron' => $cron,
             'sauvegarde' => $sauvegarde,
-            'signalements' => $signalements,
             'membres' => Membres::chiffres(),
+            'semaine' => Indicateurs::semaine(),
+            'series' => Indicateurs::series(),
+            'tmdb' => Etat::tmdb(),
+            'notifications' => Etat::notifications(),
             'journal' => Journal::dernieres(5),
         ]);
     }
@@ -77,22 +77,32 @@ final class AdminController
         Vue::retour('/admin/systeme/#messagerie', 'DNS de ' . $domaine . ' relu.');
     }
 
-    /** GET /admin/journal/?filtre=&periode=&page= */
+    /** GET /admin/journal/?filtre=&periode=&resultat=&objet=&page= */
     public static function journal(): void
     {
         $m = Garde::page();
         $filtre = is_string($_GET['filtre'] ?? null) && isset(Journal::FILTRES[$_GET['filtre']]) ? $_GET['filtre'] : 'tout';
         $periode = is_string($_GET['periode'] ?? null) && isset(Journal::PERIODES[$_GET['periode']]) ? $_GET['periode'] : '30';
+        $resultat = is_string($_GET['resultat'] ?? null) && in_array($_GET['resultat'], ['reussi', 'echec'], true) ? $_GET['resultat'] : null;
+        $objetSaisi = is_string($_GET['objet'] ?? null) ? mb_substr(trim($_GET['objet']), 0, 40) : '';
+        $objet = null;
+        if (preg_match('/^(message|compte|r[ée]glage|liste|d[ée]fi|avis)\s*(?:n°\s*)?([1-9][0-9]{0,9})$/iu', $objetSaisi, $o) === 1) {
+            $objet = [strtr(mb_strtolower($o[1]), ['é' => 'e']), (int) $o[2]];
+        }
         $page = is_string($_GET['page'] ?? null) && preg_match('/^[1-9][0-9]{0,4}$/', $_GET['page']) === 1 ? (int) $_GET['page'] : 1;
-        $r = Journal::lire($filtre, $periode, $page);
+        $r = Journal::lire($filtre, $periode, $page, null, $resultat, $objet);
         $parPage = (int) config('admin.journal_par_page', 50);
         $comptes = array_map(static fn (array $l): int => (int) $l['objet'], array_filter($r['lignes'], static fn (array $l): bool => $l['sorte'] === 'compte' && $l['objet'] !== null));
         Vue::page('journal', 'Journal', $m, [
             'lignes' => $r['lignes'],
             'pseudos' => Membres::pseudos(array_values($comptes)),
             'total' => $r['total'],
+            'echecs' => $resultat === 'reussi' ? 0 : Journal::lire($filtre, $periode, 1, 1, 'echec', $objet)['total'],
             'filtre' => $filtre,
             'periode' => $periode,
+            'resultat' => $resultat ?? '',
+            'objet' => $objetSaisi,
+            'objetLu' => $objet,
             'page' => $page,
             'pages' => max(1, (int) ceil($r['total'] / max(1, $parPage))),
         ]);

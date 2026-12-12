@@ -12,7 +12,8 @@ return [
     'base' => '/admin',
     // Garde commune du socle (contrat des modules) : rôle du membre et second facteur.
     'guard' => App\Admin\Garde::class,
-    'layout' => 'layout',
+    // Gabarit des pages : coquille de back-office (décision du 2026-12-12), templates/admin/coquille.php.
+    'layout' => 'admin/coquille',
     // Nom affiché dans l'application d'authentification.
     'emetteur' => 'Kinzo',
 

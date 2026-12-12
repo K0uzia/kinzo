@@ -119,9 +119,34 @@ final class Alertes
         return $n;
     }
 
+    /**
+     * Compteurs de la barre latérale de l'administration, chacun doublé d'un texte lu (« 2 abandonnés ») : alertes de
+     * Système, e-mails abandonnés, contenus signalés à décider. Gardés une minute dans la session, comme nombre().
+     * @return array<string, array{0: int, 1: string}> rubrique => [nombre, texte], rubriques à zéro absentes
+     */
+    public static function rubriques(int $admin): array
+    {
+        $c = $_SESSION['admin_rubriques'] ?? null;
+        if (is_array($c) && ($c['membre'] ?? null) === $admin && time() - (int) ($c['t'] ?? 0) < 60 && is_array($c['r'] ?? null)) {
+            return $c['r'];
+        }
+        $systeme = count(array_filter(self::lister($admin), static fn (array $a): bool => str_starts_with($a['lien'], '/admin/systeme/')));
+        $abandonnes = Outbox::nombres()['abandonnes'];
+        $signales = Blocs::actif() ? (int) Db::run('SELECT COUNT(*) FROM (SELECT DISTINCT sorte, objet_id FROM signalements WHERE etat = ?) o', ['ouvert'])->fetchColumn() : 0;
+        $r = array_filter([
+            'systeme' => [$systeme, $systeme . ($systeme > 1 ? ' alertes' : ' alerte')],
+            'emails' => [$abandonnes, $abandonnes . ($abandonnes > 1 ? ' abandonnés' : ' abandonné')],
+            'signalements' => [$signales, $signales . ' à décider'],
+        ], static fn (array $x): bool => $x[0] > 0);
+        if (session_status() === PHP_SESSION_ACTIVE && !Session::anticipee()) {
+            $_SESSION['admin_rubriques'] = ['membre' => $admin, 't' => time(), 'r' => $r];
+        }
+        return $r;
+    }
+
     /** Après une action qui change les alertes (relance, retrait, enrôlement) : le nombre du menu est recalculé. */
     public static function oublier(): void
     {
-        unset($_SESSION['admin_alertes']);
+        unset($_SESSION['admin_alertes'], $_SESSION['admin_rubriques']);
     }
 }

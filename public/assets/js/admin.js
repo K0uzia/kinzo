@@ -3,13 +3,14 @@
    1. Fenêtres de confirmation : un déclencheur [data-confirmer="<id>"] (lien vers la page de confirmation, ou bouton
       montré avec JavaScript seulement) ouvre le dialog.fenetre de cet id, focus sur son premier champ (sinon Annuler) ;
       focus rendu au déclencheur à la fermeture.
-      Fond, croix [data-fenetre-fermer] et piège du focus : site.js (commun aux fenêtres).
+      Bouton [data-fenetre-fermer] et clic sur le fond referment la fenêtre (Échap et focus gardé dedans : dialog natif).
    2. Saisie du code en cases (brique composants/saisie-code) : un seul vrai champ, les cases suivent sa valeur, son
       curseur et sa sélection ; collage nettoyé ; envoi automatique une fois le code complet ([data-envoi-auto]).
    3. Avertissement avant la fermeture de la zone d'administration (brique composants/minuteur-session, WCAG 2.2.1) :
       fenêtre « L'administration va se fermer » 2 minutes avant, décompte annoncé sans insister, « Rester » prolonge par
       un envoi léger (jeton CSRF), échéance partagée entre onglets ; à l'échéance, saisie des formulaires
-      [data-minuteur-brouillon] gardée et page du code. DOM modifié par textContent seulement. */
+      [data-minuteur-brouillon] gardée et page du code. Le temps restant de la barre du haut ([data-zone-reste]) suit la
+      même échéance. DOM modifié par textContent seulement. */
 (() => {
   'use strict';
 
@@ -27,6 +28,20 @@
     // Premier champ à remplir (pseudo de la suppression d'un compte), sinon Annuler.
     const premier = fenetre.querySelector('input:not([type="hidden"]), [data-fenetre-fermer], button');
     if (premier) premier.focus();
+  });
+  // Fermeture : bouton Annuler, ou clic sur le fond (hors de la boîte du dialog). La fenêtre du minuteur garde sa réponse.
+  document.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    const fermer = t.closest('[data-fenetre-fermer]');
+    const fenetre = fermer ? fermer.closest('dialog') : (t.matches('dialog[open]:not([data-minuteur-dialogue])') ? t : null);
+    if (!fenetre) return;
+    if (!fermer) {
+      const r = fenetre.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+    }
+    e.preventDefault();
+    fenetre.close();
   });
 
   /* ------------------------------------------------------------ 2. saisie du code */
@@ -151,7 +166,19 @@
   if (canal) canal.addEventListener('message', (e) => recevoir(e.data));
   else window.addEventListener('storage', (e) => { if (e.key === CLE && e.newValue) try { recevoir(JSON.parse(e.newValue)); } catch { /* message illisible */ } });
 
+  // Barre du haut : « Zone ouverte encore 13 min », arrondi à la minute supérieure.
+  const resteHaut = document.querySelector('[data-zone-reste]');
+  function majHaut() {
+    if (!resteHaut) return;
+    const s = reste();
+    const m = Math.max(0, Math.ceil(s / 60));
+    resteHaut.textContent = `${m} min`;
+    resteHaut.setAttribute('datetime', `PT${m}M`);
+  }
+  setInterval(majHaut, 15000);
+
   function planifier() {
+    majHaut();
     clearTimeout(minuteurAvertir);
     clearTimeout(minuteurFin);
     if (termine) return;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Admin;
 
 use App\Core\Csrf;
+use App\Core\Db;
 use App\Core\HttpException;
 use App\Core\QrCode;
 use App\Core\Session;
@@ -144,7 +145,13 @@ final class AccesController
             'secret' => $secret,
             'qr' => $qr,
             'codes' => is_array($codes) ? array_values(array_filter($codes, 'is_string')) : null,
-            'entrees' => Journal::entrees($id),
+            'entrees' => Db::run('SELECT cree_le, action, resultat, ip FROM admin_journal WHERE admin_id = ? AND action IN (?, ?, ?, ?) ORDER BY cree_le DESC, id DESC LIMIT 5',
+                [$id, 'acces.entree', 'acces.code-refuse', 'acces.trop-essais', 'acces.secours'])->fetchAll(),
+            'semaine' => [
+                'entrees' => (int) Db::run('SELECT COUNT(*) FROM admin_journal WHERE admin_id = ? AND action = ? AND cree_le >= ?', [$id, 'acces.entree', date('Y-m-d H:i:s', time() - 7 * 86400)])->fetchColumn(),
+                'refus' => (int) Db::run('SELECT COUNT(*) FROM admin_journal WHERE admin_id = ? AND action IN (?, ?) AND cree_le >= ?', [$id, 'acces.code-refuse', 'acces.trop-essais', date('Y-m-d H:i:s', time() - 7 * 86400)])->fetchColumn(),
+            ],
+            'isolee' => !$etat['active'] && !Garde::codeCoupe(),
             'erreurMdp' => Vue::reprendre('mdp'),
             'erreurCode' => Vue::reprendre('enrolement'),
         ]);

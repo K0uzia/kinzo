@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Communaute;
 
 use App\Admin\Garde;
+use App\Core\Db;
 use App\Core\HttpException;
 use App\Core\Session;
 
@@ -18,18 +19,29 @@ final class ModerationController
 {
     public const ADRESSE = '/admin/signalements/';
 
-    /** GET /admin/signalements/ */
+    /** GET /admin/signalements/?etat=&type=&motif= (coquille de l'administration, templates/admin/signalements.php) */
     public static function page(): void
     {
-        $admin = self::admin();
-        Acces::page('communaute/admin', 'Signalements', [
-            'ouverts' => Moderation::ouverts($admin),
-            'masques' => Moderation::masques($admin),
+        Acces::prive();
+        $m = Garde::page();
+        $admin = (int) $m['id'];
+        $ouverts = Moderation::ouverts($admin);
+        $masques = Moderation::masques($admin);
+        $ids = array_values(array_unique(array_filter(array_map(static fn (array $o): int => (int) ($o['auteur'] ?? 0), [...array_column($ouverts, 'objet'), ...$masques]))));
+        $auteurs = [];
+        if ($ids !== []) {
+            foreach (Db::run('SELECT id, cree_le FROM membres WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids)->fetchAll() as $r) {
+                $auteurs[(int) $r['id']] = (string) $r['cree_le'];
+            }
+        }
+        \App\Admin\Vue::page('signalements', 'Signalements', $m, [
+            'ouverts' => $ouverts,
+            'masques' => $masques,
             'journal' => Moderation::journal(),
             'saisies' => self::saisies(),
+            'auteurs' => $auteurs,
             'admin' => $admin,
-            'zone' => \App\Admin\Zone::etat($admin),
-        ], ['/assets/css/listes.css', '/assets/css/espace-membre.css'], ['/assets/js/admin.js'], ['/assets/css/moderation.css', '/assets/css/admin.css']);
+        ]);
     }
 
     /** POST /admin/signalements/decider/ : sorte, id, decision (masquer, garder, retablir), raison */
@@ -48,17 +60,11 @@ final class ModerationController
                 'raison' => is_string($_POST['raison'] ?? null) ? mb_substr($_POST['raison'], 0, 2 * Moderation::RAISON_MAX) : '',
                 'erreur' => $r['message'],
             ];
-            throw HttpException::redirect(self::ADRESSE . '#objet-' . $o[0] . '-' . $o[1]);
+            throw HttpException::redirect(self::ADRESSE . (($_POST['decision'] ?? '') === 'retablir' ? '?etat=masques' : '') . '#objet-' . $o[0] . '-' . $o[1]);
         }
+        \App\Admin\Alertes::oublier();
         Session::flash($r['message'], $r['etat'] === 'ok' ? 'succes' : 'info');
         throw HttpException::redirect(self::ADRESSE);
-    }
-
-    /** Identifiant de l'administrateur connecté, code d'accès valide ; tout autre visiteur : 404 d'une adresse inconnue. */
-    private static function admin(): int
-    {
-        Acces::prive();
-        return (int) Garde::page()['id'];
     }
 
     /** @return array<string, array<string, string>> saisies gardées après une erreur, lues une fois */

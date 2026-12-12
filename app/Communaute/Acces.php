@@ -83,7 +83,7 @@ final class Acces
 
     /**
      * @param array<string, mixed> $donnees @param list<string> $styles @param list<string|array<string, mixed>> $scripts
-     * @param list<string> $apres feuilles posées après celles de la communauté (moderation.css)
+     * @param list<string> $apres feuilles posées après celles de la communauté
      */
     public static function page(string $gabarit, string $titre, array $donnees, array $styles = [], array $scripts = [], array $apres = []): void
     {

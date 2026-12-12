@@ -1,212 +1,250 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Système (/admin/systeme/) : tâche planifiée (dernier passage, durée, résultat de chaque tâche, une tâche en échec en
- * tête ; tableau en cartes sur téléphone, brique composants/tableau-cartes-mobile), sauvegardes en lecture seule (aucun
- * bouton : restauration en ligne de commande), données de TMDB, imports, notifications, serveur (App\Admin\Etat),
- * connexion de la requête en cours derrière Cloudflare (App\Core\Request::diagnostic, IP masquée), SPF, DKIM et DMARC de
- * la messagerie (lecture seule, relus par un bouton), journal PHP (dépliant, données masquées).
+ * Système (/admin/systeme/, maquette docs/maquettes/admin/maquette/systeme.html) : grille de tuiles d'état sur toute la
+ * largeur (tâche planifiée, sauvegardes, données de TMDB, imports, notifications, serveur, connexion derrière Cloudflare,
+ * messagerie), détails dépliables (ouverts sur une tuile en erreur, qui prend deux colonnes), tableau des tâches du
+ * dernier passage (échec en tête), journal PHP en tableau filtrable (niveau, source, texte ; données masquées).
+ * Tout en lecture seule, sauf la relecture du DNS. Sauvegardes : aucune copie hors d'Hostinger (décision du 2026-12-12).
  * @var ?array<string, mixed> $cron @var array<string, mixed> $sauvegarde @var ?array<string, mixed> $dns @var ?string $domaine
  * @var array<string, mixed> $tmdb @var array<string, mixed> $imports @var array<string, mixed> $notifications
  * @var array<string, mixed> $application @var ?list<array{date: string, message: string}> $journalPhp
- * @var array<string, mixed> $connexion @var int $alerteMinutes @var array<string, mixed> $zone
+ * @var array<string, mixed> $connexion @var int $alerteMinutes
  */
 use App\Admin\Format;
+use App\Admin\Icones;
 use App\Admin\Masque;
+use App\Admin\Tuiles;
 use App\Core\Csrf;
-use App\Core\View;
 
+$ico = static fn (string $nom): string => Icones::svg($nom);
 $taches = $cron !== null ? $cron['taches'] : [];
 uasort($taches, static fn (array $a, array $b): int => (int) !empty($a['ok']) <=> (int) !empty($b['ok']));
 $echecs = count(array_filter($taches, static fn (array $t): bool => empty($t['ok'])));
 $enRetard = $cron !== null && time() - (int) strtotime((string) $cron['fin']) > $alerteMinutes * 60;
+$ilYa = static fn (int $jours): string => match ($jours) { 0 => 'aujourd\'hui', 1 => 'hier', default => 'il y a ' . $jours . ' jours' };
+$dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Absent'], 'a-verifier' => ['attention', 'À vérifier']];
+$oui = static fn (bool $v, string $siOui = 'Oui', string $siNon = 'Non'): string => Icones::pastille($v ? 'succes' : 'attention', $v ? $siOui : $siNon);
+$secondes = static fn (float $s): string => str_replace('.', ',', (string) round($s, 1)) . "\u{00A0}s";
+
+// Tuiles : [id, nom, icône, tuile, détails [libellé => HTML], HTML en plus (alerte, action)].
+$tuiles = [];
+$t = Tuiles::tache($cron);
+$tuiles[] = ['tache', 'Tâche planifiée', 'tache', $t, $cron === null ? [] : [
+    'Dernier passage' => e(Format::moment((string) $cron['fin'])),
+    'Durée' => e($secondes((float) $cron['duree'])),
+    'Tâches réussies' => (count($taches) - $echecs) . ' sur ' . count($taches),
+], ($cron === null ? '<p class="adm-meta">La tâche planifiée de l\'hébergement (Tâches Cron de hPanel) doit lancer <code class="adm-mono">scripts/cron.php</code> du dossier du site toutes les 15 minutes.</p>' : '')
+    . ($enRetard ? '<p class="adm-alerte adm-alerte--erreur" role="alert">' . $ico('erreur') . '<span class="adm-alerte__texte">Pas de passage depuis plus de ' . $alerteMinutes . ' minutes : la tâche planifiée ne tourne plus.</span></p>' : '')];
+
+$s = $sauvegarde;
+$detailsSauvegarde = [];
+if ($s['lisible']) {
+    $d = $s['derniere'];
+    $v = $s['verification'];
+    $detailsSauvegarde = [
+        'Dernière' => $d !== null ? e(Format::moment((string) $d['date'])) . ', ' . e(Format::taille((int) $d['taille'])) : 'aucune',
+        'Vérifiée' => $v === null ? 'jamais' : e(Format::moment((string) $v['date'])) . ', ' . ($v['ok'] ? 'réussie' : 'en échec'),
+        'Gardées' => (int) $s['nombre'] . ' (' . (int) $s['retention'] . ' jours)',
+        'Chiffrement' => $s['chiffree'] ? 'actif' : 'inactif (aucune clé de sauvegarde réglée)',
+        'Restauration' => 'en ligne de commande seulement (SSH) : <code class="adm-mono">php scripts/sauvegarde.php restaurer</code>',
+        'Copie ailleurs' => 'aucune : sauvegardes automatiques d\'Hostinger en plus de celles-ci',
+    ];
+}
+$tuiles[] = ['sauvegardes', 'Sauvegardes', 'base', Tuiles::sauvegardes($s), $detailsSauvegarde, ''];
+
+$detailsTmdb = [];
+$enPlusTmdb = '';
+if ($tmdb['lisible']) {
+    $c = $tmdb['correspondances'];
+    $detailsTmdb['À rafraîchir'] = (int) $tmdb['aRafraichir'] . ' (plus de ' . (int) $tmdb['rafraichirJours'] . ' jours)';
+    $detailsTmdb['Au-delà de ' . (int) $tmdb['conservationJours'] . ' jours'] = (string) (int) $tmdb['auDela'];
+    foreach ($tmdb['tendances'] as $tt) {
+        $detailsTmdb['Tendances (' . ($tt['media'] === 'film' ? 'films' : 'séries') . ')'] = ($tt['age'] !== null ? 'lues ' . e($ilYa((int) $tt['age'])) : 'jamais lues')
+            . ($tt['echec'] !== null ? ' ' . Icones::pastille('attention', 'Échec') . ' le ' . e(Format::moment((string) $tt['echec'])) : '');
+    }
+    if ($tmdb['tendances'] === []) {
+        $detailsTmdb['Tendances'] = 'jamais lues';
+    }
+    $detailsTmdb['Correspondances anime'] = ($c === null || $c['age'] === null ? 'jamais téléchargées' : 'téléchargées ' . e($ilYa((int) $c['age'])) . ', ' . (int) $c['lignes'] . ' lignes')
+        . ($c !== null && $c['erreur'] !== null ? ' ' . Icones::pastille('attention', 'Échec') . ($c['essai'] !== null ? ' le ' . e(Format::moment((string) $c['essai'])) : '') . ' : ' . e((string) $c['erreur']) : '');
+    if ($tmdb['auDela'] > 0) {
+        $enPlusTmdb = '<p class="adm-alerte adm-alerte--erreur" role="alert">' . $ico('erreur') . '<span class="adm-alerte__texte">Des fiches dépassent ' . (int) $tmdb['conservationJours'] . ' jours : les conditions de TMDB l\'interdisent, la purge de la tâche planifiée ne passe pas.</span></p>';
+    }
+}
+$tuiles[] = ['tmdb', 'Données de TMDB', 'film', Tuiles::tmdb($tmdb), $detailsTmdb, $enPlusTmdb];
+
+$tuiles[] = ['imports', 'Imports', 'import', Tuiles::imports($imports), $imports['lisible'] ? [
+    'En cours' => (string) (int) $imports['enCours'],
+    'Bloqués' => (string) (int) $imports['bloques'],
+    'Arrêtés, 7 jours' => (string) (int) $imports['arretes'],
+] : [], '<p class="adm-meta">Nombres seulement. Un import bloqué garde un verrou plus vieux que prévu : la tâche planifiée le reprend.</p>'];
+
+$tuiles[] = ['notifications', 'Notifications', 'cloche', Tuiles::notifications($notifications), $notifications['lisible'] ? [
+    'Clés d\'envoi' => $oui((bool) $notifications['cles'], 'Présentes', 'Absentes') . ' (jamais montrées ici)',
+    'Appareils abonnés' => (string) (int) $notifications['appareils'],
+    'En échec' => (string) (int) $notifications['echecs'],
+] + ($notifications['cles'] ? [] : ['À faire' => 'créer les clés avec <code class="adm-mono">make vapid</code> sur ton poste, puis les écrire dans le <code class="adm-mono">.env</code> du serveur']) : [], ''];
+
+$a = $application;
+$tuiles[] = ['serveur', 'Serveur', 'serveur', Tuiles::serveur($a), [
+    'Version de PHP' => e((string) $a['php']),
+    'Migrations' => (int) $a['migrations'] . ' appliquées' . ($a['attente'] !== [] ? ', en attente : ' . e(implode(', ', $a['attente'])) : ', aucune en attente'),
+    'Base de données' => $a['base'] !== null ? e(Format::taille((int) $a['base'])) : 'taille inconnue',
+    'Images servies' => $a['images'] !== null ? ($a['imagesPlus'] ? 'au moins ' : '') . e(Format::taille((int) $a['images'])) . ' (' . (int) $a['fichiers'] . ' fichiers)' : 'dossier absent',
+    'Place libre' => 'non montrée (PHP lit le disque du serveur, pas le quota du site)',
+], ''];
+
+$k = $connexion;
+$source = match ($k['source']) { 'cf-connecting-ip' => 'lue dans l\'en-tête de Cloudflare', 'x-forwarded-for' => 'lue dans la chaîne des mandataires', default => 'adresse de la connexion' };
+$noteConnexion = match (true) {
+    $k['cloudflare'] && !$k['cloudflareDeclare'] => '<p class="adm-alerte adm-alerte--erreur" role="alert">' . $ico('erreur') . '<span class="adm-alerte__texte">La connexion vient de Cloudflare, mais Cloudflare n\'est pas déclaré : tous les visiteurs ont l\'air d\'avoir les adresses de Cloudflare, et les limites de débit les comptent ensemble. Ajouter <code class="adm-mono">TRUSTED_PROXIES=cloudflare</code> au <code class="adm-mono">.env</code> du serveur.</span></p>',
+    $k['cloudflare'] && $k['source'] === 'connexion' => '<p class="adm-meta">Aucun en-tête de Cloudflare lisible : l\'adresse retenue est celle de Cloudflare.</p>',
+    !$k['cloudflare'] && $k['enteteCloudflare'] => '<p class="adm-meta">L\'en-tête de Cloudflare est ignoré, car la connexion ne vient pas d\'une de ses adresses. C\'est normal si le serveur a déjà remis l\'adresse du visiteur (l\'IP retenue est alors bien la tienne) ; sinon, cette page a été ouverte sans passer par Cloudflare.</p>',
+    !$k['cloudflare'] => '<p class="adm-meta">Connexion directe, sans Cloudflare.</p>',
+    default => '',
+};
+$tuiles[] = ['connexion', 'Connexion', 'globe', Tuiles::connexion($k), [
+    'Vient de Cloudflare' => $oui((bool) $k['cloudflare']),
+    'Mandataires déclarés' => e(implode(', ', array_filter([$k['cloudflareDeclare'] ? 'Cloudflare' : null, $k['autres'] > 0 ? $k['autres'] . ' adresse' . ($k['autres'] > 1 ? 's' : '') . ' ou plage' . ($k['autres'] > 1 ? 's' : '') : null])) ?: 'aucun'),
+    'IP retenue' => e(Masque::ip((string) $k['ip'])) . ' (' . e($source) . ')',
+    'HTTPS vu par Kinzo' => $oui((bool) $k['https']),
+], '<p class="adm-meta">Ce que voit Kinzo de la requête qui affiche cette page : l\'adresse retenue pour les limites de débit doit être la tienne, pas celle de Cloudflare.</p>' . $noteConnexion];
+
+$detailsDns = [];
+if ($dns !== null) {
+    foreach (['spf' => 'SPF', 'dkim' => 'DKIM', 'dmarc' => 'DMARC'] as $cle => $nom) {
+        [$tonDns, $texteDns] = $dnsLibelles[$dns[$cle]] ?? $dnsLibelles['a-verifier'];
+        $detailsDns[$nom] = Icones::pastille($tonDns, $texteDns) . ($cle === 'dkim' && !empty($dns['selecteur']) ? ' sélecteur ' . e((string) $dns['selecteur']) : '');
+    }
+    $detailsDns['Vérifié'] = e(Format::moment((string) $dns['date']));
+} else {
+    $detailsDns = ['SPF' => 'non vérifié', 'DKIM' => 'non vérifié', 'DMARC' => 'non vérifié'];
+}
+$actionDns = '<p class="adm-meta">Ils se règlent chez Cloudflare et chez l\'hébergeur de la messagerie.' . ($dns !== null && $dns['dkim'] === 'a-verifier' ? ' DKIM introuvable sous les sélecteurs connus : à vérifier chez l\'hébergeur de la messagerie.' : '') . '</p>'
+    . ($domaine !== null ? '<form method="post" action="/admin/systeme/dns/">' . Csrf::field() . '<button class="btn btn--neutre btn--petit" type="submit">' . $ico('globe') . 'Vérifier le DNS</button></form>' : '');
+$tuiles[] = ['messagerie', 'Messagerie' . ($domaine !== null ? ' de ' . $domaine : ''), 'globe', Tuiles::messagerie($dns), $detailsDns, $actionDns];
+
+$nbErreurs = count(array_filter($tuiles, static fn (array $x): bool => $x[3]['ton'] === 'erreur'));
+$nbAttention = count(array_filter($tuiles, static fn (array $x): bool => $x[3]['ton'] === 'attention'));
 $resume = match (true) {
     $cron === null => 'La tâche planifiée n\'est jamais passée sur ce serveur.',
     $echecs > 0 => 'Tâche planifiée passée ' . Format::ilYa((string) $cron['fin']) . ' : ' . ($echecs > 1 ? $echecs . ' tâches en échec.' : 'une tâche en échec.'),
-    default => 'Tâche planifiée passée ' . Format::ilYa((string) $cron['fin']) . ', tout a réussi.',
-};
-$ilYa = static fn (int $jours): string => match ($jours) { 0 => 'aujourd\'hui', 1 => 'hier', default => 'il y a ' . $jours . ' jours' };
-$dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Absent'], 'a-verifier' => ['attention', 'À vérifier']];
+    default => 'Tâche planifiée passée ' . Format::ilYa((string) $cron['fin']) . ', ' . count($taches) . ' tâches réussies.',
+} . ($nbErreurs + $nbAttention > 0 ? ' ' . implode(', ', array_filter([$nbErreurs > 0 ? $nbErreurs . ($nbErreurs > 1 ? ' erreurs' : ' erreur') : null, $nbAttention > 0 ? $nbAttention . ($nbAttention > 1 ? ' points' : ' point') . ' d\'attention' : null])) . '.' : '');
+// Une tuile en erreur (détails ouverts) prend deux colonnes ; les autres remplissent les trous (grid-auto-flow: dense).
+$larges = array_map(static fn (array $x): bool => $x[3]['ton'] === 'erreur', $tuiles);
+
+// Journal PHP : niveau et source lus dans le message (déjà masqué par App\Admin\Etat), filtres dans l'adresse.
+$niveaux = ['erreur' => ['erreur', 'Erreur', 'Erreurs'], 'avertissement' => ['attention', 'Avertissement', 'Avertissements'], 'message' => ['neutre', 'Message', 'Messages']];
+$entrees = array_map(static function (array $l): array {
+    $m = (string) $l['message'];
+    $niveau = preg_match('/Fatal error|Parse error|Uncaught|PHP Error/i', $m) === 1 ? 'erreur' : (preg_match('/Warning|Deprecated|Notice|indisponible|impossible|refus/i', $m) === 1 ? 'avertissement' : 'message');
+    $source = match (true) {
+        str_starts_with($m, 'PHP ') => 'PHP',
+        stripos($m, 'TMDB') !== false => 'TMDB',
+        stripos($m, 'SMTP') !== false || stripos($m, 'E-mail') !== false => 'E-mails',
+        stripos($m, 'Notification') !== false || stripos($m, 'VAPID') !== false => 'Notifications',
+        stripos($m, 'AnimeAPI') !== false || stripos($m, 'anime') !== false => 'Correspondances anime',
+        stripos($m, 'Sauvegarde') !== false => 'Sauvegarde',
+        stripos($m, 'Listes') !== false => 'Listes par genre',
+        stripos($m, 'Import') !== false => 'Imports',
+        default => 'Autre',
+    };
+    return $l + ['niveau' => $niveau, 'source' => $source];
+}, $journalPhp ?? []);
+$sources = array_values(array_unique(array_column($entrees, 'source')));
+sort($sources);
+$fNiveau = is_string($_GET['niveau'] ?? null) && isset($niveaux[$_GET['niveau']]) ? $_GET['niveau'] : '';
+$fSource = is_string($_GET['source'] ?? null) && in_array($_GET['source'], $sources, true) ? $_GET['source'] : '';
+$fTexte = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 80) : '';
+$filtrees = array_values(array_filter($entrees, static fn (array $l): bool => ($fNiveau === '' || $l['niveau'] === $fNiveau) && ($fSource === '' || $l['source'] === $fSource)
+    && ($fTexte === '' || mb_stripos((string) $l['message'], $fTexte) !== false)));
+$parJour = [];
+foreach ($filtrees as $l) {
+    $parJour[substr((string) $l['date'], 0, 10)][] = $l;
+}
+$nomJour = static fn (string $jour): string => match ($jour) { date('Y-m-d') => 'Aujourd\'hui', date('Y-m-d', time() - 86400) => 'Hier', default => Format::jour($jour) };
 ?>
-<?= View::capture('admin/tete', ['courante' => '/admin/systeme/', 'titre' => 'Système']) ?>
-<div class="conteneur admin">
-  <header class="admin__tete">
-    <h1>Système</h1>
-    <p class="admin__resume"><?= e($resume) ?></p>
-  </header>
-
-  <section class="admin-bloc" id="taches" aria-labelledby="t-taches">
-    <h2 id="t-taches">Tâche planifiée</h2>
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Système</h1>
+            <p class="adm-entete-page__sous-titre"><?= e($resume) ?></p>
+          </div>
+        </header>
+        <ul class="kza-tuiles kza-tuiles--systeme" aria-label="État de chaque domaine">
+<?php foreach ($tuiles as $i => [$id, $nom, $icone, $t, $details, $enPlus]): $large = $larges[$i]; ?>
+          <li class="kza-tuile kza-tuile--<?= e($t['ton']) ?><?= $large ? ' kza-tuile--large' : '' ?>" id="<?= e($id) ?>">
+            <div class="kza-tuile__tete"><span class="kza-tuile__icone"><?= $ico($icone) ?></span><?= Icones::pastille($t['ton'], $t['etat']) ?></div>
+            <h2 class="kza-tuile__nom" id="t-<?= e($id === 'tache' ? 'taches' : $id) ?>"><?= e($nom) ?></h2>
+            <p class="kza-tuile__valeur"><?= e($t['valeur']) ?></p>
+            <p class="kza-tuile__phrase"><?= e($t['phrase']) ?></p>
+<?php if ($details !== [] || $enPlus !== ''): ?>
+            <details class="adm-depliant"<?= in_array($t['ton'], ['erreur'], true) ? ' open' : '' ?>>
+              <summary><?= $ico('chevron') ?>Détails<span class="adm-masque"> : <?= e($nom) ?></span></summary>
+<?php if ($details !== []): ?>
+              <dl class="adm-definitions"><?php foreach ($details as $dt => $dd): ?><dt><?= e($dt) ?></dt><dd><?= $dd ?></dd><?php endforeach ?></dl>
+<?php endif ?>
+              <?= $enPlus ?>
+            </details>
+<?php endif ?>
+          </li>
+<?php endforeach ?>
+        </ul>
+        <section class="adm-carte" id="taches" aria-labelledby="taches-titre">
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="taches-titre">Tâches du dernier passage<?php if ($cron !== null): ?> <span class="adm-meta"><?= count($taches) ?>, <?= $echecs > 0 ? 'échecs en tête' : 'dans l\'ordre' ?></span><?php endif ?></h2><?php if ($cron !== null): ?><span class="adm-meta"><time datetime="<?= e(str_replace(' ', 'T', substr((string) $cron['fin'], 0, 16))) ?>"><?= e(Format::moment((string) $cron['fin'])) ?></time>, <?= e($secondes((float) $cron['duree'])) ?></span><?php endif ?></div>
 <?php if ($cron === null): ?>
-    <p class="admin-vide">Aucun compte rendu : la tâche planifiée de l'hébergement (Tâches Cron de hPanel) doit lancer <code>scripts/cron.php</code> du dossier du site toutes les 15 minutes.</p>
+          <div class="adm-carte__corps"><p class="adm-meta">Aucun compte rendu : la tâche planifiée n'est jamais passée sur ce serveur.</p></div>
 <?php else: ?>
-    <dl class="admin-chiffres">
-      <div><dt>Dernier passage</dt><dd class="admin-chiffres__texte"><?= e(Format::moment((string) $cron['fin'])) ?></dd></div>
-      <div><dt>Durée</dt><dd class="admin-chiffres__texte"><?= e(str_replace('.', ',', (string) $cron['duree'])) ?>&nbsp;s</dd></div>
-      <div><dt>Tâches réussies</dt><dd><?= count($taches) - $echecs ?> sur <?= count($taches) ?></dd></div>
-    </dl>
-<?php if ($enRetard): ?>
-    <p class="message message--erreur" role="alert">Pas de passage depuis plus de <?= $alerteMinutes ?> minutes : la tâche planifiée ne tourne plus.</p>
-<?php endif ?>
-    <table class="admin-table">
-      <thead><tr><th scope="col">Tâche</th><th scope="col">Résultat</th><th scope="col">Compte rendu</th><th scope="col">Durée</th><th scope="col">Dernière réussite</th></tr></thead>
-      <tbody>
-<?php foreach ($taches as $nom => $t): ?>
-        <tr<?= empty($t['ok']) ? ' class="admin-table__echec"' : '' ?>>
-          <th scope="row"><?= e((string) $nom) ?></th>
-          <td data-label="Résultat"><?= View::capture('admin/pastille', empty($t['ok']) ? ['ton' => 'erreur', 'texte' => 'Échec'] : ['ton' => 'succes', 'texte' => 'Réussie']) ?></td>
-          <td data-label="Compte rendu"><?= e((string) $t['compte']) ?></td>
-          <td data-label="Durée"><?= e(str_replace('.', ',', (string) round((float) $t['duree'], 2))) ?>&nbsp;s</td>
-          <td data-label="Dernière réussite"><?= $t['derniere_reussite'] !== null ? e(Format::moment((string) $t['derniere_reussite'])) : 'jamais' ?></td>
-        </tr>
+          <div class="adm-tableau-cadre">
+            <table class="adm-tableau adm-tableau--empile kza-tableau">
+              <caption class="adm-masque">Tâches du dernier passage de la tâche planifiée, avec leur résultat</caption>
+              <thead><tr><th scope="col">Tâche</th><th scope="col">Résultat</th><th scope="col">Compte rendu</th><th scope="col" class="adm-num">Durée</th><th scope="col">Dernière réussite</th></tr></thead>
+              <tbody>
+<?php foreach ($taches as $nom => $tt): ?>
+                <tr<?= empty($tt['ok']) ? ' class="kza-echec"' : '' ?>><th scope="row"><?= e(mb_strtoupper(mb_substr((string) $nom, 0, 1)) . mb_substr((string) $nom, 1)) ?><span class="adm-masque"> (<?= e((string) $nom) ?>)</span></th><td data-label="Résultat"><?= Icones::pastille(empty($tt['ok']) ? 'erreur' : 'succes', empty($tt['ok']) ? 'Échec' : 'Réussi') ?></td><td data-label="Compte rendu"><?= e((string) $tt['compte']) ?></td><td data-label="Durée" class="adm-num"><?= e($secondes((float) $tt['duree'])) ?></td><td data-label="Dernière réussite"><?= $tt['derniere_reussite'] !== null ? e(Format::moment((string) $tt['derniere_reussite'])) : 'jamais' ?></td></tr>
 <?php endforeach ?>
-      </tbody>
-    </table>
+              </tbody>
+            </table>
+          </div>
 <?php if ($echecs > 0): ?>
-    <p class="admin-note">Le détail d'un échec est dans le <a class="lien" href="#journal-php">journal PHP</a>, plus bas.</p>
+          <div class="adm-carte__pied"><p class="adm-meta">Le détail d'un échec est dans le <a class="adm-lien" href="#journal-php">journal PHP</a>, plus bas.</p></div>
 <?php endif ?>
 <?php endif ?>
-  </section>
-
-  <section class="admin-bloc" id="sauvegardes" aria-labelledby="t-sauvegardes">
-    <h2 id="t-sauvegardes">Sauvegardes</h2>
-<?php if (!$sauvegarde['lisible']): ?>
-    <p class="message message--erreur" role="alert">L'état des sauvegardes ne se lit pas (réglage de la base ou de la clé).</p>
-<?php else: $d = $sauvegarde['derniere']; $v = $sauvegarde['verification']; ?>
-    <dl class="admin-dl admin-dl--large">
-      <div><dt>Dernière sauvegarde</dt><dd><?= $d !== null ? e(Format::moment((string) $d['date'])) . ', ' . e(Format::taille((int) $d['taille'])) : 'aucune' ?></dd></div>
-      <div><dt>Dernière vérification</dt><dd><?php if ($v === null): ?>jamais<?php else: ?><?= View::capture('admin/pastille', $v['ok'] ? ['ton' => 'succes', 'texte' => 'Réussie'] : ['ton' => 'erreur', 'texte' => 'Échec']) ?> le <?= e(Format::moment((string) $v['date'])) ?><?php endif ?></dd></div>
-      <div><dt>Gardées</dt><dd><?= (int) $sauvegarde['nombre'] ?> (<?= (int) $sauvegarde['retention'] ?> jours)</dd></div>
-      <div><dt>Chiffrement</dt><dd><?= $sauvegarde['chiffree'] ? 'actif' : 'inactif (aucune clé de sauvegarde réglée)' ?></dd></div>
-    </dl>
-<?php endif ?>
-    <p class="admin-note">Restauration en ligne de commande seulement (accès SSH de l'hébergement, dans le dossier du site) : <code>php scripts/sauvegarde.php restaurer</code>. Les sauvegardes restent sur le serveur, dans <code>data/sauvegardes</code> : leur copie ailleurs se fait hors de Kinzo (procédure de mise en ligne).</p>
-  </section>
-
-  <section class="admin-bloc" id="tmdb" aria-labelledby="t-tmdb">
-    <h2 id="t-tmdb">Données de TMDB</h2>
-<?php if (!$tmdb['lisible']): ?>
-    <p class="message message--erreur" role="alert">Les données de TMDB ne se lisent pas dans la base.</p>
-<?php else: $c = $tmdb['correspondances']; ?>
-    <dl class="admin-chiffres admin-chiffres--grille">
-      <div><dt>Fiches en cache</dt><dd><?= (int) $tmdb['fiches'] ?></dd></div>
-      <div><dt>Plus ancienne (jours)</dt><dd><?= (int) ($tmdb['ancienne'] ?? 0) ?></dd></div>
-      <div><dt>À rafraîchir (plus de <?= (int) $tmdb['rafraichirJours'] ?> jours)</dt><dd><?= (int) $tmdb['aRafraichir'] ?></dd></div>
-      <div><dt>Au-delà de <?= (int) $tmdb['conservationJours'] ?> jours</dt><dd><?= (int) $tmdb['auDela'] ?></dd></div>
-    </dl>
-<?php if ($tmdb['auDela'] > 0): ?>
-    <p class="message message--erreur" role="alert">Des fiches dépassent <?= (int) $tmdb['conservationJours'] ?> jours : les conditions de TMDB l'interdisent, la purge de la tâche planifiée ne passe pas.</p>
-<?php endif ?>
-    <dl class="admin-dl">
-<?php foreach ($tmdb['tendances'] as $t): ?>
-      <div><dt>Tendances (<?= $t['media'] === 'film' ? 'films' : 'séries' ?>)</dt><dd><?= $t['age'] !== null ? 'lues ' . e($ilYa((int) $t['age'])) : 'jamais lues' ?><?php if ($t['echec'] !== null): ?> · <?= View::capture('admin/pastille', ['ton' => 'attention', 'texte' => 'Échec']) ?> le <?= e(Format::moment((string) $t['echec'])) ?><?php endif ?></dd></div>
-<?php endforeach ?>
-<?php if ($tmdb['tendances'] === []): ?>
-      <div><dt>Tendances</dt><dd>jamais lues</dd></div>
-<?php endif ?>
-      <div><dt>Correspondances anime</dt><dd><?php if ($c === null || $c['age'] === null): ?>jamais téléchargées<?php else: ?>téléchargées <?= e($ilYa((int) $c['age'])) ?>, <?= (int) $c['lignes'] ?> lignes<?php endif ?><?php if ($c !== null && $c['erreur'] !== null): ?> · <?= View::capture('admin/pastille', ['ton' => 'attention', 'texte' => 'Échec']) ?><?= $c['essai'] !== null ? ' le ' . e(Format::moment((string) $c['essai'])) : '' ?> : <?= e((string) $c['erreur']) ?><?php endif ?></dd></div>
-    </dl>
-<?php endif ?>
-  </section>
-
-  <section class="admin-bloc" id="imports" aria-labelledby="t-imports">
-    <h2 id="t-imports">Imports</h2>
-<?php if (!$imports['lisible']): ?>
-    <p class="message message--erreur" role="alert">Les imports ne se lisent pas dans la base.</p>
-<?php else: ?>
-    <dl class="admin-chiffres admin-chiffres--grille">
-      <div><dt>En cours</dt><dd><?= (int) $imports['enCours'] ?></dd></div>
-      <div><dt>Bloqués</dt><dd><?= (int) $imports['bloques'] ?></dd></div>
-      <div><dt>Arrêtés cette semaine</dt><dd><?= (int) $imports['arretes'] ?></dd></div>
-    </dl>
-    <p class="admin-note">Nombres seulement. Un import bloqué garde un verrou plus vieux que prévu : la tâche planifiée le reprend à un prochain passage.</p>
-<?php endif ?>
-  </section>
-
-  <section class="admin-bloc" id="notifications" aria-labelledby="t-notifications">
-    <h2 id="t-notifications">Notifications</h2>
-<?php if (!$notifications['lisible']): ?>
-    <p class="message message--erreur" role="alert">Les abonnements aux notifications ne se lisent pas dans la base.</p>
-<?php else: ?>
-    <dl class="admin-dl">
-      <div><dt>Clés d'envoi</dt><dd><?= View::capture('admin/pastille', $notifications['cles'] ? ['ton' => 'succes', 'texte' => 'Présentes'] : ['ton' => 'attention', 'texte' => 'Absentes']) ?></dd></div>
-      <div><dt>Appareils abonnés</dt><dd><?= (int) $notifications['appareils'] ?></dd></div>
-      <div><dt>En échec</dt><dd><?= (int) $notifications['echecs'] ?></dd></div>
-    </dl>
-<?php if (!$notifications['cles']): ?>
-    <p class="admin-note">Sans clés, aucune notification ne part. Elles se créent par <code class="admin-commande">make vapid</code> sur ton poste et se rangent dans le <code>.env</code> du serveur ; leur valeur ne s'affiche jamais ici.</p>
-<?php endif ?>
-<?php endif ?>
-  </section>
-
-  <section class="admin-bloc" id="serveur" aria-labelledby="t-serveur">
-    <h2 id="t-serveur">Serveur</h2>
-    <dl class="admin-dl">
-      <div><dt>Version de PHP</dt><dd><?= e((string) $application['php']) ?></dd></div>
-      <div><dt>Migrations</dt><dd><?= (int) $application['migrations'] ?> appliquées<?php if ($application['attente'] !== []): ?> · <?= View::capture('admin/pastille', ['ton' => 'attention', 'texte' => count($application['attente']) . ' en attente']) ?> <?= e(implode(', ', $application['attente'])) ?><?php else: ?>, aucune en attente<?php endif ?></dd></div>
-      <div><dt>Base de données</dt><dd><?= $application['base'] !== null ? e(Format::taille((int) $application['base'])) : 'taille inconnue' ?></dd></div>
-      <div><dt>Images servies</dt><dd><?= $application['images'] !== null ? ($application['imagesPlus'] ? 'au moins ' : '') . e(Format::taille((int) $application['images'])) . ' (' . (int) $application['fichiers'] . ' fichiers)' : 'dossier absent' ?></dd></div>
-    </dl>
-    <p class="admin-note">La place libre du disque n'est pas montrée : selon l'hébergement, PHP lit le disque entier du serveur et non le quota du site.</p>
-  </section>
-
-  <section class="admin-bloc" id="connexion" aria-labelledby="t-connexion">
-    <h2 id="t-connexion">Connexion</h2>
-    <p class="admin-note">Ce que voit Kinzo de la requête qui affiche cette page : de quoi vérifier, une fois en ligne, que l'adresse retenue pour les limites de débit est bien la tienne et non celle de Cloudflare.</p>
-    <dl class="admin-dl">
-      <div><dt>La connexion vient de Cloudflare</dt><dd><?= View::capture('admin/pastille', $connexion['cloudflare'] ? ['ton' => 'succes', 'texte' => 'Oui'] : ['ton' => 'attention', 'texte' => 'Non']) ?></dd></div>
-      <div><dt>Mandataires déclarés</dt><dd><?= e(implode(', ', array_filter([$connexion['cloudflareDeclare'] ? 'Cloudflare' : null, $connexion['autres'] > 0 ? $connexion['autres'] . ' adresse' . ($connexion['autres'] > 1 ? 's' : '') . ' ou plage' . ($connexion['autres'] > 1 ? 's' : '') : null])) ?: 'aucun') ?></dd></div>
-      <div><dt>IP retenue</dt><dd><?= e(Masque::ip((string) $connexion['ip'])) ?> (<?= e(match ($connexion['source']) { 'cf-connecting-ip' => 'lue dans l\'en-tête de Cloudflare', 'x-forwarded-for' => 'lue dans la chaîne des mandataires', default => 'adresse de la connexion' }) ?>)</dd></div>
-      <div><dt>HTTPS vu par Kinzo</dt><dd><?= View::capture('admin/pastille', $connexion['https'] ? ['ton' => 'succes', 'texte' => 'Oui'] : ['ton' => 'attention', 'texte' => 'Non']) ?></dd></div>
-    </dl>
-<?php if ($connexion['cloudflare'] && !$connexion['cloudflareDeclare']): ?>
-    <p class="message message--erreur" role="alert">La connexion vient de Cloudflare, mais Cloudflare n'est pas déclaré : tous les visiteurs ont l'air d'avoir les adresses de Cloudflare, et les limites de débit les comptent ensemble. Ajouter <code>TRUSTED_PROXIES=cloudflare</code> au <code>.env</code> du serveur.</p>
-<?php elseif ($connexion['cloudflare'] && $connexion['source'] === 'connexion'): ?>
-    <p class="admin-note">Aucun en-tête de Cloudflare lisible : l'adresse retenue est celle de Cloudflare.</p>
-<?php elseif (!$connexion['cloudflare'] && $connexion['enteteCloudflare']): ?>
-    <p class="admin-note">L'en-tête de Cloudflare est ignoré, car la connexion ne vient pas d'une de ses adresses. C'est normal si le serveur a déjà remis l'adresse du visiteur (l'IP retenue est alors bien la tienne) ; sinon, cette page a été ouverte sans passer par Cloudflare.</p>
-<?php elseif (!$connexion['cloudflare']): ?>
-    <p class="admin-note">Connexion directe, sans Cloudflare.</p>
-<?php endif ?>
-  </section>
-
-  <section class="admin-bloc" id="messagerie" aria-labelledby="t-messagerie">
-    <h2 id="t-messagerie">Messagerie<?= $domaine !== null ? ' de ' . e($domaine) : '' ?></h2>
-    <p class="admin-note">SPF, DKIM et DMARC lus dans le DNS par le serveur, en lecture seule. Ils se règlent chez Cloudflare et chez l'hébergeur de la messagerie.</p>
-<?php if ($dns === null): ?>
-    <p class="admin-vide">Pas encore vérifié.</p>
-<?php else: ?>
-    <dl class="admin-dl">
-<?php foreach (['spf' => 'SPF', 'dkim' => 'DKIM', 'dmarc' => 'DMARC'] as $cle => $nom): [$tonDns, $texteDns] = $dnsLibelles[$dns[$cle]] ?? $dnsLibelles['a-verifier']; ?>
-      <div><dt><?= $nom ?></dt><dd><?= View::capture('admin/pastille', ['ton' => $tonDns, 'texte' => $texteDns]) ?><?= $cle === 'dkim' && !empty($dns['selecteur']) ? ' (sélecteur ' . e((string) $dns['selecteur']) . ')' : '' ?></dd></div>
-<?php endforeach ?>
-    </dl>
-    <p class="admin-note">Vérifié le <?= e(Format::moment((string) $dns['date'])) ?><?= $dns['dkim'] === 'a-verifier' ? ' ; DKIM introuvable sous les sélecteurs connus : à vérifier chez l\'hébergeur de la messagerie' : '' ?>.</p>
-<?php endif ?>
-<?php if ($domaine !== null): ?>
-    <form method="post" action="/admin/systeme/dns/">
-      <?= Csrf::field() ?>
-      <button class="bouton-secondaire" type="submit">Vérifier le DNS</button>
-    </form>
-<?php endif ?>
-  </section>
-  <section class="admin-bloc" id="journal-php" aria-labelledby="t-journal-php">
-    <h2 id="t-journal-php">Journal PHP</h2>
+        </section>
+        <section class="adm-carte" id="journal-php" aria-labelledby="t-journal-php">
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="t-journal-php">Journal PHP</h2><span class="adm-meta">Gardé 6 mois. Adresses, IP et jetons masqués.</span></div>
 <?php if ($journalPhp === null): ?>
-    <p class="admin-vide">Aucun journal d'erreurs lisible sur ce serveur.</p>
+          <div class="adm-carte__corps"><p class="adm-meta">Aucun journal d'erreurs lisible sur ce serveur.</p></div>
 <?php elseif ($journalPhp === []): ?>
-    <p class="admin-vide">Aucune erreur notée.</p>
+          <div class="adm-carte__corps"><p class="adm-meta">Aucune erreur notée.</p></div>
 <?php else: ?>
-    <details class="admin-deplier">
-      <summary>Afficher les <?= count($journalPhp) ?> dernières entrées</summary>
-      <ol class="admin-frise">
-<?php foreach ($journalPhp as $l): ?>
-        <li class="admin-frise__ligne"><span class="admin-frise__heure"><?= e(Format::moment($l['date'])) ?></span><span class="admin-frise__cause"><?= e($l['message']) ?></span></li>
+          <form class="adm-filtres" method="get" action="/admin/systeme/#journal-php">
+            <div class="adm-champ"><label class="adm-champ__libelle" for="php-niveau">Niveau</label>
+              <select class="adm-saisie" id="php-niveau" name="niveau"><option value="">Tous les niveaux</option><?php foreach ($niveaux as $cle => [, , $pluriel]): ?><option value="<?= $cle ?>"<?= $fNiveau === $cle ? ' selected' : '' ?>><?= e($pluriel) ?></option><?php endforeach ?></select></div>
+            <div class="adm-champ"><label class="adm-champ__libelle" for="php-source">Source</label>
+              <select class="adm-saisie" id="php-source" name="source"><option value="">Toutes les sources</option><?php foreach ($sources as $src): ?><option<?= $fSource === $src ? ' selected' : '' ?>><?= e($src) ?></option><?php endforeach ?></select></div>
+            <div class="adm-champ adm-champ--recherche"><label class="adm-champ__libelle" for="php-q">Texte</label><input class="adm-saisie" id="php-q" name="q" type="search" value="<?= e($fTexte) ?>" placeholder="Mot du message"></div>
+            <button class="btn btn--neutre" type="submit"><?= $ico('loupe') ?>Filtrer</button>
+            <p class="adm-filtres__compte" role="status"><?= count($filtrees) ?> entrée<?= count($filtrees) > 1 ? 's' : '' ?> sur les <?= count($entrees) ?> dernières</p>
+          </form>
+<?php if ($filtrees === []): ?>
+          <div class="adm-carte__corps"><p class="adm-meta">Aucune entrée pour ces filtres.</p></div>
+<?php else: ?>
+          <div class="adm-tableau-cadre">
+            <table class="adm-tableau adm-tableau--empile kza-tableau">
+              <caption class="adm-masque">Dernières entrées du journal PHP, les plus récentes d'abord</caption>
+              <thead><tr><th scope="col">Heure</th><th scope="col">Niveau</th><th scope="col">Source</th><th scope="col">Message</th></tr></thead>
+<?php foreach ($parJour as $jour => $lignes): ?>
+              <tbody>
+                <tr><th scope="colgroup" colspan="4"><time datetime="<?= e($jour) ?>"><?= e($nomJour($jour)) ?></time></th></tr>
+<?php foreach ($lignes as $l): ?>
+                <tr><td class="kza-date"><time datetime="<?= e(str_replace(' ', 'T', substr((string) $l['date'], 0, 16))) ?>"><?= e(Format::heure((string) $l['date'])) ?></time></td><td data-label="Niveau"><?= Icones::pastille($niveaux[$l['niveau']][0], $niveaux[$l['niveau']][1]) ?></td><td data-label="Source"><?= e($l['source']) ?></td><td data-label="Message" class="kza-message"><?= e((string) $l['message']) ?></td></tr>
 <?php endforeach ?>
-      </ol>
-    </details>
-    <p class="admin-note">Adresses e-mail, adresses IP et jetons masqués. Gardé 6 mois, comme les autres journaux techniques.</p>
+              </tbody>
+<?php endforeach ?>
+            </table>
+          </div>
 <?php endif ?>
-  </section>
-</div>
-<?= View::capture('admin/minuteur', ['zone' => $zone]) ?>
+<?php endif ?>
+        </section>

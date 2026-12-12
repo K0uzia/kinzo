@@ -133,6 +133,7 @@ final class EmailsController
             Vue::retour(self::ADRESSE, 'Ce message n\'est plus dans la file.', 'info');
         }
         Vue::page('emails-retirer', 'Retirer un e-mail', $m, [
+            'fil' => [['Administration', Garde::BASE], ['E-mails', self::ADRESSE], ['Retirer un e-mail']],
             'message' => ['id' => (int) $l['id'], 'sorte' => Outbox::SORTES[(string) $l['sorte']] ?? 'E-mail', 'destinataire' => Masque::email((string) $l['to_email']), 'abandonne' => $l['failed_at'] !== null],
         ]);
     }

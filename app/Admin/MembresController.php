@@ -48,6 +48,8 @@ final class MembresController
         $m = Garde::page();
         $f = self::compte($pseudo);
         Vue::page('membre', $f['pseudo'], $m, [
+            'fil' => [['Administration', Garde::BASE], ['Membres', self::ADRESSE], [(string) $f['pseudo']]],
+            'historique' => Journal::lire('tout', 'tout', 1, 10, null, ['compte', (int) $f['id']])['lignes'],
             'compte' => $f,
             'suppression' => Vue::reprendre('suppression'),
         ]);
@@ -74,6 +76,7 @@ final class MembresController
             Vue::retour(self::fiche($f['pseudo']), 'Un compte administrateur ne se supprime pas d\'ici.', 'erreur');
         }
         Vue::page('membre-supprimer', 'Supprimer un compte', $m, [
+            'fil' => [['Administration', Garde::BASE], ['Membres', self::ADRESSE], [(string) $f['pseudo'], self::fiche((string) $f['pseudo'])], ['Supprimer']],
             'compte' => $f,
             'suppression' => Vue::reprendre('suppression'),
         ]);

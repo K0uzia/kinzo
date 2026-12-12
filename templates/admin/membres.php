@@ -1,57 +1,56 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Membres de l'administration (/admin/membres/, maquette docs/maquettes/admin/README.md, « Membres (utile) ») : totaux,
- * puis la recherche d'un compte (point focal). Aucune liste de comptes, ni triable, ni exportable. La recherche part en
- * POST : une adresse e-mail n'entre jamais dans l'adresse d'une page.
+ * Membres de l'administration (/admin/membres/, maquette docs/maquettes/admin/maquette/membres.html) : recherche d'un
+ * compte en tête (point focal), puis bandeau de chiffres. Aucune liste de comptes, ni triable, ni exportable. La recherche
+ * part en POST : une adresse e-mail n'entre jamais dans l'adresse d'une page.
  * @var array{confirmes: int, attente: int, actifs7: int, actifs30: int, semaine: int, avertis: ?int, ceMois: ?int} $chiffres
- * @var ?array{valeur: string, erreur: string} $recherche @var array<string, mixed> $zone
+ * @var ?array{valeur: string, erreur: string} $recherche
  */
+use App\Admin\Icones;
 use App\Core\Csrf;
-use App\Core\View;
 
 $jours = (int) config('membres.non_confirmes_jours', 7);
 $erreur = $recherche['erreur'] ?? null;
-$icone = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 15h-2v-2h2Zm0-4h-2V7h2Z"/></svg>';
 $c = $chiffres;
+$indicateurs = [
+    ['Comptes confirmés', $c['confirmes'], 'sur ' . ($c['confirmes'] + $c['attente']) . ' comptes'],
+    ['En attente de confirmation', $c['attente'], 'supprimés à ' . $jours . ' jours'],
+    ['Actifs sur 7 jours', $c['actifs7'], $c['actifs30'] . ' sur 30 jours'],
+    ['Inscriptions, 7 jours', $c['semaine'], 'comptes créés'],
+];
+if ($c['avertis'] !== null) {
+    $indicateurs[] = ['Avertis pour inactivité', $c['avertis'], 'sans connexion depuis 3 ans'];
+    $indicateurs[] = ['À supprimer ce mois', (int) $c['ceMois'], '30 jours après l\'avertissement'];
+}
 ?>
-<?= View::capture('admin/tete', ['courante' => '/admin/membres/', 'titre' => 'Membres']) ?>
-<div class="conteneur admin">
-  <header class="admin__tete">
-    <h1>Membres</h1>
-    <p class="admin__resume">Pour aider un membre qui te l'a demandé. Aucune liste de comptes : cherche-le par son pseudo ou son adresse e-mail entière.</p>
-  </header>
-
-  <section class="admin-bloc admin-recherche" id="recherche" aria-labelledby="t-recherche">
-    <h2 id="t-recherche">Chercher un compte</h2>
-    <form class="admin-form admin-form--recherche" method="post" action="/admin/membres/" novalidate>
-      <?= Csrf::field() ?>
-      <div class="champ">
-        <label for="q">Pseudo ou adresse e-mail exacte</label>
-        <p class="champ-aide" id="q-aide">Une adresse ne trouve que l'adresse entière, sans faute. Rien ne s'affiche de son journal, de ses listes ni de ses amis.</p>
+        <header class="adm-entete-page">
+          <div class="adm-entete-page__textes">
+            <h1 class="adm-entete-page__titre">Membres</h1>
+            <p class="adm-entete-page__sous-titre">Pour aider un membre qui te l'a demandé. Aucune liste de comptes : on cherche un pseudo ou une adresse exacte.</p>
+          </div>
+        </header>
+        <section class="adm-carte" id="recherche" aria-labelledby="t-recherche">
+          <h2 class="adm-masque" id="t-recherche">Chercher un compte</h2>
+          <form class="kza-recherche" method="post" action="/admin/membres/" role="search" novalidate>
+            <?= Csrf::field() ?>
+            <div class="adm-champ">
+              <label class="adm-champ__libelle" for="q">Pseudo ou adresse e-mail exacte</label>
+              <span class="adm-champ__aide" id="q-aide">Une adresse ne trouve que l'adresse entière, sans faute. Rien ne s'affiche de son journal, de ses listes ni de ses amis.</span>
 <?php if ($erreur !== null): ?>
-        <p class="champ-erreur" id="q-erreur" role="alert"><?= $icone ?><?= e($erreur) ?></p>
+              <span class="adm-champ__erreur" id="q-erreur" role="alert"><?= Icones::svg('erreur') ?><?= e($erreur) ?></span>
 <?php endif ?>
-        <input id="q" name="q" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="190" required value="<?= e((string) ($recherche['valeur'] ?? '')) ?>" aria-describedby="q-aide<?= $erreur !== null ? ' q-erreur' : '' ?>"<?= $erreur !== null ? ' aria-invalid="true" autofocus' : '' ?>>
-      </div>
-      <button class="bouton" type="submit">Chercher</button>
-    </form>
-  </section>
-
-  <section class="admin-bloc" aria-labelledby="t-totaux">
-    <h2 id="t-totaux">En chiffres</h2>
-    <dl class="admin-chiffres admin-chiffres--grille">
-      <div><dt>Comptes confirmés</dt><dd><?= $c['confirmes'] ?></dd></div>
-      <div><dt>En attente de confirmation</dt><dd><?= $c['attente'] ?></dd></div>
-      <div><dt>Connectés sur 7 jours</dt><dd><?= $c['actifs7'] ?></dd></div>
-      <div><dt>Connectés sur 30 jours</dt><dd><?= $c['actifs30'] ?></dd></div>
-      <div><dt>Inscriptions de la semaine</dt><dd><?= $c['semaine'] ?></dd></div>
-<?php if ($c['avertis'] !== null): ?>
-      <div><dt>Avertis pour inactivité</dt><dd><?= $c['avertis'] ?></dd></div>
-      <div><dt>À supprimer ce mois</dt><dd><?= (int) $c['ceMois'] ?></dd></div>
-<?php endif ?>
-    </dl>
-    <p class="admin-note">Un compte jamais confirmé est supprimé au bout de <?= $jours ?> jours ; un compte sans connexion depuis 3 ans, 30 jours après un e-mail d'avertissement.</p>
-  </section>
-</div>
-<?= View::capture('admin/minuteur', ['zone' => $zone]) ?>
+              <input class="adm-saisie" id="q" name="q" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="190" required value="<?= e((string) ($recherche['valeur'] ?? '')) ?>" aria-describedby="q-aide<?= $erreur !== null ? ' q-erreur' : '' ?>"<?= $erreur !== null ? ' aria-invalid="true" autofocus' : '' ?>>
+            </div>
+            <button class="btn" type="submit"><?= Icones::svg('loupe') ?>Chercher</button>
+          </form>
+        </section>
+        <section class="adm-carte adm-bandeau kza-bandeau-6" aria-labelledby="t-totaux">
+          <h2 class="adm-masque" id="t-totaux">Comptes</h2>
+          <dl class="adm-indicateurs">
+<?php foreach ($indicateurs as [$libelle, $valeur, $sous]): ?>
+            <div class="adm-indicateur"><dt><?= e($libelle) ?></dt><dd class="adm-indicateur__valeur"><?= (int) $valeur ?></dd><dd class="adm-indicateur__sous"><?= e($sous) ?></dd></div>
+<?php endforeach ?>
+          </dl>
+        </section>
+        <p class="kza-hors-carte">Jamais montré ici : le journal, les notes, les avis privés, les amis et le Wrapped d'un membre ; une adresse en entier. Un compte jamais confirmé est supprimé au bout de <?= $jours ?> jours ; un compte sans connexion depuis 3 ans, 30 jours après un e-mail d'avertissement.</p>

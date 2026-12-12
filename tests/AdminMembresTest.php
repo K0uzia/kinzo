@@ -193,7 +193,7 @@ $ok($e === null && str_contains($html, '>tom</h1>') && str_contains($html, "t\u{
 $ok(!str_contains($html, 'tom.secret') && !str_contains($html, '@exemple.org'), 'fiche : adresse jamais en clair dans le HTML');
 $ok(!str_contains($html, 'href="/@tom/') && !str_contains($html, 'Ses listes') && !str_contains($html, 'Ses amis'), 'fiche : rien du journal, des listes ni du profil du membre');
 [$html] = $route('GET', '/admin/membres/zoe/');
-$ok(str_contains($html, 'action="/admin/membres/zoe/confirmation/"') && str_contains($html, 'en attente de confirmation'), 'fiche d\'un compte non confirmé : « Renvoyer le lien de confirmation »');
+$ok(str_contains($html, 'action="/admin/membres/zoe/confirmation/"') && str_contains($html, 'En attente de confirmation'), 'fiche d\'un compte non confirmé : « Renvoyer le lien de confirmation »');
 [$html] = $route('GET', '/admin/membres/patron/');
 $ok(str_contains($html, 'Compte administrateur') && !str_contains($html, 'data-confirmer="supprimer-compte"'), 'fiche d\'un administrateur : pas de suppression');
 [, $e] = $route('GET', '/admin/membres/inconnu/');
@@ -301,8 +301,8 @@ $ok((static function (): bool { try { Db::run('UPDATE admin_journal SET resultat
     'journal en ajout seul : modification et suppression refusées');
 [$html] = $route('GET', '/admin/journal/?filtre=membres');
 $ok(str_contains($html, 'Lien de mot de passe envoyé') && str_contains($html, 'Suppression d&#039;un compte à sa demande') && !str_contains($html, 'Entrée dans l&#039;administration')
-    && str_contains($html, 'href="/admin/journal/?filtre=membres" aria-current="true"'), 'journal filtré sur Membres');
-$ok(str_contains($html, 'compte ' . $tom . ' (<a class="lien" href="/admin/membres/tom/">tom</a>)') && str_contains($html, 'compte ' . $lea) && !str_contains($html, '>lea</a>'),
+    && str_contains($html, '<option value="membres" selected>'), 'journal filtré sur Membres');
+$ok(str_contains($html, 'compte ' . $tom . ' (<a class="adm-lien" href="/admin/membres/tom/">tom</a>)') && str_contains($html, 'compte ' . $lea) && !str_contains($html, '>lea</a>'),
     'journal : pseudo rappelé à côté du numéro tant que le compte existe');
 foreach (['/admin/', '/admin/journal/', '/admin/membres/', '/admin/membres/tom/', '/admin/membres/zoe/', '/admin/e-mails/'] as $p) {
     [$html] = $route('GET', $p);

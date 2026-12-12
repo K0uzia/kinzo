@@ -159,7 +159,7 @@ $ok(array_unique($versSecurite) === [Garde::SECURITE], 'sans second facteur : ch
 [, $e] = $route('POST', '/admin/e-mails/essai/');
 $ok($e !== null && $e->location === Garde::SECURITE, 'sans second facteur : envoi renvoyé vers Sécurité, rien d\'envoyé');
 [$html, $e] = $route('GET', '/admin/securite/');
-$ok($e === null && str_contains($html, '<h1>Sécurité</h1>') && str_contains($html, 'action="/admin/securite/enroler/"') && str_contains($html, 'autocomplete="current-password"'), 'Sécurité avant l\'enrôlement : mot de passe du compte demandé');
+$ok($e === null && str_contains($html, '>Sécurité</h1>') && !str_contains($html, 'class="adm-barre"') && str_contains($html, 'action="/admin/securite/enroler/"') && str_contains($html, 'autocomplete="current-password"'), 'Sécurité avant l\'enrôlement : mot de passe du compte demandé');
 $ok(count(Alertes::lister($patron)) > 0 && Alertes::lister($patron)[0]['lien'] === Garde::SECURITE, 'alerte en tête : second facteur à activer');
 [, $e] = $route('POST', '/admin/securite/enroler/', ['password' => 'mauvais']);
 [$html] = $route('GET', '/admin/securite/');
@@ -191,14 +191,17 @@ $ok(DeuxFacteurs::commencer($patron, $mdp) === 'Le second facteur est déjà act
 
 // ---------------------------------------------------------------- pages de l'administration
 $pagesOk = [];
-foreach (['/admin/' => 'Administration', '/admin/e-mails/' => 'E-mails', '/admin/systeme/' => 'Système', '/admin/journal/' => 'Journal', '/admin/securite/' => 'Sécurité', '/admin/signalements/' => 'Signalements'] as $p => $titre) {
+foreach (['/admin/' => 'Tableau de bord', '/admin/e-mails/' => 'E-mails', '/admin/systeme/' => 'Système', '/admin/journal/' => 'Journal', '/admin/securite/' => 'Sécurité', '/admin/signalements/' => 'Signalements'] as $p => $titre) {
     [$html, $e] = $route('GET', $p);
-    $pagesOk[$p] = $e === null && substr_count($html, '<h1') === 1 && str_contains($html, '>' . $titre . '</h1>') && str_contains($html, 'aria-label="Administration"')
-        && str_contains($html, 'href="' . $p . '" aria-current="page"') && str_contains($html, 'data-minuteur') && str_contains($html, 'aria-label="Fil d\'Ariane"');
+    $pagesOk[$p] = $e === null && substr_count($html, '<h1') === 1 && str_contains($html, '>' . $titre . '</h1>') && str_contains($html, 'aria-label="Navigation de l\'administration"')
+        && str_contains($html, 'href="' . $p . '" aria-current="page"') && str_contains($html, 'data-minuteur') && str_contains($html, 'aria-label="Fil d\'Ariane"')
+        && str_contains($html, 'class="adm-onglets-bas"') && str_contains($html, 'action="/admin/sortir/"') && str_contains($html, 'data-zone-reste')
+        && !str_contains($html, 'class="pied"') && !str_contains($html, 'css/site.css') && str_contains($html, 'css/admin.css');
 }
-$ok(!in_array(false, $pagesOk, true), 'chaque page : un h1, fil d\'Ariane, sous-navigation de l\'administration (page courante), avertissement de fermeture');
+$ok(!in_array(false, $pagesOk, true), 'chaque page : coquille de l\'administration (barre latérale, page courante, fil d\'Ariane, onglets du bas, minuteur, Sortir), un h1, avertissement de fermeture, ni pied de page ni site.css');
 [$html] = $route('GET', '/admin/');
-$ok(str_contains($html, 'À faire') && str_contains($html, 'Tâche planifiée') && str_contains($html, 'Dernières actions'), 'tableau de bord : à faire, état, dernières actions');
+$ok(str_contains($html, 'À traiter') && str_contains($html, 'Tâche planifiée') && str_contains($html, 'Activité récente') && substr_count($html, '<figure class="kza-graph">') === 2
+    && substr_count($html, '<caption>') === 2 && str_contains($html, 'Coches, 7 jours'), 'tableau de bord : à traiter, indicateurs, deux graphiques avec leur tableau de données, état, activité récente');
 [, $e] = $route('GET', '/admin/code/?retour=' . rawurlencode('/admin/journal/'));
 $ok($e !== null && $e->location === '/admin/journal/', 'code d\'accès avec la zone ouverte : retour à la page demandée');
 $ok(App\Navigation\Navigation::compte(['id' => $patron, 'pseudo' => 'patron'], true) !== [] && preg_match('/^Administration( \(\d+ alertes?\))?$/', (string) (App\Navigation\Navigation::compte(['id' => $patron, 'pseudo' => 'patron'], true)['/admin/'][0] ?? '')) === 1,
@@ -322,7 +325,9 @@ $ok(in_array('acces.entree', $actions, true) && in_array('acces.code-refuse', $a
 $tout = json_encode(Db::run('SELECT * FROM admin_journal')->fetchAll(), JSON_UNESCAPED_UNICODE);
 $ok(!str_contains((string) $tout, '@exemple.org') && !str_contains((string) $tout, 'patron') && !str_contains((string) $tout, '203.0.113.7') && str_contains((string) $tout, '203.0.x.x'), 'journal : ni adresse, ni pseudo, IP masquée');
 [$html] = $route('GET', '/admin/journal/?filtre=acces&periode=7');
-$ok(str_contains($html, 'Entrée dans l&#039;administration') && str_contains($html, 'Code refusé') && str_contains($html, 'Aujourd&#039;hui') && str_contains($html, 'href="/admin/journal/?filtre=acces&amp;periode=7" aria-current="true"'), 'page Journal : filtre Accès, carte du jour, frise');
+$ok(str_contains($html, 'Entrée dans l&#039;administration') && str_contains($html, 'Code refusé') && str_contains($html, 'Aujourd&#039;hui') && str_contains($html, '<option value="acces" selected>') && str_contains($html, '<option value="7" selected>'), 'page Journal : filtre Accès, rangée du jour, tableau');
+[$html] = $route('GET', '/admin/journal/?periode=tout&resultat=echec');
+$ok(str_contains($html, 'Code refusé') && !str_contains($html, 'Entrée dans l&#039;administration'), 'page Journal : filtre sur le résultat (échecs seulement)');
 
 // ---------------------------------------------------------------- e-mails : sorte, relance, retrait, plafond, compteurs
 Db::run('DELETE FROM outbox');
@@ -428,7 +433,7 @@ $ok($lu !== null && $lu['taches']['sauvegarde de la base']['ok'] === true && $lu
 $alertes = array_column(Alertes::lister(), 'texte');
 $ok(in_array('Tâche « e-mails différés » en échec au dernier passage.', $alertes, true), 'alerte : tâche en échec au dernier passage');
 [$html] = $route('GET', '/admin/systeme/');
-$ok(str_contains($html, 'e-mails différés') && str_contains($html, 'Échec') && str_contains($html, 'admin-table__echec') && str_contains($html, 'id="sauvegardes"'), 'page Système : tâches (échec en tête), sauvegardes');
+$ok(str_contains($html, 'e-mails différés') && str_contains($html, 'Échec') && str_contains($html, 'class="kza-echec"') && str_contains($html, 'id="sauvegardes"'), 'page Système : tâches (échec en tête), sauvegardes');
 Taches::enregistrer(['sauvegarde de la base' => ['ok' => true, 'compte' => 'ok', 'duree' => 0.1]], time() - 3600, time() - 3540);
 $ok(in_array(true, array_map(static fn (string $t): bool => str_starts_with($t, 'La tâche planifiée n\'est pas passée depuis'), array_column(Alertes::lister(), 'texte')), true), 'alerte : tâche planifiée absente depuis plus de 30 minutes');
 // Résumé : une fois par jour au plus, seulement s'il y a une alerte, sans donnée d'un membre.

@@ -477,7 +477,7 @@ $get('/admin/signalements/');
 $ok($e !== null && $e->location === '/admin/code/?retour=' . rawurlencode('/admin/signalements/'), 'administration : nouvelle connexion, code d\'accès redemandé');
 $ok(ouvrir_zone_admin($boss, $mdp), 'administration : zone ouverte de nouveau');
 [$html] = $appeler([M::class, 'page']);
-$ok(str_contains($html, 'Avis public') && str_contains($html, 'Achetez sur pirate.exemple') && str_contains($html, 'href="/film/500/#avis-' . $avisLea . '"'), 'administration : avis signalé, son texte et le lien vers lui sur la fiche');
+$ok(str_contains($html, '>Avis ' . $avisLea . '<') && str_contains($html, 'Achetez sur pirate.exemple') && str_contains($html, 'href="/film/500/#avis-' . $avisLea . '"'), 'administration : avis signalé, son texte et le lien vers lui sur la fiche');
 Mails::$dernier = null;
 $post(['sorte' => 'avis', 'id' => (string) $avisLea, 'decision' => 'masquer', 'raison' => 'Publicité pour un site illégal.']);
 [, $e] = $appeler([M::class, 'decider']);

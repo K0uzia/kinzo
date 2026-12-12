@@ -148,8 +148,10 @@ App\Communaute\Moderation::poserAdmin('alex', true);
 $alex = (int) App\Core\Db::run('SELECT id FROM membres WHERE pseudo = ?', ['alex'])->fetchColumn();
 $ok(ouvrir_zone_admin($alex, $mdp), 'administration : second facteur enrôlé, zone ouverte');
 [$html, $e] = $page('/admin/signalements/', [App\Communaute\ModerationController::class, 'page']);
-$ok($e === null && preg_match('#<a href="/admin/" aria-current="true">Administration( \(\d+ alertes?\))?</a>#', $compte($html)) === 1 && substr_count($compte($html), 'aria-current') === 1,
-    '/admin/signalements/ : « Administration » courante, seule, dans le menu du compte de l\'administrateur (avec le nombre d\'alertes)');
+$ok($e === null && !str_contains($html, '<nav aria-label="Mon compte">') && str_contains($html, '<a class="adm-nav__lien" href="/admin/signalements/" aria-current="page">'),
+    '/admin/signalements/ : coquille de l\'administration (rubrique courante), sans l\'en-tête ni le menu du compte du site');
+[$html] = $page('/calendrier/', [CalendrierController::class, 'page']);
+$ok(preg_match('#<a href="/admin/">Administration( \(\d+ alertes?\))?</a>#', $compte($html)) === 1, 'site : « Administration » dans le menu du compte de l\'administrateur (avec le nombre d\'alertes)');
 App\Communaute\Moderation::poserAdmin('alex', false);
 
 [$html] = $page('/calendrier/', [CalendrierController::class, 'page']);
