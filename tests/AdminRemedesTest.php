@@ -295,13 +295,13 @@ Request::declarer(null);
 $ok(Request::ip() === '203.0.113.50', 'connexion hors des plages avec un en-tête de Cloudflare : en-tête ignoré');
 $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
 unset($_SERVER['HTTP_CF_CONNECTING_IP']);
-foreach (['0.0.0.0/0', '::/0', '10.0.0.0/4', 'pas-une-ip', '192.0.2.1/33', '<script>'] as $mauvais) {
+foreach (['0.0.0.0/0', '::/0', '198.0.0.0/4', 'pas-une-ip', '192.0.2.1/33', '<script>'] as $mauvais) {
     [, $e] = $route('POST', '/admin/systeme/mandataires/', ['plages' => $mauvais]);
     $refuses[$mauvais] = Reglages::mandataires() === 'cloudflare,192.0.2.0/24';
 }
 [$html, $carte] = $suivre($e);
 $ok(!in_array(false, $refuses, true), 'plage trop large ou illisible : refusée, réglage inchangé');
-[, $e] = $route('POST', '/admin/systeme/mandataires/', ['plages' => '10.0.0.0/4']);
+[, $e] = $route('POST', '/admin/systeme/mandataires/', ['plages' => '198.0.0.0/4']);
 [$html, $carte] = $suivre($e);
 $ok(str_contains($html, 'aria-invalid="true" aria-describedby="m-plages-erreur"') && str_contains($html, '<details class="adm-depliant" open>') && str_contains($carte, 'Plage refusée'),
     'refus : erreur reliée au champ, détails ouverts, dit dans la carte');
@@ -309,7 +309,7 @@ $ok(str_contains($html, 'aria-invalid="true" aria-describedby="m-plages-erreur"'
 Request::declarer(null);
 $ok(Reglages::mandataires() === null && Request::diagnostic()['origine'] === 'env' && Request::declarees()['autres'] === ['192.0.2.0/24'], 'revenir au .env : réglage effacé, .env repris');
 $j = (string) json_encode($journal('systeme.mandataires'), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-$ok(!str_contains($j, '192.0.2') && !str_contains($j, '10.0.0.0') && str_contains($j, 'saisie refusée') && str_contains($j, 'retour au .env'), 'journal : sans aucune plage, nombres seulement');
+$ok(!str_contains($j, '192.0.2') && !str_contains($j, '198.0.0.0') && str_contains($j, 'saisie refusée') && str_contains($j, 'retour au .env'), 'journal : sans aucune plage, nombres seulement');
 FormGuard::clear('admin-systeme-mandataires');
 
 // ---------------------------------------------------------------- migrations
