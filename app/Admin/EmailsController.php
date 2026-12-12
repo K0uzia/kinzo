@@ -15,6 +15,8 @@ use App\Core\Outbox;
  * de l'administrateur seulement (jamais une adresse saisie : pas de relais de spam), envois comptés, plafond par heure,
  * file en attente et messages abandonnés (relance une fois si le lien vaut encore, retrait). Jamais le corps d'un
  * message (liens à jeton), jamais une adresse entière. Chaque action est notée au journal.
+ * Réglages d'envoi (décision du 2026-12-12, App\Admin\ReglagesEnvoi) : serveur, port, sécurité, identifiant, mot de passe
+ * chiffré (jamais réaffiché, jamais au journal), expéditeur ; « Tester la connexion » essaie ces réglages s'ils existent.
  */
 final class EmailsController
 {
@@ -51,7 +53,42 @@ final class EmailsController
             'abandonnes' => $abandonnes,
             'erreurPlafond' => Vue::reprendre('plafond'),
             'moi' => Masque::email((string) $m['email']),
+            'reglages' => ReglagesEnvoi::lire(),
+            'illisible' => ReglagesEnvoi::motDePasseIllisible(),
+            'saisieReglages' => Vue::reprendre('reglages'),
         ]);
+    }
+
+    /** POST /admin/e-mails/reglages/ : réglages d'envoi ; mot de passe vide, celui enregistré est gardé. */
+    public static function reglages(): void
+    {
+        $m = Garde::action();
+        if (FormGuard::rateLimited('admin-reglages-envoi', 10, 5)) {
+            Vue::retour(self::ADRESSE . '#reglage', 'Beaucoup d\'enregistrements : attends quelques minutes.', 'erreur');
+        }
+        try {
+            $r = ReglagesEnvoi::enregistrer($_POST);
+        } catch (\RuntimeException $e) {
+            Vue::retour(self::ADRESSE . '#reglage', 'Le mot de passe ne peut pas être chiffré : la clé de l\'application (APP_KEY) doit faire 64 caractères hexadécimaux.', 'erreur');
+        }
+        if (!$r['ok']) {
+            Vue::garder('reglages', ['valeurs' => $r['valeurs'], 'erreurs' => $r['erreurs']]);
+            // Sans ancre : le premier champ en erreur prend le focus (autofocus, ignoré quand l'adresse vise une ancre).
+            throw HttpException::redirect(self::ADRESSE);
+        }
+        Journal::ecrire((int) $m['id'], 'emails.reglages', 'reglage');
+        Alertes::oublier();
+        Vue::retour(self::ADRESSE . '#reglage', 'Réglages d\'envoi enregistrés. Teste la connexion, puis envoie-toi un essai.');
+    }
+
+    /** POST /admin/e-mails/reglages/effacer/ : les variables du .env reprennent la main. */
+    public static function effacerReglages(): void
+    {
+        $m = Garde::action();
+        $ok = ReglagesEnvoi::effacer();
+        Journal::ecrire((int) $m['id'], 'emails.reglages-effaces', 'reglage', null, $ok, $ok ? null : 'rien à effacer');
+        Alertes::oublier();
+        Vue::retour(self::ADRESSE . '#reglage', $ok ? 'Réglages effacés : les variables du site reprennent la main.' : 'Aucun réglage enregistré.', $ok ? 'succes' : 'erreur');
     }
 
     /** POST /admin/e-mails/tester/ : connexion et authentification, sans rien envoyer. */
@@ -61,17 +98,26 @@ final class EmailsController
         if (FormGuard::rateLimited('admin-test-envoi', 5, 1)) {
             Vue::retour(self::ADRESSE, 'Beaucoup d\'essais : attends une minute.', 'erreur');
         }
-        $config = Mailer::config();
+        // Réglages saisis dans l'administration d'abord (ce qu'on vient d'enregistrer), sinon ce qui sert à envoyer.
+        if (ReglagesEnvoi::motDePasseIllisible()) {
+            Vue::retour(self::ADRESSE . '#reglage', 'Le mot de passe enregistré ne se lit plus (clé de l\'application changée) : saisis-le de nouveau.', 'erreur');
+        }
+        $saisis = ReglagesEnvoi::config();
+        $config = $saisis ?? Mailer::config();
         if ($config === null) {
             Journal::ecrire((int) $m['id'], 'emails.test', null, null, false, 'aucun serveur réglé');
             Vue::retour(self::ADRESSE, 'Rien à tester : aucun serveur d\'envoi réglé.', 'erreur');
         }
         $cause = Mailer::check($config);
         Journal::ecrire((int) $m['id'], 'emails.test', null, null, $cause === null, $cause);
-        if ($cause !== null) {
-            Vue::retour(self::ADRESSE, 'Connexion refusée. ' . Masque::texte($cause), 'erreur');
+        if ($saisis !== null) {
+            ReglagesEnvoi::noterTest($cause === null);
         }
-        Vue::retour(self::ADRESSE, Mailer::mode() === 'capteur' ? 'Connexion réussie : le capteur répond.' : 'Connexion réussie : le serveur accepte l\'identifiant et le mot de passe.');
+        $quoi = $saisis !== null ? ' (réglages de l\'administration' . (is_local() ? ', qui ne servent pas à envoyer en développement' : '') . ')' : '';
+        if ($cause !== null) {
+            Vue::retour(self::ADRESSE . ($saisis !== null ? '#reglage' : ''), 'Connexion refusée' . $quoi . '. ' . Masque::texte($cause), 'erreur');
+        }
+        Vue::retour(self::ADRESSE . ($saisis !== null ? '#reglage' : ''), $saisis === null && Mailer::mode() === 'capteur' ? 'Connexion réussie : le capteur répond.' : 'Connexion réussie' . $quoi . ' : le serveur accepte l\'identifiant et le mot de passe.');
     }
 
     /** POST /admin/e-mails/essai/ : un e-mail vers l'adresse du compte administrateur, une fois par minute au plus. */

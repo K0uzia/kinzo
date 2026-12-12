@@ -33,6 +33,8 @@ final class Journal
         'emails.relance' => 'E-mail relancé',
         'emails.retrait' => 'E-mail retiré',
         'emails.plafond' => 'Plafond d\'envoi changé',
+        'emails.reglages' => 'Réglages d\'envoi enregistrés',
+        'emails.reglages-effaces' => 'Réglages d\'envoi effacés',
         'emails.resume' => 'Résumé des alertes envoyé',
         'membres.recherche' => 'Compte cherché par adresse',
         'membres.confirmation' => 'Lien de confirmation renvoyé',

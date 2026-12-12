@@ -12,14 +12,15 @@ Tranché :
 
 1. **Hostinger, hébergement web** (offre d'Alexandre, Premium ou Business : accès SSH compris, « Premium Web or greater », documentation d'Hostinger relue le 12 décembre 2026). Serveur LiteSpeed qui lit `public/.htaccess`.
 2. **Cloudflare devant le site** : DNS de `kouzia.com` chez Cloudflare, enregistrement `kinzo` proxifié. Kinzo lit l'IP du visiteur seulement d'une connexion venue d'une adresse de Cloudflare (`TRUSTED_PROXIES=cloudflare`, § 2).
+3. **Envoi des e-mails réglé dans l'administration** (décision du 12 décembre 2026) : serveur, port, sécurité, identifiant, mot de passe et expéditeur se saisissent dans `/admin/e-mails/`, carte « Réglages d'envoi », après la première connexion (§ 4, étape 6). Le mot de passe y est chiffré par une sous-clé d'`APP_KEY`, jamais réaffiché. Les variables `SMTP_*` du `.env` ne servent plus que de repli tant que rien n'est saisi.
+4. **Aucune copie des sauvegardes hors d'Hostinger** (décision du 12 décembre 2026) : sauvegarde chiffrée de Kinzo et sauvegardes automatiques d'Hostinger (§ 7). Risque dit : tout est chez un seul prestataire.
 3. **SQLite** (`data/kinzo.sqlite`), repli MySQL prévu par le socle si la charge l'exige.
 
 À trancher par Alexandre avant la mise en ligne (rien n'est codé pour l'un ou l'autre) :
 
 1. **Indexation au départ.** Sans le hub, plus rien ne coupe l'indexation : `robots.txt` et `sitemap.xml` de Kinzo sont servis dès la première publication (accueil public et pages légales indexables, le reste en `noindex`). La garder fermée pendant le mois d'usage seul demande une décision (et un petit ajout).
-2. **Messagerie.** Il n'y a plus de capteur d'e-mails : sans `SMTP_*`, aucun e-mail ne part (mode « aucun » de l'administration), donc aucune confirmation d'inscription. L'envoi réel par `kinzo@kouzia.com` est à ouvrir dès la première mise en ligne (§ 4, étape 6).
-3. **Copie des sauvegardes hors du serveur** (§ 7).
-4. **Centre de données** choisi chez Hostinger pour le site (Union européenne attendu ; à écrire dans la politique de confidentialité s'il est hors de l'Union).
+2. **Messagerie.** Il n'y a plus de capteur d'e-mails : tant que les réglages d'envoi ne sont pas saisis dans l'administration (ni `SMTP_*` dans le `.env`), aucun e-mail ne part (mode « aucun »), donc aucune confirmation d'inscription. Le premier compte est donc confirmé en ligne de commande (§ 4, étape 6), puis l'envoi réel par `kinzo@kouzia.com` est réglé tout de suite dans `/admin/e-mails/`.
+3. **Centre de données** choisi chez Hostinger pour le site (Union européenne attendu ; à écrire dans la politique de confidentialité s'il est hors de l'Union).
 
 ## 2. Variables d'environnement
 
@@ -34,12 +35,12 @@ Toutes vont dans **un seul fichier `.env`, hors de la racine web** (`~/domains/k
 | `TRUSTED_PROXIES` | mandataires de confiance : `cloudflare` (plages officielles de `config/cloudflare.php`, relevées le 12 décembre 2026), et, ou, des IP ou plages CIDR séparées par des virgules | oui | valeur fixe `cloudflare` |
 | `TMDB_API_READ` | jeton de lecture (v4) de l'API de TMDB | oui (ou `TMDB_API_KEY`) | compte TMDB, Paramètres, API |
 | `TMDB_API_KEY` | clé v3 de TMDB, seulement sans jeton v4 | non | même page |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` (ancien nom `SMTP_PASSWORD` accepté) | envoi réel, mêmes noms que l'ERP Kouzia (`SMTP_SECURE=true` : SSL, port 465 ; `false` : STARTTLS obligatoire, port 587) | oui (§ 1, point 2) | messagerie de kouzia.com : mot de passe de la boîte `kinzo@kouzia.com`, pas celui d'un panneau |
-| `SMTP_FROM` (ancien nom `MAIL_FROM`), `MAIL_FROM_NAME` | expéditeur | non (`kinzo@kouzia.com`, « Kinzo ») | rien |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` (ancien nom `SMTP_PASSWORD` accepté) | repli de l'envoi réel tant que rien n'est saisi dans l'administration, mêmes noms que l'ERP Kouzia (`SMTP_SECURE=true` : SSL, port 465 ; `false` : STARTTLS obligatoire, port 587) | **non** : l'envoi se règle dans `/admin/e-mails/` (§ 4, étape 6) | ne pas saisir ; les réglages de l'administration passent devant |
+| `SMTP_FROM` (ancien nom `MAIL_FROM`), `MAIL_FROM_NAME` | expéditeur par défaut (proposé dans le formulaire de l'administration) | non (`kinzo@kouzia.com`, « Kinzo ») | rien |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | notifications de nouveaux épisodes ; sans elles, notifications coupées, le reste marche | oui pour les notifications | `make vapid` dans le dossier du paquet (étape 2 : il n'a pas de `.env`) ; affichées une fois ; ne plus les changer |
 | `IMAGES_DIR`, `DB_DSN`, `DB_USER`, `DB_PASSWORD` | autre dossier d'affiches, autre base | non | ne pas saisir |
-| `MAIL_CATCHER` | capteur d'e-mails (développement et recette) | non | **ne pas saisir** en ligne : il primerait sur le SMTP |
-| `BACKUP_REMOTE` | copie des sauvegardes par une commande (rclone, scp) | non | seulement si la solution retenue au § 7 l'utilise |
+| `MAIL_CATCHER` | capteur d'e-mails (développement et recette) | non | **ne pas saisir** en ligne : il primerait sur les réglages d'envoi |
+| `BACKUP_REMOTE` | copie des sauvegardes par une commande (rclone, scp) | non | **ne pas saisir** : aucune copie hors d'Hostinger (§ 7) |
 | `ADMIN_CODE` | développement seulement (serveur intégré de PHP) | non | **ne jamais saisir** : en ligne, le second facteur et le code d'accès de l'administration restent exigés quoi qu'il arrive |
 
 Format : une ligne `NOM=valeur` par variable ; une valeur qui contient une espace ou un `#` se met entre guillemets doubles. Variables internes aux scripts, jamais à saisir : `APP_DEV_RELAUNCHED`, `KINZO_VAPID_RELANCE`.
@@ -159,12 +160,14 @@ chmod 600 .env && ls -l .env     # -rw------- : lisible du seul compte
 
 ```bash
 cd ~/domains/kouzia.com/kinzo-app/current
-php scripts/migrate.php          # « N migration(s) appliquée(s) ; base à jour (N au total). », N = fichiers de migrations/ (28 le 12/12/2026)
+php scripts/migrate.php          # « N migration(s) appliquée(s) ; base à jour (N au total). », N = fichiers de migrations/ (29 le 12/12/2026, avec 610_reglages_envoi.sql)
 ```
 
-Puis s'inscrire sur `https://kinzo.kouzia.com/compte/inscription/` (après le § 6, Cloudflare), ouvrir l'e-mail de confirmation, et poser le rôle d'administrateur : `php scripts/admin.php <pseudo>` (code 0). Ouvrir `/admin/` : enrôlement du second facteur (application d'authentification, 10 codes de secours rangés dans le gestionnaire de mots de passe).
+Puis s'inscrire sur `https://kinzo.kouzia.com/compte/inscription/` (après le § 6, Cloudflare). Aucun e-mail ne part encore : confirmer le compte et poser le rôle d'administrateur en une commande, `php scripts/admin.php <pseudo> --confirmer` (« Compte confirmé en ligne de commande », code 0). Se connecter, ouvrir `/admin/` : enrôlement du second facteur (application d'authentification, 10 codes de secours rangés dans le gestionnaire de mots de passe).
 
-**Vérifier** : le lien de l'e-mail commence par `https://kinzo.kouzia.com/compte/confirmer?jeton=` ; `/admin/systeme/`, bloc Messagerie : mode SMTP.
+Ensuite, **régler l'envoi** dans `/admin/e-mails/`, carte « Réglages d'envoi » (valeurs de la messagerie d'Hostinger, à confirmer dans hPanel, Emails, Configuration) : serveur `smtp.hostinger.com`, port `465`, sécurité SSL, identifiant `kinzo@kouzia.com`, mot de passe de cette boîte (copié du gestionnaire de mots de passe, jamais dans le chat), adresse de l'expéditeur `kinzo@kouzia.com`, nom « Kinzo » ; « Enregistrer », puis « Tester la connexion » (cause du refus en clair s'il échoue : port fermé, identifiant refusé…), puis « M'envoyer un essai ». L'e-mail de confirmation de l'inscription, resté en file, peut être retiré (« Retirer ») : le compte est déjà confirmé.
+
+**Vérifier** : « Connexion réussie » et l'essai reçu dans la boîte du compte administrateur ; bandeau de `/admin/e-mails/` : mode SMTP, « Les e-mails partent avec les réglages ci-dessous » ; une inscription de test reçoit son lien, qui commence par `https://kinzo.kouzia.com/compte/confirmer?jeton=`.
 
 ### Étape 7. Alexandre : tâche planifiée (hPanel, Avancé, Tâches Cron)
 
@@ -213,8 +216,8 @@ ls -1t releases | tail -n +6 | while read -r v; do rm -r "releases/$v"; done   #
 
 - Sauvegarde chiffrée de Kinzo (`modules/sauvegarde-chiffree`) : copie cohérente par `VACUUM INTO`, gzip, chiffrement authentifié libsodium ; une par jour au premier passage de la tâche après 3 h (heure de Paris), gardées 30 jours, vérifiées chaque semaine. Emplacement : `kinzo-app/shared/data/sauvegardes/` (700, fichiers 600, hors web). Clé : `.env` et gestionnaire de mots de passe.
 - Sauvegardes d'Hostinger (Fichiers, Sauvegardes de hPanel) : fichiers du compte, rythme et durée selon l'offre ; elles restent chez Hostinger.
-- **Copie hors du serveur : à décider** (§ 1). Les fichiers sont chiffrés : n'importe quel stockage convient, sans la clé ils sont illisibles. Options, sans rien de réglé :
-  1. *Tirée depuis une machine d'Alexandre* (serveur de la maison, Proxmox) : chaque jour après 3 h 30, `rsync -a -e "ssh -p <port>" <utilisateur>@<hôte>:domains/kouzia.com/kinzo-app/shared/data/sauvegardes/ /sauvegardes/kinzo/`, avec une clé SSH réservée à cela. Rien à coder ; le serveur d'Hostinger ne détient aucun accès au stockage de secours.
+- **Aucune copie hors d'Hostinger** (décision du 12 décembre 2026). Risque dit et accepté : un incident chez Hostinger (compte, centre de données) toucherait à la fois le site et ses sauvegardes. Pour y revenir un jour, les fichiers sont chiffrés (n'importe quel stockage convient) ; options étudiées, rien de réglé ni de codé :
+  1. *Tirée depuis une machine d'Alexandre* : chaque jour après 3 h 30, `rsync -a -e "ssh -p <port>" <utilisateur>@<hôte>:domains/kouzia.com/kinzo-app/shared/data/sauvegardes/ /sauvegardes/kinzo/`, avec une clé SSH réservée à cela. Rien à coder ; le serveur d'Hostinger ne détient aucun accès au stockage de secours.
   2. *Poussée par Kinzo* (`BACKUP_REMOTE`, commande `copier`) : demande `proc_open` (souvent coupé sur un hébergement mutualisé, à vérifier) et un outil (rclone, scp) installé dans le compte, avec un accès en écriture au stockage distant gardé sur le serveur.
   3. *Téléchargement à la main* (Gestionnaire de fichiers) : sans outil, mais dépend d'un geste régulier.
 - **Restaurer** (SSH) : `php scripts/sauvegarde.php liste`, puis `restaurer <nom> --oui` (vérification, sauvegarde de sécurité de la base actuelle, puis remplacement) ; `php scripts/migrate.php` si la sauvegarde est plus ancienne que le code.
@@ -286,11 +289,11 @@ Puis à la main (Alexandre) :
 | 526 chez Cloudflare | certificat d'origine absent ou expiré | étape 3, point 5 |
 | Toutes les IP retenues commencent comme celles de Cloudflare | `TRUSTED_PROXIES` absent du `.env` | § 2, puis § 9 point 1 |
 | « Extension PHP manquante » | extension non cochée dans hPanel | étape 3, point 3 |
-| Pas d'e-mail | `SMTP_*` absent ou sortie SMTP refusée | `/admin/e-mails/` (cause du refus), puis messagerie de kouzia.com |
+| Pas d'e-mail | réglages d'envoi absents, mot de passe illisible (`APP_KEY` changée) ou sortie SMTP refusée | `/admin/e-mails/` : « Tester la connexion » (cause du refus), réglages saisis de nouveau, puis messagerie de kouzia.com |
 | Formulaire refusé en 403 | route POST nouvelle, absente du `.htaccess` | `tests/HtaccessTest.php` le signale avant la livraison |
 
 ## 12. Ce qui manque encore
 
-Côté Alexandre, dans l'ordre : décisions du § 1, étape 3 (hPanel), § 6 (Cloudflare), étape 1 (clés), étape 4 (paquet), étape 5 (`.env`), étape 6 (base, compte, administration), étape 7 (tâche), § 7 (copie hors du serveur), § 9 (vérifications), puis Search Console et Bing Webmaster Tools (propriété vérifiée par DNS, sitemap envoyé).
+Côté Alexandre, dans l'ordre : décisions du § 1, étape 3 (hPanel), § 6 (Cloudflare), étape 1 (clés), étape 4 (paquet), étape 5 (`.env`), étape 6 (base, compte, administration, réglages d'envoi), étape 7 (tâche), § 9 (vérifications), puis Search Console et Bing Webmaster Tools (propriété vérifiée par DNS, sitemap envoyé).
 
 Côté code : P2, `APP_KEY` n'est pas contrôlée à la lecture (rule `lecons-securite` : `^[0-9a-fA-F]{64}$`) ; la clé produite à l'étape 1 a la bonne forme.

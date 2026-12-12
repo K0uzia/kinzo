@@ -2399,6 +2399,14 @@ a { color: var(--color-accent); }
 .kza-decision > summary { min-width: 0; max-width: 100%; }
 .adm-carte__entete { flex-wrap: wrap; }
 .adm-carte__titre,
-.adm .btn,
 .adm-champ__libelle,
 .adm-champ__aide { min-width: 0; overflow-wrap: anywhere; }
+/* Réglages d'envoi : champs alignés par le haut (aides de longueurs différentes). */
+.kza-champs-haut { align-items: start; margin-bottom: 0; }
+#reglage .adm-cases { margin-bottom: 0; }
+.adm-entete-page__textes { flex: 1 1 24rem; }
+/* Boutons et valeurs des tableaux : coupés entre les mots seulement (une colonne d'actions étroite les découperait
+   lettre par lettre) ; un tableau trop large défile dans son cadre. */
+.adm .btn { min-width: 0; overflow-wrap: break-word; }
+.adm-tableau .adm-mono,
+.adm-col-actions .btn { overflow-wrap: normal; white-space: nowrap; }

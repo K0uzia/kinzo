@@ -5,7 +5,8 @@ declare(strict_types=1);
 /*
  * Tableau de bord d'administration (décision du 2026-12-11, docs/maquettes/admin/README.md). Inclus par config/app.php :
  *   'admin' => require __DIR__ . '/admin.php',
- * Lu par config('admin.cle'). Aucun secret ici : le mot de passe SMTP reste dans les variables du site (SMTP_PASS).
+ * Lu par config('admin.cle'). Aucun secret ici : le mot de passe SMTP se saisit dans /admin/e-mails/ et se garde chiffré
+ * en base (App\Admin\ReglagesEnvoi, décision du 2026-12-12), les variables SMTP_* du .env en repli.
  */
 return [
     // Préfixe des pages (déjà dans security.private_prefixes : noindex, no-store).

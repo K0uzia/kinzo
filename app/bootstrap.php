@@ -52,3 +52,7 @@ if (!is_local() && PHP_SAPI !== 'cli') {
         abort(500);
     });
 }
+
+// Réglages d'envoi saisis dans l'administration (décision du 2026-12-12) : après le capteur, avant les variables du .env ;
+// jamais en développement (App\Admin\ReglagesEnvoi::fournisseur).
+App\Core\Mailer::$configProvider = [App\Admin\ReglagesEnvoi::class, 'fournisseur'];

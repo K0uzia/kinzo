@@ -43,6 +43,8 @@ return static function (Router $router): void {
         '/admin/e-mails/relancer/' => [E::class, 'relancer'],
         '/admin/e-mails/retirer/' => [E::class, 'retirer'],
         '/admin/e-mails/plafond/' => [E::class, 'plafond'],
+        '/admin/e-mails/reglages/' => [E::class, 'reglages'],
+        '/admin/e-mails/reglages/effacer/' => [E::class, 'effacerReglages'],
         '/admin/systeme/dns/' => [T::class, 'dns'],
         '/admin/membres/' => [M::class, 'chercher'],
     ];

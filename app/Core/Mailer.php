@@ -12,17 +12,21 @@ namespace App\Core;
  * Réglages, par ordre de priorité :
  *   1. MAIL_CATCHER=127.0.0.1:1025 (.env) : capteur local (Mailpit ou équivalent), en clair, adresse de bouclage seulement ;
  *      il prime pour qu'une préproduction n'envoie jamais de vrai e-mail ;
- *   2. Mailer::$configProvider : réglages lus ailleurs (back-office, base), mot de passe chiffré par Mailer::seal() ;
+ *   2. Mailer::$configProvider : réglages saisis dans l'administration (App\Admin\ReglagesEnvoi, branché dans
+ *      app/bootstrap.php, jamais en développement), mot de passe chiffré par Mailer::seal() ;
  *   3. .env, mêmes noms que l'ERP Kouzia (apps/api/src/lib/email/smtp.ts) : SMTP_HOST, SMTP_PORT, SMTP_SECURE (« true » :
  *      SSL implicite, « false » : STARTTLS obligatoire ; absent : SSL sur le port 465, STARTTLS ailleurs), SMTP_USER,
  *      SMTP_PASS, SMTP_FROM ; noms d'avant gardés en repli (SMTP_PASSWORD, MAIL_FROM), MAIL_FROM_NAME pour le nom affiché.
- *      Port par défaut : 465, ou 587 avec SMTP_SECURE=false. Le mot de passe ne se règle jamais depuis une page.
+ *      Port par défaut : 465, ou 587 avec SMTP_SECURE=false ; repli tant que rien n'est saisi dans l'administration.
  * En local sans réglage, le message est écrit dans data/mail.log au lieu d'être envoyé.
  */
 final class Mailer
 {
     /** Cause du dernier échec, en clair (journal, tableau de bord). */
     public static ?string $lastError = null;
+
+    /** Origine des réglages lus par le dernier config() : « capteur », « administration », « variables », ou null. */
+    public static ?string $source = null;
 
     /** Identifiant (sans chevrons) du dernier message composé. */
     public static string $lastMessageId = '';
@@ -39,11 +43,19 @@ final class Mailer
     /** @return array{host: string, port: int, user: string, password: string, from: string, from_name: string, plain?: true}|null */
     public static function config(): ?array
     {
+        self::$source = null;
         $catcher = self::catcher();
         if ($catcher !== null) {
+            self::$source = 'capteur';
             return $catcher;
         }
-        $cfg = self::$configProvider !== null ? (self::$configProvider)() : null;
+        try {
+            $cfg = self::$configProvider !== null ? (self::$configProvider)() : null;
+        } catch (\Throwable $e) {
+            error_log('E-mail : réglages d\'envoi illisibles (' . $e->getMessage() . ') ; variables du .env en repli.');
+            $cfg = null;
+        }
+        $source = $cfg !== null ? 'administration' : 'variables';
         if ($cfg === null && ($_ENV['SMTP_HOST'] ?? '') !== '' && ($_ENV['SMTP_USER'] ?? '') !== '') {
             $secure = self::secureEnv();
             $cfg = [
@@ -56,6 +68,7 @@ final class Mailer
         if ($cfg === null || $cfg['host'] === '' || $cfg['user'] === '' || $cfg['password'] === '') {
             return null;
         }
+        self::$source = $source;
         return $cfg + ['from' => self::defaultFrom($cfg['user']), 'from_name' => self::defaultName()];
     }
 
@@ -86,7 +99,8 @@ final class Mailer
     /**
      * Réglages affichables (jamais le mot de passe) : serveur, port, chiffrement, expéditeur, identifiant tel quel (à
      * masquer par l'appelant), mot de passe présent ou non.
-     * @return array{mode: string, hote: ?string, port: ?int, chiffrement: ?string, expediteur: string, identifiant: ?string, mot_de_passe: bool}
+     * Source : « capteur », « administration » (réglages saisis), « variables » (.env) ou null.
+     * @return array{mode: string, source: ?string, hote: ?string, port: ?int, chiffrement: ?string, expediteur: string, identifiant: ?string, mot_de_passe: bool}
      */
     public static function resume(): array
     {
@@ -94,6 +108,7 @@ final class Mailer
         $c = in_array($mode, ['capteur', 'smtp'], true) ? self::config() : null;
         return [
             'mode' => $mode,
+            'source' => $c !== null ? self::$source : null,
             'hote' => $c['host'] ?? null,
             'port' => isset($c['port']) ? (int) $c['port'] : null,
             'chiffrement' => $c === null ? null : (!empty($c['plain']) ? 'aucun (bouclage local)' : (self::ssl($c) ? 'SSL dès la connexion' : 'STARTTLS obligatoire')),
@@ -271,7 +286,7 @@ final class Mailer
             preg_match('/55[034].*MAIL FROM/', $error) === 1 => 'Le serveur refuse cet expéditeur : l\'adresse d\'envoi doit être la boîte elle-même, ou un alias autorisé de cette boîte.',
             str_starts_with($error, 'connexion impossible') => 'Port fermé ou serveur injoignable : rien ne répond sur le port' . $surPort . '. Vérifie l\'adresse, le port et le pare-feu du serveur (sortie vers ce port).',
             str_starts_with($error, 'délai dépassé') => 'Le serveur ne répond plus (délai dépassé) : réessaie plus tard, ou vérifie le port' . $surPort . '.',
-            str_starts_with($error, 'STARTTLS') => 'Le serveur ne propose pas de connexion chiffrée sur ce port : essaie le port 465 avec SMTP_SECURE=true.',
+            str_starts_with($error, 'STARTTLS') => 'Le serveur ne propose pas de connexion chiffrée sur ce port : essaie le port 465 en SSL (SMTP_SECURE=true dans les variables du site).',
             $error === 'serveur d\'envoi non réglé' => 'Aucun serveur d\'envoi réglé.',
             default => 'Connexion refusée (' . $error . ').',
         };
@@ -289,22 +304,34 @@ final class Mailer
 
     // ---------------------------------------------------------------- mot de passe chiffré au repos
 
-    /** Mot de passe SMTP chiffré (AES-256-GCM, sous-clé de l'application) avant enregistrement en base, préfixe « o1: ». */
+    /**
+     * Mot de passe SMTP chiffré avant enregistrement en base : XChaCha20-Poly1305 (libsodium, comme le secret du second
+     * facteur et les sauvegardes) sous la sous-clé HKDF « smtp » d'APP_KEY (une clé, un usage), préfixe « x1: ». Adapté de
+     * la brique (AES-256-GCM par openssl, préfixe « o1: », encore lu par reveal()) : libsodium est toujours présente.
+     */
     public static function seal(string $password): string
     {
-        $iv = random_bytes(12);
-        $tag = '';
-        $cipher = openssl_encrypt($password, 'aes-256-gcm', Key::derive('smtp'), OPENSSL_RAW_DATA, $iv, $tag);
-        if ($cipher === false) {
-            throw new \RuntimeException('Chiffrement indisponible (extension openssl).');
-        }
-        return 'o1:' . base64_encode($iv . $tag . $cipher);
+        $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+        return 'x1:' . base64_encode($nonce . sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($password, 'smtp', $nonce, Key::hkdf('smtp')));
     }
 
     /** Mot de passe en clair, chaîne vide si illisible (autre clé, valeur altérée) : traité comme absent, à saisir de nouveau. */
     public static function reveal(string $sealed): string
     {
-        if (!str_starts_with($sealed, 'o1:')) {
+        if (str_starts_with($sealed, 'x1:')) {
+            $brut = base64_decode(substr($sealed, 3), true);
+            $n = SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+            if ($brut === false || strlen($brut) <= $n) {
+                return '';
+            }
+            try {
+                $clair = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(substr($brut, $n), 'smtp', substr($brut, 0, $n), Key::hkdf('smtp'));
+            } catch (\Throwable) {
+                return '';
+            }
+            return is_string($clair) ? $clair : '';
+        }
+        if (!str_starts_with($sealed, 'o1:') || !function_exists('openssl_decrypt')) {
             return '';
         }
         $raw = base64_decode(substr($sealed, 3), true);
