@@ -16,6 +16,7 @@ $_ENV['APP_ENV'] = 'local';
 $_ENV['APP_KEY'] = str_repeat('cd', 32); // clé de test, jamais une vraie clé
 $_ENV['APP_URL'] = 'https://site.exemple';
 $_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['IMAGES_DIR'] = $base . '-images'; // images du test (marque de panne de TMDB comprise), jamais data/images
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Csrf;

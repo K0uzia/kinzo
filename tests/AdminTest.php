@@ -19,6 +19,7 @@ $_ENV['APP_ENV'] = 'local';
 $_ENV['APP_KEY'] = str_repeat('c3', 32); // clé de test, jamais une vraie clé
 $_ENV['APP_URL'] = 'https://site.exemple';
 $_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['IMAGES_DIR'] = $base . '-images'; // images du test (marque de panne de TMDB comprise), jamais data/images
 $_ENV['TMDB_API_READ'] = '';
 $_ENV['TMDB_API_KEY'] = '';
 foreach (['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'SMTP_PASSWORD', 'SMTP_FROM', 'MAIL_FROM', 'MAIL_CATCHER', 'BACKUP_KEY'] as $v) {

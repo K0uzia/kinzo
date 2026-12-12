@@ -15,6 +15,7 @@ $_ENV['APP_ENV'] = 'local';
 $_ENV['APP_KEY'] = str_repeat('ef', 32); // clé de test, jamais une vraie clé
 $_ENV['APP_URL'] = 'https://site.exemple';
 $_ENV['DB_DSN'] = 'sqlite:' . $base;
+$_ENV['IMAGES_DIR'] = $base . '-images'; // images du test (marque de panne de TMDB comprise), jamais data/images
 $_ENV['TMDB_API_READ'] = '';
 $_ENV['TMDB_API_KEY'] = '';
 require dirname(__DIR__) . '/app/bootstrap.php';
