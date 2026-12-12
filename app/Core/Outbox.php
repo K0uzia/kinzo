@@ -182,6 +182,16 @@ final class Outbox
         return $pris ? 'ok' : 'deja';
     }
 
+    /** Messages abandonnés qu'une relance peut encore faire partir (jamais relancés, lien encore valable). */
+    public static function relancables(): int
+    {
+        $n = 0;
+        foreach (Db::run('SELECT lien_jeton FROM outbox WHERE failed_at IS NOT NULL AND relance_le IS NULL LIMIT 200')->fetchAll(\PDO::FETCH_COLUMN) as $jeton) {
+            $n += self::lienValable($jeton !== null ? (string) $jeton : null) ? 1 : 0;
+        }
+        return $n;
+    }
+
     /** Lien du message encore valable : aucun lien, ou jeton présent, inutilisé et pas expiré (membre_jetons). */
     public static function lienValable(?string $empreinte): bool
     {

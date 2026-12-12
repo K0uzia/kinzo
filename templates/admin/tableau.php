@@ -56,7 +56,7 @@ $tuiles = [
     ['E-mails', '/admin/e-mails/', 'emails', Tuiles::emails()],
     ['Notifications', '/admin/systeme/#notifications', 'cloche', Tuiles::notifications($notifications)],
 ];
-$icones = ['acces' => 'securite', 'securite' => 'securite', 'emails' => 'envoi', 'membres' => 'cle', 'moderation' => 'masquer'];
+$icones = ['acces' => 'securite', 'securite' => 'securite', 'emails' => 'envoi', 'membres' => 'cle', 'systeme' => 'systeme', 'moderation' => 'masquer'];
 $objets = ['message' => 'message', 'compte' => 'compte', 'reglage' => 'réglage', 'liste' => 'liste', 'defi' => 'défi', 'avis' => 'avis'];
 ?>
         <header class="adm-entete-page">
@@ -110,8 +110,8 @@ $objets = ['message' => 'message', 'compte' => 'compte', 'reglage' => 'réglage'
           <ul class="kza-tuiles">
 <?php foreach ($tuiles as [$nom, $href, $icone, $t]): ?>
             <li class="kza-tuile kza-tuile--<?= e($t['ton']) ?>">
-              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><?= $ico($icone) ?></span><?= Icones::pastille($t['ton'], $t['etat']) ?></div>
-              <h3 class="kza-tuile__nom"><a href="<?= e($href) ?>"><?= e($nom) ?></a></h3>
+              <div class="kza-tuile__tete"><span class="kza-tuile__icone"><?= $ico($icone) ?></span><h3 class="kza-tuile__nom"><a href="<?= e($href) ?>"><?= e($nom) ?></a></h3></div>
+              <p class="kza-tuile__etat"><?= Icones::pastille($t['ton'], $t['etat']) ?></p>
               <p class="kza-tuile__valeur"><?= e($t['valeur']) ?></p>
               <p class="kza-tuile__phrase"><?= e($t['phrase']) ?></p>
             </li>

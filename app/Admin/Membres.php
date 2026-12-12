@@ -13,11 +13,14 @@ use App\Membre\MembreMails;
 use App\Membre\Profil;
 
 /**
- * Membres de l'administration (décision du 2026-12-11, question 10 de docs/maquettes/admin/README.md) : aider un membre
+ * Membres de l'administration (décisions du 2026-12-11 et du 2026-12-12) : la liste des comptes et l'aide à un membre
  * qui l'a demandé, sans jamais voir son contenu.
- * - Totaux seulement ; aucune liste de comptes, ni triable, ni exportable.
- * - Recherche d'un compte par pseudo exact ou par adresse entière et exacte (limite de débit sur l'adresse).
- * - Fiche : état du compte (dates au mois près, adresse masquée), jamais son journal, ses listes ni ses amis.
+ * - Liste (sections/admin-liste, sections/admin-adherents) : les plus récents d'abord, segments, tri en liste blanche,
+ *   pagination ; adresse toujours masquée ; aucun export.
+ * - Recherche par début de pseudo (adresse de page, le pseudo est public) ou par adresse entière et exacte (POST, limite
+ *   de débit, journal : une adresse n'entre jamais dans une adresse de page).
+ * - Fiche : état du compte (dates exactes d'inscription, de confirmation et de dernière connexion, adresse masquée),
+ *   jamais son journal, ses notes, ses listes ni ses amis.
  * - Actions : renvoyer le lien de confirmation, envoyer un lien de nouveau mot de passe (le membre choisit son mot de
  *   passe : l'administrateur n'en fixe jamais), supprimer un compte à la demande écrite du membre par le même chemin que
  *   sa propre suppression (MembreAuth::effacer). Liens par la file d'envoi (MembreMails : APP_URL, jamais l'en-tête Host),
@@ -54,6 +57,74 @@ final class Membres
         return $c;
     }
 
+    /** Segments de la liste : clé => libellé (moins de 7 : boutons visibles). */
+    public const SEGMENTS = ['tous' => 'Tous', 'confirmes' => 'Confirmés', 'attente' => 'En attente', 'avertis' => 'Avertis', 'bloques' => 'Bloqués'];
+
+    /** Colonnes triables (liste blanche) : clé => [colonne SQL, sens par défaut]. */
+    public const TRIS = ['inscrit' => ['cree_le', 'desc'], 'pseudo' => ['pseudo', 'asc'], 'confirme' => ['confirme_le', 'desc'], 'connexion' => ['derniere_connexion', 'desc']];
+
+    /** Début de pseudo cherché (« to », « @To ») ramené à sa forme de pseudo, sinon null. */
+    public static function prefixe(string $saisie): ?string
+    {
+        $p = strtolower(ltrim(trim($saisie), '@'));
+        return preg_match('/^[a-z0-9_]{1,20}$/', $p) === 1 ? $p : null;
+    }
+
+    /**
+     * Liste des comptes (sections/admin-liste) : segment, début de pseudo, tri de la liste blanche, page. Jamais l'adresse
+     * en clair (masquée ici), ni le contenu du membre. $q null : pas de recherche ; $q faux (saisie illisible) : aucun
+     * résultat.
+     * @return array{lignes: list<array{id: int, pseudo: string, adresse: string, inscrit: string, confirme: ?string, connexion: ?string, bloque: bool, averti: bool, admin: bool}>, total: int, comptes: array<string, int>, pages: int, page: int}
+     */
+    public static function lister(string $segment = 'tous', string|false|null $q = null, string $tri = 'inscrit', ?string $sens = null, int $page = 1, int $parPage = 25): array
+    {
+        $segment = isset(self::SEGMENTS[$segment]) ? $segment : 'tous';
+        $tri = isset(self::TRIS[$tri]) ? $tri : 'inscrit';
+        $sens = in_array($sens, ['asc', 'desc'], true) ? $sens : self::TRIS[$tri][1];
+        $parPage = max(1, min(100, $parPage));
+        $averti = Inactifs::actif();
+        $maintenant = now();
+        $conditions = [
+            'tous' => '1 = 1',
+            'confirmes' => 'confirme_le IS NOT NULL',
+            'attente' => 'confirme_le IS NULL',
+            'avertis' => $averti ? 'inactif_averti_le IS NOT NULL' : '1 = 0',
+            'bloques' => 'bloque_jusqua IS NOT NULL AND bloque_jusqua > ?',
+        ];
+        $base = '1 = 1';
+        $params = [];
+        if ($q === false) {
+            $base = '1 = 0';
+        } elseif ($q !== null) {
+            $base = "pseudo LIKE ? ESCAPE '!'";
+            $params[] = strtr($q, ['!' => '!!', '_' => '!_', '%' => '!%']) . '%';
+        }
+        $comptes = [];
+        foreach ($conditions as $cle => $sql) {
+            $comptes[$cle] = (int) Db::run("SELECT COUNT(*) FROM membres WHERE $base AND $sql", $cle === 'bloques' ? [...$params, $maintenant] : $params)->fetchColumn();
+        }
+        $total = $comptes[$segment];
+        $pages = max(1, (int) ceil($total / $parPage));
+        $page = max(1, min($page, $pages));
+        $colonne = self::TRIS[$tri][0];
+        $ordre = $colonne . ' ' . strtoupper($sens) . ($tri === 'pseudo' ? '' : ', id ' . strtoupper($sens));
+        $champs = 'id, pseudo, email, cree_le, confirme_le, derniere_connexion, bloque_jusqua, admin' . ($averti ? ', inactif_averti_le' : '');
+        $rows = Db::run("SELECT $champs FROM membres WHERE $base AND " . $conditions[$segment] . " ORDER BY $ordre LIMIT " . $parPage . ' OFFSET ' . (($page - 1) * $parPage),
+            $segment === 'bloques' ? [...$params, $maintenant] : $params)->fetchAll();
+        $lignes = array_map(static fn (array $m): array => [
+            'id' => (int) $m['id'],
+            'pseudo' => (string) $m['pseudo'],
+            'adresse' => Masque::email((string) $m['email']),
+            'inscrit' => (string) $m['cree_le'],
+            'confirme' => $m['confirme_le'] !== null ? (string) $m['confirme_le'] : null,
+            'connexion' => $m['derniere_connexion'] !== null ? (string) $m['derniere_connexion'] : null,
+            'bloque' => $m['bloque_jusqua'] !== null && (string) $m['bloque_jusqua'] > $maintenant,
+            'averti' => isset($m['inactif_averti_le']) && $m['inactif_averti_le'] !== null,
+            'admin' => (int) $m['admin'] === 1,
+        ], $rows);
+        return ['lignes' => $lignes, 'total' => $total, 'comptes' => $comptes, 'pages' => $pages, 'page' => $page];
+    }
+
     /**
      * Compte trouvé par pseudo exact (« tom » ou « @tom ») ou par adresse entière et exacte. Une adresse coûte un passage de
      * la limite de débit et une ligne au journal ; au-delà de la limite, null comme un compte absent, et $limite vrai.
@@ -87,7 +158,7 @@ final class Membres
 
     /**
      * Fiche d'un compte, sans son contenu : rien du journal, des listes, des amis ; adresse masquée.
-     * @return ?array{id: int, pseudo: string, avatar: string, adresse: string, inscrit: string, confirme: bool, connexion: ?string, bloque: ?string, averti: ?string, suppression: ?string, admin: bool}
+     * @return ?array{id: int, pseudo: string, avatar: string, adresse: string, inscrit: string, confirme: bool, confirmeLe: ?string, connexion: ?string, bloque: ?string, averti: ?string, suppression: ?string, admin: bool}
      */
     public static function fiche(string $pseudo): ?array
     {
@@ -107,6 +178,7 @@ final class Membres
             'adresse' => Masque::email((string) $m['email']),
             'inscrit' => (string) $m['cree_le'],
             'confirme' => $m['confirme_le'] !== null,
+            'confirmeLe' => $m['confirme_le'] !== null ? (string) $m['confirme_le'] : null,
             'connexion' => $m['derniere_connexion'] !== null ? (string) $m['derniere_connexion'] : null,
             'bloque' => $m['bloque_jusqua'] !== null && (string) $m['bloque_jusqua'] > now() ? (string) $m['bloque_jusqua'] : null,
             'averti' => $averti,

@@ -38,7 +38,7 @@ $commande = '<code class="adm-mono">php scripts/admin.php ' . e((string) $membre
           <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="t-facteur">Second facteur</h2></div>
           <div class="adm-carte__corps adm-pile">
 <?php if ($secret === null): ?>
-            <p class="adm-meta">Une application d'authentification (Aegis, 2FAS, Google Authenticator, l'app Mots de passe de l'iPhone…) donne un code à 6 chiffres qui change toutes les 30 secondes. Pour commencer, saisis de nouveau le mot de passe de ton compte.</p>
+            <p class="adm-meta">Il te faut une application d'authentification (Aegis, 2FAS…).</p>
             <form class="adm-pile kza-etroit" method="post" action="/admin/securite/enroler/" novalidate>
               <?= Csrf::field() ?>
               <div class="adm-champ">
@@ -125,7 +125,7 @@ $commande = '<code class="adm-mono">php scripts/admin.php ' . e((string) $membre
           <section class="adm-carte" aria-labelledby="t-secours">
             <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="t-secours">Codes de secours</h2></div>
             <div class="adm-carte__corps adm-pile">
-              <p class="adm-meta"><?= $etat['codes'] > 1 ? 'Il te reste ' . $etat['codes'] . ' codes de secours.' : ($etat['codes'] === 1 ? 'Il te reste un seul code de secours.' : 'Il ne te reste aucun code de secours.') ?><?= $etat['codes'] <= 3 ? ' Crée de nouveaux codes.' : '' ?> En créer de nouveaux rend les anciens inutilisables.</p>
+              <p class="adm-meta"><?= $etat['codes'] > 1 ? 'Il te reste ' . $etat['codes'] . ' codes de secours.' : ($etat['codes'] === 1 ? 'Il te reste un seul code de secours.' : 'Il ne te reste aucun code de secours.') ?><?= $etat['codes'] <= 3 ? ' Crée de nouveaux codes.' : '' ?></p>
               <div class="adm-rangee">
                 <button class="btn btn--neutre btn--petit admin-js-seul" type="button" data-confirmer="confirmer-codes"><?= $ico('cle') ?>Créer de nouveaux codes</button>
                 <form class="admin-sans-js" method="post" action="/admin/securite/codes/"><?= Csrf::field() ?><button class="btn btn--neutre btn--petit" type="submit"><?= $ico('cle') ?>Créer de nouveaux codes (les anciens ne marcheront plus)</button></form>
@@ -139,11 +139,11 @@ $commande = '<code class="adm-mono">php scripts/admin.php ' . e((string) $membre
                   <button class="btn" type="submit">Créer les codes</button>
                 </form>
               </dialog>
-              <p class="adm-meta">Téléphone perdu sans code de secours : sur le serveur (accès SSH de l'hébergement, dans le dossier du site), <?= $commande ?>, puis un nouvel enrôlement ici.</p>
+              <details class="adm-depliant"><summary><?= $ico('chevron') ?>Aide : téléphone perdu</summary><p class="adm-meta">En SSH, dans le dossier du site : <?= $commande ?>, puis un nouvel enrôlement ici.</p></details>
             </div>
           </section>
         </div>
 <?php endif ?>
 <?php if (!$etat['active']): ?>
-        <p class="kza-hors-carte">Téléphone perdu sans code de secours : sur le serveur (accès SSH de l'hébergement, dans le dossier du site), <?= $commande ?>.</p>
+        <details class="adm-depliant kza-hors-carte"><summary><?= $ico('chevron') ?>Aide : téléphone perdu</summary><p class="adm-meta">En SSH, dans le dossier du site : <?= $commande ?>.</p></details>
 <?php endif ?>

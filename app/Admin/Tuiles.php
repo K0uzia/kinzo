@@ -27,26 +27,31 @@ final class Tuiles
     public static function tache(?array $cron): array
     {
         if ($cron === null) {
-            return self::tuile('attention', 'Jamais passée', 'Aucun compte rendu sur ce serveur.');
+            return self::tuile('attention', 'Jamais passée', 'Aucun passage sur ce serveur.');
         }
         $taches = (array) $cron['taches'];
         $ok = count(array_filter($taches, static fn (array $t): bool => !empty($t['ok'])));
-        $age = time() - (int) strtotime((string) $cron['fin']);
-        $ton = $age > (int) config('admin.cron_alerte_minutes', 30) * 60 || $ok < count($taches) ? 'erreur' : 'succes';
         $duree = str_replace('.', ',', (string) round((float) $cron['duree'], 1));
-        return self::tuile($ton, ucfirst(Format::ilYa((string) $cron['fin'])), $ok . ' tâches sur ' . count($taches) . ' réussies, en ' . $duree . "\u{00A0}s.");
+        $phrase = $ok . ' tâches sur ' . count($taches) . ' réussies, en ' . $duree . "\u{00A0}s.";
+        $main = !empty($cron['a_la_main']) ? 'Lancée à la main ' . Format::ilYa((string) $cron['fin']) . ' : ' : '';
+        if (($cron['planifiee'] ?? null) === null) {
+            return self::tuile('attention', 'Jamais passée', $main . $phrase);
+        }
+        $age = time() - (int) strtotime((string) $cron['planifiee']);
+        $ton = $age > (int) config('admin.cron_alerte_minutes', 30) * 60 || $ok < count($taches) ? 'erreur' : 'succes';
+        return self::tuile($ton, ucfirst(Format::ilYa((string) $cron['planifiee'])), $main . $phrase);
     }
 
     /** @param array<string, mixed> $s état de AdminController::sauvegardes() @return array{ton: string, etat: string, valeur: string, phrase: string} */
     public static function sauvegardes(array $s): array
     {
         if (!$s['lisible']) {
-            return self::tuile('erreur', 'Illisible', 'L\'état des sauvegardes ne se lit pas (réglage de la base ou de la clé).');
+            return self::tuile('erreur', 'Illisible', 'Base ou clé de sauvegarde illisible.');
         }
         $d = $s['derniere'];
         $v = $s['verification'];
         if ($d === null) {
-            return self::tuile('erreur', 'Aucune', 'Aucune sauvegarde de la base pour l\'instant.');
+            return self::tuile('erreur', 'Aucune', 'Aucune sauvegarde de la base.');
         }
         $jours = (int) config('sauvegarde.alerte_sauvegarde_jours', 2);
         $jv = (int) config('sauvegarde.alerte_verification_jours', 8);
@@ -102,12 +107,12 @@ final class Tuiles
         }
         $appareils = (int) $n['appareils'] . ((int) $n['appareils'] > 1 ? ' appareils abonnés' : ' appareil abonné');
         if (!$n['cles']) {
-            return self::tuile('attention', 'Coupées', 'Clés d\'envoi absentes, ' . $appareils . '.', 'Coupées');
+            return self::tuile('attention', 'Coupées', 'Aucune clé d\'envoi, ' . $appareils . '.', 'Coupées');
         }
         if ((int) $n['echecs'] > 0) {
             return self::tuile('attention', (int) $n['echecs'] . ' en échec', ucfirst($appareils) . '.');
         }
-        return self::tuile('succes', ucfirst($appareils), 'Clés d\'envoi présentes, aucun envoi en échec.');
+        return self::tuile('succes', ucfirst($appareils), 'Aucun envoi en échec.');
     }
 
     /** @param array<string, mixed> $i Etat::imports() @return array{ton: string, etat: string, valeur: string, phrase: string} */
@@ -116,7 +121,7 @@ final class Tuiles
         if (!$i['lisible']) {
             return self::tuile('erreur', 'Illisible', 'Les imports ne se lisent pas dans la base.');
         }
-        $phrase = ((int) $i['bloques'] > 0 ? (int) $i['bloques'] . ' bloqué(s), repris au prochain passage' : 'Aucun import bloqué') . ', ' . (int) $i['arretes'] . ' arrêté(s) cette semaine.';
+        $phrase = ((int) $i['bloques'] > 0 ? (int) $i['bloques'] . ' bloqué(s)' : 'Aucun bloqué') . ', ' . (int) $i['arretes'] . ' arrêté(s) en 7 jours.';
         return self::tuile((int) $i['bloques'] > 0 ? 'attention' : 'succes', (int) $i['enCours'] . ' en cours', $phrase);
     }
 
@@ -132,22 +137,22 @@ final class Tuiles
     public static function messagerie(?array $dns): array
     {
         if ($dns === null) {
-            return self::tuile('neutre', 'SPF, DKIM, DMARC', 'Lus dans le DNS en lecture seule. Pas encore vérifiés.');
+            return self::tuile('neutre', 'SPF, DKIM, DMARC', 'Pas encore vérifiés.');
         }
         $etats = [$dns['spf'], $dns['dkim'], $dns['dmarc']];
         $ton = in_array('absent', $etats, true) ? 'erreur' : (in_array('a-verifier', $etats, true) ? 'attention' : 'succes');
-        return self::tuile($ton, 'SPF, DKIM, DMARC', 'Lus dans le DNS ' . Format::ilYa((string) $dns['date']) . ', en lecture seule.');
+        return self::tuile($ton, 'SPF, DKIM, DMARC', 'Lus dans le DNS ' . Format::ilYa((string) $dns['date']) . '.');
     }
 
     /** @param array<string, mixed> $c Request::diagnostic() @return array{ton: string, etat: string, valeur: string, phrase: string} */
     public static function connexion(array $c): array
     {
         if ($c['cloudflare'] && !$c['cloudflareDeclare']) {
-            return self::tuile('erreur', 'Cloudflare non déclaré', 'Les limites de débit comptent tous les visiteurs ensemble.');
+            return self::tuile('erreur', 'Cloudflare non déclaré', 'Tous les visiteurs ont l\'adresse de Cloudflare.');
         }
         if ($c['cloudflare']) {
             return self::tuile('succes', 'Derrière Cloudflare', 'Adresse du visiteur retenue : ' . Masque::ip((string) $c['ip']) . '.');
         }
-        return self::tuile('neutre', 'Connexion directe', 'Sans Cloudflare : normal en local, à vérifier une fois en ligne.', 'Direct');
+        return self::tuile('neutre', 'Connexion directe', 'Sans Cloudflare.', 'Direct');
     }
 }

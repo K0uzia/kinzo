@@ -121,7 +121,7 @@ $titre = str_contains((string) $title, 'Kinzo') ? (string) $title : $title . ' �
 <?php if (!$isolee): ?>
         <form class="adm-recherche" role="search" action="/admin/membres/" method="post">
           <?= Csrf::field() ?>
-          <label class="adm-masque" for="recherche-haut">Chercher un membre (pseudo ou adresse exacte)</label>
+          <label class="adm-masque" for="recherche-haut">Chercher un membre (début du pseudo ou adresse entière)</label>
           <?= $ico('loupe') ?>
           <input class="adm-saisie" id="recherche-haut" type="search" name="q" placeholder="Un membre" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="190" required data-adm-recherche aria-keyshortcuts="/">
           <kbd class="adm-touche" aria-hidden="true">/</kbd>

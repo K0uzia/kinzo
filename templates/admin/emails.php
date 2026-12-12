@@ -122,7 +122,6 @@ $onglets = ['tout' => ['Tout', count($attente) + $nA, true], 'attente' => ['En a
             </table>
           </div>
 <?php endif ?>
-          <div class="adm-carte__pied"><p class="adm-meta">Abandonné : après <?= Outbox::MAX_ATTEMPTS ?> essais, ou un refus définitif du serveur ; effacé <?= $jours ?> jours après. Le corps d'un e-mail n'est jamais montré (il contient des liens personnels). Un e-mail envoyé quitte la file : seuls les compteurs restent.</p></div>
         </section>
         <div class="kza-grille kza-grille--large-etroite">
 <?= View::capture('admin/reglages-envoi', ['resume' => $resume, 'reglages' => $reglages, 'illisible' => $illisible, 'saisie' => $saisieReglages, 'moi' => $moi]) ?>
@@ -132,7 +131,7 @@ $onglets = ['tout' => ['Tout', count($attente) + $nA, true], 'attente' => ['En a
               <?= Csrf::field() ?>
               <div class="adm-champ">
                 <label class="adm-champ__libelle" for="plafond">E-mails par heure au plus</label>
-                <span class="adm-champ__aide" id="plafond-aide">Au-delà, les e-mails attendent l'heure suivante (le récap de la semaine part pour tous les membres d'un coup). Entre <?= $min ?> et <?= $max ?>.</span>
+                <span class="adm-champ__aide" id="plafond-aide">Entre <?= $min ?> et <?= $max ?>.</span>
 <?php if ($erreurPlafond !== null): ?>
                 <span class="adm-champ__erreur" id="plafond-erreur"><?= $ico('erreur') ?><?= e($erreurPlafond['erreur']) ?></span>
 <?php endif ?>

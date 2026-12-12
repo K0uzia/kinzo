@@ -72,14 +72,13 @@ $af = static fn (string $nom): string => $premiere === $nom ? ' autofocus' : '';
 <?php endforeach ?>
                 </fieldset>
                 <div class="adm-grille-champs adm-grille-champs--2 kza-champs-haut">
-                  <?= $champ('identifiant', 'Identifiant', 'D\'ordinaire l\'adresse complète de la boîte d\'envoi.', '<input class="adm-saisie" id="env-identifiant" name="identifiant" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="190" required value="' . e($valeurs['identifiant']) . '"{{a}}' . $af('identifiant') . '>') ?>
-                  <?= $champ('mot_de_passe', 'Mot de passe', $reglages !== null && !$illisible ? 'Laisse vide pour garder celui enregistré. Jamais réaffiché.' : 'Celui de la boîte d\'envoi (pas celui du panneau de l\'hébergeur). Chiffré, jamais réaffiché.', '<input class="adm-saisie" id="env-mot_de_passe" name="mot_de_passe" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" maxlength="500" value=""{{a}}' . $af('mot_de_passe') . '>') ?>
-                  <?= $champ('expediteur', 'Adresse de l\'expéditeur', 'La boîte elle-même ou un alias autorisé de cette boîte.', '<input class="adm-saisie" id="env-expediteur" name="expediteur" type="email" autocomplete="off" spellcheck="false" maxlength="190" required value="' . e($valeurs['expediteur']) . '"{{a}}' . $af('expediteur') . '>') ?>
-                  <?= $champ('nom', 'Nom de l\'expéditeur', 'Affiché dans la boîte de réception.', '<input class="adm-saisie" id="env-nom" name="nom" type="text" autocomplete="off" maxlength="100" value="' . e($valeurs['nom']) . '"{{a}}' . $af('nom') . '>') ?>
+                  <?= $champ('identifiant', 'Identifiant', 'L\'adresse de la boîte, d\'ordinaire.', '<input class="adm-saisie" id="env-identifiant" name="identifiant" type="text" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="190" required value="' . e($valeurs['identifiant']) . '"{{a}}' . $af('identifiant') . '>') ?>
+                  <?= $champ('mot_de_passe', 'Mot de passe', $reglages !== null && !$illisible ? 'Vide : celui enregistré est gardé.' : 'Celui de la boîte d\'envoi.', '<input class="adm-saisie" id="env-mot_de_passe" name="mot_de_passe" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" maxlength="500" value=""{{a}}' . $af('mot_de_passe') . '>') ?>
+                  <?= $champ('expediteur', 'Adresse de l\'expéditeur', 'La boîte ou un de ses alias.', '<input class="adm-saisie" id="env-expediteur" name="expediteur" type="email" autocomplete="off" spellcheck="false" maxlength="190" required value="' . e($valeurs['expediteur']) . '"{{a}}' . $af('expediteur') . '>') ?>
+                  <?= $champ('nom', 'Nom de l\'expéditeur', '', '<input class="adm-saisie" id="env-nom" name="nom" type="text" autocomplete="off" maxlength="100" value="' . e($valeurs['nom']) . '"{{a}}' . $af('nom') . '>') ?>
                 </div>
                 <div class="adm-rangee"><button class="btn" type="submit">Enregistrer</button></div>
               </form>
-              <p class="adm-meta">« Tester la connexion », en haut de la page, essaie ces réglages sans rien envoyer ; « M'envoyer un essai » part vers l'adresse de ton compte (<?= e($moi) ?>), une fois par minute au plus.</p>
 <?php if ($reglages !== null): ?>
               <div class="adm-rangee">
                 <button class="btn btn--danger btn--secondaire btn--petit admin-js-seul" type="button" data-confirmer="effacer-reglages"><?= $ico('corbeille') ?>Revenir aux variables du site</button>

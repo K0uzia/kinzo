@@ -15,6 +15,7 @@ use App\Admin\AdminController as T;
 use App\Admin\EmailsController as E;
 use App\Admin\Garde;
 use App\Admin\MembresController as M;
+use App\Admin\Remedes as R;
 use App\Communaute\ModerationController;
 use App\Core\HttpException;
 use App\Core\Router;
@@ -45,7 +46,16 @@ return static function (Router $router): void {
         '/admin/e-mails/plafond/' => [E::class, 'plafond'],
         '/admin/e-mails/reglages/' => [E::class, 'reglages'],
         '/admin/e-mails/reglages/effacer/' => [E::class, 'effacerReglages'],
-        '/admin/systeme/dns/' => [T::class, 'dns'],
+        '/admin/systeme/dns/' => [R::class, 'dns'],
+        '/admin/systeme/sauvegarder/' => [R::class, 'sauvegarder'],
+        '/admin/systeme/verifier/' => [R::class, 'verifier'],
+        '/admin/systeme/lancer/' => [R::class, 'lancer'],
+        '/admin/systeme/tmdb/' => [R::class, 'tmdb'],
+        '/admin/systeme/imports/' => [R::class, 'imports'],
+        '/admin/systeme/relancer/' => [R::class, 'relancer'],
+        '/admin/systeme/cles/' => [R::class, 'cles'],
+        '/admin/systeme/mandataires/' => [R::class, 'mandataires'],
+        '/admin/systeme/migrations/' => [R::class, 'migrations'],
         '/admin/membres/' => [M::class, 'chercher'],
     ];
     foreach ($pages as $chemin => $action) {

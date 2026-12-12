@@ -10,8 +10,9 @@ declare(strict_types=1);
 return [
     // Base à sauvegarder. Vide : celle de config/database.php (sqlite:...).
     'base' => '',
-    // Dossier hors du dossier public (data/sauvegardes, à côté de la base), droits 0700, fichiers 0600.
-    'dossier' => ROOT . '/data/sauvegardes',
+    // Dossier hors du dossier public (data/sauvegardes, à côté de la base), droits 0700, fichiers 0600. BACKUP_DIR le
+    // remplace (tests, banc d'essai sur une copie de la base : jamais les sauvegardes du site).
+    'dossier' => ($_ENV['BACKUP_DIR'] ?? '') !== '' ? $_ENV['BACKUP_DIR'] : ROOT . '/data/sauvegardes',
     'prefixe' => 'kinzo',
     // Mode d'emploi : dump quotidien gardé 30 jours. Aucune sauvegarde mensuelle en plus (un compte supprimé
     // ne doit pas survivre plus de 30 jours dans les sauvegardes).

@@ -94,7 +94,7 @@ $onglets = ['ouverts' => ['À décider', $n, false], 'masques' => ['Masqués', c
 <?php endif ?>
 <?php if ($etat === 'ouverts'): ?>
 <?php if ($liste === []): ?>
-        <section class="adm-carte"><div class="adm-carte__corps"><p class="adm-meta"><?= $n === 0 ? 'Aucun signalement n\'attend de décision. Les prochains arriveront ici, le plus ancien d\'abord.' : 'Aucun contenu à décider pour ces filtres.' ?></p></div></section>
+        <section class="adm-carte"><div class="adm-carte__corps"><p class="adm-meta"><?= $n === 0 ? 'Aucun signalement à décider.' : 'Aucun contenu à décider pour ces filtres.' ?></p></div></section>
 <?php else: ?>
         <ol class="admmod-file" aria-label="Contenus signalés à décider">
 <?php foreach ($liste as ['objet' => $o, 'signalements' => $s]): $id = 'objet-' . $o['sorte'] . '-' . $o['id']; $saisie = $saisies[$o['sorte'] . '-' . $o['id']] ?? []; $premier = min(array_column($s, 'cree_le')); ?>
@@ -152,7 +152,7 @@ $onglets = ['ouverts' => ['À décider', $n, false], 'masques' => ['Masqués', c
 <?php endif ?>
 <?php else: ?>
         <section class="adm-carte" aria-labelledby="t-journal">
-          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="t-journal">Journal des décisions</h2><span class="adm-meta">Les 20 dernières, gardées un an, jamais modifiées</span></div>
+          <div class="adm-carte__entete"><h2 class="adm-carte__titre" id="t-journal">Journal des décisions</h2><span class="adm-meta">Les 20 dernières</span></div>
 <?php if ($journal === []): ?>
           <div class="adm-carte__corps"><p class="adm-meta">Aucune décision pour l'instant.</p></div>
 <?php else: ?>

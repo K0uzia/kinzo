@@ -52,6 +52,11 @@ final class Icones
         'calendrier' => 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',
         'relancer' => 'M4 12a8 8 0 0 1 14-5.3M20 4v4h-4',
         'serveur' => 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h2',
+        // Tri et listes (sections/admin-liste).
+        'tri' => 'M8 9l4-4 4 4M8 15l4 4 4-4',
+        'asc' => 'M12 19V5M6 11l6-6 6 6',
+        'desc' => 'M12 5v14M6 13l6 6 6-6',
+        'aucun' => 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8.5 8.5l5 5M13.5 8.5l-5 5',
     ];
 
     /** Pastille : ton => [classe de la brique, icône]. */

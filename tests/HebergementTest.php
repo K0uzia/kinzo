@@ -31,6 +31,11 @@ $ok(preg_match('/serveur personnel|tunnel|Proxmox|KouziaHub/i', $tout) !== 1, 'p
 $ok(str_contains($confidentialite, 'Hostinger, qui héberge le serveur') && str_contains($confidentialite, 'Cloudflare, placé devant le site'), 'confidentialité : les deux prestataires techniques nommés');
 $compte = (string) (array_values(array_filter($traitements, static fn (array $t): bool => $t['nom'] === 'Ton compte'))[0]['finalite'] ?? '');
 $ok(str_contains($compte, 'ton adresse masquée (a•••@g•••.com)') && str_contains($compte, 'il ne se connecte jamais à ta place') && str_contains($compte, 'si tu le lui demandes par écrit'), 'confidentialité, « Ton compte » : ce que voit l\'administration');
+$ok(str_contains($compte, 'les dates exactes de ton inscription, de la confirmation de ton adresse et de ta dernière connexion') && !str_contains($compte, 'le mois de ton inscription'),
+    'confidentialité, « Ton compte » : dates exactes d\'inscription, de confirmation et de dernière connexion (liste des membres de l\'administration)');
+$emails = (string) (array_values(array_filter($traitements, static fn (array $t): bool => $t['nom'] === 'E-mails envoyés par Kinzo'))[0]['finalite'] ?? '');
+$ok(str_contains($emails, 'messagerie de kouzia.com, hébergée par Hostinger (la même société que l\'hébergeur du site), en attendant une boîte propre à Kinzo')
+    && str_contains($confidentialite, 'la messagerie de kouzia.com par laquelle partent les e-mails de Kinzo'), 'confidentialité : e-mails envoyés par la messagerie de kouzia.com, chez Hostinger');
 $journaux = array_values(array_filter($traitements, static fn (array $t): bool => $t['nom'] === 'Journaux techniques'))[0] ?? [];
 $ok(str_contains((string) ($journaux['duree'] ?? ''), '7 jours') && str_contains((string) ($journaux['donnees'] ?? ''), 'Hostinger'), 'confidentialité : journal des connexions de l\'hébergeur et sa durée');
 $ok(preg_match('/[\x{2013}\x{2014}]/u', $tout) !== 1, 'pages légales : aucun tiret cadratin ni demi-cadratin');

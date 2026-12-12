@@ -40,10 +40,19 @@ final class Journal
         'membres.confirmation' => 'Lien de confirmation renvoyé',
         'membres.mot-de-passe' => 'Lien de mot de passe envoyé',
         'membres.suppression' => 'Suppression d\'un compte à sa demande',
+        'systeme.sauvegarde' => 'Sauvegarde faite à la main',
+        'systeme.verification' => 'Sauvegarde vérifiée à la main',
+        'systeme.tache' => 'Tâche planifiée lancée à la main',
+        'systeme.tmdb' => 'Fiches TMDB rafraîchies à la main',
+        'systeme.imports' => 'Imports bloqués repris',
+        'systeme.dns' => 'DNS de la messagerie relu',
+        'systeme.cles' => 'Clés des notifications créées',
+        'systeme.mandataires' => 'Mandataires de confiance changés',
+        'systeme.migrations' => 'Migrations appliquées',
     ];
 
     /** Filtres de la page (moins de 7 : boutons visibles). */
-    public const FILTRES = ['tout' => 'Tout', 'acces' => 'Accès', 'emails' => 'E-mails', 'membres' => 'Membres', 'moderation' => 'Modération'];
+    public const FILTRES = ['tout' => 'Tout', 'acces' => 'Accès', 'emails' => 'E-mails', 'membres' => 'Membres', 'systeme' => 'Système', 'moderation' => 'Modération'];
     public const PERIODES = ['7' => '7 jours', '30' => '30 jours', 'tout' => 'Tout'];
 
     /** Sortes d'objet permises (liste blanche). */
@@ -89,7 +98,7 @@ final class Journal
             if ($filtre === 'acces') {
                 $sql .= ' AND (action LIKE ? OR action LIKE ?)';
                 array_push($params, 'acces.%', 'securite.%');
-            } elseif ($filtre === 'emails' || $filtre === 'membres') {
+            } elseif (in_array($filtre, ['emails', 'membres', 'systeme'], true)) {
                 $sql .= ' AND action LIKE ?';
                 $params[] = $filtre . '.%';
             }
@@ -128,7 +137,7 @@ final class Journal
                 'action' => $moderation ? 'moderation.' . $action : $action,
                 'libelle' => $moderation ? (self::MODERATION[$action] ?? 'Décision de modération') : (self::ACTIONS[$action] ?? $action),
                 'categorie' => $moderation ? 'moderation' : match (strstr($action, '.', true)) {
-                    'emails' => 'emails', 'membres' => 'membres', default => 'acces',
+                    'emails' => 'emails', 'membres' => 'membres', 'systeme' => 'systeme', default => 'acces',
                 },
                 'sorte' => $r['sorte'] !== null ? (string) $r['sorte'] : null,
                 'objet' => $r['objet'] !== null ? (int) $r['objet'] : null,

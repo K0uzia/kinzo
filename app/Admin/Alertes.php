@@ -37,12 +37,13 @@ final class Alertes
         // Tâche planifiée.
         $cron = Taches::lire();
         $minutes = (int) config('admin.cron_alerte_minutes', 30);
-        if ($cron === null) {
-            $ajouter('attention', 'La tâche planifiée n\'est jamais passée sur ce serveur.', '/admin/systeme/#taches', 'Voir');
-        } else {
-            $age = time() - (int) strtotime($cron['fin']);
-            if ($age > $minutes * 60) {
-                $ajouter('erreur', 'La tâche planifiée n\'est pas passée depuis ' . Format::duree($age) . '.', '/admin/systeme/#taches', 'Voir');
+        if ($cron === null || $cron['planifiee'] === null) {
+            $ajouter('attention', 'La tâche planifiée n\'est jamais passée sur ce serveur.', '/admin/systeme/#tache', 'Voir');
+        }
+        if ($cron !== null) {
+            $age = time() - (int) strtotime((string) ($cron['planifiee'] ?? $cron['fin']));
+            if ($cron['planifiee'] !== null && $age > $minutes * 60) {
+                $ajouter('erreur', 'La tâche planifiée n\'est pas passée depuis ' . Format::duree($age) . '.', '/admin/systeme/#tache', 'Voir');
             }
             foreach ($cron['taches'] as $nom => $t) {
                 if (empty($t['ok'])) {

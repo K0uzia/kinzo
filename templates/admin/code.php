@@ -14,7 +14,7 @@ $raisons = [
     'inactivite' => "L'administration s'est fermée après $minutes minutes sans action : saisis un nouveau code.",
     'absolue' => "L'administration s'est fermée au bout d'une heure : saisis un nouveau code.",
 ];
-$aide = $secours ? 'Un des codes de secours notés à l\'activation (« abcd-efgh »). Chacun ne sert qu\'une fois.' : 'Ouvre ton application d\'authentification et saisis le code de Kinzo (6 chiffres).';
+$aide = $secours ? 'Un code de secours (« abcd-efgh »), une fois chacun.' : 'Le code de Kinzo dans ton application (6 chiffres).';
 $decrit = 'code-aide' . ($erreur !== null ? ' code-erreur' : '');
 ?>
         <div class="kza-isolee">

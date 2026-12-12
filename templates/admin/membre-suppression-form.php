@@ -30,7 +30,7 @@ $premiere = isset($erreurs['pseudo']) ? 'pseudo' : (isset($erreurs['demande_le']
   </div>
   <div class="adm-champ">
     <label class="adm-champ__libelle" for="<?= $p ?>-date">Date de sa demande écrite</label>
-    <span class="adm-champ__aide" id="<?= $p ?>-date-aide">Le jour de son e-mail ou de sa lettre, gardé au journal.</span>
+    <span class="adm-champ__aide" id="<?= $p ?>-date-aide">Jour de son e-mail ou de sa lettre.</span>
 <?php if (isset($erreurs['demande_le'])): ?>
     <span class="adm-champ__erreur" id="<?= $p ?>-date-erreur"><?= $icone ?><?= e($erreurs['demande_le']) ?></span>
 <?php endif ?>

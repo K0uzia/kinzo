@@ -33,6 +33,17 @@ final class Format
         return $t === false ? $date : self::jour($date) . ' à ' . self::heure($date);
     }
 
+    /** « 11 déc. 2026, 14 h 05 » : date et heure exactes dans une cellule de tableau. */
+    public static function court(string $date): string
+    {
+        $t = strtotime($date);
+        if ($t === false) {
+            return $date;
+        }
+        $mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+        return (int) date('j', $t) . "\u{00A0}" . $mois[(int) date('n', $t) - 1] . "\u{00A0}" . date('Y', $t) . ', ' . self::heure($date);
+    }
+
     /** « 14 h 05 ». */
     public static function heure(string $date): string
     {

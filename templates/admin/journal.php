@@ -38,7 +38,6 @@ $resume = ($total > 1 ? $total . ' actions' : ($total === 1 ? 'Une action' : 'Au
         <header class="adm-entete-page">
           <div class="adm-entete-page__textes">
             <h1 class="adm-entete-page__titre">Journal</h1>
-            <p class="adm-entete-page__sous-titre">Chaque action de l'administration, gardée un an. Rien ne s'y modifie ni ne s'y efface avant.</p>
           </div>
         </header>
         <section class="adm-carte ajr" aria-labelledby="journal-titre">

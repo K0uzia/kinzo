@@ -56,3 +56,6 @@ if (!is_local() && PHP_SAPI !== 'cli') {
 // Réglages d'envoi saisis dans l'administration (décision du 2026-12-12) : après le capteur, avant les variables du .env ;
 // jamais en développement (App\Admin\ReglagesEnvoi::fournisseur).
 App\Core\Mailer::$configProvider = [App\Admin\ReglagesEnvoi::class, 'fournisseur'];
+// Clés des notifications et mandataires de confiance saisis dans l'administration (Système) : avant les variables du .env.
+App\Notifications\Vapid::$fournisseur = [App\Admin\Reglages::class, 'vapid'];
+App\Core\Request::$fournisseur = [App\Admin\Reglages::class, 'mandataires'];

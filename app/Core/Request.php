@@ -6,8 +6,9 @@ namespace App\Core;
 /**
  * Adresse IP du visiteur et HTTPS, sans croire les en-têtes que n'importe qui peut envoyer.
  * Par défaut : REMOTE_ADDR et la variable HTTPS du serveur, rien d'autre.
- * Derrière un mandataire inverse (CDN, répartiteur) : TRUSTED_PROXIES du .env (config security.trusted_proxies),
- * « cloudflare » pour les plages officielles de Cloudflare (config/cloudflare.php) et, ou, des IP ou plages CIDR.
+ * Derrière un mandataire inverse (CDN, répartiteur) : réglage saisi dans l'administration ($fournisseur, posé par
+ * app/bootstrap.php), sinon TRUSTED_PROXIES du .env (config security.trusted_proxies) ; « cloudflare » pour les plages
+ * officielles de Cloudflare (config/cloudflare.php) et, ou, des IP ou plages CIDR.
  * Les en-têtes de transfert ne sont lus que si la connexion elle-même (REMOTE_ADDR) vient d'une plage déclarée :
  * CF-Connecting-IP seulement d'une adresse de Cloudflare, X-Forwarded-For et X-Forwarded-Proto d'un mandataire déclaré.
  * Une requête envoyée en direct au serveur avec ces en-têtes garde donc sa propre adresse (rule lecons-securite).
@@ -16,6 +17,12 @@ final class Request
 {
     /** @var ?array{cloudflare: list<string>, autres: list<string>} plages déclarées, lues une fois */
     private static ?array $plages = null;
+
+    /** Origine des plages lues : « administration », « env » ou « aucun ». */
+    private static string $origine = 'aucun';
+
+    /** Réglage saisi dans l'administration (forme de TRUSTED_PROXIES), lu avant le .env. @var (callable(): ?string)|null */
+    public static $fournisseur = null;
 
     public static function ip(): string
     {
@@ -41,7 +48,7 @@ final class Request
      * État de la requête en cours, pour le diagnostic de l'administration (/admin/systeme/), sans aucune adresse en clair :
      * la connexion vient-elle de Cloudflare, Cloudflare est-il déclaré, quels en-têtes de transfert sont présents, d'où
      * vient l'adresse retenue (« connexion », « cf-connecting-ip » ou « x-forwarded-for ») et HTTPS vu par l'application.
-     * @return array{cloudflare: bool, cloudflareDeclare: bool, autres: int, enteteCloudflare: bool, enteteTransfert: bool, source: string, ip: string, https: bool}
+     * @return array{cloudflare: bool, cloudflareDeclare: bool, autres: int, enteteCloudflare: bool, enteteTransfert: bool, source: string, ip: string, https: bool, origine: string}
      */
     public static function diagnostic(): array
     {
@@ -57,6 +64,7 @@ final class Request
             'source' => $lu['source'],
             'ip' => $lu['ip'],
             'https' => self::isHttps(),
+            'origine' => self::$origine,
         ];
     }
 
@@ -101,10 +109,17 @@ final class Request
         return preg_match('/^\d{1,3}$/', $bits) === 1 && (int) $bits <= $max;
     }
 
+    /** Plages déclarées en service (administration ou .env), pour le formulaire de l'administration. @return array{cloudflare: list<string>, autres: list<string>} */
+    public static function declarees(): array
+    {
+        return self::plages();
+    }
+
     /** Réglage remplacé (tests) ; null : retour au réglage de la configuration. */
     public static function declarer(string|array|null $reglage): void
     {
         self::$plages = $reglage === null ? null : self::analyser($reglage, (array) config('security.cloudflare', []));
+        self::$origine = $reglage === null ? 'aucun' : 'env';
     }
 
     /** @return array{ip: string, source: string} */
@@ -141,7 +156,20 @@ final class Request
     /** @return array{cloudflare: list<string>, autres: list<string>} */
     private static function plages(): array
     {
-        return self::$plages ??= self::analyser(config('security.trusted_proxies', ''), (array) config('security.cloudflare', []));
+        if (self::$plages === null) {
+            $saisi = null;
+            if (self::$fournisseur !== null) {
+                try {
+                    $saisi = (self::$fournisseur)();
+                } catch (\Throwable) {
+                    $saisi = null;
+                }
+            }
+            $env = config('security.trusted_proxies', '');
+            self::$plages = self::analyser($saisi ?? $env, (array) config('security.cloudflare', []));
+            self::$origine = $saisi !== null ? 'administration' : (self::$plages['cloudflare'] !== [] || self::$plages['autres'] !== [] ? 'env' : 'aucun');
+        }
+        return self::$plages;
     }
 
     private static function fromTrustedProxy(): bool

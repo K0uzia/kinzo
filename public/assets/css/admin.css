@@ -2010,6 +2010,252 @@ a.adm-lignes__principal:hover .adm-lignes__titre { text-decoration: underline; t
   .admmod-item[data-courant] { outline: var(--filet-fort) solid Highlight; }
 }
 
+/* ===== composants/tableau-cartes-mobile (boîte à outils Kouzia, copie, filets aux tokens de Kinzo) ===== */
+/* Tableau ordinaire sur grand écran, une carte par ligne sous 45 em : cellule principale (is-main) en tête, les autres
+   sur deux colonnes sous leur libellé (data-label écrit par le serveur). */
+.tableau-cadre { border: 1px solid var(--color-line); border-radius: var(--radius); background: var(--color-surface); overflow-x: auto; }
+.tableau { width: 100%; border-collapse: collapse; font-size: var(--step--1); }
+.tableau th,
+.tableau td { vertical-align: middle; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-line); text-align: left; }
+.tableau thead th { font-weight: 700; white-space: nowrap; color: var(--color-text-muted); }
+.tableau tbody tr:last-child > * { border-bottom: 0; }
+@media (max-width: 45em) {
+  .tableau-cadre:has(> .tableau-cartes) { overflow-x: visible; }
+  .tableau-cartes thead { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+  .tableau-cartes,
+  .tableau-cartes tbody { display: block; width: 100%; }
+  .tableau-cartes tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tableau-cartes tbody tr:last-child { border-bottom: 0; }
+  .tableau-cartes td,
+  .tableau-cartes th[scope="row"] { display: block; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .tableau-cartes td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--step--1);
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
+  .tableau-cartes .is-main { order: -1; grid-column: 1 / -1; font-size: var(--step-0); font-weight: 700; }
+  .tableau-cartes td:empty { display: none; }
+  .tableau-cartes td:has(.actions-ligne) { grid-column: 1 / -1; }
+  .tableau-cartes .actions-ligne { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); }
+}
+.actions-ligne { display: flex; justify-content: flex-end; gap: var(--space-2); }
+
+/* ===== composants/pagination (boîte à outils Kouzia, copie, variante compacte) ===== */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+.pagination ol { display: flex; flex-wrap: wrap; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  color: var(--color-text);
+}
+.pagination a:hover { background: var(--color-surface-2); }
+/* Page courante : filet épais en bas en plus de la couleur (jamais la couleur seule). */
+.pagination a[aria-current="page"] { border-color: var(--color-accent); color: var(--color-accent); box-shadow: inset 0 calc(var(--filet-fort) * -1.5) 0 var(--color-accent); }
+.pagination__saut { display: inline-grid; place-items: center; min-width: var(--space-4); min-height: var(--target); color: var(--color-text-muted); }
+.pagination .adm-ico { flex: none; }
+.pagination__resume { display: none; margin: 0; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+@media (max-width: 47.99em) {
+  .pagination--compacte { display: grid; grid-template-columns: var(--target) 1fr var(--target); }
+  .pagination--compacte [rel="prev"] { grid-column: 1; }
+  .pagination--compacte [rel="next"] { grid-column: 3; }
+  .pagination--compacte ol { display: none; }
+  .pagination--compacte .pagination__resume { display: block; grid-column: 2; grid-row: 1; text-align: center; }
+  .pagination--compacte .pagination__pas { padding: 0; }
+}
+
+/* ===== sections/admin-liste (boîte à outils Kouzia, copie : segments, recherche, puces, tableau triable, pied, états ;
+   sans filtres avancés, sélection multiple ni squelette, absents de Kinzo) ===== */
+.adml { --adml-entete-fond: color-mix(in srgb, var(--color-bg) 35%, var(--color-surface)); }
+.adml-titre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.adml-titre > .adm-compteur { font-size: var(--step--1); line-height: 1.7; }
+
+/* == Segments d'état : liens (adresse partageable, sans JavaScript), défilement interne au téléphone == */
+.adml-segments { min-width: 0; border-bottom: 1px solid var(--color-line); }
+.adml-segments ul {
+  display: flex;
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--space-3);
+  scrollbar-width: thin;
+}
+.adml-segments li { flex: none; }
+.adml-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-small);
+  font-size: var(--step--1);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-text-muted);
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+.adml-segment:hover { color: var(--color-text); background: var(--adm-survol); }
+/* Segment courant : fond accent léger, graisse et compteur plein (jamais la couleur seule, ni bordure latérale). */
+.adml-segment[aria-current] { font-weight: 700; color: var(--color-text); background: var(--color-accent-soft); }
+.adml-segment[aria-current] .adm-compteur { color: var(--color-accent-text); background: var(--color-accent); }
+/* Contour rentré : la bande défile, un contour extérieur serait coupé. */
+.adml-segment:focus-visible { outline-offset: calc(var(--focus-largeur) * -1); }
+
+/* == Outils : recherche, puces == */
+.adml-outils { position: relative; padding: var(--space-3) var(--space-4); }
+.adml-recherche { position: relative; }
+.adml-recherche > .adm-ico { position: absolute; top: 50%; left: var(--space-3); color: var(--color-text-muted); translate: 0 -50%; pointer-events: none; }
+.adml-recherche .adm-saisie { padding-left: calc(var(--space-3) + 1.25em + var(--space-2)); }
+.adml-actifs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.adml-actifs ul { display: contents; }
+.adml-actifs li { display: flex; }
+.adml-actifs__titre { margin: 0; font-size: var(--step--2); color: var(--color-text-muted); }
+
+/* == Tableau (composants/tableau-cartes-mobile, resserré pour l'administration) == */
+.adml .tableau-cadre { border: 0; border-radius: 0; background: none; }
+.adml .tableau th,
+.adml .tableau td { padding-block: var(--space-2); border-bottom-color: var(--color-line); }
+@media (min-width: 45.0625em) {
+  .adml .tableau :is(th, td):first-child { padding-left: var(--space-4); }
+  .adml .tableau :is(th, td):last-child { padding-right: var(--space-4); }
+}
+.adml .tableau thead th {
+  height: calc(var(--target) + var(--space-1));
+  padding-block: 0;
+  border-top: 1px solid var(--color-line);
+  font-size: var(--step--2);
+  font-weight: 600;
+  background: var(--adml-entete-fond);
+}
+.adml .tableau th[scope="row"] { font-weight: 600; }
+.adml .tableau tbody tr > * { transition: background-color var(--duration-fast) var(--ease); }
+.adml .tableau tbody tr:hover > * { background: color-mix(in srgb, var(--adm-survol) 55%, transparent); }
+.adml-principal { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.adml-nom { min-width: 0; text-overflow: ellipsis; text-decoration: none; color: inherit; overflow: hidden; }
+.adml-nom:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; color: var(--color-accent); }
+.adml .tableau td .adm-mono { color: var(--color-text-muted); }
+
+/* En-tête de tri : lien vers l'ordre inverse ; colonne triée : aria-sort, texte plein et flèche d'accent. */
+.adml-tri {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target);
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-small);
+  text-decoration: none;
+  color: inherit;
+}
+.adml-tri .adm-ico { width: 1.1em; height: 1.1em; opacity: 0.6; }
+.adml-tri:hover { color: var(--color-text); background: var(--adm-survol); }
+.adml-tri:hover .adm-ico { opacity: 1; }
+.adml [aria-sort] .adml-tri { font-weight: 700; color: var(--color-text); }
+.adml [aria-sort] .adml-tri .adm-ico { color: var(--color-accent); stroke-width: 2.25; opacity: 1; }
+
+/* Téléphone : l'en-tête reste visible en une barre (tri) ; les colonnes non triables y sont masquées. */
+@media (max-width: 45em) {
+  .adml .tableau-cartes thead {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    white-space: normal;
+    clip-path: none;
+    overflow: visible;
+  }
+  .adml .tableau-cartes thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-4);
+    border-top: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+    background: var(--adml-entete-fond);
+  }
+  .adml .tableau-cartes thead th { display: block; height: auto; padding: 0; border: 0; background: none; }
+  .adml .tableau-cartes thead th:first-child { flex: 1 1 auto; }
+  .adml .adml-th--secondaire { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+  .adml .tableau-cartes thead .adml-tri { margin: 0; padding-inline: var(--space-2); }
+  .adml .tableau-cartes thead [aria-sort] .adml-tri { background: var(--color-accent-soft); }
+  .adml .tableau-cartes :is(th, td) { padding: 0; }
+  .adml .tableau-cartes tbody tr { gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom-color: var(--color-line); }
+  .adml .tableau-cartes td[data-label]:not([data-label=""])::before { margin-bottom: 0; font-size: var(--step--2); font-weight: 600; }
+  .adml .tableau-cartes .is-main { font-size: var(--step-0); }
+  .adml .tableau-cartes tbody tr > *,
+  .adml .tableau-cartes tbody tr:hover > * { background: none; }
+}
+@media (max-width: 23em) {
+  .adml .tableau-cartes thead tr { gap: 0; }
+  .adml .tableau-cartes thead .adml-tri { padding-inline: var(--space-1); }
+  .adml .tableau-cartes thead th:not([aria-sort]) .adml-tri .adm-ico { display: none; }
+}
+
+/* == Pied : plage, pagination == */
+.adml-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+.adml-plage { margin: 0; font-size: var(--step--1); color: var(--color-text-muted); }
+.adml-plage strong { font-weight: 700; color: var(--color-text); }
+.adml-pied .pagination { margin: 0 0 0 auto; font-size: var(--step--1); }
+.adml-pied .pagination__pas { padding: 0; }
+.adml-pied .pagination__libelle { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+@media (max-width: 47.99em) {
+  .adml-plage { display: none; }
+  .adml-pied { justify-content: center; padding-block: var(--space-3); }
+  .adml-pied .pagination { flex: 1 1 100%; order: -1; margin: 0; }
+}
+
+/* == États : vide, aucun résultat == */
+.adml-etat { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); text-align: center; }
+.adml-etat__icone {
+  display: grid;
+  place-items: center;
+  width: calc(var(--target) * 1.1);
+  height: calc(var(--target) * 1.1);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  background: var(--adm-survol);
+}
+.adml-etat__icone .adm-ico { width: 1.5rem; height: 1.5rem; }
+.adml-etat__titre { margin: 0; font-size: var(--step-0); font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.adml-etat__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+@media (forced-colors: active) {
+  .adml-segment[aria-current],
+  .adml .tableau-cartes thead [aria-sort] .adml-tri { outline: 1px solid CanvasText; }
+}
+
 /* ===== Adaptation à Kinzo (maquette kinzo-admin.css) ===== */
 /* Maquette de l'administration de Kinzo en back-office (2026-12-12) : coquille gabarits/admin-coquille et sections admin-*
    de la boîte à outils, aux tokens de Kinzo (charte.css, piste 10). Chargée après la charte et les briques.
@@ -2166,11 +2412,13 @@ a { color: var(--color-accent); }
 .kza-tuile:hover { border-color: var(--color-line-strong); }
 .kza-tuile--erreur { border-color: color-mix(in srgb, var(--color-danger) 55%, var(--color-line)); background: color-mix(in srgb, var(--color-danger) 5%, var(--color-surface)); }
 .kza-tuile--attention { border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-line)); }
-.kza-tuile__tete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.kza-tuile__tete { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .kza-tuile__icone { display: grid; flex: none; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-small); color: var(--color-text-muted); background: var(--color-surface-2); }
 .kza-tuile__icone .adm-ico { width: 1.125rem; height: 1.125rem; }
-.kza-tuile__nom { margin: 0; font-size: var(--step--1); font-weight: 700; line-height: 1.3; }
-.kza-tuile__tete > .pastille { margin-left: auto; }
+.kza-tuile__nom { min-width: 0; margin: 0; font-size: var(--step--1); font-weight: 700; line-height: 1.3; }
+/* Pastille sur sa propre ligne, sous l'icône et le nom : jamais repoussée sous l'icône, les noms restent alignés. */
+.kza-tuile__etat { margin: 0; }
+.kza-tuile__etat > .pastille { max-width: 100%; white-space: normal; }
 .kza-tuile__nom a { text-decoration: none; color: var(--color-text); }
 .kza-tuile__nom a::after { position: absolute; inset: 0; content: ""; border-radius: inherit; }
 .kza-tuile__nom a:focus-visible { outline: none; }
@@ -2195,6 +2443,13 @@ a { color: var(--color-accent); }
 .kza-tuile .adm-definitions { gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--step--2); }
 @media (min-width: 30em) { .kza-tuile .adm-definitions { grid-template-columns: max-content minmax(0, 1fr); } }
 .kza-tuile .btn { justify-self: start; }
+/* Remède d'une tuile en attention ou en erreur : un bouton principal (parfois un secondaire), ou une ligne. */
+.kza-remede { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.kza-remede__form { margin: 0; }
+.kza-remede__ligne { flex-basis: 100%; margin: 0; font-size: var(--step--1); color: var(--color-text-muted); }
+.kza-remede__resultat { margin: 0; }
+.kza-mandataires { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.kza-mandataires .adm-champ { margin: 0; }
 
 /* Tableaux denses : cellule de message en mono, adresses et jetons masqués, une rangée de titre par jour. */
 .kza-tableau .adm-mono { font-size: var(--step--2); }
@@ -2410,3 +2665,47 @@ a { color: var(--color-accent); }
 .adm .btn { min-width: 0; overflow-wrap: break-word; }
 .adm-tableau .adm-mono,
 .adm-col-actions .btn { overflow-wrap: normal; white-space: nowrap; }
+
+/* Membres : liste de sections/admin-liste. Recherche avec son bouton (pas de filtres avancés à côté), ligne entière
+   cliquable vers la fiche (lien du pseudo étiré), action rapide posée au-dessus du lien. */
+.kza-membres__recherche { display: flex; align-items: center; gap: var(--space-2); max-width: 36rem; }
+.kza-membres__recherche .adm-saisie { flex: 1 1 auto; min-width: 0; }
+.kza-membres__erreur { margin: var(--space-2) 0 0; }
+.kza-membres .tableau tbody tr { position: relative; }
+.kza-membres .adml-nom { display: inline-block; padding-block: var(--space-1); }
+.kza-membres .adml-nom::after { position: absolute; inset: 0; content: ""; }
+.kza-membres .adml-nom:focus-visible { outline: none; }
+.kza-membres .tableau tbody tr:has(.adml-nom:focus-visible) { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: calc(var(--focus-largeur) * -1); }
+.kza-membres .actions-ligne { position: relative; margin: 0; z-index: 1; }
+.kza-membres__etats { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.kza-membres .tableau .pastille { font-size: var(--step--2); white-space: normal; }
+.kza-membres__qui { display: grid; min-width: 0; }
+.kza-membres__qui .adm-mono { font-weight: 400; color: var(--color-text-muted); }
+@media (min-width: 64em) { .kza-membres__qui .adm-mono { white-space: nowrap; } }
+@media (min-width: 45.0625em) {
+  .kza-membres .tableau .btn { white-space: nowrap; overflow-wrap: normal; }
+  .kza-membres .tableau thead th { white-space: normal; }
+}
+@media (min-width: 90em) { .kza-membres .tableau :is(td, .pastille) { white-space: nowrap; } }
+/* Tableau entre 45 et 64 em : l'action rapide garde son icône, son nom reste lu. */
+@media (min-width: 45.0625em) and (max-width: 63.99em) {
+  .kza-membres__libelle { position: absolute; width: 1px; height: 1px; white-space: nowrap; clip-path: inset(50%); overflow: hidden; }
+  .kza-membres .actions-ligne .btn { padding-inline: var(--space-2); }
+}
+/* Indicateurs compacts au-dessus d'une liste. */
+.kza-bandeau--compact .adm-indicateur { padding: var(--space-2) var(--space-3); }
+.kza-bandeau--compact .adm-indicateur__valeur { font-size: var(--step-1); }
+/* Système : tuile en colonne, le remède suit la phrase, les détails restent en bas. */
+.kza-tuiles--systeme .kza-tuile { display: flex; flex-direction: column; }
+.kza-tuiles--systeme .kza-tuile > .adm-depliant { align-self: stretch; margin-top: auto; }
+/* Bouton dans une carte étroite (320 px, texte agrandi) : l'icône s'efface et la marge se resserre avant que le mot le
+   plus long ne fasse déborder la carte ; le nom du bouton reste écrit. */
+.kza-remede,
+.adm-carte--danger .adm-carte__corps { container-type: inline-size; }
+@container (max-width: 15em) {
+  .kza-remede .btn > .adm-ico,
+  .adm-carte--danger .btn > .adm-ico { display: none; }
+  .kza-remede .btn,
+  .adm-carte--danger .btn { padding-inline: var(--space-2); }
+}
+.kza-remede__form { min-width: 0; max-width: 100%; }

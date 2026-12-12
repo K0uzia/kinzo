@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 /**
- * Tests de la page Membres de l'administration (décision du 2026-12-11, question 10) sur une base SQLite temporaire :
- * garde de chaque adresse (404 hors administrateur, 403 sans jeton, code redemandé zone fermée), totaux, recherche par
- * pseudo ou adresse exacte (limite de débit, journal), fiche sans adresse en clair ni contenu du membre, liens envoyés
+ * Tests de la page Membres de l'administration (décisions du 2026-12-11 et du 2026-12-12) sur une base SQLite temporaire :
+ * garde de chaque adresse (404 hors administrateur, 403 sans jeton, code redemandé zone fermée), totaux, liste des comptes
+ * (plus récents d'abord, tri, segments, début de pseudo, pagination par 25, adresse jamais en clair, action rapide),
+ * recherche par adresse exacte en POST seulement (limite de débit, journal), fiche aux dates exactes sans adresse en
+ * clair ni contenu du membre, liens envoyés
  * depuis APP_URL (jamais l'en-tête Host), double clic et envois simultanés = un seul e-mail, suppression à la demande
  * écrite (pseudo exact, date, jamais un administrateur, même chemin que le membre), journal en ajout seul et pseudo
  * rappelé à côté du numéro. php tests/AdminMembresTest.php (code de sortie 1 si un cas échoue).
@@ -94,6 +96,10 @@ $patron = $creer('patron');
 $tom = $creer('tom');
 $zoe = $creer('zoe', false);
 $lea = $creer('lea');
+// Inscriptions décalées d'une heure : patron, puis tom, zoe et lea (la plus récente).
+foreach ([$patron => 4, $tom => 3, $zoe => 2, $lea => 1] as $id => $h) {
+    Db::run('UPDATE membres SET cree_le = ? WHERE id = ?', [date('Y-m-d H:i:s', time() - 3 * 86400 + (4 - $h) * 3600), $id]);
+}
 $connecter = static function (string $pseudo) use ($mdp): bool {
     FormGuard::clear('membre-connexion');
     return MembreAuth::connexion($pseudo . '.secret@exemple.org', $mdp) === 'ok';
@@ -147,32 +153,52 @@ $ok($e !== null && $e->location === '/admin/membres/tom/' && $envois('tom') === 
 
 // ---------------------------------------------------------------- page, totaux, tableau de bord
 [$html, $e] = $route('GET', '/admin/membres/');
-$ok($e === null && substr_count($html, '<h1') === 1 && str_contains($html, '>Membres</h1>') && str_contains($html, 'href="/admin/membres/" aria-current="page"')
+$ok($e === null && substr_count($html, '<h1') === 1 && str_contains($html, 'id="liste-titre">Membres ') && str_contains($html, 'href="/admin/membres/" aria-current="page"')
     && str_contains($html, 'action="/admin/membres/"') && str_contains($html, 'method="post"') && str_contains($html, 'data-minuteur'), 'page Membres : un h1, sous-navigation, recherche en POST, avertissement de fermeture');
 $c = Membres::chiffres();
 $ok($c['confirmes'] === 3 && $c['attente'] === 1 && $c['actifs7'] === 3 && $c['semaine'] === 4 && $c['avertis'] === 0, 'totaux : confirmés, en attente, connectés sur 7 jours, inscriptions de la semaine, avertis');
-$ok(!str_contains($html, '/admin/membres/tom/') && !str_contains($html, '>lea<') && !str_contains($html, '>tom<') && !str_contains($html, '@exemple.org'), 'page Membres : aucune liste de comptes, aucun pseudo, aucune adresse');
+$position = static fn (string $html, string $pseudo): int => (int) strpos($html, 'href="/admin/membres/' . $pseudo . '/"');
+$ok($position($html, 'lea') > 0 && $position($html, 'lea') < $position($html, 'zoe') && $position($html, 'zoe') < $position($html, 'tom') && $position($html, 'tom') < $position($html, 'patron'),
+    'liste : tous les comptes, les plus récents d\'abord');
+$ok(!str_contains($html, '@exemple.org') && str_contains($html, "t\u{2022}\u{2022}\u{2022}@<wbr>e\u{2022}\u{2022}\u{2022}.org") && str_contains($html, 'Confirmé le ') && str_contains($html, '>En attente</span>')
+    && str_contains($html, 'aria-sort="descending"') && str_contains($html, 'Admin</span>'), 'liste : adresse masquée, e-mail confirmé ou en attente, tri par inscription, état administrateur');
+$ok(preg_match('#<form class="actions-ligne" method="post" action="/admin/membres/zoe/confirmation/">.*?name="retour" value="/admin/membres/"#s', $html) === 1
+    && substr_count($html, 'class="actions-ligne"') === 1, 'liste : « Renvoyer le lien » sur le seul compte en attente, retour à la liste');
+[$html] = $route('GET', '/admin/membres/?tri=pseudo');
+$ok($position($html, 'lea') < $position($html, 'patron') && $position($html, 'patron') < $position($html, 'tom') && $position($html, 'tom') < $position($html, 'zoe') && str_contains($html, 'aria-sort="ascending"'), 'tri par pseudo, de A à Z');
+[$html] = $route('GET', '/admin/membres/?tri=pseudo&sens=desc');
+$ok($position($html, 'zoe') < $position($html, 'lea'), 'tri par pseudo, de Z à A');
+[$html] = $route('GET', '/admin/membres/?tri=email%20DESC');
+$ok($position($html, 'lea') < $position($html, 'patron'), 'colonne de tri inconnue : tri par défaut (liste blanche)');
+[$html] = $route('GET', '/admin/membres/?etat=attente');
+$ok($position($html, 'zoe') > 0 && $position($html, 'tom') === 0 && str_contains($html, 'href="/admin/membres/?etat=attente" aria-current="page"'), 'segment En attente : le seul compte non confirmé');
+[$html] = $route('GET', '/admin/membres/?etat=confirmes');
+$ok($position($html, 'zoe') === 0 && $position($html, 'tom') > 0, 'segment Confirmés');
+[$html] = $route('GET', '/admin/membres/?q=t');
+$ok($position($html, 'tom') > 0 && $position($html, 'patron') === 0 && $position($html, 'lea') === 0 && str_contains($html, 'Pseudo : t'), 'début de pseudo dans l\'adresse : « t » trouve tom, pas patron');
+[$html] = $route('GET', '/admin/membres/?q=%25');
+$ok($position($html, 'tom') === 0 && str_contains($html, e(Membres::AUCUN)), 'caractère joker dans la recherche : aucun résultat, jamais tout');
 [$html] = $route('GET', '/admin/');
 $ok(str_contains($html, 'id="t-membres"') && str_contains($html, 'href="/admin/membres/"'), 'tableau de bord : bloc Membres et lien');
 
 // ---------------------------------------------------------------- recherche
-[, $e] = $route('POST', '/admin/membres/', ['q' => '@Tom']);
-$ok($e !== null && $e->location === '/admin/membres/tom/' && $journal('membres.recherche') === [], 'recherche par pseudo (« @Tom ») : la fiche, sans ligne au journal (le pseudo est public)');
+[, $e] = $route('POST', '/admin/membres/', ['q' => '@Tom', 'etat' => 'confirmes', 'tri' => 'pseudo']);
+$ok($e !== null && $e->location === '/admin/membres/?etat=confirmes&q=tom&tri=pseudo' && $journal('membres.recherche') === [], 'recherche par pseudo (« @Tom ») : la liste filtrée dans l\'adresse, sans ligne au journal (le pseudo est public)');
 [, $e] = $route('POST', '/admin/membres/', ['q' => ' Tom.Secret@Exemple.org ']);
 $j = $journal('membres.recherche');
 $ok($e !== null && $e->location === '/admin/membres/tom/' && count($j) === 1 && (int) $j[0]['objet_id'] === $tom && $j[0]['resultat'] === 'reussi', 'recherche par adresse exacte : la fiche, une ligne au journal (numéro du compte)');
 [, $e] = $route('POST', '/admin/membres/', ['q' => 'tom.secret@exemple']);
 $html = $suivre($e);
-$ok($e !== null && $e->location === '/admin/membres/' && str_contains($html, e(Membres::AUCUN)) && str_contains($html, 'aria-invalid="true"') && str_contains($html, 'aria-describedby="q-aide q-erreur"'),
+$ok($e !== null && $e->location === '/admin/membres/' && str_contains($html, e(Membres::AUCUN)) && str_contains($html, 'aria-invalid="true"') && str_contains($html, 'aria-describedby="q-erreur"'),
     'adresse incomplète : « Aucun compte ne correspond. », relié au champ');
 [, $e] = $route('POST', '/admin/membres/', ['q' => 'personne@exemple.org']);
 $html2 = $suivre($e);
-[, $e] = $route('POST', '/admin/membres/', ['q' => 'to']);
-$ok(str_contains($html2, e(Membres::AUCUN)) && str_contains($suivre($e), e(Membres::AUCUN)), 'adresse inconnue, pseudo trop court : même phrase');
+[, $e] = $route('POST', '/admin/membres/', ['q' => 'to!']);
+$ok(str_contains($html2, e(Membres::AUCUN)) && str_contains($suivre($e), e(Membres::AUCUN)), 'adresse inconnue, pseudo illisible : même phrase');
 $avantRecherche = count($journal('membres.recherche'));
 [$html, $e] = $route('GET', '/admin/membres/?q=tom.secret%40exemple.org');
-$ok($e === null && !str_contains($html, '/admin/membres/tom/') && count($journal('membres.recherche')) === $avantRecherche,
-    'aucune recherche par l\'adresse de la page (GET) : le formulaire part en POST, l\'adresse n\'entre pas dans l\'URL');
+$ok($e !== null && $e->location === '/admin/membres/' && count($journal('membres.recherche')) === $avantRecherche,
+    'aucune recherche par l\'adresse de la page (GET) : le formulaire part en POST, l\'adresse n\'entre pas dans l\'URL ni dans la page');
 FormGuard::clear('admin-recherche-adresse-' . $patron);
 $reponses = [];
 for ($i = 0; $i < 11; $i++) {
@@ -187,6 +213,10 @@ FormGuard::clear('admin-recherche-adresse-' . $patron);
 
 // ---------------------------------------------------------------- fiche
 [$html, $e] = $route('GET', '/admin/membres/tom/');
+$fiche = Membres::fiche('tom');
+$ok(str_contains($html, 'Inscrit le ' . e(App\Admin\Format::moment((string) $fiche['inscrit']))) && str_contains($html, '<dt>E-mail confirmé</dt><dd>le ' . e(App\Admin\Format::moment((string) $fiche['confirmeLe'])))
+    && str_contains($html, '<dt>Dernière connexion</dt><dd>' . e(App\Admin\Format::moment((string) $fiche['connexion']))) && !str_contains($html, 'au mois près') && !str_contains($html, 'Jamais visible ici'),
+    'fiche : dates exactes d\'inscription, de confirmation et de dernière connexion, sans phrase d\'explication');
 $ok($e === null && str_contains($html, '>tom</h1>') && str_contains($html, "t\u{2022}\u{2022}\u{2022}@e\u{2022}\u{2022}\u{2022}.org") && str_contains($html, 'href="/admin/membres/" aria-current="true"')
     && str_contains($html, 'Membres</a>') && str_contains($html, 'action="/admin/membres/tom/mot-de-passe/"') && !str_contains($html, 'action="/admin/membres/tom/confirmation/"'),
     'fiche : pseudo, adresse masquée, Membres marqué dans la sous-navigation, lien de mot de passe (pas de confirmation : compte confirmé)');
@@ -250,6 +280,13 @@ $ok(str_contains($suivre($e), 'déjà confirmé') && $envois('tom') === 1, 'conf
 $msg = Db::run('SELECT * FROM outbox WHERE to_email = ? ORDER BY id DESC', ['zoe.secret@exemple.org'])->fetch();
 $ok($msg !== false && $msg['sorte'] === 'confirmation' && preg_match('#https://site\.exemple/compte/confirmer\?jeton=[a-f0-9]{64}#', (string) $msg['body_text']) === 1 && array_column($journal('membres.confirmation'), 'resultat') === ['echec', 'reussi'],
     'lien de confirmation renvoyé (APP_URL), noté au journal');
+[, $e] = $route('POST', '/admin/membres/zoe/confirmation/', ['compte' => (string) $zoe, 'retour' => '/admin/membres/?etat=attente']);
+$ok($e !== null && $e->location === '/admin/membres/?etat=attente' && str_contains($suivre($e), 'vient de partir') && $envois('zoe') === 1, 'action rapide depuis la liste : retour à la même vue, double envoi refusé');
+foreach (['//autre.exemple/', '/admin/membres/zoe/', 'https://autre.exemple/admin/membres/', '/admin/journal/'] as $mauvais) {
+    [, $e] = $route('POST', '/admin/membres/zoe/confirmation/', ['compte' => (string) $zoe, 'retour' => $mauvais]);
+    $retours[] = $e?->location;
+}
+$ok(array_unique($retours) === ['/admin/membres/zoe/#actions'], 'retour hors de la liste des membres : refusé, retour à la fiche');
 [, $e] = $route('POST', '/admin/membres/zoe/mot-de-passe/', ['compte' => (string) $tom]);
 $ok($e !== null && $e->location === '/admin/membres/' && $envois('zoe') === 1 && $envois('tom') === 1, 'numéro de compte qui ne correspond pas au pseudo : rien d\'envoyé');
 
@@ -309,6 +346,20 @@ foreach (['/admin/', '/admin/journal/', '/admin/membres/', '/admin/membres/tom/'
     $clair[$p] = str_contains($html, '.secret@exemple.org');
 }
 $ok(!in_array(true, $clair, true), 'aucune adresse en clair dans les pages de l\'administration (' . implode(', ', array_keys(array_filter($clair))) . ')');
+
+// ---------------------------------------------------------------- pagination
+for ($i = 1; $i <= 30; $i++) {
+    Db::run('INSERT INTO membres (email, pseudo, age_confirme_le, password_hash, confirme_le, cree_le, visibilite) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        ['m' . $i . '.secret@exemple.org', sprintf('membre%02d', $i), now(), 'x', now(), date('Y-m-d H:i:s', time() - 86400 + $i * 60), 'amis']);
+}
+$total = (int) Db::run('SELECT COUNT(*) FROM membres')->fetchColumn();
+[$html] = $route('GET', '/admin/membres/');
+[$html2] = $route('GET', '/admin/membres/?page=2');
+[, $e3] = $route('GET', '/admin/membres/?page=9');
+$ok(substr_count($html, 'class="is-main"') === 25 && substr_count($html2, 'class="is-main"') === $total - 25 && str_contains($html, '1 à 25</strong> sur ' . $total)
+    && str_contains($html, 'rel="next"') && str_contains($html2, 'rel="prev"') && strpos($html, 'membre30') < strpos($html, 'membre29') && $e3 !== null && $e3->status === 404,
+    'pagination par 25, plus récents d\'abord, page hors limites en 404');
+$ok(!str_contains($html . $html2, '.secret@exemple.org'), 'pagination : aucune adresse en clair');
 
 // La file n'envoie rien en partant (sinon data/mail.log du dépôt).
 Db::run('DELETE FROM outbox');

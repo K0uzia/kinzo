@@ -133,7 +133,7 @@ $ok($lu === false && Key::hkdf('smtp') !== $autreUsage, 'une clé, un usage : la
 $html = $suivre($e);
 $ok(str_contains($html, 'Réglages d&#039;envoi enregistrés') && str_contains($html, 'value="smtp.hostinger.com"') && !str_contains($html, $secret)
     && str_contains($html, 'name="mot_de_passe" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" maxlength="500" value=""')
-    && str_contains($html, 'Laisse vide pour garder celui enregistré'), 'page E-mails : message, valeurs reprises, mot de passe jamais réaffiché (champ vide)');
+    && str_contains($html, 'Vide : celui enregistré est gardé.'), 'page E-mails : message, valeurs reprises, mot de passe jamais réaffiché (champ vide)');
 $journal = json_encode(Db::run('SELECT * FROM admin_journal')->fetchAll(), JSON_UNESCAPED_UNICODE);
 $ok(str_contains((string) $journal, 'emails.reglages') && !str_contains((string) $journal, $secret) && !str_contains((string) $journal, 'smtp.hostinger.com') && !str_contains((string) $journal, 'kinzo@kouzia.com'),
     'enregistrement noté au journal, sans aucune valeur');

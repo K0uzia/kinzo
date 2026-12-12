@@ -57,6 +57,15 @@ return [
     'cron_alerte_minutes' => 30,
     'cron_etat' => ROOT . '/data/cron-etat.json',
 
+    // Remèdes de Système (« Lancer maintenant », « Sauvegarder maintenant »…) : bornes d'une action faite dans une
+    // requête ; au-delà, le travail reste à la tâche planifiée (ou à la ligne de commande).
+    'lancer_secondes' => 20,
+    'sauvegarde_site_mo' => 200,
+    'tmdb_lot' => 10,
+    'imports_secondes' => 15,
+    // Membres : comptes par page de la liste.
+    'membres_par_page' => 25,
+
     // Résumé par e-mail des alertes à l'administrateur : une fois par jour au plus, seulement s'il y a une alerte.
     'resume_heures' => 24,
 

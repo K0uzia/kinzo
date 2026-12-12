@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Admin;
 
-use App\Core\FormGuard;
 use App\Core\Mailer;
 use App\Core\Outbox;
 use App\Core\Request;
@@ -13,8 +12,9 @@ use App\Sauvegarde\Sauvegarde;
 /**
  * Tableau de bord (/admin/ : ce qui demande une action, indicateurs, graphiques sur 30 jours, état des services,
  * activité récente ; maquette docs/maquettes/admin/maquette/),
- * Système (/admin/systeme/ : tâche planifiée, sauvegardes, données de TMDB, imports, notifications, application,
- * connexion derrière Cloudflare, SPF, DKIM et DMARC, journal PHP, tout en lecture seule) et Journal
+ * Système (/admin/systeme/ : tâche planifiée, sauvegardes, données de TMDB, imports, e-mails, notifications,
+ * application, connexion derrière Cloudflare, SPF, DKIM et DMARC, journal PHP ; une action de remède par carte en
+ * attention ou en erreur, App\Admin\Remedes) et Journal
  * (/admin/journal/ : filtres dans l'adresse, une carte par jour). Maquettes : docs/maquettes/admin/README.md.
  */
 final class AdminController
@@ -59,22 +59,11 @@ final class AdminController
             'journalPhp' => Etat::journalPhp(),
             'connexion' => Request::diagnostic(),
             'alerteMinutes' => (int) config('admin.cron_alerte_minutes', 30),
+            'mandataires' => Reglages::mandataires(),
+            'saisieMandataires' => Vue::reprendre('mandataires'),
+            'remede' => Vue::reprendre('remede'),
+            'relancables' => Outbox::relancables(),
         ]);
-    }
-
-    /** POST /admin/systeme/dns/ : SPF, DKIM et DMARC relus dans le DNS (trois fois par minute au plus). */
-    public static function dns(): void
-    {
-        Garde::action();
-        if (FormGuard::rateLimited('admin-dns', 3, 1)) {
-            Vue::retour('/admin/systeme/#messagerie', 'Beaucoup de vérifications : attends une minute.', 'erreur');
-        }
-        $domaine = self::domaine();
-        if ($domaine === null) {
-            Vue::retour('/admin/systeme/#messagerie', 'Adresse d\'expéditeur illisible : rien à vérifier.', 'erreur');
-        }
-        Dns::verifier($domaine);
-        Vue::retour('/admin/systeme/#messagerie', 'DNS de ' . $domaine . ' relu.');
     }
 
     /** GET /admin/journal/?filtre=&periode=&resultat=&objet=&page= */

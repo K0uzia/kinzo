@@ -7,8 +7,10 @@ namespace App\Notifications;
 /**
  * Identification de Kinzo auprès des services de push (VAPID, RFC 8292) : jeton JWT ES256 (RFC 7515, 7518) signé par
  * la clé privée P-256 du site avec openssl_sign, signature DER convertie en R||S de 64 octets (RFC 7518, 3.4).
- * Clés : VAPID_PUBLIC_KEY (point non compressé, 65 octets) et VAPID_PRIVATE_KEY (scalaire, 32 octets), en base64url
- * sans remplissage, dans le .env du serveur seulement (scripts/vapid.php les crée et les affiche une fois).
+ * Clés : point public non compressé (65 octets) et scalaire privé (32 octets), en base64url sans remplissage. Source :
+ * la paire créée depuis l'administration (Système, « Créer les clés » : App\Admin\Reglages, clé privée chiffrée au
+ * repos), branchée par app/bootstrap.php sur $fournisseur ; sinon, en repli, VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY du
+ * .env du serveur (scripts/vapid.php les crée et les affiche une fois).
  * Clé absente, mal formée, ou qui ne forme pas une paire avec l'autre (vérifié par une signature d'essai) : fonction
  * absente, disponible() est faux et rien n'est envoyé ni proposé.
  */
@@ -24,6 +26,9 @@ final class Vapid
 
     /** @var array{public: string, prive: string}|false|null clés lues (octets bruts), false si absentes ou refusées */
     private static array|false|null $cles = null;
+
+    /** Paire enregistrée par l'administration (base64url), lue avant le .env. @var (callable(): ?array{public: string, prive: string})|null */
+    public static $fournisseur = null;
 
     /** Oublie les clés lues (tests, changement du .env sans redémarrage). */
     public static function oublier(): void
@@ -193,7 +198,11 @@ final class Vapid
     private static function cles(): ?array
     {
         if (self::$cles === null) {
-            self::$cles = self::lire((string) ($_ENV['VAPID_PUBLIC_KEY'] ?? ''), (string) ($_ENV['VAPID_PRIVATE_KEY'] ?? ''));
+            $base = self::$fournisseur !== null ? (self::$fournisseur)() : null;
+            self::$cles = $base !== null ? self::lire($base['public'], $base['prive']) : false;
+            if (self::$cles === false) {
+                self::$cles = self::lire((string) ($_ENV['VAPID_PUBLIC_KEY'] ?? ''), (string) ($_ENV['VAPID_PRIVATE_KEY'] ?? ''));
+            }
         }
         return self::$cles === false ? null : self::$cles;
     }
