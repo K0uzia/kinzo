@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 /*
  * Sauvegardes chiffrées de la base SQLite (modules/sauvegarde-chiffree), incluses par config/app.php.
- * La clé n'est JAMAIS ici : BACKUP_KEY dans le .env (variables du site dans le hub), et une copie hors du serveur.
+ * La clé n'est JAMAIS ici : BACKUP_KEY dans le .env du serveur (hors de la racine web), et une copie hors du serveur.
  * Lancées une fois par jour par scripts/cron.php ; à la main : php scripts/sauvegarde.php (creer, verifier, restaurer, liste, etat).
  */
 return [
     // Base à sauvegarder. Vide : celle de config/database.php (sqlite:...).
     'base' => '',
-    // Dossier persistant hors du dossier public (hub : shared/data/sauvegardes), droits 0700, fichiers 0600.
+    // Dossier hors du dossier public (data/sauvegardes, à côté de la base), droits 0700, fichiers 0600.
     'dossier' => ROOT . '/data/sauvegardes',
     'prefixe' => 'kinzo',
     // Mode d'emploi : dump quotidien gardé 30 jours. Aucune sauvegarde mensuelle en plus (un compte supprimé
@@ -27,7 +27,7 @@ return [
     'verification_jours' => 7,
     'alerte_sauvegarde_jours' => 2,
     'alerte_verification_jours' => 8,
-    // Pas d'écran d'administration dans Kinzo : tout se fait en ligne de commande (ou par le bouton Scripts du hub).
+    // Pas d'action web : création, vérification et restauration en ligne de commande (SSH de l'hébergement).
     'web_actions' => false,
     'web_restauration' => false,
     // null : chiffrement exigé partout sauf APP_ENV=local.

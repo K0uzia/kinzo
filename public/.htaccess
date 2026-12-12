@@ -1,4 +1,6 @@
-# Apache ou LiteSpeed. Racine web = ce dossier public/ : app/, config/, data/, migrations/ et scripts/ restent hors web.
+# Apache ou LiteSpeed (Hostinger, hébergement web). Racine web = ce dossier public/ : app/, config/, data/, migrations/,
+# scripts/, templates/ et le .env restent un niveau au-dessus, hors web (procédure de mise en ligne, § 3).
+# Les pages PHP reçoivent leurs en-têtes de sécurité et de cache de app/Core/Headers.php ; ce fichier règle le reste.
 Options -Indexes -MultiViews +FollowSymLinks
 ServerSignature Off
 DirectoryIndex index.php
@@ -6,7 +8,9 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # HTTPS et domaine sans « www », sauf en local. Derrière un mandataire qui termine le TLS, X-Forwarded-Proto évite la boucle.
+    # HTTPS et domaine sans « www », sauf en local. Cloudflare (SSL « Full (strict) ») se connecte en HTTPS ; derrière
+    # un mandataire qui termine le TLS, X-Forwarded-Proto évite la boucle (sans effet sur la sécurité : il ne fait
+    # qu'épargner la redirection à qui l'envoie).
     RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
     RewriteCond %{HTTPS} !=on
     RewriteCond %{HTTP:X-Forwarded-Proto} !=https
@@ -14,52 +18,64 @@ DirectoryIndex index.php
     RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
     RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L,NE]
 
-    # Fichiers cachés (.env, .git, .user.ini...), sauf /.well-known/ ; routeur du serveur de développement.
+    # Fichiers cachés (.env, .git, .htaccess, .user.ini...), sauf /.well-known/ ; routeur du serveur de développement.
     RewriteRule (^|/)\.(?!well-known/) - [F,L]
     RewriteRule ^router\.php$ - [F,L]
 
     # Méthodes : GET, HEAD et OPTIONS partout ; POST seulement vers les formulaires réels du site.
-    # Un préfixe par groupe de formulaires : compte/ (espace membre) et suivi/ (coches, notes, statuts). THE_REQUEST est lu aussi par LiteSpeed.
+    # Un préfixe par premier segment des routes POST de l'application (liste comparée aux routes par
+    # tests/HtaccessTest.php). THE_REQUEST est lu aussi par LiteSpeed (REQUEST_URI peut y être absolu).
     RewriteCond %{REQUEST_METHOD} !^(GET|HEAD|OPTIONS)$ [NC]
-    RewriteCond %{THE_REQUEST} !^POST\s/+(compte/|suivi/)[^\s]*\s [NC]
+    RewriteCond %{THE_REQUEST} !^POST\s/+(admin|amis|calendrier|ce-soir|compte|notifications|reglages|stats|suivi)/[^\s]*\s [NC]
     RewriteRule ^ - [F,L]
 
-    # Tout ce qui n'est pas un fichier réel passe par le contrôleur frontal.
+    # Feuilles, scripts, images, polices et sons appelés avec ?v=<date du fichier> (fonction asset()) : l'adresse change
+    # à chaque publication, ils se gardent un an (en-têtes plus bas).
+    RewriteCond %{QUERY_STRING} (?:^|&)v=[0-9]+(?:&|$)
+    RewriteRule \.(?:css|js|svg|webp|avif|png|jpe?g|gif|ico|woff2|mp3|ogg|m4a)$ - [E=KINZO_VERSION:1]
+
+    # Tout ce qui n'est pas un fichier réel passe par le contrôleur frontal : pages, /sw.js, /manifest.json,
+    # /sitemap.xml, /llms.txt, affiches (/images/...), et un fichier absent ou un autre .php (page 404 du site).
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L,QSA]
 </IfModule>
 
-<FilesMatch "\.(?:env|ini|log|sh|md|bak|sql|sqlite|sqlite-journal|sqlite-wal|sqlite-shm|lock|ya?ml|map|tsv|key|dist|orig|swp)$">
+# Fichiers de développement, données et sauvegardes : jamais servis (ils ne sont pas dans le paquet ; défense en plus).
+<FilesMatch "\.(?:env|ini|log|sh|md|bak|sql|sqlite|sqlite-journal|sqlite-wal|sqlite-shm|db|lock|ya?ml|map|tsv|key|pem|crt|enc|gz|tgz|zip|tar|7z|dist|orig|old|swp)$">
     Require all denied
 </FilesMatch>
 
+<IfModule mod_setenvif.c>
+    # HSTS des fichiers statiques sur le seul domaine public (même valeur que config/app.php, security.hsts_max_age).
+    SetEnvIfNoCase Host "^kinzo\.kouzia\.com$" KINZO_HSTS
+</IfModule>
+
 <IfModule mod_headers.c>
-    # Fichiers statiques (les pages PHP reçoivent leurs en-têtes de app/Core/Headers.php).
-    <FilesMatch "\.(?:css|js|webp|avif|png|jpe?g|svg|woff2|ico|pdf)$">
+    <FilesMatch "\.(?:css|js|svg|webp|avif|png|jpe?g|gif|ico|woff2|mp3|ogg|m4a|pdf)$">
         Header set X-Content-Type-Options "nosniff"
         Header set Referrer-Policy "strict-origin-when-cross-origin"
-        Header set Cross-Origin-Resource-Policy "same-site"
+        Header set Cross-Origin-Resource-Policy "same-origin"
+        Header always set Strict-Transport-Security "max-age=31536000" env=KINZO_HSTS
     </FilesMatch>
-    # À ADAPTER : HSTS des fichiers statiques sur le seul domaine public (même valeur que config/app.php).
-    # <If "%{HTTPS} == 'on' && %{HTTP_HOST} == 'exemple.org'">
-    #     Header always set Strict-Transport-Security "max-age=31536000"
-    # </If>
+    # Cache (rule web-perf-eco) : avec ?v=, un an immutable ; sans (polices, décor des feuilles, avatars, sons), CSS et
+    # JS 7 jours, images, polices et sons 30 jours. Le HTML (PHP) n'est pas concerné : en-têtes posés par l'application.
+    <FilesMatch "\.(?:css|js)$">
+        Header set Cache-Control "public, max-age=604800"
+        Header set Cache-Control "public, max-age=31536000, immutable" env=KINZO_VERSION
+    </FilesMatch>
+    <FilesMatch "\.(?:svg|webp|avif|png|jpe?g|gif|ico|woff2|mp3|ogg|m4a)$">
+        Header set Cache-Control "public, max-age=2592000"
+        Header set Cache-Control "public, max-age=31536000, immutable" env=KINZO_VERSION
+    </FilesMatch>
     Header unset X-Powered-By
 </IfModule>
 
-<IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json text/plain application/xml image/svg+xml
+# Compression sans perte du texte (le navigateur retrouve les mêmes octets). Images, polices woff2 et sons sont déjà
+# compressés : absents de la liste. LiteSpeed compresse de lui-même (gzip, et Brotli si l'hébergeur l'a activé) ;
+# ces lignes servent sous Apache. Cloudflare recompresse de toute façon vers le visiteur.
+<IfModule mod_brotli.c>
+    AddOutputFilterByType BROTLI_COMPRESS text/html text/css text/plain text/xml text/markdown text/javascript application/javascript application/json application/xml application/manifest+json image/svg+xml
 </IfModule>
-
-<IfModule mod_expires.c>
-    ExpiresActive On
-    ExpiresDefault "access plus 1 hour"
-    ExpiresByType text/html "access plus 0 seconds"
-    ExpiresByType text/css "access plus 7 days"
-    ExpiresByType application/javascript "access plus 7 days"
-    ExpiresByType image/webp "access plus 30 days"
-    ExpiresByType image/avif "access plus 30 days"
-    ExpiresByType image/png "access plus 30 days"
-    ExpiresByType image/svg+xml "access plus 30 days"
-    ExpiresByType font/woff2 "access plus 1 year"
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml text/markdown text/javascript application/javascript application/json application/xml application/manifest+json image/svg+xml
 </IfModule>

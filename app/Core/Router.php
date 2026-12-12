@@ -33,6 +33,12 @@ final class Router
         $this->routes[strtoupper($method)][$path] = ['regex' => self::compile($path), 'handler' => $handler];
     }
 
+    /** Chemins déclarés pour une méthode, tels qu'écrits (contrôle du .htaccess : préfixes des POST). @return list<string> */
+    public function chemins(string $method): array
+    {
+        return array_map('strval', array_keys($this->routes[strtoupper($method)] ?? []));
+    }
+
     /** Vrai si une route de cette méthode (GET par défaut) répond à ce chemin exact. */
     public function has(string $path, string $method = 'GET'): bool
     {

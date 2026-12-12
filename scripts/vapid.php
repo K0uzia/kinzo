@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Crée la paire de clés VAPID des notifications (make vapid) et l'affiche UNE fois, sans rien écrire sur le disque :
  *   php scripts/vapid.php              nouvelle paire (refusée si des clés sont déjà réglées)
  *   php scripts/vapid.php --remplacer  nouvelle paire même si des clés existent (tous les appareils devront se réabonner)
- * Les deux lignes vont dans le .env du serveur (sur KouziaHub : variables du site), jamais dans le dépôt, un chat ou
+ * Les deux lignes vont dans le .env du serveur (hors de la racine web), jamais dans le dépôt, un chat ou
  * un e-mail. La clé privée signe les envois : la garder aussi dans le gestionnaire de mots de passe.
  */
 

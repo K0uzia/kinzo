@@ -73,8 +73,8 @@ $requete('198.51.100.7', ['CF-Connecting-IP' => '198.51.100.7']);
 $ok(Request::ip() === '198.51.100.7', 'cloudflare : adresse déjà remise par le serveur (hors plage) gardée telle quelle');
 
 // 3. Liste d'adresses déclarées à la main : X-Forwarded-For lu, CF-Connecting-IP jamais (ce n'est pas Cloudflare).
-Request::declarer('10.0.0.0/8, 192.0.2.1');
-$requete('10.1.2.3', ['CF-Connecting-IP' => '6.6.6.6', 'X-Forwarded-For' => '198.51.100.7, 10.9.9.9', 'X-Forwarded-Proto' => 'https']);
+Request::declarer('198.18.0.0/15, 192.0.2.1');
+$requete('198.18.1.2', ['CF-Connecting-IP' => '6.6.6.6', 'X-Forwarded-For' => '198.51.100.7, 198.19.9.9', 'X-Forwarded-Proto' => 'https']);
 $ok(Request::ip() === '198.51.100.7' && Request::isHttps(), 'liste CIDR : X-Forwarded-For lu de droite à gauche, CF-Connecting-IP ignoré');
 $requete('192.0.2.1', ['X-Forwarded-For' => '198.51.100.9']);
 $ok(Request::ip() === '198.51.100.9', 'liste : IP seule déclarée');
@@ -82,8 +82,8 @@ $requete('192.0.2.2', ['X-Forwarded-For' => '198.51.100.9']);
 $ok(Request::ip() === '192.0.2.2', 'liste : IP voisine non déclarée, en-tête ignoré');
 
 // 4. Réglage lu strictement.
-$a = Request::analyser('Cloudflare, bonjour, 10.0.0.0/99, 300.1.1.1, 10.0.0.0/8 ; 2001:db8::/129, 2001:db8::/48', $plages);
-$ok(count($a['cloudflare']) === count($plages) && $a['autres'] === ['10.0.0.0/8', '2001:db8::/48'], 'réglage : « cloudflare » sans casse, mots et plages invalides ignorés');
+$a = Request::analyser('Cloudflare, bonjour, 198.18.0.0/99, 300.1.1.1, 198.18.0.0/15 ; 2001:db8::/129, 2001:db8::/48', $plages);
+$ok(count($a['cloudflare']) === count($plages) && $a['autres'] === ['198.18.0.0/15', '2001:db8::/48'], 'réglage : « cloudflare » sans casse, mots et plages invalides ignorés');
 $ok(Request::analyser('', $plages) === ['cloudflare' => [], 'autres' => []], 'réglage vide : aucun mandataire');
 Request::declarer('bonjour');
 $requete('173.245.48.5', $faux);

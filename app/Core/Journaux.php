@@ -7,7 +7,7 @@ namespace App\Core;
 /**
  * Durée de conservation des journaux techniques du site (« 6 mois, puis effacés automatiquement », config/legal.php,
  * traitement « Journaux techniques ») : journal d'erreurs de PHP (data/php-errors.log et sa génération archivée).
- * Les journaux du serveur web (nginx) ne sont pas ceux de Kinzo : l'hébergement les tient.
+ * Les journaux du serveur web (journal d'accès de l'hébergeur) ne sont pas ceux de Kinzo : l'hébergement les tient.
  * Entrée du journal : « [08-Dec-2026 06:00:00 Europe/Paris] message » ; une ligne sans date (message sur plusieurs
  * lignes) suit l'entrée qui la précède. Le journal s'écrit dans l'ordre du temps : tout ce qui précède la première entrée
  * récente part, le reste est gardé tel quel.
