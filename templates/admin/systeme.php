@@ -1,11 +1,13 @@
 <?php
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
- * Système (/admin/systeme/), partie indispensable : tâche planifiée (dernier passage, durée, résultat de chaque tâche,
- * une tâche en échec en tête ; tableau en cartes sur téléphone, brique composants/tableau-cartes-mobile), sauvegardes en
- * lecture seule (aucun bouton : restauration en ligne de commande), SPF, DKIM et DMARC de la messagerie (lecture seule,
- * relus par un bouton).
+ * Système (/admin/systeme/) : tâche planifiée (dernier passage, durée, résultat de chaque tâche, une tâche en échec en
+ * tête ; tableau en cartes sur téléphone, brique composants/tableau-cartes-mobile), sauvegardes en lecture seule (aucun
+ * bouton : restauration en ligne de commande), données de TMDB, imports, notifications, serveur (App\Admin\Etat), SPF,
+ * DKIM et DMARC de la messagerie (lecture seule, relus par un bouton), journal PHP (dépliant, données masquées).
  * @var ?array<string, mixed> $cron @var array<string, mixed> $sauvegarde @var ?array<string, mixed> $dns @var ?string $domaine
+ * @var array<string, mixed> $tmdb @var array<string, mixed> $imports @var array<string, mixed> $notifications
+ * @var array<string, mixed> $application @var ?list<array{date: string, message: string}> $journalPhp
  * @var int $alerteMinutes @var array<string, mixed> $zone
  */
 use App\Admin\Format;
@@ -21,6 +23,7 @@ $resume = match (true) {
     $echecs > 0 => 'Tâche planifiée passée ' . Format::ilYa((string) $cron['fin']) . ' : ' . ($echecs > 1 ? $echecs . ' tâches en échec.' : 'une tâche en échec.'),
     default => 'Tâche planifiée passée ' . Format::ilYa((string) $cron['fin']) . ', tout a réussi.',
 };
+$ilYa = static fn (int $jours): string => match ($jours) { 0 => 'aujourd\'hui', 1 => 'hier', default => 'il y a ' . $jours . ' jours' };
 $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Absent'], 'a-verifier' => ['attention', 'À vérifier']];
 ?>
 <?= View::capture('admin/tete', ['courante' => '/admin/systeme/', 'titre' => 'Système']) ?>
@@ -58,7 +61,7 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
       </tbody>
     </table>
 <?php if ($echecs > 0): ?>
-    <p class="admin-note">Le détail d'un échec est dans le journal PHP du serveur (data/php-errors.log).</p>
+    <p class="admin-note">Le détail d'un échec est dans le <a class="lien" href="#journal-php">journal PHP</a>, plus bas.</p>
 <?php endif ?>
 <?php endif ?>
   </section>
@@ -76,6 +79,73 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
     </dl>
 <?php endif ?>
     <p class="admin-note">Restauration en ligne de commande seulement : <code>php scripts/sauvegarde.php restaurer</code>. Copie hors du serveur : sauvegarde planifiée de Proxmox.</p>
+  </section>
+
+  <section class="admin-bloc" id="tmdb" aria-labelledby="t-tmdb">
+    <h2 id="t-tmdb">Données de TMDB</h2>
+<?php if (!$tmdb['lisible']): ?>
+    <p class="message message--erreur" role="alert">Les données de TMDB ne se lisent pas dans la base.</p>
+<?php else: $c = $tmdb['correspondances']; ?>
+    <dl class="admin-chiffres admin-chiffres--grille">
+      <div><dt>Fiches en cache</dt><dd><?= (int) $tmdb['fiches'] ?></dd></div>
+      <div><dt>Plus ancienne (jours)</dt><dd><?= (int) ($tmdb['ancienne'] ?? 0) ?></dd></div>
+      <div><dt>À rafraîchir (plus de <?= (int) $tmdb['rafraichirJours'] ?> jours)</dt><dd><?= (int) $tmdb['aRafraichir'] ?></dd></div>
+      <div><dt>Au-delà de <?= (int) $tmdb['conservationJours'] ?> jours</dt><dd><?= (int) $tmdb['auDela'] ?></dd></div>
+    </dl>
+<?php if ($tmdb['auDela'] > 0): ?>
+    <p class="message message--erreur" role="alert">Des fiches dépassent <?= (int) $tmdb['conservationJours'] ?> jours : les conditions de TMDB l'interdisent, la purge de la tâche planifiée ne passe pas.</p>
+<?php endif ?>
+    <dl class="admin-dl">
+<?php foreach ($tmdb['tendances'] as $t): ?>
+      <div><dt>Tendances (<?= $t['media'] === 'film' ? 'films' : 'séries' ?>)</dt><dd><?= $t['age'] !== null ? 'lues ' . e($ilYa((int) $t['age'])) : 'jamais lues' ?><?php if ($t['echec'] !== null): ?> · <?= View::capture('admin/pastille', ['ton' => 'attention', 'texte' => 'Échec']) ?> le <?= e(Format::moment((string) $t['echec'])) ?><?php endif ?></dd></div>
+<?php endforeach ?>
+<?php if ($tmdb['tendances'] === []): ?>
+      <div><dt>Tendances</dt><dd>jamais lues</dd></div>
+<?php endif ?>
+      <div><dt>Correspondances anime</dt><dd><?php if ($c === null || $c['age'] === null): ?>jamais téléchargées<?php else: ?>téléchargées <?= e($ilYa((int) $c['age'])) ?>, <?= (int) $c['lignes'] ?> lignes<?php endif ?><?php if ($c !== null && $c['erreur'] !== null): ?> · <?= View::capture('admin/pastille', ['ton' => 'attention', 'texte' => 'Échec']) ?><?= $c['essai'] !== null ? ' le ' . e(Format::moment((string) $c['essai'])) : '' ?> : <?= e((string) $c['erreur']) ?><?php endif ?></dd></div>
+    </dl>
+<?php endif ?>
+  </section>
+
+  <section class="admin-bloc" id="imports" aria-labelledby="t-imports">
+    <h2 id="t-imports">Imports</h2>
+<?php if (!$imports['lisible']): ?>
+    <p class="message message--erreur" role="alert">Les imports ne se lisent pas dans la base.</p>
+<?php else: ?>
+    <dl class="admin-chiffres admin-chiffres--grille">
+      <div><dt>En cours</dt><dd><?= (int) $imports['enCours'] ?></dd></div>
+      <div><dt>Bloqués</dt><dd><?= (int) $imports['bloques'] ?></dd></div>
+      <div><dt>Arrêtés cette semaine</dt><dd><?= (int) $imports['arretes'] ?></dd></div>
+    </dl>
+    <p class="admin-note">Nombres seulement. Un import bloqué garde un verrou plus vieux que prévu : la tâche planifiée le reprend à un prochain passage.</p>
+<?php endif ?>
+  </section>
+
+  <section class="admin-bloc" id="notifications" aria-labelledby="t-notifications">
+    <h2 id="t-notifications">Notifications</h2>
+<?php if (!$notifications['lisible']): ?>
+    <p class="message message--erreur" role="alert">Les abonnements aux notifications ne se lisent pas dans la base.</p>
+<?php else: ?>
+    <dl class="admin-dl">
+      <div><dt>Clés d'envoi</dt><dd><?= View::capture('admin/pastille', $notifications['cles'] ? ['ton' => 'succes', 'texte' => 'Présentes'] : ['ton' => 'attention', 'texte' => 'Absentes']) ?></dd></div>
+      <div><dt>Appareils abonnés</dt><dd><?= (int) $notifications['appareils'] ?></dd></div>
+      <div><dt>En échec</dt><dd><?= (int) $notifications['echecs'] ?></dd></div>
+    </dl>
+<?php if (!$notifications['cles']): ?>
+    <p class="admin-note">Sans clés, aucune notification ne part. Elles se créent par <code class="admin-commande">make vapid</code> et se rangent dans les variables du site ; leur valeur ne s'affiche jamais ici.</p>
+<?php endif ?>
+<?php endif ?>
+  </section>
+
+  <section class="admin-bloc" id="serveur" aria-labelledby="t-serveur">
+    <h2 id="t-serveur">Serveur</h2>
+    <dl class="admin-dl">
+      <div><dt>Version de PHP</dt><dd><?= e((string) $application['php']) ?></dd></div>
+      <div><dt>Migrations</dt><dd><?= (int) $application['migrations'] ?> appliquées<?php if ($application['attente'] !== []): ?> · <?= View::capture('admin/pastille', ['ton' => 'attention', 'texte' => count($application['attente']) . ' en attente']) ?> <?= e(implode(', ', $application['attente'])) ?><?php else: ?>, aucune en attente<?php endif ?></dd></div>
+      <div><dt>Base de données</dt><dd><?= $application['base'] !== null ? e(Format::taille((int) $application['base'])) : 'taille inconnue' ?></dd></div>
+      <div><dt>Images servies</dt><dd><?= $application['images'] !== null ? ($application['imagesPlus'] ? 'au moins ' : '') . e(Format::taille((int) $application['images'])) . ' (' . (int) $application['fichiers'] . ' fichiers)' : 'dossier absent' ?></dd></div>
+    </dl>
+    <p class="admin-note">La place libre du disque n'est pas montrée : selon l'hébergement, PHP lit le disque entier du serveur et non le quota du site.</p>
   </section>
 
   <section class="admin-bloc" id="messagerie" aria-labelledby="t-messagerie">
@@ -96,6 +166,24 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
       <?= Csrf::field() ?>
       <button class="bouton-secondaire" type="submit">Vérifier le DNS</button>
     </form>
+<?php endif ?>
+  </section>
+  <section class="admin-bloc" id="journal-php" aria-labelledby="t-journal-php">
+    <h2 id="t-journal-php">Journal PHP</h2>
+<?php if ($journalPhp === null): ?>
+    <p class="admin-vide">Aucun journal d'erreurs lisible sur ce serveur.</p>
+<?php elseif ($journalPhp === []): ?>
+    <p class="admin-vide">Aucune erreur notée.</p>
+<?php else: ?>
+    <details class="admin-deplier">
+      <summary>Afficher les <?= count($journalPhp) ?> dernières entrées</summary>
+      <ol class="admin-frise">
+<?php foreach ($journalPhp as $l): ?>
+        <li class="admin-frise__ligne"><span class="admin-frise__heure"><?= e(Format::moment($l['date'])) ?></span><span class="admin-frise__cause"><?= e($l['message']) ?></span></li>
+<?php endforeach ?>
+      </ol>
+    </details>
+    <p class="admin-note">Adresses e-mail, adresses IP et jetons masqués. Gardé 6 mois, comme les autres journaux techniques.</p>
 <?php endif ?>
   </section>
 </div>

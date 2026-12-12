@@ -133,6 +133,10 @@
 .admin-frise__cause { flex-basis: 100%; max-width: 65ch; color: var(--color-text-muted); }
 .admin-frise__ip { font-size: var(--step--1); color: var(--color-text-muted); }
 .admin-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3); }
+/* Journal PHP : dépliant (Système). */
+.admin-deplier { width: 100%; }
+.admin-deplier > summary { display: inline-flex; align-items: center; min-height: var(--target); font-weight: 600; cursor: pointer; }
+.admin-deplier[open] > summary { margin-bottom: var(--space-3); }
 .admin-liste { display: grid; gap: var(--space-1); margin: 0; padding-left: 1.25rem; }
 
 /* Sécurité : enrôlement (QR code toujours foncé sur clair, modules/qr-code-svg) et codes de secours. */
