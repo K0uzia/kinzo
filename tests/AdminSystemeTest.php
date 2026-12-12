@@ -150,6 +150,24 @@ $ok(str_contains($html, 'Des fiches dépassent 180 jours') && str_contains($html
 $ok(!str_contains($html, (string) $_ENV['VAPID_PUBLIC_KEY']) && !str_contains($html, (string) $_ENV['VAPID_PRIVATE_KEY']) && !str_contains($html, 'lea.martin') && !str_contains($html, '198.51.100.23'),
     'page Système : ni valeur de clé, ni adresse, ni IP en clair');
 
+// Connexion derrière Cloudflare : diagnostic en lecture seule, IP masquée.
+$_SERVER['REMOTE_ADDR'] = '173.245.48.5';
+$_SERVER['HTTP_CF_CONNECTING_IP'] = '198.51.100.7';
+App\Core\Request::declarer('');
+[$html] = $get('/admin/systeme/');
+$ok(str_contains($html, 'id="t-connexion"') && str_contains($html, 'Cloudflare n\'est pas déclaré') && str_contains($html, '173.245.x.x') && !str_contains($html, '173.245.48.5'),
+    'page Système : connexion de Cloudflare non déclarée, alerte et adresse de Cloudflare masquée');
+App\Core\Request::declarer('cloudflare');
+[$html] = $get('/admin/systeme/');
+$ok(str_contains($html, '198.51.x.x') && str_contains($html, 'lue dans l&#039;en-tête de Cloudflare') && !str_contains($html, '198.51.100.7') && !str_contains($html, 'n\'est pas déclaré'),
+    'page Système : Cloudflare déclaré, IP du visiteur retenue, masquée');
+$_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+[$html] = $get('/admin/systeme/');
+$ok(str_contains($html, '203.0.x.x') && str_contains($html, 'ne vient pas d\'une de ses adresses') && !str_contains($html, '198.51.100.7'),
+    'page Système : connexion directe avec un en-tête de Cloudflare, en-tête ignoré');
+App\Core\Request::declarer(null);
+unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CF_CONNECTING_IP']);
+
 MembreAuth::deconnexion();
 Db::run('DELETE FROM outbox');
 @unlink($base);

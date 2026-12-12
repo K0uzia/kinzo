@@ -9,12 +9,13 @@ use App\Core\Db;
 use App\Core\FormGuard;
 use App\Core\Mailer;
 use App\Core\Outbox;
+use App\Core\Request;
 use App\Sauvegarde\Sauvegarde;
 
 /**
  * Tableau de bord (/admin/ : ce qui demande une action, puis l'état de chaque domaine, puis les dernières actions),
- * Système (/admin/systeme/ : tâche planifiée, sauvegardes, données de TMDB, imports, notifications, application, SPF,
- * DKIM et DMARC, journal PHP, tout en lecture seule) et Journal
+ * Système (/admin/systeme/ : tâche planifiée, sauvegardes, données de TMDB, imports, notifications, application,
+ * connexion derrière Cloudflare, SPF, DKIM et DMARC, journal PHP, tout en lecture seule) et Journal
  * (/admin/journal/ : filtres dans l'adresse, une carte par jour). Maquettes : docs/maquettes/admin/README.md.
  */
 final class AdminController
@@ -56,6 +57,7 @@ final class AdminController
             'notifications' => Etat::notifications(),
             'application' => Etat::application(),
             'journalPhp' => Etat::journalPhp(),
+            'connexion' => Request::diagnostic(),
             'alerteMinutes' => (int) config('admin.cron_alerte_minutes', 30),
         ]);
     }

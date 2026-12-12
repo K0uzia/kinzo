@@ -3,14 +3,16 @@
 /**
  * Système (/admin/systeme/) : tâche planifiée (dernier passage, durée, résultat de chaque tâche, une tâche en échec en
  * tête ; tableau en cartes sur téléphone, brique composants/tableau-cartes-mobile), sauvegardes en lecture seule (aucun
- * bouton : restauration en ligne de commande), données de TMDB, imports, notifications, serveur (App\Admin\Etat), SPF,
- * DKIM et DMARC de la messagerie (lecture seule, relus par un bouton), journal PHP (dépliant, données masquées).
+ * bouton : restauration en ligne de commande), données de TMDB, imports, notifications, serveur (App\Admin\Etat),
+ * connexion de la requête en cours derrière Cloudflare (App\Core\Request::diagnostic, IP masquée), SPF, DKIM et DMARC de
+ * la messagerie (lecture seule, relus par un bouton), journal PHP (dépliant, données masquées).
  * @var ?array<string, mixed> $cron @var array<string, mixed> $sauvegarde @var ?array<string, mixed> $dns @var ?string $domaine
  * @var array<string, mixed> $tmdb @var array<string, mixed> $imports @var array<string, mixed> $notifications
  * @var array<string, mixed> $application @var ?list<array{date: string, message: string}> $journalPhp
- * @var int $alerteMinutes @var array<string, mixed> $zone
+ * @var array<string, mixed> $connexion @var int $alerteMinutes @var array<string, mixed> $zone
  */
 use App\Admin\Format;
+use App\Admin\Masque;
 use App\Core\Csrf;
 use App\Core\View;
 
@@ -36,7 +38,7 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
   <section class="admin-bloc" id="taches" aria-labelledby="t-taches">
     <h2 id="t-taches">Tâche planifiée</h2>
 <?php if ($cron === null): ?>
-    <p class="admin-vide">Aucun compte rendu : sur le serveur, la tâche <code>php scripts/cron.php</code> doit passer toutes les 15 minutes.</p>
+    <p class="admin-vide">Aucun compte rendu : la tâche planifiée de l'hébergement (Tâches Cron de hPanel) doit lancer <code>scripts/cron.php</code> du dossier du site toutes les 15 minutes.</p>
 <?php else: ?>
     <dl class="admin-chiffres">
       <div><dt>Dernier passage</dt><dd class="admin-chiffres__texte"><?= e(Format::moment((string) $cron['fin'])) ?></dd></div>
@@ -78,7 +80,7 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
       <div><dt>Chiffrement</dt><dd><?= $sauvegarde['chiffree'] ? 'actif' : 'inactif (aucune clé de sauvegarde réglée)' ?></dd></div>
     </dl>
 <?php endif ?>
-    <p class="admin-note">Restauration en ligne de commande seulement : <code>php scripts/sauvegarde.php restaurer</code>. Copie hors du serveur : sauvegarde planifiée de Proxmox.</p>
+    <p class="admin-note">Restauration en ligne de commande seulement (accès SSH de l'hébergement, dans le dossier du site) : <code>php scripts/sauvegarde.php restaurer</code>. Les sauvegardes restent sur le serveur, dans <code>data/sauvegardes</code> : leur copie ailleurs se fait hors de Kinzo (procédure de mise en ligne).</p>
   </section>
 
   <section class="admin-bloc" id="tmdb" aria-labelledby="t-tmdb">
@@ -132,7 +134,7 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
       <div><dt>En échec</dt><dd><?= (int) $notifications['echecs'] ?></dd></div>
     </dl>
 <?php if (!$notifications['cles']): ?>
-    <p class="admin-note">Sans clés, aucune notification ne part. Elles se créent par <code class="admin-commande">make vapid</code> et se rangent dans les variables du site ; leur valeur ne s'affiche jamais ici.</p>
+    <p class="admin-note">Sans clés, aucune notification ne part. Elles se créent par <code class="admin-commande">make vapid</code> sur ton poste et se rangent dans le <code>.env</code> du serveur ; leur valeur ne s'affiche jamais ici.</p>
 <?php endif ?>
 <?php endif ?>
   </section>
@@ -146,6 +148,26 @@ $dnsLibelles = ['present' => ['succes', 'Présent'], 'absent' => ['erreur', 'Abs
       <div><dt>Images servies</dt><dd><?= $application['images'] !== null ? ($application['imagesPlus'] ? 'au moins ' : '') . e(Format::taille((int) $application['images'])) . ' (' . (int) $application['fichiers'] . ' fichiers)' : 'dossier absent' ?></dd></div>
     </dl>
     <p class="admin-note">La place libre du disque n'est pas montrée : selon l'hébergement, PHP lit le disque entier du serveur et non le quota du site.</p>
+  </section>
+
+  <section class="admin-bloc" id="connexion" aria-labelledby="t-connexion">
+    <h2 id="t-connexion">Connexion</h2>
+    <p class="admin-note">Ce que voit Kinzo de la requête qui affiche cette page : de quoi vérifier, une fois en ligne, que l'adresse retenue pour les limites de débit est bien la tienne et non celle de Cloudflare.</p>
+    <dl class="admin-dl">
+      <div><dt>La connexion vient de Cloudflare</dt><dd><?= View::capture('admin/pastille', $connexion['cloudflare'] ? ['ton' => 'succes', 'texte' => 'Oui'] : ['ton' => 'attention', 'texte' => 'Non']) ?></dd></div>
+      <div><dt>Mandataires déclarés</dt><dd><?= e(implode(', ', array_filter([$connexion['cloudflareDeclare'] ? 'Cloudflare' : null, $connexion['autres'] > 0 ? $connexion['autres'] . ' adresse' . ($connexion['autres'] > 1 ? 's' : '') . ' ou plage' . ($connexion['autres'] > 1 ? 's' : '') : null])) ?: 'aucun') ?></dd></div>
+      <div><dt>IP retenue</dt><dd><?= e(Masque::ip((string) $connexion['ip'])) ?> (<?= e(match ($connexion['source']) { 'cf-connecting-ip' => 'lue dans l\'en-tête de Cloudflare', 'x-forwarded-for' => 'lue dans la chaîne des mandataires', default => 'adresse de la connexion' }) ?>)</dd></div>
+      <div><dt>HTTPS vu par Kinzo</dt><dd><?= View::capture('admin/pastille', $connexion['https'] ? ['ton' => 'succes', 'texte' => 'Oui'] : ['ton' => 'attention', 'texte' => 'Non']) ?></dd></div>
+    </dl>
+<?php if ($connexion['cloudflare'] && !$connexion['cloudflareDeclare']): ?>
+    <p class="message message--erreur" role="alert">La connexion vient de Cloudflare, mais Cloudflare n'est pas déclaré : tous les visiteurs ont l'air d'avoir les adresses de Cloudflare, et les limites de débit les comptent ensemble. Ajouter <code>TRUSTED_PROXIES=cloudflare</code> au <code>.env</code> du serveur.</p>
+<?php elseif ($connexion['cloudflare'] && $connexion['source'] === 'connexion'): ?>
+    <p class="admin-note">Aucun en-tête de Cloudflare lisible : l'adresse retenue est celle de Cloudflare.</p>
+<?php elseif (!$connexion['cloudflare'] && $connexion['enteteCloudflare']): ?>
+    <p class="admin-note">L'en-tête de Cloudflare est ignoré, car la connexion ne vient pas d'une de ses adresses. C'est normal si le serveur a déjà remis l'adresse du visiteur (l'IP retenue est alors bien la tienne) ; sinon, cette page a été ouverte sans passer par Cloudflare.</p>
+<?php elseif (!$connexion['cloudflare']): ?>
+    <p class="admin-note">Connexion directe, sans Cloudflare.</p>
+<?php endif ?>
   </section>
 
   <section class="admin-bloc" id="messagerie" aria-labelledby="t-messagerie">

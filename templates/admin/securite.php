@@ -108,7 +108,7 @@ $erreurIcone = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" 
 
   <section class="admin-bloc" aria-labelledby="t-perdu">
     <h2 id="t-perdu">Téléphone perdu</h2>
-    <p>Sans code de secours, sur le serveur : <code class="admin-commande">php scripts/admin.php <?= e((string) $membre['pseudo']) ?> --nouveau-code</code>, puis un nouvel enrôlement ici.</p>
+    <p>Sans code de secours, sur le serveur (accès SSH de l'hébergement, dans le dossier du site) : <code class="admin-commande">php scripts/admin.php <?= e((string) $membre['pseudo']) ?> --nouveau-code</code>, puis un nouvel enrôlement ici.</p>
   </section>
 </div>
 <?= View::capture('admin/minuteur', ['zone' => $zone]) ?>

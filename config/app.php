@@ -24,8 +24,11 @@ return [
         // true seulement si TOUS les sous-domaines sont en HTTPS : sinon ils deviennent injoignables.
         'hsts_subdomains' => false,
 
-        // Mandataires inverses de confiance (IP ou CIDR). Vide : REMOTE_ADDR et HTTPS du serveur seuls font foi.
-        'trusted_proxies' => [],
+        // Mandataires inverses de confiance, réglés par TRUSTED_PROXIES du .env : « cloudflare » (plages de
+        // config/cloudflare.php) et, ou, des IP ou plages CIDR, séparées par des virgules. Vide : REMOTE_ADDR et HTTPS du
+        // serveur seuls font foi. Les en-têtes de transfert ne sont lus que d'une connexion venue d'eux (App\Core\Request).
+        'trusted_proxies' => (string) ($_ENV['TRUSTED_PROXIES'] ?? ''),
+        'cloudflare' => require __DIR__ . '/cloudflare.php',
 
         // Sources ajoutées à la CSP de base ('self' partout, aucun script ni style en ligne).
         // Paiement hébergé : 'form-action' => ['https://paiement.exemple'] ; carte : 'img-src' => ['https://tuiles.exemple'].
