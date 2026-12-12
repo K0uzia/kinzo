@@ -197,7 +197,7 @@ $e = $ecranNote($noe);
 $ok($e !== null && $e['compo'] === 'podium' && count($e['podium']) === 3 && $e['phrase'] === 'Podium C en tête, devant Podium D et Podium B.'
     && array_filter($e['podium'], static fn (array $l): bool => $l['titre'] === '' || $l['note'] === '' || !isset($l['affiche']['titre'])) === [],
     'mieux notés : podium de trois places, chacune son titre, sa note et son affiche (ou un cadre à son titre)');
-$html = \App\Core\View::capture('recap/recap', ['etat' => 'ouvert', 'annee' => 2026, 'moi' => true, 'pseudo' => 'noe', 'ariane' => [], 'lien' => null,
+$html = \App\Core\View::capture('recap/recap', ['etat' => 'ouvert', 'annee' => 2026, 'moi' => true, 'pseudo' => 'noe', 'ariane' => [['/', 'Accueil'], ['/stats/wrapped/2026/', 'Wrapped 2026']], 'lien' => null,
     'recap' => Recap::calculer($noe, 2026, true, true, 'noe', $t('2026-12-07'))]);
 $ok(preg_match('/<ol class="recap-podium recap-podium--3" data-recap-cascade="600">/', $html) === 1 && substr_count($html, '<li class="recap-podium__place">') === 3
     && str_contains($html, '<span class="recap-podium__note">5<span class="recap__unite"> sur 5</span></span><span class="recap-podium__titre">Podium C</span>'),
