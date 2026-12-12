@@ -26,8 +26,10 @@ return [
     // Hébergeur relevé le 2026-12-12 dans les conditions d'utilisation d'Hostinger (https://www.hostinger.com/fr/tos, version
     // du 2026-10-09 : société contractante pour les clients de l'Union européenne) ; Hostinger ne publie aucun téléphone,
     // l'adresse de contact est celle de ces conditions.
+    // Téléphone : déclaré par Hostinger International Limited au registre RIPE NCC (liste des membres de Chypre, relevée le
+    // 2026-12-12) ; ses conditions (version du 2026-10-09) n'en publient pas. LCEN art. 6 : nom, adresse et téléphone.
     'hebergeur' => [
-        'texte' => 'Kinzo est hébergé par Hostinger International Limited, 61 Lordou Vironos str., 6023 Larnaca, Chypre (www.hostinger.com, compliance@hostinger.com). Devant le site, Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis, reçoit les requêtes de ton navigateur et les transmet au serveur.',
+        'texte' => 'Kinzo est hébergé par Hostinger International Limited, 61 Lordou Vironos str., 6023 Larnaca, Chypre, téléphone +370 645 03378 (www.hostinger.com, compliance@hostinger.com). Devant le site, Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis, reçoit les requêtes de ton navigateur et les transmet au serveur.',
     ],
 
     // Une ligne par traitement : nom, données, finalité, durée.
