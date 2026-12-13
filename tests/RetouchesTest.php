@@ -243,10 +243,29 @@ $ok(count($source->decouvertes) === 1 && $source->decouvertes[0][0] === 'film', 
 $_GET = ['q' => 'comedie', 'type' => 'film', 'genre' => 'comedie', 'tri' => 'note'];
 $_SERVER['REQUEST_URI'] = '/recherche/?q=comedie&type=film&genre=comedie&tri=note';
 [$html] = $appeler(static fn () => O::recherche());
-$ok(str_contains($html, '<option value="comedie" selected>Comédie</option>') && str_contains($html, '<option value="note" selected>Note</option>') && str_contains($html, 'data-type="film" aria-current="page"'), 'page : filtres de l\'adresse repris dans le formulaire');
+$ok(str_contains($html, 'data-valeur="comedie" aria-current="page">Comédie</a>') && str_contains($html, 'data-valeur="note" aria-current="page">Note</a>') && str_contains($html, 'data-type="film" aria-current="page"')
+    && str_contains($html, '<span class="sr">Genre : </span><span class="menu-deroulant-valeur" data-menu-valeur>Comédie</span>')
+    && str_contains($html, 'name="genre" value="comedie" data-recherche-genre>') && str_contains($html, 'name="tri" value="note" data-recherche-tri>'), 'page : filtres de l\'adresse repris dans les menus (choix marqué, valeur dans le bouton) et dans les champs cachés du formulaire');
 $ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=serie&amp;genre=comedie&amp;tri=note"') && str_contains($html, 'data-recherche-appliquer'), 'page : liens de type qui gardent les autres filtres, « Appliquer » sans JavaScript');
 $ok(str_contains($html, 'href="/film/10/"') && !str_contains($html, 'href="/serie/12/"'), 'page : résultats filtrés comme le JSON');
-$ok(substr_count($html, '<select') === 4 && count(Catalogue::genresFiltre()) > 7 && str_contains($html, 'name="de" type="number"') && str_contains($html, 'name="a" type="number"'), 'page : genre, sortie, tri et initiale en listes déroulantes (plus de 7 choix), années précises en deux champs');
+$ok(!str_contains($html, '<select') && substr_count($html, '<details class="menu-deroulant') === 4 && count(Catalogue::genresFiltre()) > 7 && str_contains($html, 'name="de" type="number"') && str_contains($html, 'name="a" type="number"'),
+    'page : genre, sortie, tri et initiale en menus déroulants de liens (plus de 7 choix ; un select natif s\'ouvrait vers le haut), années précises en deux champs');
+$ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=horreur&amp;tri=note" data-valeur="horreur">') && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie" data-valeur="pertinence">')
+    && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie&amp;tri=note&amp;lettre=b" data-valeur="b">') && str_contains($html, 'class="menu-deroulant menu-deroulant--grille" data-menu data-filtre="lettre"'),
+    'menus : chaque choix est un lien qui garde les autres filtres ; Pertinence montrée avec un texte, tri par défaut omis ; initiales en grille');
+$_GET = ['type' => 'film', 'page' => '2'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=film&page=2';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'href="/recherche/?type=film&amp;genre=horreur" data-valeur="horreur">') && str_contains($html, 'data-valeur="pertinence" hidden>Pertinence</a>')
+    && str_contains($html, 'href="/recherche/?type=film&amp;de=1990&amp;a=1999" data-valeur="1990" data-de="1990" data-a="1999">') && str_contains($html, 'href="/recherche/?type=film&amp;sortie=precis" data-valeur="precis">')
+    && str_contains($html, '<div class="recherche__choix">') && str_contains($html, 'name="sortie" value="precis" data-recherche-sortie disabled>'),
+    'menus sans texte : page remise à 1 par un choix, Pertinence masquée, décennies en liens De et À, Période précise en sortie=precis');
+$_GET = ['type' => 'film', 'sortie' => 'precis', 'page' => '2'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=film&sortie=precis&page=2';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, '<div class="recherche__choix" data-precis>') && str_contains($html, 'data-valeur="precis" aria-current="page">Période précise</a>')
+    && str_contains($html, 'name="sortie" value="precis" data-recherche-sortie>') && str_contains($html, 'href="/recherche/?type=serie&amp;sortie=precis" data-type="serie"'),
+    'Période précise sans année : De et À montrés, choix marqué, gardée par le formulaire et par les autres liens');
 
 // ---------------------------------------------------------------- filtres du 2026-12-08 : années, A à Z, initiale, pages, affichage
 $d = $json(['q' => 'comedie', 'de' => '2010', 'a' => '2020']);
@@ -296,7 +315,7 @@ $ok(O::sortie(2000, 2009) === '2000' && O::sortie(null, 1949) === 'avant-1950' &
 $_GET = ['de' => '1980', 'a' => '1989', 'vue' => 'affiches', 'par' => '2'];
 $_SERVER['REQUEST_URI'] = '/recherche/?de=1980&a=1989&vue=affiches&par=2';
 [$html] = $appeler(static fn () => O::recherche());
-$ok(str_contains($html, '<option value="1980" data-de="1980" data-a="1989" selected>Années 1980</option>') && str_contains($html, 'class="pastille resultat__badge" data-r="badge" aria-hidden="true">Film</span>')
+$ok(str_contains($html, 'data-valeur="1980" data-de="1980" data-a="1989" aria-current="page">Années 1980</a>') && str_contains($html, 'class="pastille resultat__badge" data-r="badge" aria-hidden="true">Film</span>')
     && str_contains($html, 'class="affiche__titre resultat__repli" data-r="titre" aria-hidden="true">Découverte film</span>'),
     'page : décennie choisie dans « Sortie », type posé sur l\'affiche et titre dans le cadre d\'un titre sans affiche (cachés des lecteurs d\'écran, déjà dans le lien)');
 $_GET = ['q' => 'comedie', 'vue' => 'affiches', 'par' => '2'];

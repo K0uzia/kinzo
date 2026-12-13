@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Recherche (piste 10) : sortie de oeuvres.css le 2026-12-06 pour alléger les fiches. Type et affichage : commande
-   segmentée de site.css (.segment) ; genre, tri et initiale : listes déroulantes natives aux couleurs du site. */
+   segmentée de site.css (.segment) ; genre, sortie, tri et initiale : menus déroulants de liens (partials/menu-deroulant). */
 
 /* Pastilles des genres de l'état vide (nav.saisons.p10-saisons, page de recherche seule ; sorties de site.css). */
 .saisons ul { display: flex; gap: 0.5rem; }
@@ -17,9 +17,10 @@
 .recherche .p10-saisons li { min-width: 0; max-width: 100%; }
 .recherche .p10-saisons a { max-width: 100%; overflow-wrap: anywhere; }
 
-/* Recherche : un champ sur toute la largeur, type et filtres dessous, résultats en cartes, affiches ou lignes. */
+/* Recherche : un champ sur toute la largeur, type et filtres dessous, résultats en cartes, affiches ou lignes. Le
+   formulaire passe devant les résultats (conteneurs, donc contextes d'empilement) : un menu ouvert les recouvre. */
 .recherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: 3rem; }
-.recherche__formulaire { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.recherche__formulaire { position: relative; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); z-index: 2; }
 .recherche__formulaire label { font-weight: 600; }
 .recherche__ligne { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .recherche__ligne input { flex: 1 1 16rem; min-width: 0; min-height: 3rem; padding: 0.5rem 1.25rem; border: 1px solid var(--color-border); border-radius: var(--radius); font: 400 var(--step-0)/1.2 var(--font-ui); color: var(--color-text); background: var(--color-surface); }
@@ -35,33 +36,86 @@
 .recherche__types .segment, .recherche__groupe .segment { display: inline-flex; }
 
 /* Filtres : type, genre, sortie, tri et initiale sur la même rangée (retour de l'humain du 2026-12-08), De et À quand
-   « Période précise » est choisi (sans JavaScript aussi) ; « Appliquer » sans JavaScript. */
+   « Période précise » est choisie (data-precis, posé par le serveur et par recherche.js) ; « Appliquer » sans JavaScript. */
 .recherche__choix { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-top: var(--space-2); }
 .recherche__champ { display: grid; flex: 1 1 9rem; gap: var(--space-1); min-width: 0; max-width: 15rem; }
-.recherche__champ:has(#sortie) { flex-basis: 12rem; }
-.recherche__choix:not(:has(#sortie option[value="precis"]:checked)) .recherche__annees { display: none; }
-.recherche__choix label, .recherche__annees legend { font-size: var(--step--1); font-weight: 700; }
-.liste-choix { position: relative; display: grid; }
-.liste-choix select {
-  appearance: none;
-  width: 100%;
-  min-width: 0;
+.recherche__champ--sortie { flex-basis: 12rem; }
+.recherche__choix:not([data-precis]) .recherche__annees { display: none; }
+.recherche__nom, .recherche__choix label, .recherche__annees legend { font-size: var(--step--1); font-weight: 700; }
+
+/* Menu déroulant (brique composants/menu-deroulant de la boîte à outils Kouzia, aux couleurs de Kinzo) : le panneau
+   s'ouvre toujours sous le bouton, à sa largeur (jamais hors de l'écran, 320 px et texte à 200 % compris), hauteur
+   bornée et défilement interne. Choix courant en aplat (pas la couleur seule), comme la commande segmentée voisine. */
+.menu-deroulant { position: relative; min-width: 0; }
+.menu-deroulant[open] { z-index: 1; }
+.menu-deroulant-bouton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  list-style: none;
   min-height: var(--target);
-  padding: 0.5rem 2.75rem 0.5rem 1rem;
+  padding: 0.5rem 0.875rem 0.5rem 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   font: 600 var(--step-0)/1.2 var(--font-ui);
-  text-overflow: ellipsis;
   color: var(--color-text);
   background: var(--color-surface);
   transition: border-color var(--duration-fast) var(--ease);
   cursor: pointer;
 }
-.liste-choix select:hover { border-color: var(--color-text); }
-.liste-choix select:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
-/* Liste ouverte (Chromium, Firefox) : options aux couleurs du thème, pas au blanc du système. */
-.liste-choix option { color: var(--color-text); background: var(--color-surface); }
-.liste-choix .ico { position: absolute; top: 50%; right: 0.875rem; width: 1.125rem; height: 1.125rem; color: var(--color-text-muted); transform: translateY(-50%) rotate(90deg); pointer-events: none; }
+.menu-deroulant-bouton::-webkit-details-marker { display: none; }
+.menu-deroulant-bouton::marker { content: ""; }
+.menu-deroulant-bouton:hover, .menu-deroulant[open] > .menu-deroulant-bouton { border-color: var(--color-text); }
+.menu-deroulant-bouton:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: var(--focus-ecart); }
+.menu-deroulant-valeur { flex: 1; min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.menu-deroulant-bouton .ico { flex: none; width: 1.125rem; height: 1.125rem; color: var(--color-text-muted); transform: rotate(90deg); transition: transform var(--duration-fast) var(--ease); }
+.menu-deroulant[open] > .menu-deroulant-bouton .ico { transform: rotate(-90deg); }
+.menu-deroulant-liste {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 0.125rem;
+  max-height: min(22rem, 60vh);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Fermé, le panneau n'a aucune boîte (Chromium en gardait une à l'écart pour le menu du compte, site.css). */
+.menu-deroulant:not([open]) > .menu-deroulant-liste { display: none; }
+.menu-deroulant-liste a {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-small);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  transition: background-color var(--duration-fast) var(--ease);
+}
+.menu-deroulant-liste a[hidden] { display: none; }
+.menu-deroulant-liste a:hover { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
+/* Contour rentré : la liste défile, un contour extérieur y serait coupé. */
+.menu-deroulant-liste a:focus-visible { outline: var(--focus-largeur) solid var(--color-focus); outline-offset: calc(var(--focus-largeur) * -1); }
+.menu-deroulant-liste a[aria-current] { color: var(--color-bg); background: var(--color-text); }
+/* Initiales : 26 lettres en grille de cases (colonnes de 2,75 rem, autant que la largeur en tient), « Toutes » et
+   « 0-9 ou autre » sur toute la rangée ; un panneau de 27 lignes se parcourait mal. Largeur et décalage posés par
+   recherche.js quand le formulaire a la place (--largeur, --decalage) ; sinon la largeur du bouton. */
+.menu-deroulant--grille .menu-deroulant-liste { right: auto; left: var(--decalage, 0); grid-template-columns: repeat(auto-fill, minmax(var(--target), 1fr)); width: var(--largeur, 100%); }
+.menu-deroulant--grille .menu-deroulant-liste a { justify-content: center; padding-inline: 0.25rem; }
+.menu-deroulant--grille .menu-deroulant-liste a[data-large] { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .menu-deroulant[open] > .menu-deroulant-liste { animation: menu-deroulant-entree var(--duration-fast) var(--ease); }
+}
+@keyframes menu-deroulant-entree { from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))); } }
 .recherche__annees { min-width: 0; margin: 0; padding: 0; border: 0; }
 .recherche__annees legend { margin-bottom: var(--space-1); padding: 0; }
 .recherche__annees-champs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
@@ -276,11 +330,10 @@
   .recherche__types .segment, .recherche__groupe .segment { display: flex; }
   .recherche__choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
   .recherche__champ { max-width: none; }
-  /* Deux listes par rangée : flèche rapprochée du bord, les libellés (« Période précise ») tiennent entiers. */
-  .liste-choix select { padding-inline: 0.75rem 2.125rem; }
+  /* Deux menus par rangée : marges du bouton réduites, les libellés (« Période précise ») tiennent entiers. */
+  .menu-deroulant-bouton { padding-inline: 0.75rem 0.625rem; }
   /* « Période précise » choisie : genre et sortie chacun sur sa rangée, le libellé tient entier dès 320 px. */
-  .recherche__choix:has(#sortie option[value="precis"]:checked) .recherche__champ:is(:has(#genre), :has(#sortie)) { grid-column: 1 / -1; }
-  .liste-choix .ico { right: 0.625rem; }
+  .recherche__choix[data-precis] :is(.recherche__champ--genre, .recherche__champ--sortie) { grid-column: 1 / -1; }
   .recherche__types, .recherche__annees, .recherche__appliquer { grid-column: 1 / -1; }
   .recherche__annees-champs { flex-wrap: nowrap; }
   .recherche__annee { flex: 1 1 0; min-width: 0; }
@@ -297,7 +350,7 @@
   .recherche .resultat__meta { flex-wrap: wrap; white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .liste-choix select, .recherche__annee input, .recherche__numeros a, .resultats--affiches .resultat__affiche { transition: none; }
+  .menu-deroulant-bouton, .menu-deroulant-bouton .ico, .menu-deroulant-liste a, .recherche__annee input, .recherche__numeros a, .resultats--affiches .resultat__affiche { transition: none; }
   .resultats--affiches .resultat:hover .resultat__affiche { transform: none; }
 }
 

@@ -2,8 +2,10 @@
 /* Page de recherche (/recherche/) : résultats mis à jour sans recharger quand on tape (délai court, 2 lettres au moins
    ou champ vide pour la découverte, requête précédente annulée), quand on change de type, de genre, d'années, de tri,
    d'initiale ou de page. Données et textes : /recherche/resultats.json, mêmes paramètres que l'adresse, qui suit (retour
-   arrière compris). Une liste déroulante parcourue au clavier ne crée qu'une entrée d'historique (les choix suivants sur
-   le même champ la remplacent). Affichage (cartes, affiches, liste ; titres par ligne) : appliqué sans recharger, écrit
+   arrière compris). Genre, sortie, tri et initiale : menus de vrais liens (partials/menu-deroulant) ; un choix applique
+   la recherche, referme le menu et rend le focus à son bouton, qui montre la nouvelle valeur ; le menu se ferme aussi
+   quand la tabulation en sort (Échap et clic à côté : site.js). Une année tapée ne crée qu'une entrée d'historique (les
+   chiffres suivants la remplacent). Affichage (cartes, affiches, liste ; titres par ligne) : appliqué sans recharger, écrit
    dans l'adresse et gardé dans le navigateur (préférence légère). Résultats construits en clonant le modèle de la page
    (template[data-modele-resultat]) : textes par textContent, liens et images vérifiés (chemins locaux), jamais de HTML
    reçu. Sans JavaScript : la page marche par l'adresse (liens, « Appliquer »). */
@@ -14,16 +16,22 @@
   page.dataset.rechercheInit = '';
   const form = page.querySelector('form[data-recherche-filtres]');
   const champ = form.querySelector('input[name="q"]');
-  const caches = { type: form.querySelector('[data-recherche-type]'), vue: form.querySelector('[data-recherche-vue]'), par: form.querySelector('[data-recherche-par]') };
-  const genre = form.querySelector('select[name="genre"]');
-  const tri = form.querySelector('select[name="tri"]');
-  const lettre = form.querySelector('select[name="lettre"]');
+  const caches = {};
+  ['type', 'genre', 'tri', 'lettre', 'vue', 'par'].forEach((n) => { caches[n] = form.querySelector('[data-recherche-' + n + ']'); });
   const annees = { de: form.querySelector('input[name="de"]'), a: form.querySelector('input[name="a"]') };
+  // Menus des filtres (details[data-filtre]) et leurs choix (data-valeur ; Sortie : data-de, data-a).
+  const choix = form.querySelector('.recherche__choix');
+  const menus = {};
+  form.querySelectorAll('details[data-filtre]').forEach((d) => { menus[d.dataset.filtre] = d; });
+  const liensMenu = (nom) => [...menus[nom].querySelectorAll('a[data-valeur]')];
+  const valeurs = (nom) => liensMenu(nom).map((a) => a.dataset.valeur).filter(Boolean);
   // « Sortie » : choix tout faits (années De et À données par le serveur), « Période précise » (champs De et À) ou toutes.
-  const sortie = form.querySelector('select[data-recherche-sortie]');
-  const SORTIES = [...sortie.options].filter((o) => o.dataset.de || o.dataset.a)
-    .map((o) => ({ cle: o.value, de: o.dataset.de ? Number(o.dataset.de) : null, a: o.dataset.a ? Number(o.dataset.a) : null }));
+  const champSortie = form.querySelector('[data-recherche-sortie]');
+  const SORTIES = liensMenu('sortie').filter((o) => o.dataset.de || o.dataset.a)
+    .map((o) => ({ cle: o.dataset.valeur, de: o.dataset.de ? Number(o.dataset.de) : null, a: o.dataset.a ? Number(o.dataset.a) : null }));
   const sortieDe = (de, a) => (de === null && a === null ? '' : (SORTIES.find((s) => s.de === de && s.a === a) || { cle: 'precis' }).cle);
+  // Choix du menu Sortie : « Période précise » demandée (e.precis), sinon celui que disent les années.
+  const cleSortie = (e) => (e.precis ? 'precis' : sortieDe(e.de, e.a));
   const zone = page.querySelector('[data-recherche-resultats]');
   const titre = zone.querySelector('[data-r-titre]');
   const statut = zone.querySelector('[data-r-statut]');
@@ -44,15 +52,13 @@
   const TYPES = { film: 'Film', serie: 'Série', anime: 'Anime' };
   const VUES = ['cartes', 'affiches', 'liste'];
   const TRIS = ['pertinence', 'popularite', 'note', 'annee', 'az', 'za'];
-  const LETTRES = [...lettre.options].map((o) => o.value).filter(Boolean);
-  const GENRES = [...genre.options].map((o) => o.value).filter(Boolean);
+  const LETTRES = valeurs('lettre');
+  const GENRES = valeurs('genre');
   const anneeMin = Number(annees.de.min);
   const anneeMax = Number(annees.de.max);
   // Tailles affichées des affiches et titres par ligne par défaut, donnés par le serveur (une seule source).
   let affichage = { tailles: {}, par: { cartes: 2, affiches: 5, liste: 2 } };
   try { affichage = Object.assign(affichage, JSON.parse(liste.dataset.affichage || '{}')); } catch (e) { /* valeurs par défaut */ }
-  // « Pertinence » n'existe qu'avec un texte tapé : l'option est gardée de côté pendant la découverte.
-  const optionPertinence = [...tri.options].find((o) => o.value === 'pertinence') || new Option('Pertinence', 'pertinence');
   const CLE_PREFS = 'kinzo-recherche-affichage';
   form.querySelector('[data-recherche-appliquer]').hidden = true;
 
@@ -78,9 +84,9 @@
     let a = anneeLue(p.get('a'));
     if (de !== null && a !== null && de > a) [de, a] = [a, de];
     // Adresse d'un formulaire envoyé sans JavaScript : le choix tout fait l'emporte, comme au serveur.
-    const choix = p.get('sortie');
-    const fait = choix === '' ? { de: null, a: null } : SORTIES.find((s) => s.cle === choix);
-    if (choix !== null && choix !== 'precis' && fait) ({ de, a } = fait);
+    const demande = p.get('sortie');
+    const fait = demande === '' ? { de: null, a: null } : SORTIES.find((s) => s.cle === demande);
+    if (demande !== null && demande !== 'precis' && fait) ({ de, a } = fait);
     const t = p.get('tri');
     const pr = prefs();
     const vue = VUES.includes(p.get('vue')) ? p.get('vue') : (pr.vue || 'cartes');
@@ -92,6 +98,7 @@
       genre: GENRES.includes(p.get('genre')) ? p.get('genre') : '',
       tri: TRIS.includes(t) && (t !== 'pertinence' || q) ? t : triDefaut(q),
       de, a,
+      precis: demande === 'precis' || sortieDe(de, a) === 'precis',
       lettre: LETTRES.includes(p.get('lettre')) ? p.get('lettre') : '',
       page: n > 0 && n <= 50 ? n : 1,
       vue,
@@ -107,6 +114,7 @@
     if (e.tri !== triDefaut(e.q)) p.set('tri', e.tri);
     if (e.de !== null) p.set('de', String(e.de));
     if (e.a !== null) p.set('a', String(e.a));
+    if (e.precis && sortieDe(e.de, e.a) !== 'precis') p.set('sortie', 'precis');
     if (e.lettre) p.set('lettre', e.lettre);
     if (e.page > 1) p.set('page', String(e.page));
     if (base === '/recherche/') {
@@ -218,10 +226,10 @@
     videZones.forEach((z) => { z.hidden = !vide; });
     if (sansFiltre) {
       sansFiltre.hidden = !(vide && e.q && (e.type !== 'tout' || e.genre || e.de !== null || e.a !== null || e.lettre));
-      sansFiltre.querySelector('a').href = adresse(avec(e, { type: 'tout', genre: '', tri: triDefaut(e.q), de: null, a: null, lettre: '', page: 1 }), '/recherche/');
+      sansFiltre.querySelector('a').href = adresse(avec(e, { type: 'tout', genre: '', tri: triDefaut(e.q), de: null, a: null, precis: false, lettre: '', page: 1 }), '/recherche/');
     }
     liensGenre.forEach((a) => {
-      a.href = adresse(avec(e, { q: '', genre: a.dataset.genre, tri: 'popularite', de: null, a: null, lettre: '', page: 1 }), '/recherche/');
+      a.href = adresse(avec(e, { q: '', genre: a.dataset.genre, tri: 'popularite', de: null, a: null, precis: false, lettre: '', page: 1 }), '/recherche/');
       a.parentElement.hidden = !e.q && a.dataset.genre === e.genre;
     });
   }
@@ -280,21 +288,39 @@
     Object.keys(champs).forEach((n) => { caches[n].value = champs[n]; caches[n].disabled = !champs[n]; });
   }
 
+  // État après le choix d'un lien de menu : ce seul filtre changé, page remise à 1.
+  function selon(e, nom, a) {
+    const v = a.dataset.valeur;
+    if (nom === 'sortie') {
+      if (v === 'precis') return avec(e, { precis: true, page: 1 });
+      const s = SORTIES.find((x) => x.cle === v) || { de: null, a: null };
+      return avec(e, { de: s.de, a: s.a, precis: false, page: 1 });
+    }
+    return avec(e, { [nom]: v, page: 1 });
+  }
+
   // Formulaire et liens à l'image de l'état (jamais le champ en cours de saisie).
   function formulaire(e) {
     if (champ.value.trim() !== e.q && document.activeElement !== champ) champ.value = e.q;
-    genre.value = e.genre;
-    const avecTexte = !!e.q;
-    const present = optionPertinence.parentElement === tri;
-    if (avecTexte && !present) tri.prepend(optionPertinence);
-    if (!avecTexte && present) optionPertinence.remove();
-    tri.value = e.tri;
-    lettre.value = e.lettre;
     ['de', 'a'].forEach((n) => { if (document.activeElement !== annees[n]) annees[n].value = e[n] === null ? '' : String(e[n]); });
-    // « Période précise » gardée tant qu'on y tape (champ De ou À au focus), même vide ou sur des années toutes faites.
-    if (!Object.values(annees).includes(document.activeElement) || sortieDe(e.de, e.a) === 'precis') sortie.value = sortieDe(e.de, e.a);
-    caches.type.value = e.type === 'tout' ? '' : e.type;
-    caches.type.disabled = e.type === 'tout';
+    // Menus : liens qui gardent les autres filtres, choix courant marqué et écrit dans le bouton ; « Pertinence » seulement
+    // avec un texte tapé.
+    const courants = { genre: e.genre, sortie: cleSortie(e), tri: e.tri, lettre: e.lettre };
+    Object.keys(menus).forEach((nom) => {
+      let valeur = '';
+      liensMenu(nom).forEach((a) => {
+        if (nom === 'tri' && a.dataset.valeur === 'pertinence') a.hidden = !e.q;
+        a.href = adresse(selon(e, nom, a), '/recherche/');
+        const courant = a.dataset.valeur === courants[nom];
+        if (courant) { a.setAttribute('aria-current', 'page'); valeur = a.textContent.trim(); } else a.removeAttribute('aria-current');
+      });
+      menus[nom].querySelector('[data-menu-valeur]').textContent = valeur;
+    });
+    // « Période précise » : champs De et À montrés (recherche.css), envoyée avec eux par le formulaire.
+    choix.toggleAttribute('data-precis', courants.sortie === 'precis');
+    champSortie.disabled = courants.sortie !== 'precis';
+    const cachees = { type: e.type === 'tout' ? '' : e.type, genre: e.genre, tri: e.tri !== triDefaut(e.q) ? e.tri : '', lettre: e.lettre };
+    Object.keys(cachees).forEach((n) => { caches[n].value = cachees[n]; caches[n].disabled = !cachees[n]; });
     liensType.forEach((a) => {
       const t = a.dataset.type;
       a.href = adresse(avec(e, { type: t, page: 1 }), '/recherche/');
@@ -340,16 +366,17 @@
       .finally(() => { if (!signal.aborted) zone.removeAttribute('aria-busy'); });
   }
 
-  // État tiré du formulaire : texte, filtres ; tri par défaut suivi quand on passe de la découverte à un texte (et retour).
+  // État tiré du formulaire : texte et années (les menus tiennent l'état) ; tri par défaut suivi quand on passe de la
+  // découverte à un texte (et retour).
   function depuisFormulaire() {
     const q = champ.value.trim();
-    let t = tri.value;
+    let t = etat.tri;
     if (t === triDefaut(etat.q) && !!q !== !!etat.q) t = triDefaut(q);
     if (t === 'pertinence' && !q) t = 'popularite';
     let de = anneeLue(annees.de.value);
     let a = anneeLue(annees.a.value);
     if (de !== null && a !== null && de > a) [de, a] = [a, de];
-    return avec(etat, { q, genre: genre.value, tri: t, de, a, lettre: lettre.value, page: 1 });
+    return avec(etat, { q, tri: t, de, a, page: 1 });
   }
   function choisir(el, attente) {
     clearTimeout(delai);
@@ -372,15 +399,6 @@
     session = null;
     charger(depuisFormulaire(), 'ajouter');
   });
-  [genre, tri, lettre].forEach((s) => s.addEventListener('change', () => choisir(s, 250)));
-  // « Sortie » : un choix tout fait remplit De et À et relance ; « Période précise » montre seulement les deux champs.
-  sortie.addEventListener('change', () => {
-    if (sortie.value === 'precis') return;
-    const s = SORTIES.find((x) => x.cle === sortie.value) || { de: null, a: null };
-    annees.de.value = s.de === null ? '' : String(s.de);
-    annees.a.value = s.a === null ? '' : String(s.a);
-    choisir(sortie, 250);
-  });
   // Années : quatre chiffres ou champ vidé ; une année hors bornes attend d'être corrigée.
   Object.values(annees).forEach((c) => {
     c.addEventListener('input', () => {
@@ -388,13 +406,64 @@
       if (v === '' || anneeLue(v) !== null) choisir(c, 600);
     });
   });
-  form.addEventListener('focusout', (ev) => { if (ev.target === session) session = null; });
+  // Initiales : panneau élargi à 18 rem (six lettres par rangée, sans défilement) quand le formulaire a la place, calé
+  // sous le bouton sans sortir du formulaire ; sans JavaScript, à la largeur du bouton (recherche.css).
+  function placer(menu) {
+    const liste = menu.querySelector('.menu-deroulant-liste');
+    liste.style.removeProperty('--largeur');
+    liste.style.removeProperty('--decalage');
+    if (!menu.open || !menu.classList.contains('menu-deroulant--grille')) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const zone = form.getBoundingClientRect();
+    const bouton = menu.getBoundingClientRect();
+    const largeur = Math.min(18 * rem, zone.width);
+    if (largeur <= bouton.width) return;
+    const decalage = bouton.left + largeur > zone.right ? Math.max(zone.left - bouton.left, bouton.width - largeur) : 0;
+    liste.style.setProperty('--largeur', largeur + 'px');
+    liste.style.setProperty('--decalage', decalage + 'px');
+  }
+  // Menu ouvert : choix courant amené dans le panneau (comme une liste native), puis panneau amené dans l'écran s'il
+  // dépasse en bas (il s'ouvre toujours sous le bouton). L'événement toggle ne remonte pas : capture.
+  form.addEventListener('toggle', (ev) => {
+    const menu = ev.target;
+    if (!(menu instanceof HTMLDetailsElement) || !menu.matches('details[data-filtre]')) return;
+    placer(menu);
+    if (!menu.open) return;
+    const liste = menu.querySelector('.menu-deroulant-liste');
+    const courant = liste.querySelector('a[aria-current]');
+    if (courant) liste.scrollTop = Math.max(0, courant.offsetTop - (liste.clientHeight - courant.offsetHeight) / 2);
+    liste.scrollIntoView({ block: 'nearest' });
+  }, true);
+  window.addEventListener('resize', () => Object.values(menus).forEach(placer));
+  form.addEventListener('focusout', (ev) => {
+    if (ev.target === session) session = null;
+    // Tabulation au-delà du dernier choix : le menu, posé par-dessus les résultats, se referme (brique menu-deroulant).
+    const menu = ev.target.closest && ev.target.closest('details[data-filtre][open]');
+    if (menu && ev.relatedTarget && !menu.contains(ev.relatedTarget)) menu.open = false;
+  });
 
   page.addEventListener('click', (ev) => {
-    const a = ev.target.closest && ev.target.closest('a[data-type], a[data-page], a[data-r-precedente], a[data-r-suivante], a[data-vue], a[data-par], a[data-genre], [data-r-sans-filtre] a');
+    const a = ev.target.closest && ev.target.closest('a[data-type], a[data-page], a[data-r-precedente], a[data-r-suivante], a[data-vue], a[data-par], a[data-genre], [data-r-sans-filtre] a, details[data-filtre] a[data-valeur]');
     if (!a || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
     ev.preventDefault();
     session = null;
+    // Choix d'un menu : appliqué au texte tapé et aux années du moment ; « Période précise » montre De et À sans relancer.
+    const menu = a.closest('details[data-filtre]');
+    if (menu) {
+      clearTimeout(delai);
+      menu.open = false;
+      const e = selon(depuisFormulaire(), menu.dataset.filtre, a);
+      if (menu.dataset.filtre === 'sortie' && a.dataset.valeur === 'precis') {
+        etat = e;
+        formulaire(e);
+        history.replaceState(null, '', adresse(e, '/recherche/'));
+        annees.de.focus();
+        return;
+      }
+      charger(e, 'ajouter');
+      menu.querySelector('summary').focus();
+      return;
+    }
     // Affichage : rien à relire, la grille change sur place ; le choix est gardé pour les prochaines recherches.
     if (a.dataset.vue || a.dataset.par) {
       const p = prefs();

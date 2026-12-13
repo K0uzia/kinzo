@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * Recherche (F4, F34) : un champ, puis sur une rangée le type en commande segmentée (4 liens réels), le genre, la sortie,
- * le tri et l'initiale en listes déroulantes natives stylées (au-delà de 7 choix). Sortie : toutes, cette année, une
- * décennie, avant 1950, ou « Période précise » qui montre les champs De et À ; tout dans l'adresse
- * (?q=&type=&genre=&tri=&de=&a=&lettre=&page=&vue=&par=) : la page marche sans JavaScript (bouton « Appliquer », liens ;
- * sortie= envoyé par le formulaire est lu par OeuvresController).
+ * le tri et l'initiale en menus déroulants de vrais liens (partials/menu-deroulant, au-delà de 7 choix ; un select natif
+ * s'ouvrait vers le haut quand la liste était longue). Sortie : toutes, cette année, une décennie, avant 1950, ou
+ * « Période précise » qui montre les champs De et À (sortie=precis dans l'adresse tant qu'aucune année ne le dit) ; tout
+ * dans l'adresse (?q=&type=&genre=&tri=&de=&a=&sortie=&lettre=&page=&vue=&par=) : la page marche sans JavaScript (liens
+ * qui gardent les autres filtres et remettent la page à 1 ; « Appliquer » et champs cachés pour le texte et les années).
  * Sans texte tapé : découverte par type, genre et années (TMDB /discover). Ce que TMDB ne fait pas (initiale, années et
  * ordre alphabétique avec un texte) s'applique à la page reçue, et la page le dit ($aide). Affichage (vue : cartes,
  * affiches, liste ; par : titres par ligne sur grand écran) en liens ; avec JavaScript, appliqué sans recharger et gardé
@@ -20,7 +21,7 @@
  * @var string $texte @var string $type @var ?string $genre @var string $tri @var int $page @var int $pages @var int $total
  * @var ?int $de @var ?int $a @var int $anneeMax @var ?string $lettre @var ?string $vue @var ?int $par
  * @var string $titre @var string $statut @var string $aide textes de OeuvresController (mêmes que le JSON)
- * @var bool $erreur @var bool $limite @var array<string, string> $genres
+ * @var bool $erreur @var bool $limite @var array<string, string> $genres @var bool $periodePrecise sortie=precis demandé
  * @var list<array<string, mixed>> $resultats @var array<string, array<string, mixed>> $suivis @var string $retour
  * @var bool $visiteur visiteur sans compte : aucun état, « Vu » et « Ajouter » en liens vers la création de compte
  * @var array{inscription: string, connexion: string} $entrees
@@ -34,7 +35,8 @@ use App\Suivi\Suivi;
 
 $filtres = ['tout' => 'Tout', 'film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
 // « Pertinence » seulement avec un texte ; sans texte, le tri par défaut est la popularité (OeuvresController).
-$tris = ($texte !== '' ? ['pertinence' => 'Pertinence'] : []) + ['popularite' => 'Popularité', 'note' => 'Note', 'annee' => 'Année', 'az' => 'Titre, de A à Z', 'za' => 'Titre, de Z à A'];
+// Menu : « Pertinence » toujours écrit, masqué sans texte (recherche.js le montre dès qu'un texte est tapé).
+$tris = ['pertinence' => 'Pertinence', 'popularite' => 'Popularité', 'note' => 'Note', 'annee' => 'Année', 'az' => 'Titre, de A à Z', 'za' => 'Titre, de Z à A'];
 $lettres = ['' => 'Toutes'];
 foreach (Catalogue::LETTRES as $l) {
     $lettres[$l] = $l === 'autre' ? '0-9 ou autre' : strtoupper($l);
@@ -68,10 +70,15 @@ $tailles = ['cartes' => '(min-width: 48rem) 9rem, 6.5rem', 'liste' => '4rem', 'a
 foreach (App\Oeuvres\OeuvresController::PAR_LIGNE as $p) {
     $tailles['affiches-' . $p] = $taillesAffiches($p);
 }
-// Adresse de la page avec des paramètres changés (null : retiré) ; paramètres par défaut jamais écrits.
+// Choix de « Sortie » : « Période précise » demandée (sortie=precis), sinon celui que disent les années.
+$sortie = $periodePrecise ? 'precis' : App\Oeuvres\OeuvresController::sortie($de, $a);
+$triDefaut = $texte !== '' ? 'pertinence' : 'popularite';
+// Adresse de la page avec des paramètres changés (null : retiré) ; paramètres par défaut jamais écrits. sortie=precis
+// seulement quand les années ne disent pas déjà une période précise (vides, ou une décennie toute faite).
 $params = [
     'q' => $texte !== '' ? $texte : null, 'type' => $type !== 'tout' ? $type : null, 'genre' => $genre,
-    'tri' => $tri !== ($texte !== '' ? 'pertinence' : 'popularite') ? $tri : null, 'de' => $de, 'a' => $a, 'lettre' => $lettre,
+    'tri' => $tri !== $triDefaut ? $tri : null, 'de' => $de, 'a' => $a,
+    'sortie' => $sortie === 'precis' && App\Oeuvres\OeuvresController::sortie($de, $a) !== 'precis' ? 'precis' : null, 'lettre' => $lettre,
     'page' => $page > 1 ? $page : null, 'vue' => $vue, 'par' => $par,
 ];
 $adresse = static function (array $change) use ($params): string {
@@ -177,19 +184,21 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
     </li>
 <?php
 };
-/** Liste déroulante native aux couleurs du site : flèche dessinée par-dessus, comportement du navigateur gardé. @param array<string, string> $options */
-$liste = static function (string $nom, string $libelle, array $options, string $courant) use ($chevron): void {
+/**
+ * Menu d'un filtre : un lien par choix vers la même recherche, ce seul paramètre changé, page remise à 1.
+ * @param array<string, string> $options @param callable(string): array<string, mixed> $change paramètres du choix
+ * @param array<string, array<string, mixed>> $plus réglages d'un choix (data, hidden, large) qui remplacent ceux par défaut
+ */
+$menu = static function (string $nom, string $libelle, string $navLibelle, array $options, string $courant, callable $change, array $plus = []) use ($adresse, $chevron): void {
+    $items = [];
+    foreach ($options as $cle => $texteOption) {
+        $cle = (string) $cle;
+        $items[] = array_replace(['url' => $adresse($change($cle) + ['page' => null]), 'label' => $texteOption, 'current' => $cle === $courant, 'data' => ['valeur' => $cle]], $plus[$cle] ?? []);
+    }
 ?>
-        <div class="champ recherche__champ">
-          <label for="<?= e($nom) ?>"><?= e($libelle) ?></label>
-          <span class="liste-choix">
-            <select id="<?= e($nom) ?>" name="<?= e($nom) ?>" autocomplete="off">
-<?php foreach ($options as $cle => $texteOption): ?>
-              <option value="<?= e((string) $cle) ?>"<?= (string) $cle === $courant ? ' selected' : '' ?>><?= e($texteOption) ?></option>
-<?php endforeach ?>
-            </select>
-            <?= $chevron ?>
-          </span>
+        <div class="recherche__champ recherche__champ--<?= e($nom) ?>">
+          <span class="recherche__nom" aria-hidden="true"><?= e($libelle) ?></span>
+<?php partial('menu-deroulant', ['nom' => $nom, 'label' => $libelle, 'navLabel' => $navLibelle, 'items' => $items, 'chevron' => $chevron, 'grille' => $nom === 'lettre']) ?>
         </div>
 <?php
 };
@@ -203,11 +212,11 @@ $liste = static function (string $nom, string $libelle, array $options, string $
       <input id="q" name="q" type="search" value="<?= e($texte) ?>" maxlength="100" autocomplete="off" spellcheck="false" enterkeyhint="search">
       <button class="bouton" type="submit"><?php partial('icone', ['nom' => 'recherche']) ?>Chercher</button>
     </div>
-<?php // Champs cachés : type (choisi par les liens), affichage ; vides et désactivés au réglage par défaut (adresse courte). ?>
-<?php foreach (['type' => $type !== 'tout' ? $type : null, 'vue' => $vue, 'par' => $par] as $nom => $valeur): ?>
+<?php // Champs cachés : type, genre, tri et initiale (choisis par les liens), affichage ; vides et désactivés au réglage par défaut (adresse courte). ?>
+<?php foreach (['type' => $type !== 'tout' ? $type : null, 'genre' => $genre, 'tri' => $params['tri'], 'lettre' => $lettre, 'vue' => $vue, 'par' => $par] as $nom => $valeur): ?>
     <input type="hidden" name="<?= $nom ?>" value="<?= e((string) $valeur) ?>" data-recherche-<?= $nom ?><?= $valeur === null ? ' disabled' : '' ?>>
 <?php endforeach ?>
-    <div class="recherche__choix">
+    <div class="recherche__choix"<?= $sortie === 'precis' ? ' data-precis' : '' ?>>
       <nav class="recherche__types" aria-label="Type de titre">
         <ul class="segment">
 <?php foreach ($filtres as $cle => $libelle): ?>
@@ -215,25 +224,25 @@ $liste = static function (string $nom, string $libelle, array $options, string $
 <?php endforeach ?>
         </ul>
       </nav>
-<?php $liste('genre', 'Genre', ['' => 'Tous'] + $genres, (string) $genre) ?>
-<?php // Sortie : décennies d'un clic (data-de, data-a : années posées par recherche.js), ou « Période précise » qui montre De et À (CSS, aussi sans JavaScript). ?>
-<?php $sortie = App\Oeuvres\OeuvresController::sortie($de, $a) ?>
-      <div class="champ recherche__champ">
-        <label for="sortie">Sortie</label>
-        <span class="liste-choix">
-          <select id="sortie" name="sortie" autocomplete="off" data-recherche-sortie>
-<?php foreach (App\Oeuvres\OeuvresController::sorties() as $cle => [$texteOption, $d, $f]): ?>
-            <option value="<?= e((string) $cle) ?>"<?= $d !== null ? ' data-de="' . $d . '"' : '' ?><?= $f !== null ? ' data-a="' . $f . '"' : '' ?><?= (string) $cle === $sortie ? ' selected' : '' ?>><?= e($texteOption) ?></option>
-<?php endforeach ?>
-          </select>
-          <?= $chevron ?>
-        </span>
-      </div>
-<?php $liste('tri', 'Trier par', $tris, $tri) ?>
-<?php $liste('lettre', 'Initiale', $lettres, (string) $lettre) ?>
+<?php $menu('genre', 'Genre', 'Genres', ['' => 'Tous'] + $genres, (string) $genre, static fn (string $v): array => ['genre' => $v !== '' ? $v : null]) ?>
+<?php
+// Sortie : décennies d'un clic (data-de, data-a : années lues par recherche.js), ou « Période précise » qui montre De et À.
+$sorties = App\Oeuvres\OeuvresController::sorties();
+$plusSorties = [];
+foreach ($sorties as $cle => [, $d, $f]) {
+    $plusSorties[(string) $cle] = ['data' => ['valeur' => (string) $cle] + ($d !== null ? ['de' => $d] : []) + ($f !== null ? ['a' => $f] : [])];
+}
+$menu('sortie', 'Sortie', 'Périodes de sortie', array_map(static fn (array $s): string => $s[0], $sorties), $sortie, static function (string $v) use ($sorties): array {
+    return $v === 'precis' ? ['sortie' => 'precis'] : ['de' => $sorties[$v][1] ?? null, 'a' => $sorties[$v][2] ?? null, 'sortie' => null];
+}, $plusSorties);
+?>
+<?php $menu('tri', 'Trier par', 'Ordres de tri', $tris, $tri, static fn (string $v): array => ['tri' => $v !== $triDefaut ? $v : null], ['pertinence' => ['hidden' => $texte === '']]) ?>
+<?php $menu('lettre', 'Initiale', 'Initiales', $lettres, (string) $lettre, static fn (string $v): array => ['lettre' => $v !== '' ? $v : null], ['' => ['large' => true], 'autre' => ['large' => true]]) ?>
 <?php // Après les listes (ordre de lecture et de tabulation = ordre affiché) : au bout de la rangée, ou dessous quand elle est pleine. ?>
       <fieldset class="recherche__annees">
         <legend>Années de sortie</legend>
+<?php // Envoyé sans JavaScript avec les années : « Période précise » gardée même quand elles disent une décennie ou sont vides. ?>
+        <input type="hidden" name="sortie" value="precis" data-recherche-sortie<?= $sortie === 'precis' ? '' : ' disabled' ?>>
         <div class="recherche__annees-champs">
 <?php foreach (['de' => ['De', $de], 'a' => ['À', $a]] as $nom => [$libelle, $valeur]): ?>
           <span class="recherche__annee">

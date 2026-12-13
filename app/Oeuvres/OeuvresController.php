@@ -51,6 +51,8 @@ final class OeuvresController
         $donnees = $d + [
             'resultats' => [], 'pages' => 0, 'total' => 0, 'erreur' => false, 'limite' => false, 'suivis' => [],
             'retour' => SuiviController::retourCourant(), 'genres' => Catalogue::genresFiltre(),
+            // « Période précise » choisie dans le menu Sortie : champs De et À montrés, même vides.
+            'periodePrecise' => ($_GET['sortie'] ?? null) === 'precis',
             // zones.js (membre) : « Annuler » d'un geste remet la ligne du titre sans recharger la page.
             'scripts' => ['/assets/js/recherche.js', ...($membre !== null ? ['/assets/js/zones.js'] : [])], 'anneeMax' => self::anneeMax(),
         ];
