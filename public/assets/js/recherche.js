@@ -457,11 +457,16 @@
     liste.scrollIntoView({ block: 'nearest' });
   }, true);
   window.addEventListener('resize', () => Object.values(menus).forEach(placer));
+  // Menu appuyé au pointeur : Safari ne donne pas le focus à un lien cliqué mais à main (tabindex -1) dès l'appui ; le
+  // menu fermé à ce moment, le clic tombait à côté et le choix ne s'appliquait pas. Une touche efface la marque.
+  let appui = null;
+  document.addEventListener('pointerdown', (ev) => { appui = ev.target.closest ? ev.target.closest('details[data-filtre]') : null; }, true);
+  document.addEventListener('keydown', () => { appui = null; }, true);
   form.addEventListener('focusout', (ev) => {
     if (ev.target === session) session = null;
     // Tabulation au-delà du dernier choix : le menu, posé par-dessus les résultats, se referme (brique menu-deroulant).
     const menu = ev.target.closest && ev.target.closest('details[data-filtre][open]');
-    if (menu && ev.relatedTarget && !menu.contains(ev.relatedTarget)) menu.open = false;
+    if (menu && menu !== appui && ev.relatedTarget && !menu.contains(ev.relatedTarget)) menu.open = false;
   });
 
   page.addEventListener('click', (ev) => {

@@ -277,6 +277,13 @@ $ok(!str_contains($html, '<select') && substr_count($html, '<details class="menu
 $ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=horreur&amp;tri=note" data-valeur="horreur" data-listes="genre anime">') && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie" data-valeur="pertinence">')
     && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie&amp;tri=note&amp;lettre=b" data-valeur="b">') && str_contains($html, 'class="menu-deroulant menu-deroulant--grille" data-menu data-filtre="lettre"'),
     'menus : chaque choix est un lien qui garde les autres filtres ; Pertinence montrée avec un texte, tri par défaut omis ; initiales en grille');
+// Safari donne le focus à main (tabindex -1), pas au lien cliqué, dès l'appui : fermer le menu à ce focusout perdait le clic
+// (vu dans WebKit le 2026-12-13). Seule une sortie au clavier le ferme ; essai réel dans un navigateur au banc de recette.
+$rechercheJs = (string) file_get_contents(ROOT . '/public/assets/js/recherche.js');
+$ok(str_contains($rechercheJs, "document.addEventListener('pointerdown', (ev) => { appui = ev.target.closest ? ev.target.closest('details[data-filtre]') : null; }, true);")
+    && str_contains($rechercheJs, "document.addEventListener('keydown', () => { appui = null; }, true);")
+    && str_contains($rechercheJs, 'if (menu && menu !== appui && ev.relatedTarget && !menu.contains(ev.relatedTarget)) menu.open = false;'),
+    'menus : un choix cliqué ferme le menu par le clic, jamais par la perte du focus à l\'appui (Safari)');
 $_GET = ['type' => 'film', 'page' => '2'];
 $_SERVER['REQUEST_URI'] = '/recherche/?type=film&page=2';
 [$html] = $appeler(static fn () => O::recherche());
