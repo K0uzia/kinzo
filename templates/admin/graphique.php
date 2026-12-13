@@ -37,7 +37,7 @@ $nb = static fn (int $v): string => number_format($v, 0, ',', "\u{202F}");
               <div class="kza-graph__zone" aria-hidden="true">
                 <div class="kza-graph__axe-y"><?php foreach ($graduations as $g): ?><span><?= $nb($g) ?></span><?php endforeach ?></div>
                 <div class="kza-graph__trace"><svg viewBox="0 0 <?= $W ?> 100" preserveAspectRatio="none" focusable="false"><?php foreach ($graduations as $g): $y = 100 - $g / $max * 100; ?><line class="<?= $g === 0 ? 'kza-graph__base' : 'kza-graph__grille' ?>" x1="0" x2="<?= $W ?>" y1="<?= round($y, 2) ?>" y2="<?= round($y, 2) ?>"/><?php endforeach ?><?php foreach ($series as $k => $s): foreach ($s['valeurs'] as $i => $v): if ($v <= 0) { continue; } $h = $v / $max * 100; $x = count($series) === 1 ? $i * 10 + 1.8 : $i * 10 + 1.2 + $k * ($largeur + 0.4); ?><rect class="kza-graph__barre<?= $k > 0 ? ' kza-graph__barre--2' : '' ?>" x="<?= number_format($x, 1, '.', '') ?>" y="<?= number_format(100 - $h, 2, '.', '') ?>" width="<?= $largeur ?>" height="<?= number_format($h, 2, '.', '') ?>" rx="0.6"/><?php endforeach; endforeach ?></svg></div>
-                <div class="kza-graph__axe-x"><?php foreach ($jours as $i => $j): ?><span><?= in_array($i, $reperes, true) ? e($court($j)) : '' ?></span><?php endforeach ?></div>
+                <div class="kza-graph__axe-x"><?php foreach ($jours as $i => $j): ?><span><?= in_array($i, $reperes, true) ? e(str_replace("\u{00A0}", ' ', $court($j))) : '' ?></span><?php endforeach ?></div>
               </div>
 <?php if (!empty($note)): ?>
               <p class="kza-graph__note"><?= e($note) ?></p>

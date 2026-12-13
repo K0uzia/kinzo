@@ -2353,7 +2353,7 @@ a { color: var(--color-accent); }
 .kza-alertes { list-style: none; margin: 0; padding: 0; }
 .kza-alertes > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-4); }
 .kza-alertes > li + li { border-top: 1px solid var(--color-line); }
-.kza-alertes .pastille { justify-content: center; min-width: 7.5rem; }
+.kza-alertes .pastille { justify-content: center; min-width: min(7.5rem, 100%); }
 .kza-alertes__texte { flex: 1 1 18rem; min-width: 0; margin: 0; font-size: var(--step--1); }
 .kza-alertes__texte strong { font-weight: 700; }
 .kza-alertes .btn { flex: none; }
@@ -2370,7 +2370,7 @@ a { color: var(--color-accent); }
 /* Graphiques : SVG sans bibliothèque, rendu par le serveur. Seules les marques sont en SVG (étirées à la largeur de la
    carte, trait non déformé) ; graduations et dates sont du texte HTML, jamais déformé. Le tableau de données est la
    version lue (le SVG est aria-hidden). */
-.kza-graph { display: grid; gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); }
+.kza-graph { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); }
 .kza-graph__legende { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); font-size: var(--step--1); color: var(--color-text-muted); }
 .kza-graph__cle { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); }
 .kza-graph__cle::before { content: ""; width: 0.75rem; height: 0.75rem; border-radius: 0.1875rem; background: var(--kza-cle, var(--color-serie-1)); }
@@ -2392,6 +2392,18 @@ a { color: var(--color-accent); }
 .kza-graph__axe-x span { display: flex; justify-content: center; white-space: nowrap; }
 .kza-graph__axe-x span:first-child { justify-content: flex-start; }
 .kza-graph__axe-x span:last-child { justify-content: flex-end; }
+/* Graphique étroit (téléphone, texte agrandi) : moins de dates sous l'axe pour qu'elles ne se chevauchent pas ; la
+   période est écrite sous le titre et chaque jour reste dans le tableau de données. */
+.kza-graph { container: kza-graph / inline-size; }
+@container kza-graph (max-width: 16em) {
+  .kza-graph__axe-x span:is(:nth-child(8), :nth-child(22)) { visibility: hidden; }
+}
+@container kza-graph (max-width: 10em) {
+  .kza-graph__axe-x span:nth-child(15) { visibility: hidden; }
+  .kza-graph__axe-x span { white-space: normal; }
+  .kza-graph__cle,
+  .kza-donnees > summary { min-width: 0; overflow-wrap: anywhere; }
+}
 .kza-graph__note { margin: 0; font-size: var(--step--2); color: var(--color-text-muted); }
 .kza-donnees > summary { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target); font-size: var(--step--1); font-weight: 600; color: var(--color-accent); cursor: pointer; }
 .kza-donnees > summary::-webkit-details-marker { display: none; }
@@ -2630,9 +2642,44 @@ a { color: var(--color-accent); }
 .adm-mono,
 .adm-filtres__compte { overflow-wrap: anywhere; white-space: normal; }
 .adm-onglet-bas__icone { max-width: 100%; }
+/* Onglets du bas dans une barre de moins de 17 em (texte agrandi sur téléphone) : cinq colonnes coupaient les libellés.
+   Trois colonnes sur deux rangées, libellé entier sans icône (décorative), pastille dans le flux de son onglet, onglet
+   courant souligné à la place de la pastille d'icône. */
+.adm-onglets-bas { container: kza-onglets-bas / inline-size; }
+@container kza-onglets-bas (max-width: 17em) {
+  .adm-onglets-bas ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+  .adm-onglet-bas { flex-flow: row wrap; align-content: center; gap: 0 var(--space-1); min-height: calc(var(--target) * 0.75); padding: 1px; }
+  .adm-onglet-bas__icone { display: none; }
+  .adm-onglet-bas__texte { white-space: normal; text-align: center; overflow-wrap: anywhere; overflow: visible; }
+  .adm-onglet-bas[aria-current] .adm-onglet-bas__texte { text-decoration: underline var(--filet-fort) var(--color-accent); text-underline-offset: 0.25em; }
+  .adm-onglet-bas .adm-compteur { position: static; }
+}
 .kza-sortir .btn { position: relative; }
-.adm .btn { max-width: 100%; white-space: normal; text-align: center; }
+.adm .btn { flex-wrap: wrap; max-width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
 .adm-onglets ul { flex-wrap: wrap; width: auto; }
+.adm-onglets a { flex-wrap: wrap; white-space: normal; }
+/* Onglets dans une barre de moins de 12 em : marges intérieures resserrées pour qu'un onglet tienne sur la ligne. */
+.adm-onglets { container: kza-onglets / inline-size; }
+@container kza-onglets (max-width: 12em) {
+  .adm-onglets a { padding-inline: var(--space-2); overflow-wrap: anywhere; }
+}
+/* Segments de la liste des membres : en rangée défilante à taille normale ; passés à la ligne dans une barre de moins de
+   12 em (texte agrandi sur téléphone), où presque chaque segment défilerait seul. */
+.adml-segments { container: kza-segments / inline-size; }
+@container kza-segments (max-width: 12em) {
+  .adml-segments ul { flex-wrap: wrap; overflow-x: visible; }
+  .adml-segments li { flex: 1 1 auto; max-width: 100%; }
+  .adml-segment { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+}
+/* Tableaux empilés (une carte par ligne sur téléphone) : dans un cadre de moins de 12 em, le libellé passe au-dessus de
+   sa valeur au lieu de lui laisser une colonne trop étroite. */
+.adm-tableau-cadre:has(> .adm-tableau--empile) { container: kza-tableau / inline-size; }
+@container kza-tableau (max-width: 12em) {
+  .adm-tableau--empile td[data-label] { flex-wrap: wrap; gap: 0 var(--space-3); overflow-wrap: anywhere; }
+  .adm-tableau--empile td[data-label]::before { flex-basis: 100%; }
+  .adm-tableau--empile td[data-label] > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .adm-tableau--empile tr { padding-inline: var(--space-3); }
+}
 .admmod-item__quoi time { white-space: normal; }
 .adm-fiche__actions,
 .adm-fiche__meta { flex-wrap: wrap; }
@@ -2653,6 +2700,44 @@ a { color: var(--color-accent); }
 .kza-decision,
 .kza-decision > summary { min-width: 0; max-width: 100%; }
 .adm-carte__entete { flex-wrap: wrap; }
+/* Liste des membres dans une carte de moins de 12 em : bouton Chercher sous le champ, une seule colonne par carte de
+   membre (deux colonnes y coupaient chaque mot lettre par lettre). */
+.adml-outils,
+.tableau-cadre:has(> .tableau-cartes) { container-type: inline-size; }
+@container (max-width: 12em) {
+  .kza-membres__recherche { flex-wrap: wrap; }
+  .kza-membres__recherche .adm-saisie { flex-basis: 100%; padding-left: var(--space-3); }
+  .kza-membres__recherche > .adm-ico { display: none; }
+  .tableau-cartes tr { grid-template-columns: minmax(0, 1fr); }
+}
+/* Alertes du tableau de bord dans une carte de moins de 12 em : marges resserrées pour que la pastille garde son mot. */
+.kza-alertes { container: kza-alertes / inline-size; }
+@container kza-alertes (max-width: 12em) {
+  .kza-alertes > li { padding-inline: var(--space-3); }
+  .kza-alertes__texte { overflow-wrap: anywhere; }
+}
+/* Piles et groupes à une colonne : la piste suit la largeur du conteneur, pas son contenu le plus large (zone de saisie,
+   libellé d'une case) ; un mot trop long pour la ligne se coupe au lieu de sortir de la case. */
+.adm-pile,
+.adm-cases,
+.kza-mandataires { grid-template-columns: minmax(0, 1fr); }
+.adm-case { min-width: 0; overflow-wrap: anywhere; }
+/* Filtres du journal dans un formulaire de moins de 12 em : un champ par ligne, listes moins rembourrées pour garder
+   leur valeur lisible. */
+.ajr-filtres { container: kza-filtres / inline-size; }
+@container kza-filtres (max-width: 12em) {
+  .ajr-filtres__champs { grid-template-columns: minmax(0, 1fr); }
+  .ajr-filtres .adm-champ :where(select) { padding-inline: var(--space-2) calc(var(--space-2) * 2 + 0.6em); }
+}
+/* Signalement dans une file très étroite (texte agrandi sur téléphone, moins de 12 em) : pas de colonne de case vide
+   (aucune case dans Kinzo), marges intérieures resserrées, icône du signalement au-dessus du texte. */
+@container admmod (max-width: 12em) {
+  .admmod-item:not(:has(.admmod-item__case)) { grid-template-areas: "corps" "actions" "refus"; grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-3); }
+  .admmod-signal { flex-wrap: wrap; padding: var(--space-2); }
+  .admmod-signal > :not(.adm-ico) { flex: 1 1 100%; }
+  .kza-motifs { padding-left: 1em; }
+  .kza-decision__panneau { padding: var(--space-2); }
+}
 .adm-carte__titre,
 .adm-champ__libelle,
 .adm-champ__aide { min-width: 0; overflow-wrap: anywhere; }
