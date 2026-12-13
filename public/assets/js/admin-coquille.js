@@ -93,9 +93,14 @@
     const champ = [...document.querySelectorAll('[data-adm-recherche]')].find((c) => c.offsetParent !== null);
     if (champ) { e.preventDefault(); champ.focus(); }
   });
+  // Menu appuyé au pointeur : Safari ne donne pas le focus à un lien cliqué mais à main (tabindex -1) dès l'appui ; le
+  // menu fermé à ce moment, le clic tombait à côté. Seule une sortie au clavier le ferme ; une touche efface la marque.
+  let appui = null;
+  document.addEventListener('pointerdown', (e) => { appui = e.target.closest ? e.target.closest('details[data-adm-menu]') : null; }, true);
+  document.addEventListener('keydown', () => { appui = null; }, true);
   document.addEventListener('focusout', (e) => {
     const d = e.target.closest && e.target.closest('details[data-adm-menu][open]');
-    if (d && e.relatedTarget && !d.contains(e.relatedTarget)) d.open = false;
+    if (d && d !== appui && e.relatedTarget && !d.contains(e.relatedTarget)) d.open = false;
   });
 
   // Succès éphémère, une seule implémentation pour toute l'administration (règle commune des messages,
