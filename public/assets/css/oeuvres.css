@@ -585,7 +585,8 @@
 .fiche-episodes .episodes--fiche .episode--suivant .episode__vignette:not(.episode__vignette--image) .episode__num { font-size: var(--step-3); }
 /* Entrée du haut de fiche (moment fort, docs/maquettes/animations.md) : l'image recule vers sa place, un faisceau de
    projecteur traverse la scène une fois sous le texte, le titre monte mot à mot, puis la méta, les notes et le résumé en
-   cascade ; le panneau « Ton suivi » arrive en dernier. Au premier affichage seulement : jamais dans la zone relue après
+   cascade ; le panneau « Ton suivi » arrive en dernier, par transform seul : une opacité partielle ferait passer ses boutons
+   (Vu, statuts) sous 4,5:1 le temps de l'entrée. Au premier affichage seulement : jamais dans la zone relue après
    une coche (data-relue), ni pendant un rendu d'avance (site.css). Texte lisible pendant le faisceau (mesuré).
    Série vue en entier (suivi.js, data-fin, posé sur le haut relu) : le faisceau retraverse la scène, tout de suite. */
 @media (prefers-reduced-motion: no-preference) {
@@ -615,7 +616,7 @@
     & .p10-panneau { animation: fiche-panneau 700ms var(--ease) 300ms backwards; }
   }
 }
-@keyframes fiche-panneau { from { opacity: 0; transform: translateY(1.5rem) scale(0.98); } }
+@keyframes fiche-panneau { from { transform: translateY(1.5rem) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) {
   .bande-annonce__lecture, .bande-annonce__vignette img, .rangee--images a, .rangee--courte .carte-affiche, .defileur__bouton, .saison-pastille, .statut-choix__bouton,
   .fiche-episodes .episodes--fiche .episode, .fiche-episodes .episodes--fiche .case, .fiche-episodes .episodes--fiche .case .ico, .saison-progression .barre-suivi__part, .episode__vignette img { transition: none; }

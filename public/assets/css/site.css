@@ -856,12 +856,13 @@ main { --p10-rouge: color-mix(in srgb, var(--color-marque-2) 65%, var(--color-te
 [data-compte-vu]::after { position: absolute; inset: 0; content: attr(data-compte-vu); content: attr(data-compte-vu) / ""; text-align: end; white-space: nowrap; -webkit-text-fill-color: currentColor; }
 
 /* Gestes du quotidien : retour de moins de 300 ms sur le bouton dont l'état vient de changer (data-geste-fait : suivi.js,
-   zones.js ; bouton de suivi suivi de sa phrase), jamais au chargement d'une page ni dans une zone relue. */
+   zones.js ; bouton de suivi suivi de sa phrase), jamais au chargement d'une page ni dans une zone relue. Échelle et
+   déplacement seulement : une opacité partielle ferait passer la coche et la phrase sous leur contraste le temps du geste. */
 @keyframes geste-pop { 0% { scale: 0.9; } 55% { scale: 1.06; } 100% { scale: 1; } }
-@keyframes geste-icone { 0% { opacity: 0.3; scale: 0.45; } 60% { opacity: 1; scale: 1.25; } 100% { scale: 1; } }
+@keyframes geste-icone { 0% { scale: 0.45; } 60% { scale: 1.25; } 100% { scale: 1; } }
 :is([data-geste-fait], form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]) { animation: geste-pop 260ms var(--ease-ressort); }
 :is([data-geste-fait], form[data-suivi]:has(+ form.geste):not([data-relue] *) [type="submit"]) .ico { animation: geste-icone 280ms var(--ease-ressort); }
-@keyframes geste-entre { from { opacity: 0; transform: translateY(-0.25rem); } }
+@keyframes geste-entre { from { transform: translateY(-0.25rem); } }
 .geste:not([data-relue] *, [data-repose]) { animation: geste-entre var(--duration-sortie) var(--ease); }
 
 /* Frappe des moments forts : ici, car profil.css s'en sert aussi au chargement ; les moments eux-mêmes (data-moment-joue,
