@@ -12,7 +12,6 @@ use App\Listes\Listes;
 use App\Listes\ListesController;
 use App\Oeuvres\Affiches;
 
-$types = ['film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
 // Galerie : les listes pas encore commencées (les autres sont au-dessus, avec leur progression).
 $autres = array_diff_key($definitions, $commencees);
 $nombreTitres = static fn (int $n): string => $n . ($n > 1 ? ' titres' : ' titre');
@@ -91,7 +90,7 @@ $mosaique = static function (string $slug, string $type, string $classe) use ($a
 <?php $mosaique($slug, $type, 'liste-carte__mosaique') ?>
           <span class="liste-carte__texte">
             <span class="liste-carte__nom"><?= e((string) $def['nom']) ?></span>
-            <span class="liste-carte__meta"><?= e($types[$type] ?? 'Films') ?><?= $p !== null ? ' · ' . e($nombreTitres($p['total'])) : '' ?></span>
+            <span class="liste-carte__meta"><?= e(Listes::libelleType($def)) ?><?= $p !== null ? ' · ' . e($nombreTitres($p['total'])) : '' ?></span>
           </span>
         </a>
       </li>

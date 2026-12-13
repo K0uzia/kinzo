@@ -90,6 +90,17 @@ final class Listes
         return $sortie;
     }
 
+    /**
+     * Type écrit sur une liste : « Films », « Séries », « Anime », ou « Films · Anime » pour une liste de films d'animation
+     * japonaise (genre Animation et japonais, Catalogue::estAnime), rangée comme ses titres ; son contenu ne change pas
+     * (décision du 2026-12-13). @param array{type: string, genres: list<int>, langue: ?string} $def
+     */
+    public static function libelleType(array $def): string
+    {
+        $noms = ['film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
+        return ($noms[$def['type']] ?? 'Films') . ($def['type'] === 'film' && Catalogue::estAnime($def['genres'], $def['langue']) ? ' · Anime' : '');
+    }
+
     /** @return ?array{slug: string, nom: string, phrase: string, type: string, genres: list<int>, sans_genres: list<int>, langue: ?string, taille: int, votes_min: int} */
     public static function definition(string $slug): ?array
     {
@@ -116,7 +127,8 @@ final class Listes
             . ' JOIN listes_lectures l ON l.liste = lt.liste WHERE lt.liste = ? AND l.reussi_le >= ? ORDER BY lt.rang', [$slug, self::limiteConservation()])->fetchAll();
         return array_map(static fn (array $l): array => ['rang' => (int) $l['rang'], 'id' => (int) $l['id'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'],
             'type' => (string) $l['type'], 'titre' => (string) $l['titre'], 'titre_original' => $l['titre_original'], 'langue' => $l['langue'],
-            'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null], $lignes);
+            'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
+            'film_anime' => Catalogue::estFilmAnime($l)], $lignes);
     }
 
     /** Vrai si la liste doit être relue chez TMDB : jamais lue, ou lue il y a plus de relire_jours, et aucun essai récent. */

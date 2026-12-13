@@ -62,7 +62,7 @@ $nombreFavoris = array_sum(array_map('count', $favoris));
 <?php else: ?>
           <span class="affiche__titre" aria-hidden="true"><?= e((string) $o['nom']) ?></span>
 <?php endif ?>
-          <span class="pastille<?= $o['type'] !== 'film' ? ' pastille--' . e((string) $o['type']) : '' ?>"><?= e(Format::type((string) $o['type'])) ?></span>
+          <?= Format::pastilles((string) $o['type'], (bool) ($o['filmAnime'] ?? false)) ?>
         </span>
         <span class="profil-titre__texte">
           <span class="carte-affiche__nom"<?= ($lg = Catalogue::langueTitre($o['nom'], $o['langue'] ?? null)) !== null ? ' lang="' . e($lg) . '"' : '' ?>><?= e((string) $o['nom']) ?></span>

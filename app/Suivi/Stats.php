@@ -11,6 +11,9 @@ namespace App\Suivi;
  * - Films vus : films distincts vus au moins une fois dans la période ; séries regardées : séries et anime distincts
  *   dont au moins un épisode est coché dans la période (un titre compte une fois, même revu).
  * - Épisodes vus : chaque épisode coché, passages compris.
+ * - Par type : chaque visionnage dans le type de son rangement (Catalogue::rangement) ; un film d'animation japonaise
+ *   compte sa durée de film dans Anime (décision du 2026-12-13). Films vus, séries regardées et épisodes vus restent
+ *   comptés par format (un film anime est un film vu).
  * - Par genre : un titre compte tout son temps dans chacun de ses genres (la somme des genres dépasse donc le total).
  * - Période : depuis toujours, depuis le 1er janvier, depuis le 1er du mois (date du visionnage, heure de Paris).
  * - Rythme (refonte du 2026-12-06) : temps par jour de la semaine (lundi = 1) ; chronologie mois par mois (« Ce mois » :
@@ -86,7 +89,7 @@ final class Stats
                 $cle = $periode === 'mois' ? date('Y-m-', $quand) . 'S' . (intdiv((int) date('j', $quand) - 1, 7) + 1) : date('Y-m', $quand);
                 $parCle[$cle] = ($parCle[$cle] ?? 0) + $v['duree'];
             }
-            $types[$v['type']] += $v['duree'];
+            $types[$v['rang']] += $v['duree'];
             if ($v['media'] === 'film') {
                 $films[$v['tmdb_id']] = true;
             } else {

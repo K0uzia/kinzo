@@ -8,6 +8,7 @@ use App\Core\Db;
 use App\Core\Session;
 use App\Core\View;
 use App\Membre\MembreAuth;
+use App\Oeuvres\Catalogue;
 use App\Suivi\Suivi;
 
 /**
@@ -54,8 +55,8 @@ final class Blocs
         if ($mien !== null && $mien['texte'] !== null) {
             $auteurs[$mien['id']] = $moi;
         }
-        $type = (string) $oeuvre['type'];
-        $listes = $saison === 0 && $ligne !== null ? Top::listesPour($type) : [];
+        // Tops proposés d'après le rangement : un film d'animation japonaise va dans le top anime (décision du 2026-12-13).
+        $listes = $saison === 0 && $ligne !== null ? Top::listesPour(Catalogue::rangement($oeuvre)) : [];
         $message = self::message('fiche');
         // Fenêtre des formulaires (écrire, modifier, signaler) : posée par le gabarit (partials/fenetre-formulaire).
         return self::style() . View::capture('avis/fiche', [

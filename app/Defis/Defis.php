@@ -11,6 +11,7 @@ use App\Communaute\Objets;
 use App\Core\Db;
 use App\Listes\Listes;
 use App\Membre\Profil;
+use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 use App\Social\Amis;
 
@@ -399,13 +400,22 @@ final class Defis
             $cle = 'o|' . ($d['type'] ?? '');
             if (!isset(self::$lectures[$cle])) {
                 self::$lectures[$cle] = [];
+                // Type du rangement (Catalogue::rangement) : un film d'animation japonaise parmi les anime, pas parmi les films.
+                $filmAnime = Catalogue::sqlFilmAnime('');
+                $parType = match ($d['type']) {
+                    'film' => " AND type = 'film' AND NOT " . $filmAnime,
+                    'serie' => " AND type = 'serie'",
+                    'anime' => " AND (type = 'anime' OR " . $filmAnime . ')',
+                    default => '',
+                };
                 $lignes = Db::run('SELECT id, media, tmdb_id, type, titre, affiche, annee, langue, genres FROM oeuvres WHERE affiche IS NOT NULL'
-                    . ($d['type'] !== null ? ' AND type = ?' : '') . ' ORDER BY COALESCE(votes_tmdb, 0) DESC, id LIMIT 400', $d['type'] !== null ? [$d['type']] : [])->fetchAll();
+                    . $parType . ' ORDER BY COALESCE(votes_tmdb, 0) DESC, id LIMIT 400')->fetchAll();
                 foreach ($lignes as $l) {
                     $noms = is_string($l['genres']) ? json_decode($l['genres'], true) : null;
                     self::$lectures[$cle][] = [
                         'titre' => ['id' => (int) $l['id'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'], 'type' => (string) $l['type'], 'titre' => (string) $l['titre'],
-                            'affiche' => (string) $l['affiche'], 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'langue' => $l['langue']],
+                            'affiche' => (string) $l['affiche'], 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'langue' => $l['langue'],
+                            'film_anime' => Catalogue::estFilmAnime($l)],
                         'genres' => is_array($noms) ? Format::genres(array_values(array_filter($noms, 'is_string'))) : null,
                     ];
                 }
@@ -416,7 +426,7 @@ final class Defis
                 }
             }
         }
-        $titres = array_values(array_filter($titres, static fn (array $t): bool => $d['type'] === null || $t['type'] === $d['type']));
+        $titres = array_values(array_filter($titres, static fn (array $t): bool => self::dansType($d, Catalogue::rangement($t))));
         if ($titres === []) {
             return [];
         }
@@ -729,6 +739,17 @@ final class Defis
                 return $n === 1 ? 'Dernier jour' : 'Encore ' . $n . ' jours';
             })(),
         };
+    }
+
+    /**
+     * Un titre du type de rangement $rang (Catalogue::rangement : un film d'animation japonaise est un anime) entre-t-il
+     * dans le type du défi ? Défi sur un Incontournable du même type que lui : la liste décide seule, son contenu ne change
+     * pas (« Mai des classiques animés » compte Le Voyage de Chihiro, décision du 2026-12-13). @param array<string, mixed> $d
+     */
+    public static function dansType(array $d, string $rang): bool
+    {
+        return $d['type'] === null || $rang === $d['type']
+            || ($d['source'] === 'incontournable' && (Listes::definition((string) $d['incontournable'])['type'] ?? null) === $d['type']);
     }
 
     /** Ce qui compte, en une phrase (« Chaque film d'horreur vu pendant le défi. »). @param array<string, mixed> $d */

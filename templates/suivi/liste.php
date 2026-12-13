@@ -140,7 +140,7 @@ foreach ($titres as $t):
           <span class="affiche__annee" aria-hidden="true"><?= (int) $t['annee'] ?></span>
 <?php endif ?>
 <?php endif ?>
-          <span class="pastille<?= $sorte !== 'film' ? ' pastille--' . e($sorte) : '' ?>"><?= e(Format::type($sorte)) ?></span>
+          <?= Format::pastilles($sorte, (bool) ($t['filmAnime'] ?? false)) ?>
 <?php if ($progression && ($t['vus'] > 0 || $t['statut'] === 'en_cours')): ?>
 <?php partial('suivi/barre', ['part' => (int) round(100 * $t['vus'] / $t['total']), 'oeuvre' => $cleOeuvre]) ?>
 <?php endif ?>
@@ -180,7 +180,7 @@ foreach ($titres as $t):
       </span>
       <div class="ligne-titre__texte">
         <a class="ligne-titre__nom" href="<?= e(Catalogue::lien($sorte, (int) $t['tmdb'])) ?>"><?= e($nomTitre) ?></a>
-        <p class="p10-sous"><?= e(implode(' · ', array_filter([Format::type($sorte), $t['annee'] !== null ? (string) $t['annee'] : '']))) ?></p>
+        <p class="p10-sous"><?= e(implode(' · ', array_filter([Format::types($sorte, (bool) ($t['filmAnime'] ?? false)), $t['annee'] !== null ? (string) $t['annee'] : '']))) ?></p>
         <p><span class="statut-titre statut-titre--<?= e($t['statut']) ?>" data-suivi-libelle="<?= e($t['media'] . ':' . (int) $t['tmdb']) ?>"><?= e($t['libelle']) ?></span><?php if ($t['note'] !== null): ?> <span class="p10-sous">· noté <?= e(Suivi::noteTexte((int) $t['note'])) ?> sur 5</span><?php endif ?></p>
 <?php if ($t['total'] > 0 && $t['statut'] !== 'vu'): ?>
         <p class="p10-sous"><span data-suivi-champ="vus" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= (int) $t['vus'] ?></span> / <span data-suivi-champ="total" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= (int) $t['total'] ?></span> épisodes vus<?php if ($t['reste'] > 0): ?>, <span class="insecable" data-suivi-champ="reste" data-suivi-oeuvre="<?= e($cleOeuvre) ?>"><?= e(Suivi::reste((int) $t['reste'])) ?></span><?php endif ?></p>

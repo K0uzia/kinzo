@@ -73,7 +73,8 @@ final class Favoris
         foreach ($lignes as $l) {
             $o = Objets::decrire((string) $l['sorte'], (int) $l['objet_id'], $lecteur);
             if ($o !== null) {
-                $sortie[] = $o + ['groupe' => in_array($o['type'], ['film', 'serie', 'anime'], true) ? $o['type'] : (string) $l['sorte']];
+                // Œuvre : groupe de son rangement (un film d'animation japonaise dans Anime) ; liste, défi : leur sorte.
+                $sortie[] = $o + ['groupe' => in_array($o['rangement'] ?? null, ['film', 'serie', 'anime'], true) ? $o['rangement'] : (string) $l['sorte']];
             }
         }
         return $sortie;

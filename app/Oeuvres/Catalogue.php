@@ -88,8 +88,9 @@ final class Catalogue
     }
 
     /**
-     * Film d'animation japonaise (genre Animation et langue d'origine ja, comme une série anime) : rangé sous Anime dans la
-     * recherche, avec les étiquettes Film et Anime. $o : ligne d'œuvre décodée (genres en noms) ou ligne légère (film_anime).
+     * Film d'animation japonaise (genre Animation et langue d'origine ja, comme une série anime) : rangé sous Anime partout
+     * où le site range par type, avec les étiquettes Film et Anime (décisions du 2026-12-13). $o : ligne d'œuvre décodée
+     * (genres en noms), ligne brute de la table oeuvres (genres en JSON) ou ligne légère (film_anime).
      * @param array<string, mixed> $o
      */
     public static function estFilmAnime(array $o): bool
@@ -101,7 +102,35 @@ final class Catalogue
             return $o['film_anime'];
         }
         $genres = $o['genres'] ?? [];
+        if (is_string($genres)) {
+            $genres = json_decode($genres, true);
+        }
         return is_array($genres) && in_array('Animation', $genres, true);
+    }
+
+    /**
+     * Forme SQL de estFilmAnime sur une ligne de la table oeuvres d'alias $alias (genres en JSON de noms), pour filtrer ou
+     * compter en base ; jamais NULL (NOT reste sûr) ; un test vérifie qu'elle range comme estFilmAnime.
+     */
+    public static function sqlFilmAnime(string $alias = 'o'): string
+    {
+        $a = preg_match('/^[a-z]+$/', $alias) === 1 ? $alias . '.' : '';
+        return '(' . $a . "media = 'film' AND COALESCE(" . $a . "langue, '') = 'ja' AND COALESCE(" . $a . "genres, '') LIKE '%\"Animation\"%')";
+    }
+
+    /**
+     * Type sous lequel une œuvre se range (onglets, compteurs, répartitions, groupes, tops, défis) : film, serie ou anime ;
+     * un film anime se range en anime, son type reste film (fiche /film/:id/). Type absent (fiche sortie du cache) : film
+     * pour un film, série sinon.
+     * @param array<string, mixed> $o
+     */
+    public static function rangement(array $o): string
+    {
+        if (self::estFilmAnime($o)) {
+            return 'anime';
+        }
+        $type = $o['type'] ?? null;
+        return in_array($type, ['film', 'serie', 'anime'], true) ? $type : (($o['media'] ?? null) === 'film' ? 'film' : 'serie');
     }
 
     /** Adresse de la fiche d'une œuvre (type film, serie ou anime, identifiant TMDB). */

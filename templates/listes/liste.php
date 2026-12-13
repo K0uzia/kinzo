@@ -21,7 +21,6 @@ use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 
 $slug = (string) $liste['slug'];
-$types = ['film' => 'Films', 'serie' => 'Séries', 'anime' => 'Anime'];
 $p = Listes::palier($vus, $total);
 $compte = ['tous' => $total, 'pas-vus' => $total - $vus, 'vus' => $vus];
 $sizes = Affiches::sizesRemplissage(9.5, 1);
@@ -35,7 +34,7 @@ $phrasePalier = static fn (array $p): string => $p['prochain'] === null
 <?php partial('ariane', ['etapes' => [['/', 'Accueil'], ['/incontournables/', 'Incontournables'], [ListesController::adresse($slug), (string) $liste['nom']]]]) ?>
 <div class="conteneur liste-genre" data-listes data-listes-total="<?= $total ?>">
   <header class="liste-genre__tete">
-    <p class="liste-genre__type"><?= e($types[(string) $liste['type']] ?? 'Films') ?></p>
+    <p class="liste-genre__type"><?= e(Listes::libelleType($liste)) ?></p>
     <h1><?= e((string) $liste['nom']) ?></h1>
     <p class="liste-genre__phrase"><?= e((string) $liste['phrase']) ?> <span class="liste-genre__criteres">Au moins <?= e(number_format((int) $liste['votes_min'], 0, ',', "\u{00A0}")) ?> votes, sortis il y a plus de <?= Listes::ageMin() ?> ans.</span></p>
 <?php if ($total > 0): ?>

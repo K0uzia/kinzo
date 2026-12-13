@@ -5,7 +5,8 @@
  * « Mes favoris » chez soi, ancienne adresse /favoris/ en 301) : tête compacte et onglets du profil (social/profil-entete),
  * phrase qui résume, puis une seule grille de titres (films,
  * séries et anime mêlés, du plus récent au plus ancien, type et année sous l'affiche, affiches à la taille du profil),
- * filtrée par des liens (Tous, Films, Séries, Anime, Listes : ?type=, vrais liens, page courante marquée), et les listes en
+ * filtrée par des liens (Tous, Films, Séries, Anime, Listes : ?type=, vrais liens, page courante marquée ; un film
+ * d'animation japonaise est sous Anime, « Film · Anime » sous son affiche), et les listes en
  * favori en cartes de listes. Le dernier titre mis en favori en grand, sur son image de fond (« Dernier coup de cœur ») ;
  * un ou deux titres après lui : affiches agrandies et centrées. Au-delà de 24 titres : « Tout afficher »
  * (?tout=1). Vide : état centré.
@@ -98,7 +99,7 @@ $adresse = static fn (string $t, bool $tout = false): string => $profilAdresse .
       <span class="favoris-une__texte">
         <span class="listes-vedette__sur favoris-une__sur"><?= $coeur ?>Dernier coup de cœur</span>
         <h2 class="favoris-une__nom" id="t-favoris-une"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e((string) $une['nom']) ?></h2>
-        <span class="favoris-une__meta"><?= e(Format::type($t)) ?><?= $une['annee'] !== null ? ' · ' . (int) $une['annee'] : '' ?></span>
+        <span class="favoris-une__meta"><?= e(Format::types($t, (bool) ($une['filmAnime'] ?? false))) ?><?= $une['annee'] !== null ? ' · ' . (int) $une['annee'] : '' ?></span>
         <span class="bouton-secondaire favoris-une__ouvrir" aria-hidden="true">Voir la fiche</span>
       </span>
     </a>
@@ -127,7 +128,7 @@ $adresse = static fn (string $t, bool $tout = false): string => $profilAdresse .
           </span>
           <span class="profil-titre__texte">
             <span class="carte-affiche__nom"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e((string) $o['nom']) ?></span>
-            <span class="profil-titre__date"><?= e(Format::type($t)) ?><?= $o['annee'] !== null ? ' · ' . (int) $o['annee'] : '' ?></span>
+            <span class="profil-titre__date"><?= e(Format::types($t, (bool) ($o['filmAnime'] ?? false))) ?><?= $o['annee'] !== null ? ' · ' . (int) $o['annee'] : '' ?></span>
           </span>
         </a>
       </li>

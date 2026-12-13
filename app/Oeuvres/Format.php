@@ -107,6 +107,23 @@ final class Format
         };
     }
 
+    /** Type écrit sous une carte : « Film », ou « Film · Anime » pour un film d'animation japonaise (Catalogue::estFilmAnime). */
+    public static function types(string $type, bool $filmAnime = false): string
+    {
+        return self::type($type) . ($filmAnime ? ' · Anime' : '');
+    }
+
+    /**
+     * Pastilles de type d'une carte : celle du type, plus « Anime » pour un film d'animation japonaise ; posée sur une
+     * affiche, la seconde se range sous la première (site.css). $classe : classe ajoutée à chaque pastille.
+     */
+    public static function pastilles(string $type, bool $filmAnime = false, string $classe = ''): string
+    {
+        $c = $classe !== '' ? ' ' . e($classe) : '';
+        return '<span class="pastille' . ($type !== 'film' ? ' pastille--' . e($type) : '') . $c . '">' . e(self::type($type)) . '</span>'
+            . ($filmAnime ? '<span class="pastille pastille--anime' . $c . '">Anime</span>' : '');
+    }
+
     /** Années de diffusion : 2022, 2008 à 2013, ou vide. */
     public static function annees(?int $debut, ?int $fin): string
     {

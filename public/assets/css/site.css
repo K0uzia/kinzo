@@ -335,8 +335,12 @@ button.icone-bouton { padding: 0; border: 0; color: inherit; background: transpa
    (taille du texte comprise) : pastille rapprochée du bord, posée sur la pellicule s'il le faut ; taille du texte bornée
    par la largeur de l'affiche (« Anime », libellé le plus long, fait 2,8 em). */
 .affiche .pastille { position: absolute; top: 0.75rem; left: 0.75rem; font-size: min(var(--step--2), calc((100cqi + 0.25rem) / 3)); }
+/* Film d'animation japonaise : pastille « Anime » sous « Film » (hauteur d'une pastille : ligne de 1,4 em et 0,25 rem de
+   marge intérieure, plus un écart de 0,25 rem). */
+.affiche .pastille + .pastille { top: calc(0.75rem + 1.4em + 0.5rem); }
 @container affiche (width < 4rem) {
   .affiche .pastille, .affiche:not(:has(img, template, noscript)) .pastille { top: 0.375rem; left: 0.375rem; padding-inline: 0.25rem; }
+  .affiche .pastille + .pastille, .affiche:not(:has(img, template, noscript)) .pastille + .pastille { top: calc(0.375rem + 1.4em + 0.375rem); }
 }
 
 /* Chiffres héros : unité en petit */

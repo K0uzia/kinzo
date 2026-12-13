@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Suivi;
 
 use App\Core\Db;
+use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 
 /**
@@ -48,13 +49,14 @@ final class Durees
     /**
      * Visionnages du membre, du plus ancien au plus récent, avec leur durée et ce qu'en dit le cache.
      * $depuis et $avant : bornes de vu_le (AAAA-MM-JJ HH:MM:SS), incluse et exclue ; une borne donnée écarte les
-     * visionnages sans date. sans_date : importé sans date (vu_le est alors le moment de l'import).
-     * @return list<array{media: string, tmdb_id: int, saison: ?int, episode: ?int, passage: int, vu_le: string, sans_date: bool, type: string, titre: ?string, genres: list<string>, duree: int}>
+     * visionnages sans date. sans_date : importé sans date (vu_le est alors le moment de l'import). type : celui de la
+     * fiche (adresse, durée par défaut) ; rang : celui du rangement (Catalogue::rangement, film anime en anime).
+     * @return list<array{media: string, tmdb_id: int, saison: ?int, episode: ?int, passage: int, vu_le: string, sans_date: bool, type: string, rang: string, titre: ?string, genres: list<string>, duree: int}>
      */
     public static function visionnages(int $membre, ?string $depuis = null, ?string $avant = null): array
     {
         $sql = 'SELECT v.media, v.tmdb_id, v.saison, v.episode, v.passage, v.vu_le, ' . (self::marquesSansDate() ? 'v.date_inconnue' : '0') . ' AS date_inconnue,'
-            . ' o.id AS oeuvre_id, o.type, o.titre, o.genres,'
+            . ' o.id AS oeuvre_id, o.type, o.titre, o.genres, o.langue,'
             . ' o.duree AS duree_oeuvre, e.duree AS duree_episode'
             . ' FROM visionnages v'
             . ' LEFT JOIN oeuvres o ON o.media = v.media AND o.tmdb_id = v.tmdb_id'
@@ -91,6 +93,7 @@ final class Durees
                 'vu_le' => (string) $l['vu_le'],
                 'sans_date' => (int) $l['date_inconnue'] === 1,
                 'type' => $type,
+                'rang' => Catalogue::rangement($l),
                 'titre' => is_string($l['titre']) ? $l['titre'] : null,
                 'genres' => Format::genres(is_array($genres) ? array_values(array_filter($genres, 'is_string')) : []),
                 'duree' => self::duree($l, $type, $moyennes),

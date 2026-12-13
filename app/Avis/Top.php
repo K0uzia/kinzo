@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Avis;
 
 use App\Core\Db;
+use App\Oeuvres\Catalogue;
 
 /**
  * Top 10 d'un membre (F37) : quatre listes (films, séries, anime, mixte), dix titres au plus chacune, rangs 1 à 10 sans
  * trou, une phrase facultative par titre. Un titre entre seulement s'il est dans la liste du membre (suivis) et si son
- * genre convient (un anime ne va pas dans le top des séries ; tout va dans le mixte).
+ * genre convient (un anime ne va pas dans le top des séries ; tout va dans le mixte). Genre : celui du rangement
+ * (Catalogue::rangement) ; un film d'animation japonaise va dans le top anime, plus dans celui des films.
  * Toutes les écritures portent le membre connecté : un titre est désigné par sa clé « media:tmdb_id » dans SA liste,
  * jamais par un identifiant de ligne. Un changement d'ordre réécrit la liste entière dans une transaction.
  * Qui voit un top : les mêmes règles que le profil (App\Social\Profils::peutVoir), vérifiées par le contrôleur.
@@ -73,7 +75,7 @@ final class Top
         return 'film';
     }
 
-    /** Listes où ce genre d'œuvre peut entrer. @return list<string> */
+    /** Listes où ce genre d'œuvre (type de rangement, Catalogue::rangement) peut entrer. @return list<string> */
     public static function listesPour(string $type): array
     {
         return isset(self::LISTES[$type]) && $type !== 'mixte' ? [$type, 'mixte'] : [];
@@ -98,7 +100,8 @@ final class Top
         if (Db::run('SELECT 1 FROM suivis WHERE membre_id = ? AND media = ? AND tmdb_id = ?', [$membre, $media, $tmdb])->fetchColumn() === false) {
             return ['etat' => 'refuse', 'message' => 'Ajoute d\'abord ce titre à ta liste pour le mettre dans ton top.'];
         }
-        $type = Db::run('SELECT type FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdb])->fetchColumn();
+        $o = Db::run('SELECT media, type, langue, genres FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdb])->fetch();
+        $type = $o ? Catalogue::rangement($o) : null;
         if (!is_string($type) || !in_array($liste, self::listesPour($type), true)) {
             return ['etat' => 'refuse', 'message' => 'Ce titre ne va pas dans ce top : choisis ' . (is_string($type) && isset(self::LISTES[$type]) ? 'le top ' . mb_strtolower(self::LISTES[$type]) . ' ou le mixte.' : 'un autre top.')];
         }

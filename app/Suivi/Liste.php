@@ -9,7 +9,8 @@ use App\Oeuvres\Catalogue;
 use App\Oeuvres\SourceIndisponible;
 
 /**
- * Ma liste (F9, F33, F35) : titres suivis par le membre, par statut et par type, triés, en grille ou en liste.
+ * Ma liste (F9, F33, F35) : titres suivis par le membre, par statut et par type, triés, en grille ou en liste. Type :
+ * celui du rangement (Catalogue::rangement), un film d'animation japonaise est sous Anime avec les étiquettes Film et Anime.
  * Lit les fiches dans le cache (aucun appel à TMDB pour un titre déjà en base) ; une fiche absente du cache est relue,
  * pour les seuls titres affichés. Toutes les requêtes portent le membre connecté.
  * Tri « Presque fini » : séries en cours au moins de temps restant d'abord, puis le reste du plus récent au plus ancien ;
@@ -35,14 +36,17 @@ final class Liste
     public static function lire(int $membre, ?string $statut, string $type, ?string $tri, bool $tout): array
     {
         $lignes = Db::run('SELECT s.media, s.tmdb_id, s.statut, s.passage, s.fois, s.note, s.maj_le, COALESCE(s.ajoute_le, s.maj_le) AS ajoute_le,'
-            . ' o.id AS oeuvre_id, o.type, o.titre, o.affiche, o.annee, o.duree, o.nb_episodes'
+            . ' o.id AS oeuvre_id, o.type, o.titre, o.affiche, o.annee, o.duree, o.nb_episodes, o.langue, o.genres'
             . ' FROM suivis s LEFT JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id'
             . ' WHERE s.membre_id = ?', [$membre])->fetchAll();
         $compteurs = array_fill_keys(array_keys(Suivi::STATUTS), 0);
         $retenues = [];
         foreach ($lignes as $l) {
+            // Type de la fiche (adresse) et type de rangement (filtre Type : un film anime va en Anime, décision du 2026-12-13).
+            $l['film_anime'] = Catalogue::estFilmAnime($l);
+            $l['rang'] = Catalogue::rangement($l);
             $l['type'] = in_array($l['type'], ['film', 'serie', 'anime'], true) ? $l['type'] : ($l['media'] === 'film' ? 'film' : 'serie');
-            if ($type !== 'tout' && $l['type'] !== $type) {
+            if ($type !== 'tout' && $l['rang'] !== $type) {
                 continue;
             }
             $compteurs[$l['statut']]++;
@@ -95,6 +99,7 @@ final class Liste
             'media' => (string) $l['media'],
             'tmdb' => (int) $l['tmdb_id'],
             'type' => (string) $l['type'],
+            'filmAnime' => (bool) $l['film_anime'],
             'titre' => is_string($l['titre']) ? $l['titre'] : null,
             'oeuvre_id' => $l['oeuvre_id'] !== null ? (int) $l['oeuvre_id'] : null,
             'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
@@ -132,6 +137,7 @@ final class Liste
         }
         $t['titre'] = (string) $o['titre'];
         $t['type'] = (string) $o['type'];
+        $t['filmAnime'] = Catalogue::estFilmAnime($o);
         $t['oeuvre_id'] = (int) $o['id'];
         $t['affiche'] = is_string($o['affiche']) ? $o['affiche'] : null;
         $t['annee'] = $o['annee'] !== null ? (int) $o['annee'] : null;

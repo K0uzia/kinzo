@@ -125,7 +125,7 @@ final class Objets
     /** Œuvre du cache des fiches (ouverte au moins une fois) ; null si TMDB ne l'a pas ou si elle est sortie du cache. @return ?array<string, mixed> */
     private static function oeuvre(string $media, int $tmdb): ?array
     {
-        $o = Db::run('SELECT id, type, titre, affiche, fond, annee, langue FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdb])->fetch();
+        $o = Db::run('SELECT id, media, type, titre, affiche, fond, annee, langue, genres FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, $tmdb])->fetch();
         if (!$o) {
             return null;
         }
@@ -134,6 +134,8 @@ final class Objets
             'adresse' => Catalogue::lien((string) $o['type'], $tmdb), 'auteur' => null, 'public' => false, 'masque' => false,
             'raison' => null, 'texte' => null, 'oeuvre_id' => (int) $o['id'], 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null,
             'fond' => is_string($o['fond']) ? $o['fond'] : null, 'annee' => $o['annee'] !== null ? (int) $o['annee'] : null, 'langue' => $o['langue'],
+            // Type de rangement (film anime en anime) et seconde étiquette Anime d'un film anime (décision du 2026-12-13).
+            'rangement' => Catalogue::rangement($o), 'filmAnime' => Catalogue::estFilmAnime($o),
         ];
     }
 }

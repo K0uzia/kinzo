@@ -138,7 +138,7 @@ final class ListesPerso
      */
     public static function titres(int $liste): array
     {
-        $lignes = Db::run('SELECT t.rang, t.media, t.tmdb_id, o.id AS oeuvre_id, o.type, o.titre, o.titre_original, o.langue, o.annee, o.affiche, o.fond, o.resume'
+        $lignes = Db::run('SELECT t.rang, t.media, t.tmdb_id, o.id AS oeuvre_id, o.type, o.titre, o.titre_original, o.langue, o.genres, o.annee, o.affiche, o.fond, o.resume'
             . ' FROM listes_perso_titres t LEFT JOIN oeuvres o ON o.media = t.media AND o.tmdb_id = t.tmdb_id WHERE t.liste_id = ? ORDER BY t.rang', [$liste])->fetchAll();
         return array_map(static fn (array $l): array => [
             'rang' => (int) $l['rang'], 'media' => (string) $l['media'], 'tmdb_id' => (int) $l['tmdb_id'],
@@ -147,6 +147,7 @@ final class ListesPerso
                 'titre' => (string) $l['titre'], 'titre_original' => $l['titre_original'], 'langue' => $l['langue'],
                 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null, 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
                 'fond' => is_string($l['fond']) ? $l['fond'] : null, 'resume' => is_string($l['resume']) ? $l['resume'] : null,
+                'film_anime' => Catalogue::estFilmAnime($l),
             ] : null,
         ], $lignes);
     }

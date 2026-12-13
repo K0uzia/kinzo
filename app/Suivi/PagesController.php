@@ -45,17 +45,17 @@ final class PagesController
     }
 
     /**
-     * Nombre de titres du statut par type (filtre « Type » de Ma liste), avec le même repli de type que Liste::lire
-     * (fiche absente du cache : film pour un film, série sinon). @return array<string, int> clés de Liste::TYPES
+     * Nombre de titres du statut par type (filtre « Type » de Ma liste), rangés comme Liste::lire (Catalogue::rangement :
+     * film anime en Anime ; fiche absente du cache : film pour un film, série sinon). @return array<string, int> clés de Liste::TYPES
      */
     public static function nombresParType(int $membre, string $statut): array
     {
         $nombres = array_fill_keys(array_keys(Liste::TYPES), 0);
-        $lignes = Db::run("SELECT CASE WHEN o.type IN ('film', 'serie', 'anime') THEN o.type WHEN s.media = 'film' THEN 'film' ELSE 'serie' END AS sorte, COUNT(*) AS n"
-            . ' FROM suivis s LEFT JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id WHERE s.membre_id = ? AND s.statut = ? GROUP BY sorte', [$membre, $statut])->fetchAll();
+        $lignes = Db::run('SELECT s.media, o.type, o.langue, o.genres FROM suivis s LEFT JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id'
+            . ' WHERE s.membre_id = ? AND s.statut = ?', [$membre, $statut])->fetchAll();
         foreach ($lignes as $l) {
-            $nombres[(string) $l['sorte']] = (int) $l['n'];
-            $nombres['tout'] += (int) $l['n'];
+            $nombres[Catalogue::rangement($l)]++;
+            $nombres['tout']++;
         }
         return $nombres;
     }

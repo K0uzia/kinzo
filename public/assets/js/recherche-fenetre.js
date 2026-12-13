@@ -33,7 +33,8 @@ export function brancher(fr) {
       const nom = li.querySelector('.fenetre-recherche__titre');
       nom.textContent = r.titre || '';
       if (typeof r.langueTitre === 'string' && /^[a-z]{2,3}$/.test(r.langueTitre)) nom.lang = r.langueTitre;
-      li.querySelector('.fenetre-recherche__meta').textContent = [r.typeLibelle, r.annee, r.etat].filter(Boolean).join(' · ');
+      // Film d'animation japonaise : étiquettes Film et Anime, comme sur la page de recherche.
+      li.querySelector('.fenetre-recherche__meta').textContent = [r.typeLibelle, r.filmAnime === true ? 'Anime' : null, r.annee, r.etat].filter(Boolean).join(' · ');
       const img = li.querySelector('img');
       if (r.affiche && typeof r.affiche.src === 'string' && r.affiche.src.startsWith('/images/')) {
         img.src = r.affiche.src;

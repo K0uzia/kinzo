@@ -18,7 +18,8 @@ use App\Suivi\Durees;
  * - titres : titres distincts vus pendant le défi (un film vu ; une série ou un anime dont au moins un épisode est vu) ;
  * - episodes : épisodes vus (lignes avec un numéro d'épisode) ;
  * - heures : durée comptée de chaque visionnage (règle des stats), en heures entières vers le bas.
- * Règle : type et genres simples d'après la fiche en cache, durée selon la règle des stats (App\Suivi\Durees : sans
+ * Règle : type de rangement (un film d'animation japonaise compte en anime, Defis::dansType) et genres simples d'après la
+ * fiche en cache, durée selon la règle des stats (App\Suivi\Durees : sans
  * fiche, un film reste un film et une série une série), source (titres d'un Incontournable ou d'une liste perso).
  */
 final class Progression
@@ -59,7 +60,7 @@ final class Progression
         $parTitre = [];
         // Visionnages du défi avec leur durée et ce qu'en dit le cache (règle des stats : Durees), du plus ancien au plus récent.
         foreach (self::visionnages($membre, $depuis . ' 00:00:00', $fin . ' 00:00:00') as $v) {
-            if (($d['type'] !== null && $v['type'] !== $d['type'])
+            if (!Defis::dansType($d, $v['rang'])
                 || ($permis !== null && !isset($permis[$v['media'] . ':' . $v['tmdb_id']]))
                 || ($genre !== null && !in_array($genre, $v['genres'], true))) {
                 continue;
