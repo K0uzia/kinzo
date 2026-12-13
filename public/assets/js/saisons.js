@@ -36,7 +36,7 @@ function heros(doc) {
     avant.setAttribute('sizes', apres.getAttribute('sizes') || '100vw');
     avant.setAttribute('srcset', apres.getAttribute('srcset') || '');
   };
-  if (!img || !img.animate || !doux() || !matchMedia('(orientation: portrait)').matches) {
+  if (!img || !img.animate || !doux() || !matchMedia(avant.media).matches) {
     poser();
     return;
   }

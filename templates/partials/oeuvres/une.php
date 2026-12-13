@@ -27,6 +27,7 @@
  */
 use App\Avis\Avis;
 use App\Oeuvres\Affiches;
+use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 use App\Suivi\Suivi;
 
@@ -68,14 +69,14 @@ $invite = static function (string $geste) use ($entrees, $retour, $titre): strin
 <?php if ($paysage !== null): ?>
     <picture class="fiche-heros__image">
 <?php if ($portrait !== null): ?>
-      <source media="(orientation: portrait)" <?= $portrait ?>>
+      <source media="<?= e(Affiches::PORTRAIT) ?>" <?= $portrait ?>>
 <?php endif ?>
       <img <?= $paysage ?> alt="" width="1280" height="720" fetchpriority="high" decoding="async">
     </picture>
 <?php endif ?>
 <?php partial('ariane', ['etapes' => $etapes]) ?>
     <div class="conteneur fiche-heros__texte">
-      <p class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></p>
+      <p class="fiche-heros__types"><?= Format::pastilles($type, Catalogue::estFilmAnime($oeuvre)) ?></p>
 <?php // Titre en capitales par la feuille de style : nom lu depuis une copie en casse normale (une capitale se lit lettre à lettre). ?>
       <h1 id="t-oeuvre"><span aria-hidden="true"><?= Format::mots($titre) ?></span><span class="sr"><?= e($titre) ?></span></h1>
 <?php if ($meta !== []): ?>

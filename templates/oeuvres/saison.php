@@ -58,7 +58,7 @@ $adressePage = static fn (int $k): string => '/serie/' . $id . '/saison/' . $num
 <?php if ($fond !== null): ?>
     <picture class="fiche-heros__image">
 <?php if ($portrait !== null): ?>
-      <source media="(orientation: portrait)" <?= $portrait ?>>
+      <source media="<?= e(Affiches::PORTRAIT) ?>" <?= $portrait ?>>
 <?php endif ?>
       <img <?= $fond ?> alt="" width="1280" height="720" fetchpriority="high" decoding="async">
     </picture>

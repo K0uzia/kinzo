@@ -413,6 +413,52 @@ if ($gd) {
     touch($mini, time() - 181 * 86400);
     Affiches::purger(180);
     $ok(!is_file($mini), 'miniature d\'épisode : supprimée après 180 jours');
+    // Budget des grandes images : grain coûteux refait jusqu'à la qualité 65, image ordinaire gardée à 82.
+    $webp = static function (\GdImage $im, int $q): string {
+        ob_start();
+        imagewebp($im, null, $q);
+        return (string) ob_get_clean();
+    };
+    $png = static function (\GdImage $im): string {
+        ob_start();
+        imagepng($im);
+        return (string) ob_get_clean();
+    };
+    mt_srand(7);
+    $grain = imagecreatetruecolor(1280, 720);
+    for ($x = 0; $x < 1280; $x++) {
+        for ($y = 0; $y < 720; $y++) {
+            imagesetpixel($grain, $x, $y, mt_rand(0, 0xFFFFFF));
+        }
+    }
+    $uni = imagecreatetruecolor(1280, 720);
+    imagefill($uni, 0, 0, imagecolorallocate($uni, 30, 60, 90));
+    $ok(Affiches::convertir($png($grain), 1280, $images . '/grain.webp') && file_get_contents($images . '/grain.webp') === $webp($grain, 65)
+        && Affiches::convertir($png($uni), 1280, $images . '/uni.webp') && file_get_contents($images . '/uni.webp') === $webp($uni, 82),
+        'image : grande image au grain coûteux refaite à la qualité 65, image ordinaire gardée à 82');
+    // Version précédente : copie dans le budget reprise telle quelle (sans TMDB), copie hors budget purgée puis refaite.
+    $reprise = $images . '/v2/oeuvre/a500/' . $id . '.webp';
+    $lourde = $images . '/v2/oeuvre/f1280/' . $id . '.webp';
+    $parPurge = $images . '/v2/oeuvre/a342/' . $id . '.webp';
+    foreach ([$reprise, $lourde, $parPurge] as $f) {
+        if (!is_dir(dirname($f))) {
+            mkdir(dirname($f), 0775, true);
+        }
+    }
+    foreach (['a500', 'f1280', 'a342'] as $f) {
+        @unlink(Affiches::fichier('oeuvre', $id, $f));
+    }
+    file_put_contents($reprise, $webp($img, 82));
+    file_put_contents($parPurge, $webp($img, 82));
+    file_put_contents($lourde, $webp($grain, 82));
+    touch($reprise, time() - 10 * 86400);
+    $avant = $source->appels;
+    [$sortie] = $appeler(static fn () => O::image('oeuvre', (string) $id, 'a500'));
+    $ok($source->appels === $avant && !is_file($reprise) && $sortie === $webp($img, 82) && abs(filemtime(Affiches::fichier('oeuvre', $id, 'a500')) - (time() - 10 * 86400)) <= 2,
+        'image : copie de la version précédente dans le budget reprise telle quelle, même âge, sans appel à TMDB');
+    Affiches::purger(180);
+    $ok(!is_file($lourde) && !is_file(Affiches::fichier('oeuvre', $id, 'f1280')) && !is_file($parPurge) && is_file(Affiches::fichier('oeuvre', $id, 'a342')),
+        'image : purge, copie précédente hors budget supprimée (refaite à la demande), copie dans le budget reprise');
 } else {
     fwrite(STDOUT, 'passé  affiche : GD avec WebP absent, conversion non testée' . PHP_EOL);
 }

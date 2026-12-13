@@ -58,6 +58,14 @@ final class Affiches
     /** Affiche plein écran (haut de page en portrait, téléphone à forte densité) : jusqu'à 1280 px, tirée de l'image d'origine. */
     public const AFFICHE_GRANDE = ['a342', 'a500', 'a780', 'a1280'];
     /**
+     * Condition (attribut media) de l'affiche en portrait du haut des fiches (film, série, anime, saison), à la place du
+     * fond en paysage : là où le cadre de l'image est plus haut que large. Dès 64 rem, le cadre est tout l'écran (portrait
+     * suffit) ; en dessous, il fait la largeur de l'écran sur 32 rem de haut au plus (oeuvres.css, --h-image) : l'affiche
+     * seulement sur un écran de téléphone (3/5 au plus). Sur une tablette en portrait (800 × 900), l'affiche découpée en
+     * bande de 800 × 439 pesait 506 Ko (a1140) pour 37 % de sa hauteur ; le fond y montre l'image presque entière.
+     */
+    public const PORTRAIT = '(orientation: portrait) and (min-width: 64rem), (max-aspect-ratio: 3/5)';
+    /**
      * Haut plein cadre en paysage, sizes="100vw" : sur un écran plus haut que 16:9, l'image en cover est agrandie d'environ
      * 10 % (1 280 × 800 : 1 280 px pour 1 422 utiles). La taille juste (177,78vh) mesurée le 2026-12-08 : fond 27 % plus
      * lourd à 1 280 px, sept fiches au-delà des 500 Ko au chargement ; gardé à 100vw.
@@ -80,9 +88,23 @@ final class Affiches
      * revalidation quand l'adresse porte la version juste (?v= change avec l'image) ; une autre adresse, un jour.
      */
     private const CACHE_SECONDES = 2592000;
-    private const QUALITE = 82;
-    /** Version des fichiers : changer de formats ou de qualité la change, les anciennes copies sont refaites puis purgées. */
-    private const VERSION = 'v2';
+    /**
+     * Qualités WebP essayées dans l'ordre : 82 d'abord (skill web-media, photo) ; une grande image (BUDGET_PIXELS et plus)
+     * qui dépasse BUDGET_OCTETS octets par pixel est refaite à la qualité suivante, 65 au plus bas. Le grain de pellicule
+     * de certaines images de TMDB double leur poids à 82 (fond de FROM en 1280 px : 185 Ko, page à 538 Ko au chargement)
+     * pour un grain qu'on ne voit pas sous le voile du haut de page ; mesuré le 2026-12-13 sur captures agrandies : peau,
+     * cheveux et textures nets à 65. Une image ordinaire reste à 82 (médiane des fonds de 1280 px : 0,116 octet par pixel).
+     */
+    private const QUALITES = [82, 76, 70, 65];
+    private const BUDGET_PIXELS = 500000;
+    private const BUDGET_OCTETS = 0.13;
+    /**
+     * Version des fichiers : changer de formats ou de qualité la change, les anciennes copies sont refaites puis purgées.
+     * Copies de VERSION_PRECEDENTE dans le budget : identiques à ce que la conversion actuelle ferait (même source, qualité
+     * 82), reprises telles quelles (reprendre) au lieu d'être relues chez TMDB ; les autres sont refaites.
+     */
+    private const VERSION = 'v3';
+    private const VERSION_PRECEDENTE = 'v2';
     /** Image d'origine trop grande pour la mémoire de PHP (pixels) : la taille w1280 de TMDB la remplace. */
     private const PIXELS_MAX = 10000000;
     /**
@@ -151,7 +173,7 @@ final class Affiches
             return $formats;
         }
         return array_values(array_filter($formats, static fn (string $f): bool => self::accepte($genre, $f)
-            && (is_file(self::fichier($genre, $id, $f)) || self::copieLocale($genre, $id, $f) !== null)));
+            && (is_file(self::fichier($genre, $id, $f)) || self::reprendre($genre, $id, $f) || self::copieLocale($genre, $id, $f) !== null)));
     }
 
     /**
@@ -292,6 +314,9 @@ final class Affiches
         if (!is_string($chemin) || $chemin === '') {
             throw HttpException::notFound();
         }
+        if (!is_file($fichier)) {
+            self::reprendre($genre, $id, $format);
+        }
         if (!is_file($fichier) && ($locale = self::copieLocale($genre, $id, $format)) !== null
             && self::convertir((string) file_get_contents($locale), $largeur, $fichier)) {
             // Même âge que la copie d'origine : la purge des 6 mois (TMDB API Terms §1.C) la retire en même temps.
@@ -430,7 +455,16 @@ final class Affiches
         }
         // Fichier temporaire puis renommage : deux visites simultanées ne servent jamais une image à moitié écrite.
         $temporaire = $cible . '.' . bin2hex(random_bytes(4)) . '.tmp';
-        $ok = imagewebp($image, $temporaire, self::QUALITE) && rename($temporaire, $cible);
+        $pixels = imagesx($image) * imagesy($image);
+        $ok = false;
+        foreach (self::QUALITES as $qualite) {
+            clearstatcache(true, $temporaire);
+            $ok = imagewebp($image, $temporaire, $qualite);
+            if (!$ok || !self::horsBudget($pixels, (int) filesize($temporaire))) {
+                break;
+            }
+        }
+        $ok = $ok && rename($temporaire, $cible);
         unset($image);
         if (!$ok && is_file($temporaire)) {
             unlink($temporaire);
@@ -470,8 +504,10 @@ final class Affiches
         }
         if (Db::run('UPDATE oeuvres SET fond = ?, fonds = ? WHERE id = ? AND fonds = ?', [$meilleur, '[]', $id, $ligne['fonds']])->rowCount() === 1 && $meilleur !== $ligne['fond']) {
             foreach (self::FORMATS as $format => [$colonne]) {
-                if ($colonne === 'fond' && is_file($f = self::fichier('oeuvre', $id, $format))) {
-                    unlink($f);
+                foreach ([self::VERSION, self::VERSION_PRECEDENTE] as $version) {
+                    if ($colonne === 'fond' && is_file($f = self::fichierVersion($version, 'oeuvre', $id, $format))) {
+                        unlink($f);
+                    }
                 }
             }
         }
@@ -527,16 +563,20 @@ final class Affiches
             return;
         }
         foreach (array_keys(self::FORMATS) as $format) {
-            $f = self::accepte($genre, $format) ? self::fichier($genre, $id, $format) : '';
-            if ($f !== '' && is_file($f)) {
-                unlink($f);
+            // Copie de la version précédente aussi : gardée, elle serait reprise (reprendre) à la place de la nouvelle image.
+            foreach ([self::VERSION, self::VERSION_PRECEDENTE] as $version) {
+                $f = self::accepte($genre, $format) ? self::fichierVersion($version, $genre, $id, $format) : '';
+                if ($f !== '' && is_file($f)) {
+                    unlink($f);
+                }
             }
         }
     }
 
     /**
      * Images de plus de $jours jours supprimées (relues chez TMDB à la visite suivante), ainsi que les copies d'une
-     * version précédente (anciens formats ou ancienne qualité). Renvoie le nombre supprimé.
+     * version précédente (anciens formats ou ancienne qualité), sauf celles de VERSION_PRECEDENTE encore valables : reprises
+     * (reprendre). Renvoie le nombre supprimé.
      */
     public static function purger(int $jours): int
     {
@@ -545,15 +585,54 @@ final class Affiches
         $dossiers = array_merge([self::racine()], glob(self::racine() . '/v*', GLOB_ONLYDIR) ?: []);
         foreach ($dossiers as $dossier) {
             $actuel = basename($dossier) === self::VERSION;
+            $precedente = basename($dossier) === self::VERSION_PRECEDENTE;
             foreach (array_keys(self::GENRES) as $genre) {
                 foreach (glob($dossier . '/' . $genre . '/*/*.webp') ?: [] as $f) {
-                    if ((!$actuel || filemtime($f) < $limite) && unlink($f)) {
+                    $format = basename(dirname($f));
+                    $id = basename($f, '.webp');
+                    if ($precedente && filemtime($f) >= $limite && self::accepte($genre, $format) && preg_match('/^[1-9][0-9]{0,9}$/', $id) === 1
+                        && !is_file(self::fichier($genre, (int) $id, $format)) && self::reprendre($genre, (int) $id, $format)) {
+                        continue;
+                    }
+                    if ((!$actuel || filemtime($f) < $limite) && is_file($f) && unlink($f)) {
                         $n++;
                     }
                 }
             }
         }
         return $n;
+    }
+
+    /** Grande image (BUDGET_PIXELS et plus) au-delà de BUDGET_OCTETS octets par pixel : refaite à une qualité plus basse. */
+    private static function horsBudget(int $pixels, int $octets): bool
+    {
+        return $pixels >= self::BUDGET_PIXELS && $octets > $pixels * self::BUDGET_OCTETS;
+    }
+
+    /**
+     * Copie de VERSION_PRECEDENTE déplacée dans la version actuelle quand elle tient dans le budget (même octets que la
+     * conversion actuelle) ; même date de fichier, pour que la purge des 6 mois la retire au même jour. Faux sans copie
+     * précédente ou hors budget : l'image est refaite (copie locale plus grande, sinon TMDB).
+     */
+    private static function reprendre(string $genre, int $id, string $format): bool
+    {
+        $ancien = self::fichierVersion(self::VERSION_PRECEDENTE, $genre, $id, $format);
+        $info = is_file($ancien) ? getimagesize($ancien) : false;
+        if ($info === false || self::horsBudget($info[0] * $info[1], (int) filesize($ancien))) {
+            return false;
+        }
+        $cible = self::fichier($genre, $id, $format);
+        $dossier = dirname($cible);
+        if (!is_dir($dossier) && !mkdir($dossier, 0775, true) && !is_dir($dossier)) {
+            return false;
+        }
+        set_error_handler(static fn (): bool => true); // deux visites simultanées : la seconde ne trouve plus l'ancienne copie
+        try {
+            rename($ancien, $cible);
+        } finally {
+            restore_error_handler();
+        }
+        return is_file($cible);
     }
 
     /** Plus petite copie déjà faite de la même image, plus large que $format (réduite par GD au lieu d'un appel à TMDB). */
@@ -570,10 +649,15 @@ final class Affiches
 
     public static function fichier(string $genre, int $id, string $format): string
     {
+        return self::fichierVersion(self::VERSION, $genre, $id, $format);
+    }
+
+    private static function fichierVersion(string $version, string $genre, int $id, string $format): string
+    {
         if (!self::accepte($genre, $format) || $id < 1) {
             throw new \InvalidArgumentException('Image inconnue.');
         }
-        return self::racine() . '/' . self::VERSION . '/' . $genre . '/' . $format . '/' . $id . '.webp';
+        return self::racine() . '/' . $version . '/' . $genre . '/' . $format . '/' . $id . '.webp';
     }
 
     private static function racine(): string
