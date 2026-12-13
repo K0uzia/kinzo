@@ -8,7 +8,11 @@
  * dans l'adresse (?q=&type=&genre=&tri=&de=&a=&sortie=&lettre=&page=&vue=&par=) : la page marche sans JavaScript (liens
  * qui gardent les autres filtres et remettent la page à 1 ; « Appliquer » et champs cachés pour le texte et les années).
  * Sans texte tapé : découverte par type, genre et années (TMDB /discover). Ce que TMDB ne fait pas (initiale, années et
- * ordre alphabétique avec un texte) s'applique à la page reçue, et la page le dit ($aide). Affichage (vue : cartes,
+ * ordre alphabétique avec un texte, catégorie d'anime tirée des mots-clés) s'applique à la page reçue ou pas du tout, et
+ * la page le dit ($aide). Type Anime (séries et films d'animation japonaise) : la liste Genre devient Catégorie (publics,
+ * univers et genres qui ont un sens pour un anime, décision du 2026-12-13) ; un seul menu porte les choix des deux listes
+ * (data-listes), ceux de l'autre liste masqués, pour que recherche.js passe de l'une à l'autre sans recharger. Un film
+ * d'animation japonaise porte les étiquettes Film et Anime, sa fiche reste /film/:id/. Affichage (vue : cartes,
  * affiches, liste ; par : titres par ligne sur grand écran) en liens ; avec JavaScript, appliqué sans recharger et gardé
  * dans le navigateur. Pages par blocs de 5 numéros, précédente et suivante. Avec JavaScript (recherche.js) : résultats mis
  * à jour sans recharger, par /recherche/resultats.json (mêmes données, mêmes textes), l'adresse suit.
@@ -21,7 +25,8 @@
  * @var string $texte @var string $type @var ?string $genre @var string $tri @var int $page @var int $pages @var int $total
  * @var ?int $de @var ?int $a @var int $anneeMax @var ?string $lettre @var ?string $vue @var ?int $par
  * @var string $titre @var string $statut @var string $aide textes de OeuvresController (mêmes que le JSON)
- * @var bool $erreur @var bool $limite @var array<string, string> $genres @var bool $periodePrecise sortie=precis demandé
+ * @var bool $erreur @var bool $limite @var array<string, string> $genres @var array<string, string> $categories catégories
+ * d'anime (slug => nom) @var bool $periodePrecise sortie=precis demandé
  * @var list<array<string, mixed>> $resultats @var array<string, array<string, mixed>> $suivis @var string $retour
  * @var bool $visiteur visiteur sans compte : aucun état, « Vu » et « Ajouter » en liens vers la création de compte
  * @var array{inscription: string, connexion: string} $entrees
@@ -88,8 +93,26 @@ $adresse = static function (array $change) use ($params): string {
 $nb = count($resultats);
 $vide = $nb === 0 && !$erreur && !$limite;
 $filtre = $type !== 'tout' || $genre !== null || $de !== null || $a !== null || $lettre !== null;
-// Pages : bloc de 5 numéros qui contient la page courante (1 à 5, 6 à 10…), 50 pages au plus (OeuvresController).
-$derniere = min($pages, 50);
+// Pages : bloc de 5 numéros qui contient la page courante (1 à 5, 6 à 10…), 500 pages au plus (limite de TMDB, OeuvresController).
+$derniere = min($pages, 500);
+// Liste Genre (Tout, Films, Séries) ou Catégorie (Anime) : choix des deux listes dans un seul menu, marqués par leurs listes
+// (data-listes : genre, anime ou les deux), ceux de l'autre liste masqués. Ordre : publics d'anime (avant le premier choix
+// commun), puis tout le reste par ordre alphabétique. Un slug commun garde le même nom dans les deux listes (config).
+$listeCourante = $type === 'anime' ? 'anime' : 'genre';
+$publics = [];
+foreach ($categories as $slug => $nom) {
+    if (isset($genres[$slug])) {
+        break;
+    }
+    $publics[$slug] = $nom;
+}
+$reste = array_diff_key($genres + $categories, $publics);
+uksort($reste, static fn (string $x, string $y): int => strcmp(Catalogue::cleTitre($reste[$x]), Catalogue::cleTitre($reste[$y])));
+$choixGenre = [];
+foreach ($publics + $reste as $slug => $nom) {
+    $choixGenre[$slug] = [$nom, trim((isset($genres[$slug]) ? 'genre ' : '') . (isset($categories[$slug]) ? 'anime' : ''))];
+}
+$motGenre = $type === 'anime' ? ['Catégorie', 'Catégories', 'd\'une catégorie', 'Découvrir par catégorie'] : ['Genre', 'Genres', 'd\'un genre', 'Découvrir par genre'];
 $debutBloc = intdiv(min($page, max(1, $derniere)) - 1, 5) * 5 + 1;
 $finBloc = min($debutBloc + 4, $derniere);
 $chevron = App\Core\View::capture('partials/icone', ['nom' => 'chevron']);
@@ -115,6 +138,9 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
     $langueTitre = $modele ? null : Catalogue::langueTitre($titre, $r['langue'] ?? null);
     $langueOriginal = $original !== '' ? Catalogue::langueTitre($original, $r['langue'] ?? null) : null;
     $cleOeuvre = $media . ':' . $tmdb;
+    // Film d'animation japonaise : seconde étiquette « Anime » (modèle : toujours écrite, masquée ; recherche.js la montre).
+    $filmAnime = !$modele && Catalogue::estFilmAnime($r);
+    $etiquetteAnime = $modele || $filmAnime;
     $ligne = $modele ? null : ($suivis[$cleOeuvre] ?? null);
     // Titre dans les textes masqués : marqué dans le modèle seulement (recherche.js l'y pose), écrit tel quel sinon.
     $nomSr = $modele ? '<span data-r="titre"></span>' : ($langueTitre !== null ? '<span lang="' . e($langueTitre) . '">' . e($titre) . '</span>' : e($titre));
@@ -131,6 +157,9 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
 <?php endif ?>
 <?php // Affiches seules : type posé sur l'affiche, titre dans le cadre d'un titre sans affiche ; déjà lus dans le texte du lien. ?>
           <span class="pastille<?= $sorte !== 'film' ? ' pastille--' . e($sorte) : '' ?> resultat__badge" data-r="badge" aria-hidden="true"><?= e(Format::type($sorte)) ?></span>
+<?php if ($etiquetteAnime): ?>
+          <span class="pastille pastille--anime resultat__badge resultat__badge--anime" data-r="badge-anime" aria-hidden="true"<?= $modele ? ' hidden' : '' ?>>Anime</span>
+<?php endif ?>
 <?php if ($modele || $image === null): ?>
           <span class="affiche__titre resultat__repli" data-r="titre" aria-hidden="true"<?= $langueTitre !== null ? ' lang="' . e($langueTitre) . '"' : '' ?>><?= e($titre) ?></span>
 <?php endif ?>
@@ -140,7 +169,7 @@ $resultat = static function (?array $r, int $rang = 0) use ($suivis, $visiteur, 
 <?php if ($original !== '' || $modele): ?>
           <span class="resultat__original" data-r="original"<?= $langueOriginal !== null ? ' lang="' . e($langueOriginal) . '"' : '' ?>><?= e($original) ?></span>
 <?php endif ?>
-          <span class="resultat__meta"><span class="pastille<?= $sorte !== 'film' ? ' pastille--' . e($sorte) : '' ?>" data-r="type"><?= e(Format::type($sorte)) ?></span><span data-r="annee"><?= !$modele && $r['annee'] !== null ? ' ' . e((string) $r['annee']) : '' ?></span></span>
+          <span class="resultat__meta"><span class="pastille<?= $sorte !== 'film' ? ' pastille--' . e($sorte) : '' ?>" data-r="type"><?= e(Format::type($sorte)) ?></span><?= $etiquetteAnime ? '<span class="pastille pastille--anime" data-r="type-anime"' . ($modele ? ' hidden' : '') . '>Anime</span>' : '' ?><span data-r="annee"><?= !$modele && $r['annee'] !== null ? ' ' . e((string) $r['annee']) : '' ?></span></span>
           <span class="resultat__etat" data-r="etat" data-suivi-libelle="<?= e($cleOeuvre) ?>"><?= e(Suivi::libelle($ligne)) ?></span>
         </span>
       </a>
@@ -220,11 +249,18 @@ $menu = static function (string $nom, string $libelle, string $navLibelle, array
       <nav class="recherche__types" aria-label="Type de titre">
         <ul class="segment">
 <?php foreach ($filtres as $cle => $libelle): ?>
-          <li><a href="<?= e($adresse(['type' => $cle !== 'tout' ? $cle : null, 'page' => null])) ?>" data-type="<?= e($cle) ?>"<?= $cle === $type ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
+<?php // Genre gardé seulement s'il existe dans la liste du type visé (Catégorie pour Anime). ?>
+          <li><a href="<?= e($adresse(['type' => $cle !== 'tout' ? $cle : null, 'genre' => $genre !== null && isset(($cle === 'anime' ? $categories : $genres)[$genre]) ? $genre : null, 'page' => null])) ?>" data-type="<?= e($cle) ?>"<?= $cle === $type ? ' aria-current="page"' : '' ?>><?= e($libelle) ?></a></li>
 <?php endforeach ?>
         </ul>
       </nav>
-<?php $menu('genre', 'Genre', 'Genres', ['' => 'Tous'] + $genres, (string) $genre, static fn (string $v): array => ['genre' => $v !== '' ? $v : null]) ?>
+<?php
+$plusGenres = ['' => ['data' => ['valeur' => '', 'listes' => 'genre anime']]];
+foreach ($choixGenre as $slug => [, $listes]) {
+    $plusGenres[$slug] = ['data' => ['valeur' => $slug, 'listes' => $listes], 'hidden' => !str_contains($listes, $listeCourante)];
+}
+$menu('genre', $motGenre[0], $motGenre[1], ['' => 'Tous'] + array_map(static fn (array $c): string => $c[0], $choixGenre), (string) $genre, static fn (string $v): array => ['genre' => $v !== '' ? $v : null], $plusGenres);
+?>
 <?php
 // Sortie : décennies d'un clic (data-de, data-a : années lues par recherche.js), ou « Période précise » qui montre De et À.
 $sorties = App\Oeuvres\OeuvresController::sorties();
@@ -282,11 +318,11 @@ $menu('sortie', 'Sortie', 'Périodes de sortie', array_map(static fn (array $s):
     </div>
     <p class="recherche__aide" data-r-aide<?= $aide === '' ? ' hidden' : '' ?>><?= e($aide) ?></p>
     <p data-r-vide data-r-sans-filtre<?= $vide && $texte !== '' && $filtre ? '' : ' hidden' ?>><a class="lien" href="<?= e($adresse(['type' => null, 'genre' => null, 'tri' => null, 'de' => null, 'a' => null, 'lettre' => null, 'page' => null])) ?>">Chercher dans tous les types et genres</a></p>
-    <p data-r-vide<?= $vide ? '' : ' hidden' ?>>Ou pars d'un genre :</p>
-    <nav class="saisons p10-saisons" aria-label="Découvrir par genre" data-r-vide data-r-genres<?= $vide ? '' : ' hidden' ?>>
+    <p data-r-vide<?= $vide ? '' : ' hidden' ?>>Ou pars <span data-r-mot-genre><?= e($motGenre[2]) ?></span> :</p>
+    <nav class="saisons p10-saisons" aria-label="<?= e($motGenre[3]) ?>" data-r-vide data-r-genres<?= $vide ? '' : ' hidden' ?>>
       <ul>
-<?php foreach ($genres as $slug => $nom): ?>
-        <li<?= $slug === $genre && $texte === '' ? ' hidden' : '' ?>><a href="<?= e('/recherche/?' . http_build_query(array_filter(['type' => $type !== 'tout' ? $type : null, 'genre' => $slug, 'vue' => $vue, 'par' => $par]), '', '&')) ?>" data-genre="<?= e($slug) ?>"><?= e($nom) ?></a></li>
+<?php foreach ($choixGenre as $slug => [$nom, $listes]): ?>
+        <li<?= ($slug === $genre && $texte === '') || !str_contains($listes, $listeCourante) ? ' hidden' : '' ?>><a href="<?= e('/recherche/?' . http_build_query(array_filter(['type' => $type !== 'tout' ? $type : null, 'genre' => $slug, 'vue' => $vue, 'par' => $par]), '', '&')) ?>" data-genre="<?= e($slug) ?>" data-listes="<?= e($listes) ?>"><?= e($nom) ?></a></li>
 <?php endforeach ?>
       </ul>
     </nav>

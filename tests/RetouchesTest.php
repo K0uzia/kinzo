@@ -43,9 +43,23 @@ final class SourceRetouches implements Source
     /** @var list<array{0: string, 1: array<string, string|int>}> */
     public array $decouvertes = [];
 
+    /** @var list<array{0: string, 1: string, 2: int}> recherches par titre demandées (texte, type, page) */
+    public array $recherches = [];
+
     public function recherche(string $texte, string $type, int $page): array
     {
         $this->appels++;
+        $this->recherches[] = [$texte, $type, $page];
+        if ($texte === 'ghibli') {
+            // Film et série d'animation japonaise, film d'animation américain, série japonaise en prises de vue réelles.
+            return ['page' => $page, 'total_pages' => 500, 'total_results' => 10000, 'results' => [
+                ['media_type' => 'movie', 'id' => 129, 'title' => 'Le Voyage de Chihiro', 'release_date' => '2001-07-20', 'genre_ids' => [16, 14], 'original_language' => 'ja', 'vote_count' => 900],
+                ['media_type' => 'tv', 'id' => 1429, 'name' => 'L\'Attaque des Titans', 'first_air_date' => '2013-04-07', 'genre_ids' => [16, 10759], 'original_language' => 'ja', 'vote_count' => 900],
+                ['media_type' => 'movie', 'id' => 862, 'title' => 'Toy Story', 'release_date' => '1995-11-22', 'genre_ids' => [16, 35], 'original_language' => 'en', 'vote_count' => 900],
+                ['media_type' => 'tv', 'id' => 7000, 'name' => 'Drame de Tokyo', 'first_air_date' => '2020-01-01', 'genre_ids' => [18], 'original_language' => 'ja', 'vote_count' => 900],
+                ['media_type' => 'person', 'id' => 608, 'name' => 'Hayao Miyazaki'],
+            ]];
+        }
         if ($texte === 'zzqx') {
             return ['page' => 1, 'total_pages' => 0, 'total_results' => 0, 'results' => []];
         }
@@ -66,6 +80,16 @@ final class SourceRetouches implements Source
     {
         $this->appels++;
         $this->decouvertes[] = [$media, $filtres];
+        if (($filtres['page'] ?? 1) >= 7) {
+            // Pages 7 et suivantes (500 pages) : films populaires qui mêlent un film d'animation japonaise et un film d'animation américain.
+            return ['page' => $filtres['page'], 'total_pages' => 500, 'total_results' => 10000, 'results' => $media === 'film' ? [
+                ['id' => 129, 'title' => 'Le Voyage de Chihiro', 'release_date' => '2001-07-20', 'genre_ids' => [16, 14], 'original_language' => 'ja'],
+                ['id' => 862, 'title' => 'Toy Story', 'release_date' => '1995-11-22', 'genre_ids' => [16, 35], 'original_language' => 'en'],
+            ] : [
+                ['id' => 1429, 'name' => 'L\'Attaque des Titans', 'first_air_date' => '2013-04-07', 'genre_ids' => [16, 10759], 'original_language' => 'ja'],
+                ['id' => 7000, 'name' => 'Drame de Tokyo', 'first_air_date' => '2020-01-01', 'genre_ids' => [18], 'original_language' => 'ja'],
+            ]];
+        }
         return ['page' => 1, 'total_pages' => 3, 'total_results' => 60, 'results' => [
             $media === 'film'
                 ? ['id' => 20, 'title' => 'Découverte film', 'release_date' => '2024-01-01', 'genre_ids' => [35]]
@@ -243,20 +267,20 @@ $ok(count($source->decouvertes) === 1 && $source->decouvertes[0][0] === 'film', 
 $_GET = ['q' => 'comedie', 'type' => 'film', 'genre' => 'comedie', 'tri' => 'note'];
 $_SERVER['REQUEST_URI'] = '/recherche/?q=comedie&type=film&genre=comedie&tri=note';
 [$html] = $appeler(static fn () => O::recherche());
-$ok(str_contains($html, 'data-valeur="comedie" aria-current="page">Comédie</a>') && str_contains($html, 'data-valeur="note" aria-current="page">Note</a>') && str_contains($html, 'data-type="film" aria-current="page"')
+$ok(str_contains($html, 'data-valeur="comedie" data-listes="genre anime" aria-current="page">Comédie</a>') && str_contains($html, 'data-valeur="note" aria-current="page">Note</a>') && str_contains($html, 'data-type="film" aria-current="page"')
     && str_contains($html, '<span class="sr">Genre : </span><span class="menu-deroulant-valeur" data-menu-valeur>Comédie</span>')
     && str_contains($html, 'name="genre" value="comedie" data-recherche-genre>') && str_contains($html, 'name="tri" value="note" data-recherche-tri>'), 'page : filtres de l\'adresse repris dans les menus (choix marqué, valeur dans le bouton) et dans les champs cachés du formulaire');
 $ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=serie&amp;genre=comedie&amp;tri=note"') && str_contains($html, 'data-recherche-appliquer'), 'page : liens de type qui gardent les autres filtres, « Appliquer » sans JavaScript');
 $ok(str_contains($html, 'href="/film/10/"') && !str_contains($html, 'href="/serie/12/"'), 'page : résultats filtrés comme le JSON');
 $ok(!str_contains($html, '<select') && substr_count($html, '<details class="menu-deroulant') === 4 && count(Catalogue::genresFiltre()) > 7 && str_contains($html, 'name="de" type="number"') && str_contains($html, 'name="a" type="number"'),
     'page : genre, sortie, tri et initiale en menus déroulants de liens (plus de 7 choix ; un select natif s\'ouvrait vers le haut), années précises en deux champs');
-$ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=horreur&amp;tri=note" data-valeur="horreur">') && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie" data-valeur="pertinence">')
+$ok(str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=horreur&amp;tri=note" data-valeur="horreur" data-listes="genre anime">') && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie" data-valeur="pertinence">')
     && str_contains($html, 'href="/recherche/?q=comedie&amp;type=film&amp;genre=comedie&amp;tri=note&amp;lettre=b" data-valeur="b">') && str_contains($html, 'class="menu-deroulant menu-deroulant--grille" data-menu data-filtre="lettre"'),
     'menus : chaque choix est un lien qui garde les autres filtres ; Pertinence montrée avec un texte, tri par défaut omis ; initiales en grille');
 $_GET = ['type' => 'film', 'page' => '2'];
 $_SERVER['REQUEST_URI'] = '/recherche/?type=film&page=2';
 [$html] = $appeler(static fn () => O::recherche());
-$ok(str_contains($html, 'href="/recherche/?type=film&amp;genre=horreur" data-valeur="horreur">') && str_contains($html, 'data-valeur="pertinence" hidden>Pertinence</a>')
+$ok(str_contains($html, 'href="/recherche/?type=film&amp;genre=horreur" data-valeur="horreur" data-listes="genre anime">') && str_contains($html, 'data-valeur="pertinence" hidden>Pertinence</a>')
     && str_contains($html, 'href="/recherche/?type=film&amp;de=1990&amp;a=1999" data-valeur="1990" data-de="1990" data-a="1999">') && str_contains($html, 'href="/recherche/?type=film&amp;sortie=precis" data-valeur="precis">')
     && str_contains($html, '<div class="recherche__choix">') && str_contains($html, 'name="sortie" value="precis" data-recherche-sortie disabled>'),
     'menus sans texte : page remise à 1 par un choix, Pertinence masquée, décennies en liens De et À, Période précise en sortie=precis');
@@ -360,6 +384,107 @@ $_GET = ['q' => 'comedie'];
 $_SERVER['REQUEST_URI'] = '/recherche/?q=comedie';
 [$html] = $appeler(static fn () => O::recherche());
 $ok(str_contains($html, 'Résultats pour « comedie »') && str_contains($html, 'data-r-genres hidden') && str_contains($html, 'data-r-sans-filtre hidden'), 'avec résultats : pistes et genres cachés');
+$_GET = [];
+
+// ---------------------------------------------------------------- types, catégories d'anime et pages (2026-12-13)
+$ids = static fn (array $d): array => array_column($d['resultats'] ?? [], 'id');
+$source->recherches = [];
+$d = $json(['q' => 'ghibli', 'type' => 'anime']);
+$ok($ids($d) === [129, 1429] && ($source->recherches[0][1] ?? '') === 'tout', 'Anime avec un titre : films et séries d\'animation japonaise (recherche multiple), ni Toy Story ni série japonaise en prises de vue réelles');
+$ok(($d['resultats'][0]['lien'] ?? '') === '/film/129/' && $d['resultats'][0]['filmAnime'] === true && ($d['resultats'][1]['lien'] ?? '') === '/anime/1429/' && $d['resultats'][1]['filmAnime'] === false,
+    'Anime : le film garde sa fiche /film/:id/ (étiquettes Film et Anime), la série la sienne /anime/:id/');
+$d = $json(['q' => 'ghibli', 'type' => 'film']);
+$e = $json(['q' => 'ghibli', 'type' => 'serie']);
+$f = $json(['q' => 'ghibli']);
+$ok($ids($d) === [862] && $ids($e) === [7000] && $ids($f) === [129, 1429, 862, 7000], 'Films sans le film anime, Séries sans la série anime, Tout avec les quatre');
+$source->decouvertes = [];
+$d = $json(['type' => 'anime', 'page' => '7']);
+$medias = array_column($source->decouvertes, 0);
+$filtresAnime = array_column($source->decouvertes, 1);
+$ok($medias === ['film', 'serie'] && array_unique(array_column($filtresAnime, 'with_original_language')) === ['ja'] && array_unique(array_column($filtresAnime, 'with_genres')) === ['16'] && $ids($d) === [129, 1429],
+    'Anime sans titre : découverte des films et des séries d\'animation japonaise, en alternance, autres titres écartés');
+$d = $json(['type' => 'film', 'page' => '7']);
+$e = $json(['type' => 'serie', 'page' => '7']);
+$ok($ids($d) === [862] && $ids($e) === [7000], 'découverte Films sans le film anime, Séries sans la série anime');
+$_GET = ['type' => 'anime', 'page' => '7'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=anime&page=7';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(preg_match('#href="/film/129/".*?data-r="type">Film</span><span class="pastille pastille--anime" data-r="type-anime">Anime</span>#s', $html) === 1
+    && preg_match('#href="/anime/1429/".*?data-r="type">Anime</span><span data-r="annee">#s', $html) === 1 && str_contains($html, 'data-r="badge-anime" aria-hidden="true">Anime</span>'),
+    'page : étiquettes Film et Anime sur la carte et sur l\'affiche du film anime, une seule sur la série anime');
+
+// Clé des réponses gardées : une réponse gardée avec l'ancienne définition d'Anime (séries seules) n'est jamais resservie.
+$cle = new ReflectionMethod(Catalogue::class, 'cleRecherche');
+$ancienne = hash('sha256', json_encode(['naruto', 'anime', null, 'pertinence', 1], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+Db::run('INSERT INTO recherches (cle, reponse, cree_le) VALUES (?, ?, ?)', [$ancienne, json_encode(['ids' => [], 'page' => 1, 'pages' => 1, 'total' => 0]), now()]);
+$ok($cle->invoke(null, 'naruto', 'anime', null, 'pertinence', 1, null, null, null) !== $ancienne && !Catalogue::rechercheEnCache('naruto', 'anime', null, 'pertinence', 1),
+    'clé : versionnée, une réponse gardée sous l\'ancienne définition n\'est plus servie');
+$avant = $source->appels;
+$json(['q' => 'ghibli', 'type' => 'anime']);
+$ok($source->appels === $avant, 'clé : la réponse gardée sous la nouvelle définition est resservie sans appel');
+
+// Pages : jusqu'à 500 (limite de TMDB), blocs de 5, accès direct à une page lointaine.
+$source->decouvertes = [];
+$_GET = ['type' => 'anime', 'page' => '487'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=anime&page=487';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(($source->decouvertes[0][1]['page'] ?? 0) === 487 && str_contains($html, 'data-page="486"') && str_contains($html, 'data-page="487" aria-current="page"') && str_contains($html, 'data-page="490"') && !str_contains($html, 'data-page="491"')
+    && str_contains($html, 'href="/recherche/?type=anime&amp;page=488" rel="next"') && str_contains($html, 'page 487 sur 500'), 'pages : page 487 demandée à TMDB, bloc 486 à 490, suivante 488');
+$d = $json(['type' => 'anime', 'page' => '500']);
+$e = $json(['type' => 'anime', 'page' => '501']);
+$f = $json(['type' => 'anime', 'page' => '9999']);
+$ok($d['page'] === 500 && $d['pages'] === 500 && $e['page'] === 500 && $f['page'] === 1, 'pages : 500 au plus, au-delà ramené à 500, nombre trop long ignoré');
+$_GET = ['type' => 'anime', 'page' => '500'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=anime&page=500';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'data-page="496"') && str_contains($html, 'data-page="500" aria-current="page"') && preg_match('/data-r-suivante hidden/', $html) === 1, 'pages : dernière page 500, bloc 496 à 500, pas de suivante');
+Db::run('DELETE FROM rate_limits');
+for ($i = 0; $i < $limite; $i++) {
+    $json(['type' => 'anime', 'page' => (string) (100 + $i)]);
+}
+$d = $json(['type' => 'anime', 'page' => '450']);
+$ok(($d['erreur'] ?? '') === 'debit', 'pages : la limite de débit des appels à TMDB s\'applique aux pages lointaines');
+Db::run('DELETE FROM rate_limits');
+
+// Catégories d'anime : liste Catégorie, paramètres envoyés à TMDB, slug inconnu, catégorie ignorée avec un autre type.
+$categories = Catalogue::categoriesAnime();
+$ok(isset($categories['shonen'], $categories['isekai'], $categories['romance']) && !isset($categories['ecchi']) && !isset($categories['hentai']) && !isset($categories['documentaire'])
+    && array_key_first($categories) === 'shonen' && $categories['shonen'] === 'Shōnen', 'catégories : publics et univers retenus, rien d\'adulte, genres sans sens pour un anime absents');
+$source->decouvertes = [];
+$d = $json(['type' => 'anime', 'genre' => 'shonen']);
+$ok($d['genre'] === 'shonen' && count($source->decouvertes) === 2 && array_unique(array_column(array_column($source->decouvertes, 1), 'with_keywords')) === ['207826']
+    && array_unique(array_column(array_column($source->decouvertes, 1), 'with_genres')) === ['16'], 'catégorie Shōnen : mot-clé 207826 demandé à TMDB pour les films et les séries, animation japonaise gardée');
+$source->decouvertes = [];
+$json(['type' => 'anime', 'genre' => 'romance']);
+$parMedia = array_column($source->decouvertes, 1, 0);
+$ok(($parMedia['film']['with_genres'] ?? '') === '16,10749' && !isset($parMedia['film']['with_keywords']) && ($parMedia['serie']['with_genres'] ?? '') === '16' && ($parMedia['serie']['with_keywords'] ?? '') === '9840',
+    'catégorie Romance : genre Romance chez les films, mot-clé chez les séries (TMDB n\'a pas ce genre pour les séries)');
+$source->decouvertes = [];
+$json(['type' => 'anime', 'genre' => 'action']);
+$parMedia = array_column($source->decouvertes, 1, 0);
+$ok(($parMedia['film']['with_genres'] ?? '') === '16,28' && ($parMedia['serie']['with_genres'] ?? '') === '16,10759' && !isset($parMedia['film']['with_keywords']), 'catégorie Action : genres TMDB des films et des séries');
+$d = $json(['type' => 'anime', 'genre' => 'pas-une-categorie']);
+$e = $json(['type' => 'film', 'genre' => 'shonen']);
+$f = $json(['type' => 'anime', 'genre' => 'thriller']);
+$ok($d['genre'] === null && $e['genre'] === null && $f['genre'] === null, 'catégorie inconnue, catégorie d\'anime avec Films, genre sans catégorie d\'anime : ignorés');
+$source->recherches = [];
+$d = $json(['q' => 'ghibli', 'type' => 'anime', 'genre' => 'shonen']);
+$ok($ids($d) === [129, 1429] && $d['genre'] === 'shonen' && str_contains((string) $d['aide'], 'catégorie Shōnen ne s\'applique pas'), 'catégorie à mots-clés avec un titre : pas appliquée, la page le dit');
+$d = $json(['q' => 'ghibli', 'type' => 'anime', 'genre' => 'fantastique']);
+$ok($ids($d) === [129] && !str_contains((string) $d['aide'], 'ne s\'applique pas'), 'catégorie par genres avec un titre : appliquée à la page reçue');
+$_GET = ['type' => 'anime', 'genre' => 'isekai'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=anime&genre=isekai';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'aria-hidden="true">Catégorie</span>') && str_contains($html, '<span class="sr">Catégorie : </span><span class="menu-deroulant-valeur" data-menu-valeur>Isekai</span>')
+    && str_contains($html, 'aria-label="Catégories"') && str_contains($html, 'data-valeur="isekai" data-listes="anime" aria-current="page">Isekai</a>')
+    && str_contains($html, 'data-valeur="thriller" data-listes="genre" hidden>Thriller</a>') && str_contains($html, 'data-valeur="action" data-listes="genre anime">Action</a>'),
+    'page Anime : liste Catégorie, choix des genres seuls masqués, choix communs gardés');
+$ok(str_contains($html, 'href="/recherche/?type=film" data-type="film"') && str_contains($html, 'href="/recherche/?type=anime&amp;genre=isekai" data-type="anime"'), 'page : un type sans cette catégorie remet le genre à « Tous »');
+$_GET = ['type' => 'film', 'genre' => 'action'];
+$_SERVER['REQUEST_URI'] = '/recherche/?type=film&genre=action';
+[$html] = $appeler(static fn () => O::recherche());
+$ok(str_contains($html, 'aria-hidden="true">Genre</span>') && str_contains($html, 'data-valeur="shonen" data-listes="anime" hidden>Shōnen</a>') && str_contains($html, 'href="/recherche/?type=anime&amp;genre=action" data-type="anime"'),
+    'page Films : liste Genre, catégories d\'anime masquées, genre commun gardé en passant à Anime');
 $_GET = [];
 
 // ---------------------------------------------------------------- fenêtre de connexion

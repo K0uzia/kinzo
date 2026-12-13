@@ -11,7 +11,8 @@ use App\Core\Db;
  * Fiche fraîche (moins de tmdb.rafraichir_jours) : servie depuis la base. Plus ancienne : relue chez TMDB ; si TMDB ne répond
  * pas, l'ancienne est servie (elle a moins de tmdb.conservation_jours, la tâche planifiée purge au-delà).
  * Anime (V0, en attendant AniList en V2) : série TMDB du genre Animation (16) en langue d'origine japonaise.
- * Un film d'animation japonais reste un film.
+ * Un film d'animation japonais reste un film (type film, fiche /film/:id/) ; la recherche le range sous Anime et non sous
+ * Films (estFilmAnime, décision du 2026-12-13).
  */
 final class Catalogue
 {
@@ -29,6 +30,12 @@ final class Catalogue
     public const DISTRIBUTION_PHOTOS = 12;
     /** Distribution complète gardée dans la fiche (« Voir toute la distribution »). */
     private const DISTRIBUTION_MAX = 80;
+    /**
+     * Version du sens des réponses gardées de la recherche (table recherches), dans leur clé : 2 depuis le 2026-12-13 (Anime
+     * avec les films d'animation japonaise, Films sans eux, catégories d'anime). Une réponse gardée sous un autre sens
+     * n'est jamais resservie.
+     */
+    private const VERSION_RECHERCHE = 2;
     /** Tables des classements lus chez TMDB (liste blanche : leur nom entre dans le SQL). */
     private const CLASSEMENTS = ['tendances', 'connus'];
 
@@ -80,6 +87,23 @@ final class Catalogue
         return in_array(self::ANIMATION, array_map('intval', $genres), true) && $langue === 'ja';
     }
 
+    /**
+     * Film d'animation japonaise (genre Animation et langue d'origine ja, comme une série anime) : rangé sous Anime dans la
+     * recherche, avec les étiquettes Film et Anime. $o : ligne d'œuvre décodée (genres en noms) ou ligne légère (film_anime).
+     * @param array<string, mixed> $o
+     */
+    public static function estFilmAnime(array $o): bool
+    {
+        if (($o['media'] ?? null) !== 'film' || ($o['langue'] ?? null) !== 'ja') {
+            return false;
+        }
+        if (is_bool($o['film_anime'] ?? null)) {
+            return $o['film_anime'];
+        }
+        $genres = $o['genres'] ?? [];
+        return is_array($genres) && in_array('Animation', $genres, true);
+    }
+
     /** Adresse de la fiche d'une œuvre (type film, serie ou anime, identifiant TMDB). */
     public static function lien(string $type, int $tmdbId): string
     {
@@ -95,15 +119,11 @@ final class Catalogue
     public static function recherche(string $texte, string $type, int $page): array
     {
         $type = in_array($type, self::TYPES, true) ? $type : 'tout';
-        $brut = self::source()->recherche($texte, match ($type) {
-            'film' => 'film',
-            'serie', 'anime' => 'serie',
-            default => 'tout',
-        }, $page);
+        $brut = self::source()->recherche($texte, self::sourceRecherche($type), $page);
         $lignes = [];
         foreach ((array) ($brut['results'] ?? []) as $r) {
             $l = self::ligneLegere($r, $type === 'film' ? 'movie' : 'tv');
-            if ($l === null || ($type === 'serie' && $l['type'] !== 'serie') || ($type === 'anime' && $l['type'] !== 'anime')) {
+            if ($l === null || !self::dansType($l, $type)) {
                 continue;
             }
             $lignes[] = $l;
@@ -125,13 +145,82 @@ final class Catalogue
     /** Genres proposés au filtre de la recherche : slug => nom (config tmdb.genres_filtre). @return array<string, string> */
     public static function genresFiltre(): array
     {
+        return self::nomsFiltre('tmdb.genres_filtre');
+    }
+
+    /** Catégories proposées quand le type est Anime : slug => nom (config tmdb.categories_anime). @return array<string, string> */
+    public static function categoriesAnime(): array
+    {
+        return self::nomsFiltre('tmdb.categories_anime');
+    }
+
+    /** Choix de la liste Genre (Catégorie pour Anime) d'un type de la recherche : slug => nom. @return array<string, string> */
+    public static function filtresGenre(string $type): array
+    {
+        return $type === 'anime' ? self::categoriesAnime() : self::genresFiltre();
+    }
+
+    /** @return array<string, string> slug => nom d'une table de filtres de la config ([nom, ...] par slug) */
+    private static function nomsFiltre(string $cle): array
+    {
         $sortie = [];
-        foreach ((array) config('tmdb.genres_filtre', []) as $slug => $g) {
+        foreach ((array) config($cle, []) as $slug => $g) {
             if (is_string($slug) && is_array($g) && is_string($g[0] ?? null)) {
                 $sortie[$slug] = $g[0];
             }
         }
         return $sortie;
+    }
+
+    /**
+     * Ce que demande un choix de la liste Genre ou Catégorie pour un média : genres TMDB (genres) et mots-clés TMDB (mots,
+     * l'un ou l'autre). Deux listes vides : rien pour ce média, qui est alors écarté (slug inconnu du type compris).
+     * @return array{genres: list<int>, mots: list<int>}
+     */
+    public static function definitionGenre(string $genre, string $type, string $media): array
+    {
+        if ($type !== 'anime') {
+            return ['genres' => self::idsGenre($genre, $media), 'mots' => []];
+        }
+        $c = ((array) config('tmdb.categories_anime', []))[$genre] ?? null;
+        $d = is_array($c) ? ($c[$media === 'film' ? 1 : 2] ?? null) : null;
+        $ids = static fn (mixed $l): array => array_values(array_filter(is_array($l) ? $l : [], static fn (mixed $v): bool => is_int($v) && $v > 0));
+        return ['genres' => $ids(is_array($d) ? ($d['genres'] ?? null) : null), 'mots' => $ids(is_array($d) ? ($d['mots'] ?? null) : null)];
+    }
+
+    /**
+     * Vrai si ce choix passe par des mots-clés de TMDB pour l'un des médias : avec un titre tapé, TMDB ne renvoie pas les
+     * mots-clés d'un résultat, la catégorie ne s'applique alors pas (la page le dit).
+     */
+    public static function categorieAMotsCles(?string $genre, string $type): bool
+    {
+        return $genre !== null && $type === 'anime'
+            && (self::definitionGenre($genre, $type, 'film')['mots'] !== [] || self::definitionGenre($genre, $type, 'serie')['mots'] !== []);
+    }
+
+    /** Type demandé à la recherche par titre de TMDB : Anime cherche films et séries (/search/multi), triés ensuite. */
+    private static function sourceRecherche(string $type): string
+    {
+        return match ($type) {
+            'film' => 'film',
+            'serie' => 'serie',
+            default => 'tout',
+        };
+    }
+
+    /**
+     * Une ligne légère est-elle du type demandé ? Films : sans les films d'animation japonaise ; Séries : sans les séries
+     * anime ; Anime : séries anime et films d'animation japonaise ; Tout : tout (décision du 2026-12-13).
+     * @param array<string, mixed> $l
+     */
+    private static function dansType(array $l, string $type): bool
+    {
+        return match ($type) {
+            'film' => $l['media'] === 'film' && !self::estFilmAnime($l),
+            'serie' => $l['type'] === 'serie',
+            'anime' => $l['type'] === 'anime' || self::estFilmAnime($l),
+            default => true,
+        };
     }
 
     /**
@@ -168,9 +257,7 @@ final class Catalogue
 
     private static function cleRecherche(string $texte, string $type, ?string $genre, string $tri, int $page, ?int $de, ?int $a, ?string $lettre): string
     {
-        // Sans année ni initiale : même clé qu'avant ces filtres (réponses déjà gardées toujours valables).
-        $extras = $de !== null || $a !== null || $lettre !== null ? [$de, $a, $lettre] : [];
-        return hash('sha256', json_encode([mb_strtolower($texte), $type, $genre, $tri, $page, ...$extras], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
+        return hash('sha256', json_encode([self::VERSION_RECHERCHE, mb_strtolower($texte), $type, $genre, $tri, $page, $de, $a, $lettre], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
     }
 
     /**
@@ -231,20 +318,18 @@ final class Catalogue
 
     /**
      * Texte tapé : une page de TMDB, filtrée par type, genre, années et initiale, triée sur la page (TMDB ne trie ni ne
-     * filtre /search).
+     * filtre /search). Anime : films et séries (/search/multi), ceux d'animation japonaise gardés. Catégorie d'anime à
+     * mots-clés : pas appliquée (TMDB ne renvoie pas les mots-clés d'un résultat de recherche ; la page le dit).
      * @return array{resultats: list<array<string, mixed>>, page: int, pages: int, total: int}
      */
     private static function rechercheFiltree(string $texte, string $type, ?string $genre, string $tri, int $page, ?int $de, ?int $a, ?string $lettre): array
     {
-        $brut = self::source()->recherche($texte, match ($type) {
-            'film' => 'film',
-            'serie', 'anime' => 'serie',
-            default => 'tout',
-        }, $page);
+        $brut = self::source()->recherche($texte, self::sourceRecherche($type), $page);
+        $genre = self::categorieAMotsCles($genre, $type) ? null : $genre;
         $lignes = [];
         foreach (self::trier(array_values(array_filter((array) ($brut['results'] ?? []), 'is_array')), $tri) as $r) {
             $l = self::ligneLegere($r, $type === 'film' ? 'movie' : 'tv');
-            if ($l === null || ($type !== 'tout' && $l['type'] !== $type) || !self::dansGenre($r, $l['media'], $genre)) {
+            if ($l === null || !self::dansType($l, $type) || !self::dansGenre($r, $l['media'], $genre, $type)) {
                 continue;
             }
             $lignes[] = $l;
@@ -260,8 +345,10 @@ final class Catalogue
     }
 
     /**
-     * Sans texte : découverte par type et genre (TMDB /discover), films et séries en alternance pour « Tout ».
-     * Anime : séries d'animation en japonais. Un genre sans équivalent chez les films ou chez les séries écarte ce média.
+     * Sans texte : découverte par type et genre (TMDB /discover), films et séries en alternance pour « Tout » et « Anime ».
+     * Anime : séries et films d'animation en japonais, catégorie par genres ou mots-clés de TMDB (exacte sur toutes les
+     * pages). Films et Séries : les anime de la page reçue écartés (TMDB ne sait pas exclure « animation et japonais »).
+     * Un genre sans équivalent chez les films ou chez les séries écarte ce média.
      * Années : dates de sortie bornées chez TMDB (exact sur toutes les pages). A à Z : tri par titre de TMDB, titres assez
      * votés seulement (sinon des milliers de titres obscurs ouvrent la liste), puis chaque page classée par le titre affiché.
      * Initiale : appliquée à la page reçue.
@@ -272,9 +359,9 @@ final class Catalogue
         $listes = [];
         $pages = 0;
         $total = 0;
-        foreach ($type === 'tout' ? ['film', 'serie'] : [$type === 'film' ? 'film' : 'serie'] as $media) {
-            $ids = $genre !== null ? self::idsGenre($genre, $media) : [];
-            if ($genre !== null && $ids === []) {
+        foreach (in_array($type, ['tout', 'anime'], true) ? ['film', 'serie'] : [$type === 'film' ? 'film' : 'serie'] as $media) {
+            ['genres' => $ids, 'mots' => $mots] = $genre !== null ? self::definitionGenre($genre, $type, $media) : ['genres' => [], 'mots' => []];
+            if ($genre !== null && $ids === [] && $mots === []) {
                 continue;
             }
             $date = $media === 'film' ? 'primary_release_date' : 'first_air_date';
@@ -305,11 +392,14 @@ final class Catalogue
             } elseif ($ids !== []) {
                 $filtres['with_genres'] = implode('|', $ids);
             }
+            if ($mots !== []) {
+                $filtres['with_keywords'] = implode('|', $mots);
+            }
             $brut = self::source()->decouvrir($media, $filtres);
             $lignes = [];
             foreach ((array) ($brut['results'] ?? []) as $r) {
                 $l = self::ligneLegere($r, $media === 'film' ? 'movie' : 'tv');
-                if ($l !== null && ($type === 'tout' || $l['type'] === $type)) {
+                if ($l !== null && $l['media'] === $media && self::dansType($l, $type)) {
                     $lignes[] = $l;
                 }
             }
@@ -359,10 +449,14 @@ final class Catalogue
         return is_array($g) ? array_values(array_filter((array) ($g[$media === 'film' ? 1 : 2] ?? []), 'is_int')) : [];
     }
 
-    /** @param array<string, mixed> $r résultat brut de TMDB */
-    private static function dansGenre(array $r, string $media, ?string $genre): bool
+    /**
+     * Genre (ou catégorie d'anime par genres) appliqué à un résultat brut de TMDB, d'après ses genre_ids ; catégorie par
+     * mots-clés pour ce média : résultat écarté (l'appelant ne la passe qu'en découverte, sinon il passe null).
+     * @param array<string, mixed> $r résultat brut de TMDB
+     */
+    private static function dansGenre(array $r, string $media, ?string $genre, string $type = 'tout'): bool
     {
-        return $genre === null || array_intersect(self::idsGenre($genre, $media), array_filter((array) ($r['genre_ids'] ?? []), 'is_int')) !== [];
+        return $genre === null || array_intersect(self::definitionGenre($genre, $type, $media)['genres'], array_filter((array) ($r['genre_ids'] ?? []), 'is_int')) !== [];
     }
 
     /**
@@ -1516,6 +1610,8 @@ final class Catalogue
             'media' => $media,
             'tmdb_id' => $r['id'],
             'type' => $media === 'film' ? 'film' : (self::estAnime($genres, $langue) ? 'anime' : 'serie'),
+            // Film d'animation japonaise : type film gardé (fiche /film/:id/), rangé sous Anime par la recherche ; non écrit en base.
+            'film_anime' => $media === 'film' && self::estAnime($genres, $langue),
             'titre' => $titre,
             'titre_original' => self::texte($r[$media === 'film' ? 'original_title' : 'original_name'] ?? null, 300),
             'annee' => self::annee($r[$media === 'film' ? 'release_date' : 'first_air_date'] ?? null),

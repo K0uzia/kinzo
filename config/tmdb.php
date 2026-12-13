@@ -133,6 +133,39 @@ return [
         'western' => ['Western', [37], [37]],
     ],
 
+    // Catégories du filtre de la recherche quand le type est Anime (liste « Catégorie », décision du 2026-12-13) : slug de
+    // l'adresse => [nom affiché, films, séries], chaque média décrit par 'genres' (genres TMDB, toujours appliqués) ou
+    // 'mots' (mots-clés TMDB, l'un ou l'autre ; /discover seulement : la recherche par titre de TMDB ne les renvoie pas).
+    // Un média sans description est écarté du résultat. Les anime restent l'animation japonaise (genre 16, langue ja).
+    // Publics et univers : seulement les plus connus et les plus regardés, mesurés le 2026-12-13 (nombre de séries du
+    // mot-clé sur TMDB, titres et membres sur MyAnimeList) ; écartés : josei (49 séries sur TMDB), magical girl et idol
+    // (peu regardés hors d'une ou deux licences), ecchi et hentai (jamais). Genres : ceux des genres_filtre qui ont un sens
+    // pour un anime, mêmes slugs (le choix reste quand on change de type) ; Romance et Horreur n'existent pas chez les séries
+    // de TMDB : mot-clé pour elles. Mots-clés : https://www.themoviedb.org/keyword/<id>.
+    'categories_anime' => [
+        'shonen' => ['Shōnen', ['mots' => [207826]], ['mots' => [207826]]],
+        'seinen' => ['Seinen', ['mots' => [195668]], ['mots' => [195668]]],
+        'shojo' => ['Shōjo', ['mots' => [206437]], ['mots' => [206437]]],
+        'action' => ['Action', ['genres' => [28]], ['genres' => [10759]]],
+        'aventure' => ['Aventure', ['genres' => [12]], ['genres' => [10759]]],
+        'comedie' => ['Comédie', ['genres' => [35]], ['genres' => [35]]],
+        'crime' => ['Crime', ['genres' => [80]], ['genres' => [80]]],
+        'drame' => ['Drame', ['genres' => [18]], ['genres' => [18]]],
+        'familial' => ['Familial', ['genres' => [10751]], ['genres' => [10751, 10762]]],
+        'fantastique' => ['Fantastique', ['genres' => [14]], ['genres' => [10765]]],
+        'guerre' => ['Guerre', ['genres' => [10752]], ['genres' => [10768]]],
+        'horreur' => ['Horreur', ['genres' => [27]], ['mots' => [315058]]],
+        'isekai' => ['Isekai', ['mots' => [237451]], ['mots' => [237451]]],
+        'mecha' => ['Mecha', ['mots' => [10046]], ['mots' => [10046]]],
+        'mystere' => ['Mystère', ['genres' => [9648]], ['genres' => [9648]]],
+        'psychologique' => ['Psychologique', ['mots' => [272553]], ['mots' => [272553]]],
+        'romance' => ['Romance', ['genres' => [10749]], ['mots' => [9840]]],
+        'science-fiction' => ['Science-fiction', ['genres' => [878]], ['genres' => [10765]]],
+        'sport' => ['Sport', ['mots' => [6075]], ['mots' => [6075]]],
+        'surnaturel' => ['Surnaturel', ['mots' => [6152]], ['mots' => [6152]]],
+        'tranche-de-vie' => ['Tranche de vie', ['mots' => [9914]], ['mots' => [9914]]],
+    ],
+
     // Dossier des affiches converties en WebP (jamais versionné, hors de public/ et de tout dossier vendor). Les fichiers
     // portent l'identifiant de la base : un serveur d'essai sur une copie de la base prend son propre dossier (IMAGES_DIR).
     'dossier_images' => ($_ENV['IMAGES_DIR'] ?? '') !== '' ? $_ENV['IMAGES_DIR'] : dirname(__DIR__) . '/data/images',

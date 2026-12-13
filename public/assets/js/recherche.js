@@ -4,7 +4,8 @@
    d'initiale ou de page. Données et textes : /recherche/resultats.json, mêmes paramètres que l'adresse, qui suit (retour
    arrière compris). Genre, sortie, tri et initiale : menus de vrais liens (partials/menu-deroulant) ; un choix applique
    la recherche, referme le menu et rend le focus à son bouton, qui montre la nouvelle valeur ; le menu se ferme aussi
-   quand la tabulation en sort (Échap et clic à côté : site.js). Une année tapée ne crée qu'une entrée d'historique (les
+   quand la tabulation en sort (Échap et clic à côté : site.js). Type Anime : la liste Genre devient Catégorie (choix
+   marqués par data-listes, ceux de l'autre liste masqués, genre remis à « Tous » s'il n'y existe pas). Une année tapée ne crée qu'une entrée d'historique (les
    chiffres suivants la remplacent). Affichage (cartes, affiches, liste ; titres par ligne) : appliqué sans recharger, écrit
    dans l'adresse et gardé dans le navigateur (préférence légère). Résultats construits en clonant le modèle de la page
    (template[data-modele-resultat]) : textes par textContent, liens et images vérifiés (chemins locaux), jamais de HTML
@@ -53,7 +54,15 @@
   const VUES = ['cartes', 'affiches', 'liste'];
   const TRIS = ['pertinence', 'popularite', 'note', 'annee', 'az', 'za'];
   const LETTRES = valeurs('lettre');
-  const GENRES = valeurs('genre');
+  // Genre (Tout, Films, Séries) ou Catégorie (Anime) : un seul menu, chaque choix marqué par ses listes (data-listes).
+  const listeDe = (type) => (type === 'anime' ? 'anime' : 'genre');
+  const dansListe = (el, type) => (el.dataset.listes || '').split(' ').includes(listeDe(type));
+  const genresDe = (type) => liensMenu('genre').filter((a) => a.dataset.valeur && dansListe(a, type)).map((a) => a.dataset.valeur);
+  const MOTS_GENRE = {
+    genre: { nom: 'Genre', noms: 'Genres', vide: 'd\'un genre', nav: 'Découvrir par genre' },
+    anime: { nom: 'Catégorie', noms: 'Catégories', vide: 'd\'une catégorie', nav: 'Découvrir par catégorie' },
+  };
+  const champGenre = form.querySelector('.recherche__champ--genre');
   const anneeMin = Number(annees.de.min);
   const anneeMax = Number(annees.de.max);
   // Tailles affichées des affiches et titres par ligne par défaut, donnés par le serveur (une seule source).
@@ -92,15 +101,16 @@
     const vue = VUES.includes(p.get('vue')) ? p.get('vue') : (pr.vue || 'cartes');
     const parAdresse = parseInt(p.get('par') || '', 10);
     const parGarde = parseInt(pr.par[vue], 10);
+    const type = ['film', 'serie', 'anime'].includes(p.get('type')) ? p.get('type') : 'tout';
     return {
       q,
-      type: ['film', 'serie', 'anime'].includes(p.get('type')) ? p.get('type') : 'tout',
-      genre: GENRES.includes(p.get('genre')) ? p.get('genre') : '',
+      type,
+      genre: genresDe(type).includes(p.get('genre')) ? p.get('genre') : '',
       tri: TRIS.includes(t) && (t !== 'pertinence' || q) ? t : triDefaut(q),
       de, a,
       precis: demande === 'precis' || sortieDe(de, a) === 'precis',
       lettre: LETTRES.includes(p.get('lettre')) ? p.get('lettre') : '',
-      page: n > 0 && n <= 50 ? n : 1,
+      page: n > 0 ? Math.min(n, 500) : 1,
       vue,
       par: parValide(parAdresse) ? parAdresse : (parValide(parGarde) ? parGarde : affichage.par[vue]),
     };
@@ -165,6 +175,8 @@
     const badge = q('badge');
     badge.textContent = pastille.textContent;
     badge.className = pastille.className + ' resultat__badge';
+    // Film d'animation japonaise : seconde étiquette « Anime » (sur la carte et sur l'affiche) ; sinon retirée du modèle.
+    ['type-anime', 'badge-anime'].forEach((n) => { if (r.filmAnime === true) q(n).hidden = false; else q(n).remove(); });
     q('annee').textContent = r.annee ? ' ' + r.annee : '';
     // Type et année dans les noms des boutons (App\Oeuvres\Format::titrePrecis) : deux titres homonymes restent distincts.
     const precision = ' (' + (TYPES[r.type] || 'Film').toLowerCase() + (r.annee ? ', ' + r.annee : '') + ')';
@@ -230,13 +242,13 @@
     }
     liensGenre.forEach((a) => {
       a.href = adresse(avec(e, { q: '', genre: a.dataset.genre, tri: 'popularite', de: null, a: null, precis: false, lettre: '', page: 1 }), '/recherche/');
-      a.parentElement.hidden = !e.q && a.dataset.genre === e.genre;
+      a.parentElement.hidden = (!e.q && a.dataset.genre === e.genre) || !dansListe(a, e.type);
     });
   }
 
   // Pages : bloc de 5 numéros qui contient la page courante, précédente et suivante.
   function paginer(e, total) {
-    const derniere = Math.min(total, 50);
+    const derniere = Math.min(total, 500);
     pages.hidden = !(derniere > 1);
     precedente.hidden = !(e.page > 1);
     suivante.hidden = !(e.page < derniere);
@@ -306,10 +318,19 @@
     // Menus : liens qui gardent les autres filtres, choix courant marqué et écrit dans le bouton ; « Pertinence » seulement
     // avec un texte tapé.
     const courants = { genre: e.genre, sortie: cleSortie(e), tri: e.tri, lettre: e.lettre };
+    // Genre ou Catégorie selon le type : nom de la liste (visible, lu par les lecteurs d'écran), choix de cette liste seuls.
+    const mots = MOTS_GENRE[listeDe(e.type)];
+    champGenre.querySelector('.recherche__nom').textContent = mots.nom;
+    menus.genre.querySelector('summary .sr').textContent = mots.nom + ' : ';
+    menus.genre.querySelector('nav').setAttribute('aria-label', mots.noms);
+    const motVide = zone.querySelector('[data-r-mot-genre]');
+    if (motVide) motVide.textContent = mots.vide;
+    zone.querySelector('[data-r-genres]').setAttribute('aria-label', mots.nav);
     Object.keys(menus).forEach((nom) => {
       let valeur = '';
       liensMenu(nom).forEach((a) => {
         if (nom === 'tri' && a.dataset.valeur === 'pertinence') a.hidden = !e.q;
+        if (nom === 'genre') a.hidden = !dansListe(a, e.type);
         a.href = adresse(selon(e, nom, a), '/recherche/');
         const courant = a.dataset.valeur === courants[nom];
         if (courant) { a.setAttribute('aria-current', 'page'); valeur = a.textContent.trim(); } else a.removeAttribute('aria-current');
@@ -323,7 +344,8 @@
     Object.keys(cachees).forEach((n) => { caches[n].value = cachees[n]; caches[n].disabled = !cachees[n]; });
     liensType.forEach((a) => {
       const t = a.dataset.type;
-      a.href = adresse(avec(e, { type: t, page: 1 }), '/recherche/');
+      // Genre gardé s'il existe dans la liste du type visé, sinon remis à « Tous ».
+      a.href = adresse(avec(e, { type: t, genre: genresDe(t).includes(e.genre) ? e.genre : '', page: 1 }), '/recherche/');
       if (t === e.type) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     liensVue.forEach((a) => { a.href = adresse(avec(e, { vue: a.dataset.vue, par: affichage.par[a.dataset.vue] }), '/recherche/'); });

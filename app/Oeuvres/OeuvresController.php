@@ -25,7 +25,8 @@ final class OeuvresController
     private const ID = '/^[1-9][0-9]{0,9}$/';
     private const SAISON = '/^(0|[1-9][0-9]{0,2})$/';
     private const MAX_TEXTE = 100;
-    private const MAX_PAGE = 50;
+    /** Dernière page de résultats : la limite de TMDB (/discover et /search s'arrêtent à 500 pages). */
+    private const MAX_PAGE = 500;
     /** Années proposées au filtre de la recherche : de la première projection à cinq ans devant. */
     public const ANNEE_MIN = 1874;
     /** Affichages des résultats : cartes (affiche, texte, boutons), affiches seules, liste (une ligne par titre). */
@@ -50,7 +51,7 @@ final class OeuvresController
         $d = self::demandeRecherche();
         $donnees = $d + [
             'resultats' => [], 'pages' => 0, 'total' => 0, 'erreur' => false, 'limite' => false, 'suivis' => [],
-            'retour' => SuiviController::retourCourant(), 'genres' => Catalogue::genresFiltre(),
+            'retour' => SuiviController::retourCourant(), 'genres' => Catalogue::genresFiltre(), 'categories' => Catalogue::categoriesAnime(),
             // « Période précise » choisie dans le menu Sortie : champs De et À montrés, même vides.
             'periodePrecise' => ($_GET['sortie'] ?? null) === 'precis',
             // zones.js (membre) : « Annuler » d'un geste remet la ligne du titre sans recharger la page.
@@ -116,6 +117,11 @@ final class OeuvresController
             $texte === '' && $lettre !== null => 'TMDB ne cherche pas par première lettre : l\'initiale s\'applique aux titres de la page affichée.',
             default => '',
         };
+        // Catégorie d'anime tirée des mots-clés de TMDB : sa recherche par titre ne les renvoie pas.
+        if ($texte !== '' && Catalogue::categorieAMotsCles($d['genre'], $d['type'])) {
+            $nom = Catalogue::categoriesAnime()[(string) $d['genre']] ?? '';
+            $aide = trim('Avec un titre tapé, la catégorie ' . $nom . ' ne s\'applique pas : TMDB ne la donne que sans titre. Efface le titre pour la parcourir. ' . $aide);
+        }
         return ['titre' => $titre, 'statut' => $statut, 'aide' => $aide];
     }
 
@@ -201,6 +207,8 @@ final class OeuvresController
             'langueOriginal' => Catalogue::langueTitre($original, $o['langue'] ?? null),
             'type' => $type,
             'typeLibelle' => Format::type($type),
+            // Film d'animation japonaise : étiquettes Film et Anime sur sa carte (fiche /film/:id/ gardée).
+            'filmAnime' => Catalogue::estFilmAnime($o),
             'annee' => $o['annee'] !== null ? (int) $o['annee'] : null,
             'media' => (string) $o['media'],
             'id' => (int) $o['tmdb_id'],
@@ -250,10 +258,12 @@ final class OeuvresController
             [, $de, $a] = $sorties[$sortie];
         }
         $choix = static fn (string $nom, array $liste): ?string => is_string($_GET[$nom] ?? null) && in_array($_GET[$nom], $liste, true) ? $_GET[$nom] : null;
+        $type = $choix('type', Catalogue::TYPES) ?? 'tout';
         return [
             'texte' => $texte,
-            'type' => $choix('type', Catalogue::TYPES) ?? 'tout',
-            'genre' => array_key_exists($genre, Catalogue::genresFiltre()) ? $genre : null,
+            'type' => $type,
+            // Genre, ou Catégorie pour Anime : slug de la liste du type, sinon ignoré (catégorie d'anime avec Films...).
+            'genre' => array_key_exists($genre, Catalogue::filtresGenre($type)) ? $genre : null,
             'tri' => in_array($tri, Catalogue::TRIS, true) && ($tri !== 'pertinence' || $texte !== '') ? $tri : ($texte !== '' ? 'pertinence' : 'popularite'),
             'page' => is_string($_GET['page'] ?? null) && preg_match('/^[1-9][0-9]{0,2}$/', $_GET['page']) === 1 ? min((int) $_GET['page'], self::MAX_PAGE) : 1,
             'de' => $de,
