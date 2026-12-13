@@ -64,7 +64,7 @@ $autres = array_filter($comptes, static fn (int $n, string $l): bool => $n > 0 &
 <?php endif ?>
           <span class="profil-top__nom"><span class="sr">Numéro <?= $t['rang'] ?> : </span><?= e($o['titre']) ?></span>
 <?php if ($premier): ?>
-          <span class="profil-top__meta"><?= e(Format::type($o['type'])) ?><?= $o['annee'] !== null ? ' · ' . (int) $o['annee'] : '' ?></span>
+          <span class="profil-top__meta"><?= e(Format::types($o['type'], (bool) ($o['filmAnime'] ?? false))) ?><?= $o['annee'] !== null ? ' · ' . (int) $o['annee'] : '' ?></span>
 <?php if ($t['phrase'] !== null): ?>
           <span class="profil-top__phrase">« <?= e($t['phrase']) ?> »</span>
 <?php endif ?>

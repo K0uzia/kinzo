@@ -247,7 +247,7 @@ $bilan = $semaine['minutes'] > 0;
           <span class="affiche__annee" aria-hidden="true"><?= (int) $o['annee'] ?></span>
 <?php endif ?>
 <?php endif ?>
-          <span class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></span>
+          <?= Format::pastilles($type, Catalogue::estFilmAnime($o)) ?>
         </span>
         <span class="carte-titre__texte">
           <span class="carte-affiche__nom"<?= $langue($o) ?>><?= e((string) $o['titre']) ?></span>

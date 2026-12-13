@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Comparaison;
 
 use App\Core\Db;
+use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 use App\Social\Amis;
 use App\Social\Profils;
@@ -102,17 +103,18 @@ final class Comparaison
     /**
      * « À regarder ensemble » (F13) : titres présents dans les deux listes À voir, les derniers ajoutés par $moi d'abord.
      * Un titre sorti du cache des fiches est passé.
-     * @return array{titres: list<array{id: int, type: string, tmdb_id: int, titre: string, affiche: ?string}>, total: int}
+     * @return array{titres: list<array{id: int, type: string, filmAnime: bool, tmdb_id: int, titre: string, affiche: ?string}>, total: int}
      */
     public static function aRegarder(int $moi, int $ami, int $nombre = self::GALERIE): array
     {
-        $lignes = Db::run('SELECT o.id, o.type, o.tmdb_id, o.titre, o.affiche FROM suivis s'
+        $lignes = Db::run('SELECT o.id, o.media, o.type, o.tmdb_id, o.titre, o.affiche, o.langue, o.genres FROM suivis s'
             . ' JOIN suivis t ON t.media = s.media AND t.tmdb_id = s.tmdb_id AND t.membre_id = ? AND t.statut = ?'
             . ' JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id'
             . ' WHERE s.membre_id = ? AND s.statut = ? ORDER BY s.maj_le DESC, s.id DESC', [$ami, 'a_voir', $moi, 'a_voir'])->fetchAll();
         $titres = array_map(static fn (array $o): array => [
             'id' => (int) $o['id'],
             'type' => (string) $o['type'],
+            'filmAnime' => Catalogue::estFilmAnime($o),
             'tmdb_id' => (int) $o['tmdb_id'],
             'titre' => (string) $o['titre'],
             'affiche' => is_string($o['affiche']) ? $o['affiche'] : null,

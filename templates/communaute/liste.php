@@ -126,7 +126,7 @@ if ($candidats !== []) {
 ?>
           <li class="liste-ajout__resultat">
             <span class="affiche affiche--<?= e((string) $o['type']) ?> liste-ajout__affiche"><?php if ($image !== null): ?><img <?= $image ?> alt="" width="92" height="138" loading="lazy" decoding="async"><?php endif ?></span>
-            <span class="liste-ajout__texte"><a class="liste-ajout__nom" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e((string) $o['titre']) ?></a><span class="p10-sous"><?= e(Format::type((string) $o['type'])) ?><?= $o['annee'] !== null ? ' · ' . (int) $o['annee'] : '' ?></span></span>
+            <span class="liste-ajout__texte"><a class="liste-ajout__nom" href="<?= e(Catalogue::lien((string) $o['type'], (int) $o['tmdb_id'])) ?>"<?= $langue !== null ? ' lang="' . e($langue) . '"' : '' ?>><?= e((string) $o['titre']) ?></a><span class="p10-sous"><?= e(Format::types((string) $o['type'], Catalogue::estFilmAnime($o))) ?><?= $o['annee'] !== null ? ' · ' . (int) $o['annee'] : '' ?></span></span>
 <?php if ($dans): ?>
             <span class="liste-ajout__deja"><?= $iconeCoche ?>Déjà dans la liste</span>
 <?php else: ?>

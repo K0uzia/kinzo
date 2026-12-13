@@ -72,7 +72,7 @@ $carte = static function (array $t, string $dessous, int $n) use (&$rangCarte): 
     return '<a class="carte-affiche profil-titre" href="' . e(Catalogue::lien($sorte, (int) $t['tmdb_id'])) . '">'
         . '<span class="affiche affiche--' . e($sorte) . ' profil-titre__affiche">'
         . ($image !== null ? ($rangCarte++ < 3 ? $img : Affiches::differee($img)) : '<span class="affiche__titre" aria-hidden="true">' . e((string) $t['titre']) . '</span>')
-        . '<span class="pastille' . ($sorte !== 'film' ? ' pastille--' . e($sorte) : '') . '">' . e(Format::type($sorte)) . '</span></span>'
+        . Format::pastilles($sorte, (bool) ($t['filmAnime'] ?? false)) . '</span>'
         . '<span class="profil-titre__texte"><span class="carte-affiche__nom">' . e((string) $t['titre']) . '</span>' . $dessous . '</span></a>';
 };
 ?>

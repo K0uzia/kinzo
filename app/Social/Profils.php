@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Social;
 
 use App\Core\Db;
+use App\Oeuvres\Catalogue;
 
 /**
  * Profils /@pseudo/ (F2) : qui voit quoi, et ce que le profil montre.
@@ -50,7 +51,7 @@ final class Profils
      * Derniers titres vus (un titre une fois, à sa date la plus récente), avec ce que le cache des fiches en dit.
      * Un titre sorti du cache (TMDB injoignable depuis 6 mois) est passé. vu_le vide : son dernier visionnage est sans date
      * (import, « Je ne sais plus », décision du 2026-12-09), aucun jour n'est affiché.
-     * @return list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, vu_le: string}>
+     * @return list<array{id: int, media: string, tmdb_id: int, type: string, filmAnime: bool, titre: string, affiche: ?string, annee: ?int, vu_le: string}>
      */
     public static function derniersVus(int $membre, int $nombre = self::GALERIE): array
     {
@@ -59,7 +60,7 @@ final class Profils
             . ' GROUP BY v.media, v.tmdb_id ORDER BY dernier DESC LIMIT ' . (int) ($nombre * 3), [$membre])->fetchAll();
         $sortie = [];
         foreach ($lignes as $l) {
-            $o = Db::run('SELECT id, type, titre, affiche, annee FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$l['media'], (int) $l['tmdb_id']])->fetch();
+            $o = Db::run('SELECT id, media, type, titre, affiche, annee, langue, genres FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$l['media'], (int) $l['tmdb_id']])->fetch();
             if (!$o) {
                 continue;
             }
@@ -68,6 +69,7 @@ final class Profils
                 'media' => (string) $l['media'],
                 'tmdb_id' => (int) $l['tmdb_id'],
                 'type' => (string) $o['type'],
+                'filmAnime' => Catalogue::estFilmAnime($o),
                 'titre' => (string) $o['titre'],
                 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null,
                 'annee' => $o['annee'] !== null ? (int) $o['annee'] : null,
@@ -84,11 +86,11 @@ final class Profils
      * Séries et anime en cours (statut « en cours »), du dernier épisode coché au plus ancien, avec ce dernier épisode
      * (saison, épisode : null si rien n'est coché). Montrés à leur propriétaire seul (section « En ce moment » du profil) :
      * aux autres, seulement quand l'humain l'aura décidé (question G de la refonte des parcours).
-     * @return list<array{id: int, media: string, tmdb_id: int, type: string, titre: string, affiche: ?string, annee: ?int, saison: ?int, episode: ?int}>
+     * @return list<array{id: int, media: string, tmdb_id: int, type: string, filmAnime: bool, titre: string, affiche: ?string, annee: ?int, saison: ?int, episode: ?int}>
      */
     public static function enCours(int $membre, int $nombre = self::GALERIE): array
     {
-        $lignes = Db::run('SELECT s.media, s.tmdb_id, o.id, o.type, o.titre, o.affiche, o.annee,'
+        $lignes = Db::run('SELECT s.media, s.tmdb_id, o.id, o.type, o.titre, o.affiche, o.annee, o.langue, o.genres,'
             . ' COALESCE((SELECT MAX(v.vu_le) FROM visionnages v WHERE v.membre_id = s.membre_id AND v.media = s.media AND v.tmdb_id = s.tmdb_id), s.maj_le) AS activite'
             . ' FROM suivis s JOIN oeuvres o ON o.media = s.media AND o.tmdb_id = s.tmdb_id'
             . ' WHERE s.membre_id = ? AND s.statut = ? ORDER BY activite DESC, s.id DESC LIMIT ' . (int) $nombre, [$membre, 'en_cours'])->fetchAll();
@@ -101,6 +103,7 @@ final class Profils
                 'media' => (string) $l['media'],
                 'tmdb_id' => (int) $l['tmdb_id'],
                 'type' => (string) $l['type'],
+                'filmAnime' => Catalogue::estFilmAnime($l),
                 'titre' => (string) $l['titre'],
                 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
                 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null,

@@ -35,7 +35,7 @@ $h = $niveau === 'h2' ? 'h2' : 'h3';
     $sorte = (string) $o['type'];
     $image = Affiches::attributs('oeuvre', (int) $o['id'], ['a185', 'a342'], is_string($o['affiche']) ? $o['affiche'] : null, $courte ? '7rem' : '(min-width: 48rem) 10rem, 8rem');
     // Année, puis le type en pastille (même composant que les pastilles de type du site).
-    $pastille = '<span class="pastille' . ($sorte !== 'film' ? ' pastille--' . e($sorte) : '') . '">' . e(Format::type($sorte)) . '</span>';
+    $pastille = Format::pastilles($sorte, Catalogue::estFilmAnime($o));
 ?>
         <li><a class="carte-affiche" href="<?= e(Catalogue::lien($sorte, (int) $o['tmdb_id'])) ?>"><span class="affiche affiche--<?= e($sorte) ?>"><?php if ($image !== null): ?><?= Affiches::differee('<img ' . $image . ' alt="" width="342" height="513" decoding="async">') ?><?php else: ?><span class="affiche__titre" aria-hidden="true"><?= e((string) $o['titre']) ?></span><?php endif ?></span><span class="carte-affiche__nom"><?= e((string) $o['titre']) ?></span><span class="carte-affiche__meta"><?php if ($o['annee'] !== null): ?><span class="carte-affiche__annee"><?= (int) $o['annee'] ?></span><?php endif ?><?= $pastille ?></span></a></li>
 <?php endforeach ?>

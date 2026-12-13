@@ -101,7 +101,7 @@ $tailles = ['premier' => '(min-width: 48rem) 9rem, 6rem', 'autre' => '(min-width
         </a>
         <div class="top-ligne__texte">
           <p class="top-ligne__titre"><a href="<?= e($lien) ?>" data-reord-nom><?= e($titre) ?></a></p>
-          <p class="top-ligne__meta"><?= e(Format::type($sorte)) ?><?= ($o['annee'] ?? null) !== null ? ' · ' . (int) $o['annee'] : '' ?></p>
+          <p class="top-ligne__meta"><?= e(Format::types($sorte, (bool) ($o['filmAnime'] ?? false))) ?><?= ($o['annee'] ?? null) !== null ? ' · ' . (int) $o['annee'] : '' ?></p>
 <?php if ($t['phrase'] !== null): ?>
           <p class="top-ligne__phrase"><?= e($t['phrase']) ?></p>
 <?php endif ?>

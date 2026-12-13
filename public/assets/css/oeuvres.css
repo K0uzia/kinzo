@@ -67,6 +67,8 @@
 }
 /* Le texte couvre la scène, panneau compris : seul son contenu reçoit les clics. */
 .fiche-heros__texte > * { max-width: 40rem; pointer-events: auto; }
+/* Type de l'œuvre : une pastille, deux pour un film d'animation japonaise (Film et Anime, Format::pastilles). */
+.fiche-heros__types { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
 .fiche-heros h1 {
   font-size: min(clamp(2.75rem, 2rem + 3vw, 4rem), 15vw);
   line-height: 0.95;

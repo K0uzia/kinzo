@@ -82,7 +82,7 @@ $carte = static function (array $t, bool $vedette) use ($presents, $n): void {
           <p class="p10-pastille ce-soir__sur-titre">Notre idée</p>
 <?php endif ?>
           <<?= $balise ?> class="ce-soir__titre"<?= $vedette ? ' id="t-vedette"' : '' ?>><a href="<?= e($lien) ?>"><?= e($t['titre']) ?></a></<?= $balise ?>>
-          <p class="ce-soir__duree-texte"><span class="pastille<?= $t['type'] !== 'film' ? ' pastille--' . e($t['type']) : '' ?>"><?= e(Format::type($t['type'])) ?></span><?php if ($t['media'] === 'film'): ?><strong><?= e(Format::duree($t['duree'])) ?></strong><?php else: ?><strong class="insecable">Épisodes de <?= e(Format::duree($t['duree'])) ?></strong><?php if ($t['episodes'] !== null): ?><span><?= $t['episodes'] > 1 ? $t['episodes'] . ' épisodes tiennent dans la soirée' : 'un seul épisode tient dans la soirée' ?></span><?php endif ?><?php endif ?></p>
+          <p class="ce-soir__duree-texte"><?= Format::pastilles($t['type'], $t['filmAnime']) ?><?php if ($t['media'] === 'film'): ?><strong><?= e(Format::duree($t['duree'])) ?></strong><?php else: ?><strong class="insecable">Épisodes de <?= e(Format::duree($t['duree'])) ?></strong><?php if ($t['episodes'] !== null): ?><span><?= $t['episodes'] > 1 ? $t['episodes'] . ' épisodes tiennent dans la soirée' : 'un seul épisode tient dans la soirée' ?></span><?php endif ?><?php endif ?></p>
 <?php if ($n > 2): ?>
           <p class="p10-sous ce-soir__qui">Dans <?= $t['listes'] ?> listes sur <?= $n ?> : <?= e(VuAvec::noms($t['qui'])) ?></p>
 <?php endif ?>

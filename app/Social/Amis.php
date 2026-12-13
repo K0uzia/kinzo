@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Social;
 
 use App\Core\Db;
+use App\Oeuvres\Catalogue;
 use App\Core\FormGuard;
 use App\Membre\Profil;
 
@@ -150,7 +151,7 @@ final class Amis
     /**
      * Titres vus par les deux, du plus récemment vu par $x au plus ancien, avec ce que le cache des fiches en dit
      * (un titre sorti du cache est passé). Appelé seulement quand le profil de $y est visible de $x.
-     * @return list<array{id: int, type: string, tmdb_id: int, titre: string, affiche: ?string}>
+     * @return list<array{id: int, type: string, filmAnime: bool, tmdb_id: int, titre: string, affiche: ?string}>
      */
     public static function enCommun(int $x, int $y, int $nombre = 3): array
     {
@@ -164,9 +165,9 @@ final class Amis
             if (!isset($autre[$l['media'] . ':' . (int) $l['tmdb_id']])) {
                 continue;
             }
-            $o = Db::run('SELECT id, type, titre, affiche FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$l['media'], (int) $l['tmdb_id']])->fetch();
+            $o = Db::run('SELECT id, media, type, titre, affiche, langue, genres FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$l['media'], (int) $l['tmdb_id']])->fetch();
             if ($o) {
-                $sortie[] = ['id' => (int) $o['id'], 'type' => (string) $o['type'], 'tmdb_id' => (int) $l['tmdb_id'], 'titre' => (string) $o['titre'], 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null];
+                $sortie[] = ['id' => (int) $o['id'], 'type' => (string) $o['type'], 'filmAnime' => Catalogue::estFilmAnime($o), 'tmdb_id' => (int) $l['tmdb_id'], 'titre' => (string) $o['titre'], 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null];
             }
             if (count($sortie) === $nombre) {
                 break;

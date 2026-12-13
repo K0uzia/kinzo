@@ -30,9 +30,20 @@ ob_start();
 </p>
 <?php
 $accroche = (string) ob_get_clean();
-// Une rangée pleine ou rien : six affiches (une ligne sur grand écran, deux sur téléphone).
+// Une rangée pleine ou rien : six affiches (une ligne sur grand écran, deux sur téléphone). Un film d'animation japonaise
+// se range avec les anime (Catalogue::rangement), à son rang parmi les films en tendance.
+$seriesEtAnime = [];
+for ($i = 0; $i < max(count($films), count($series)); $i++) {
+    if (isset($series[$i])) {
+        $seriesEtAnime[] = $series[$i];
+    }
+    if (isset($films[$i]) && Catalogue::rangement($films[$i]) === 'anime') {
+        $seriesEtAnime[] = $films[$i];
+    }
+}
+$films = array_values(array_filter($films, static fn (array $o): bool => Catalogue::rangement($o) === 'film'));
 $rangees = [];
-foreach (['Films' => $films, 'Séries et anime' => $series] as $nom => $liste) {
+foreach (['Films' => $films, 'Séries et anime' => $seriesEtAnime] as $nom => $liste) {
     $avecAffiche = array_slice(array_values(array_filter($liste, static fn (array $o): bool => !empty($o['affiche']))), 0, 6);
     if (count($avecAffiche) === 6) {
         $rangees[$nom] = $avecAffiche;

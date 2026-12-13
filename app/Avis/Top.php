@@ -27,14 +27,14 @@ final class Top
 
     /**
      * Titres d'une liste, dans l'ordre, avec ce que le cache des fiches en dit (oeuvre null : fiche purgée du cache).
-     * @return list<array{cle: string, media: string, tmdb_id: int, rang: int, phrase: ?string, oeuvre: ?array{id: int, type: string, titre: string, affiche: ?string, annee: ?int}}>
+     * @return list<array{cle: string, media: string, tmdb_id: int, rang: int, phrase: ?string, oeuvre: ?array{id: int, type: string, filmAnime: bool, titre: string, affiche: ?string, annee: ?int}}>
      */
     public static function lire(int $membre, string $liste): array
     {
         if (!isset(self::LISTES[$liste])) {
             return [];
         }
-        $lignes = Db::run('SELECT t.media, t.tmdb_id, t.rang, t.phrase, o.id, o.type, o.titre, o.affiche, o.annee FROM tops t'
+        $lignes = Db::run('SELECT t.media, t.tmdb_id, t.rang, t.phrase, o.id, o.type, o.titre, o.affiche, o.annee, o.langue, o.genres FROM tops t'
             . ' LEFT JOIN oeuvres o ON o.media = t.media AND o.tmdb_id = t.tmdb_id WHERE t.membre_id = ? AND t.liste = ? ORDER BY t.rang', [$membre, $liste])->fetchAll();
         return array_map(static fn (array $l): array => [
             'cle' => $l['media'] . ':' . $l['tmdb_id'],
@@ -45,6 +45,7 @@ final class Top
             'oeuvre' => $l['id'] !== null ? [
                 'id' => (int) $l['id'],
                 'type' => (string) $l['type'],
+                'filmAnime' => Catalogue::estFilmAnime($l),
                 'titre' => (string) $l['titre'],
                 'affiche' => is_string($l['affiche']) ? $l['affiche'] : null,
                 'annee' => $l['annee'] !== null ? (int) $l['annee'] : null,

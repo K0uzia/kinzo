@@ -12,6 +12,7 @@
  * @var int $dansListe titres dans la liste du membre
  */
 use App\Oeuvres\Affiches;
+use App\Oeuvres\Catalogue;
 use App\Oeuvres\Format;
 
 ob_start();
@@ -56,7 +57,7 @@ $iconeCoche = (string) ob_get_clean();
 <?php else: ?>
       <span class="affiche__titre" aria-hidden="true"><?= e($nom) ?></span>
 <?php endif ?>
-      <span class="pastille<?= $type !== 'film' ? ' pastille--' . e($type) : '' ?>"><?= e(Format::type($type)) ?></span>
+      <?= Format::pastilles($type, Catalogue::estFilmAnime($titre)) ?>
     </span>
     <p class="bienvenue__nom"><?= e($nom) ?><?php if ($titre['annee'] !== null): ?> <span class="p10-sous"><?= (int) $titre['annee'] ?></span><?php endif ?></p>
   </div>

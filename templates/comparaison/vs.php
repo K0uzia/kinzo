@@ -47,7 +47,7 @@ $galerie = static function (array $liste, callable $sous): void {
 <?php else: ?>
             <span class="affiche__titre" aria-hidden="true"><?= e($t['titre']) ?></span>
 <?php endif ?>
-            <span class="pastille<?= $t['type'] !== 'film' ? ' pastille--' . e($t['type']) : '' ?>"><?= e(Format::type($t['type'])) ?></span>
+            <?= Format::pastilles($t['type'], (bool) ($t['filmAnime'] ?? false)) ?>
           </span>
           <span class="profil-titre__texte">
             <span class="carte-affiche__nom"><?= e($t['titre']) ?></span>

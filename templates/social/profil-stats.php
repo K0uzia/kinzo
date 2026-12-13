@@ -80,7 +80,7 @@ $barres = static function (array $valeurs, callable $classe): void {
     </div>
     <ul class="profil-rail profil-rail--n<?= min(6, count($communs)) ?>">
 <?php foreach ($communs as $t): $img = Affiches::attributs('oeuvre', $t['id'], Affiches::AFFICHE, $t['affiche'], '(min-width: 48rem) 11rem, 9rem'); ?>
-      <li><a class="carte-affiche profil-titre" href="<?= e(Catalogue::lien($t['type'], $t['tmdb_id'])) ?>"><span class="affiche affiche--<?= e($t['type']) ?> profil-titre__affiche"><?php if ($img !== null): ?><img <?= $img ?> alt="" width="342" height="513" loading="lazy" decoding="async"><?php else: ?><span class="affiche__titre" aria-hidden="true"><?= e($t['titre']) ?></span><?php endif ?><span class="pastille<?= $t['type'] !== 'film' ? ' pastille--' . e($t['type']) : '' ?>"><?= e(Format::type($t['type'])) ?></span></span><span class="profil-titre__texte"><span class="carte-affiche__nom"><?= e($t['titre']) ?></span></span></a></li>
+      <li><a class="carte-affiche profil-titre" href="<?= e(Catalogue::lien($t['type'], $t['tmdb_id'])) ?>"><span class="affiche affiche--<?= e($t['type']) ?> profil-titre__affiche"><?php if ($img !== null): ?><img <?= $img ?> alt="" width="342" height="513" loading="lazy" decoding="async"><?php else: ?><span class="affiche__titre" aria-hidden="true"><?= e($t['titre']) ?></span><?php endif ?><?= Format::pastilles($t['type'], (bool) ($t['filmAnime'] ?? false)) ?></span><span class="profil-titre__texte"><span class="carte-affiche__nom"><?= e($t['titre']) ?></span></span></a></li>
 <?php endforeach ?>
     </ul>
   </section>

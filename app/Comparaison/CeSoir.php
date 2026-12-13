@@ -110,7 +110,7 @@ final class CeSoir
         $titres = [];
         foreach ($qui as $cle => $noms) {
             [$media, $tmdb] = explode(':', $cle, 2);
-            $o = Db::run('SELECT id, type, titre, affiche, fond, duree FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, (int) $tmdb])->fetch();
+            $o = Db::run('SELECT id, media, type, titre, affiche, fond, duree, langue, genres FROM oeuvres WHERE media = ? AND tmdb_id = ?', [$media, (int) $tmdb])->fetch();
             if (!$o) {
                 continue;
             }
@@ -122,6 +122,7 @@ final class CeSoir
                 'id' => (int) $o['id'],
                 'media' => $media,
                 'type' => (string) $o['type'],
+                'filmAnime' => Catalogue::estFilmAnime($o),
                 'tmdb_id' => (int) $tmdb,
                 'titre' => (string) $o['titre'],
                 'affiche' => is_string($o['affiche']) ? $o['affiche'] : null,
